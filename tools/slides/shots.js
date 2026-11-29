@@ -1,0 +1,95 @@
+// Takes the phone screenshots the slides use, in one language: node tools/slides/shots.js en|ar
+// Needs a fresh local server (cd server && dotnet run). Saves to tools/slides/shots/<lang>/*.png (not committed).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, BASE, phone, register, openShared, sleep } from '../demo/harness.js';
+import { PEOPLE, CONTENT } from '../demo/script.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const lang = process.argv[2] === 'ar' ? 'ar' : 'en';
+const out = path.join(here, 'shots', lang);
+fs.mkdirSync(out, { recursive: true });
+const who = PEOPLE[lang], C = CONTENT[lang];
+const X = lang === 'ar'
+  ? { todo: 'أعمال نهاية الأسبوع', todoDesc: 'قبل وصول الضيوف', search: 'حليب', typing: 'عصير برتقال ٣ - بدون سكر', note2: 'وصفة الكبسة', note2Body: 'أرز بسمتي\nدجاج\nبهارات الكبسة', notebookEdit: 'تعديل' }
+  : { todo: 'Weekend jobs', todoDesc: 'Before the guests arrive', search: 'milk', typing: '3 orange juice - no sugar', note2: 'Dinner on Friday', note2Body: 'Book a table for six\nAsk about the kids menu' };
+
+const browser = await chromium.launch();
+const sara = await phone(browser, { lang, scale: 2 });
+const omar = await phone(browser, { lang, scale: 2 });
+const shot = async (p, name) => { await sleep(700); await p.screenshot({ path: path.join(out, name + '.png') }); };
+
+await omar.goto(BASE + '/'); await register(omar, who.other, who.otherEmail);
+await sara.goto(BASE + '/'); await sleep(800);
+await shot(sara, 'welcome');
+await register(sara, who.me, who.meEmail);
+await shot(sara, 'empty');
+
+// items
+for (const it of C.items){ await sara.fill('#addInput', it); await sara.press('#addInput', 'Enter'); await sleep(250); }
+await sara.evaluate(() => document.activeElement.blur());
+await shot(sara, 'items');
+await sara.fill('#addInput', X.typing);
+await shot(sara, 'typing');
+await sara.fill('#addInput', '');
+await sara.evaluate(() => document.activeElement.blur());
+// tick + history
+await sara.click('#mTick');
+for (const n of C.tick) await sara.locator('#main .item:not(.done)').filter({ hasText: new RegExp(n, 'i') }).first().locator('.check').click();
+await shot(sara, 'tick');
+await sara.click('#mHist'); await shot(sara, 'history');
+await sara.click('#mPlan');
+// search
+await sara.click('#searchBtn'); await sara.fill('#itemSearch', X.search); await shot(sara, 'search');
+await sara.click('#searchBtn'); await sleep(300);
+// + New menu, a to-do list
+await sara.click('#newBtn'); await shot(sara, 'newmenu');
+await sara.click('#newListBtn'); await sara.click('.type-pick .chip[data-type="todo"]');
+await sara.fill('#lName', X.todo); await sara.fill('#lDesc', X.todoDesc);
+await shot(sara, 'newlist');
+await sara.click('#lSave'); await shot(sara, 'todo');
+// a notebook with notes
+await sara.click('#newBtn'); await sara.click('#newNotebookBtn');
+await sara.fill('#lName', C.notebook); await sara.fill('#lDesc', C.notebookDesc);
+await shot(sara, 'newnotebook');
+await sara.click('#lSave'); await sleep(400);
+await sara.click('#newNoteBtn'); await sara.fill('#nTitle', C.noteTitle); await sara.fill('#nBody', C.noteBody); await sleep(2200);
+await shot(sara, 'note');
+await sara.click('#nBack'); await sleep(300);
+await sara.click('#newNoteBtn'); await sara.fill('#nTitle', X.note2); await sara.fill('#nBody', X.note2Body); await sleep(2200);
+await sara.click('#nBack');
+await shot(sara, 'notebook');
+// edit sheet of the notebook
+await sara.click('#editListBtn'); await shot(sara, 'editnotebook');
+await sara.keyboard.press('Escape'); await sara.locator('#listSheet').evaluate(e => e.remove()).catch(() => {});
+// share the notebook (edit) and the main list (view) with Omar
+await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail); await sara.click('#shareAddBtn'); await sleep(900);
+await shot(sara, 'share');
+const row = sara.locator('#shareSheet .acc-row').first();
+await row.locator('.seg-b[data-role="view"]').click(); await sleep(800);
+await sara.evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: 9999 }); });
+await shot(sara, 'share-access');
+await sara.click('#shareSheet .icon-btn'); await sleep(300);
+// Omar: the notebook shared with him, then he adds to the note
+await omar.reload(); await omar.locator('#main').waitFor(); await sleep(800);
+await openShared(omar, who.me, C.notebook);
+await shot(omar, 'omar-notebook');
+await omar.locator('.note-card', { hasText: C.noteTitle }).click();
+await omar.locator('#nBody').click(); await omar.keyboard.press('Control+End'); await omar.keyboard.type(C.otherAdds); await sleep(2200);
+await omar.click('#nBack');
+await openShared(omar, who.me, lang === 'ar' ? 'القائمة الرئيسية' : 'Main list');
+await shot(omar, 'omar-viewonly');
+// Sara: version history
+await sleep(1200);
+await sara.locator('.note-card', { hasText: C.noteTitle }).click();
+await sara.click('#nHist'); await shot(sara, 'versions');
+await sara.locator('.ver-row').first().click(); await shot(sara, 'changes');
+await sara.click('#nBack'); await sara.locator('.ver-row').nth(1).click(); await shot(sara, 'restore');
+await sara.click('#nBack'); await sara.click('#nBack'); await sara.click('#nBack');
+await sara.click('#mHist'); await shot(sara, 'activity');
+// the user menu
+await sara.click('#mPlan'); await sara.click('#userBtn'); await shot(sara, 'usermenu');
+
+await browser.close();
+console.log('shots saved to', path.relative(process.cwd(), out));

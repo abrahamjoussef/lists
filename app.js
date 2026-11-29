@@ -275,7 +275,10 @@ function toggleItemSearch(on){
   renderSearchBar(); render();
   if (itemSearchOn) setTimeout(()=>{ const i=$('itemSearch'); if(i) i.focus(); },30);
 }
+// the "is ready, add your first item/note" hint goes once the new list or notebook has something in it
+let readyHint=false;
 function render(){
+  if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
   renderSearchBar();
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.remove('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
@@ -1072,7 +1075,7 @@ function saveList(){
   closeListSheet();
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   openList(o, ref.id);
-  setStatus(t(S.type==='notes' ? 'notesListCreated' : 'listCreated',{name}));
+  setStatus(t(S.type==='notes' ? 'notesListCreated' : 'listCreated',{name})); readyHint=true;
 }
 function deleteList(l){
   if (myRoleOn(owner)!=='owner' || !l) return;
@@ -1184,7 +1187,7 @@ function openList(o, lid){
   listId = lid || store('lastList:'+o) || 'main';
   if (listsLoaded && (listId==='none' ? allLists().length : !allLists().some(l=>l.id===listId)) && !pendingLists.has(listId)) listId=firstListId();
   store('lastList:'+o, listId);
-  items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus('');
+  items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus(''); readyHint=false;
   notes=new Map(); notesLoaded=false; activity=[]; notesFor=null;
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
   curBase = hasList() ? listBase(o, listId) : '';

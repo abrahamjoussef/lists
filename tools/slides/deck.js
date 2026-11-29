@@ -1,0 +1,180 @@
+// The slides (about/slides), in English and Arabic. render.js turns each one into a 1600x900 JPG.
+// Kinds: title, cards, solution, features, built, quality, part, step (text + 1 or 2 phone shots), faq, end.
+// Phone shots come from tools/slides/shots/<lang>/<name>.png (made by shots.js); "en:items" picks a language.
+// **bold** is allowed in text.
+
+export const TESTS = { total: 0, passed: 0, failed: 0 }; // filled in by render.js from tools/slides/tests.json
+
+export const SLIDES = [
+  { kind: 'title', shots: ['welcome'],
+    en: { kicker: 'November 2026', h: 'Shared Lists', p: 'Lists and notebooks you share with the people you choose — what it is, why it matters, and how to use it.', pills: ['Business overview', 'User guide'] },
+    ar: { kicker: 'نوفمبر ٢٠٢٦', h: 'قوائم مشتركة', p: 'قوائم ودفاتر ملاحظات تشاركها مع من تختار — ما هي، ولماذا تهم، وكيف تستخدمها.', pills: ['نظرة عامة', 'دليل الاستخدام'] } },
+
+  { kind: 'cards', cols: 4,
+    en: { kicker: 'The problem', h: 'Shared lists and notes today are scattered', cards: [
+      ['chat', 'Lists live in chat', 'Requests and to-dos arrive as separate messages through the day and get buried before anyone acts on them.'],
+      ['people', 'Done twice, or not at all', 'Two people buy the same thing or do the same job, while what was actually needed is forgotten.'],
+      ['note', 'Notes go missing', 'A plan is written in one place and changed in another. Nobody knows which version is right, or what it said before.'],
+      ['lock', 'All or nothing', 'A shared note shows everything to everyone — there is no way to share one list and keep another private.'] ] },
+    ar: { kicker: 'المشكلة', h: 'القوائم والملاحظات المشتركة اليوم مبعثرة', cards: [
+      ['chat', 'القوائم في المحادثات', 'الطلبات والمهام تصل رسائل متفرقة طوال اليوم، وتضيع قبل أن ينفذها أحد.'],
+      ['people', 'تُنجز مرتين أو لا تُنجز', 'شخصان يشتريان الشيء نفسه أو يقومان بالعمل نفسه، وما كان مطلوبًا فعلًا يُنسى.'],
+      ['note', 'الملاحظات تضيع', 'خطة تُكتب في مكان وتُعدّل في آخر. لا أحد يعرف أي نسخة هي الصحيحة، ولا ماذا كانت قبل.'],
+      ['lock', 'كل شيء أو لا شيء', 'الملاحظة المشتركة تُظهر كل شيء للجميع — لا يمكنك مشاركة قائمة وإبقاء أخرى خاصة.'] ] } },
+
+  { kind: 'solution', shots: ['notebook'],
+    en: { kicker: 'The solution', h: 'Live lists and notebooks, shared one by one', p: 'Make a list for anything — shopping, to-dos, packing or an event — or a notebook for what you write. Share each one with the people who need it. Everyone sees each change on their phone right away.',
+      bullets: ['Opens in any phone browser — nothing to install from a store', 'One **+ New** button: a list to tick off, or a notebook to write in', 'Every note keeps its history: who changed what, and every earlier version', 'You choose who can view or edit each list and notebook', 'Arabic and English, on any phone'] },
+    ar: { kicker: 'الحل', h: 'قوائم ودفاتر حيّة، تشاركها واحدة واحدة', p: 'أنشئ قائمة لأي شيء — تسوق أو مهام أو تجهيز سفر أو مناسبة — أو دفترًا لما تكتبه. شارك كل واحدة مع من يحتاجها، والجميع يرى كل تغيير على جواله فورًا.',
+      bullets: ['يفتح في متصفح أي جوال — بدون تثبيت من متجر', 'زر **«+ جديد»** واحد: قائمة تعلّم عليها أو دفتر تكتب فيه', 'كل ملاحظة تحتفظ بسجلها: من غيّر ماذا، وكل نسخة سابقة', 'تختار من يرى أو يعدّل كل قائمة وكل دفتر', 'عربي وإنجليزي، على أي جوال'] } },
+
+  { kind: 'cards', cols: 2,
+    en: { kicker: 'What you gain', h: 'Less forgetting, less repeating, nothing lost', cards: [
+      ['check', 'Nothing forgotten', 'Add things the moment you think of them, from wherever you are.'],
+      ['people', 'Everyone in sync', 'A tick or an edit on one phone shows on every other phone instantly.'],
+      ['lock', 'The right people only', 'Each list and notebook goes only to the people you pick, as view or edit.'],
+      ['clock', 'Nothing lost', 'Finished items are saved by day, and every version of every note can be brought back.'] ] },
+    ar: { kicker: 'ما تكسبه', h: 'نسيان أقل، تكرار أقل، ولا شيء يضيع', cards: [
+      ['check', 'لا شيء يُنسى', 'أضف الأشياء لحظة تتذكرها، من أي مكان.'],
+      ['people', 'الجميع على اطلاع', 'التعليم أو التعديل على جوال يظهر فورًا على كل الجوالات.'],
+      ['lock', 'الأشخاص المناسبون فقط', 'كل قائمة وكل دفتر يصل فقط لمن تختارهم، عرضًا أو تعديلًا.'],
+      ['clock', 'لا شيء يضيع', 'ما تنجزه يُحفظ حسب اليوم، وكل نسخة من كل ملاحظة يمكن استرجاعها.'] ] } },
+
+  { kind: 'features',
+    en: { kicker: 'Features at a glance', h: 'Ten things the app does for you', cards: [
+      ['bolt', 'Live sync', 'Changes appear on every phone in seconds.'],
+      ['list', 'Lists of every kind', 'Shopping, to-do, packing and events, each with its own sections.'],
+      ['book', 'Shared notebooks', 'Notes you write together: plans, recipes, minutes.'],
+      ['clock', 'Version history', 'Who changed a note, what changed, and restore any version.'],
+      ['check', 'Tick-off mode', 'Big tick targets and a progress bar.'],
+      ['calendar', 'Automatic history', 'Everything you finish is saved by day.'],
+      ['lock', 'Share each one', 'No access, View or Edit for each person, on each list and notebook.'],
+      ['search', 'Search', 'Find any list or notebook, or anything inside it.'],
+      ['globe', 'Arabic & English', 'Full right-to-left layout and Arabic input.'],
+      ['cloud', 'Works offline', 'Keeps working with no signal, syncs later.'] ] },
+    ar: { kicker: 'الميزات باختصار', h: 'عشرة أشياء يقوم بها التطبيق لك', cards: [
+      ['bolt', 'مزامنة فورية', 'التغييرات تظهر على كل الجوالات خلال ثوانٍ.'],
+      ['list', 'قوائم لكل شيء', 'تسوق، مهام، تجهيز سفر ومناسبات، لكل نوع أقسامه.'],
+      ['book', 'دفاتر ملاحظات مشتركة', 'ملاحظات تكتبونها معًا: خطط، وصفات، محاضر.'],
+      ['clock', 'سجل النسخ', 'من غيّر الملاحظة وماذا تغيّر، واسترجع أي نسخة.'],
+      ['check', 'وضع الإنجاز', 'أزرار كبيرة للتعليم وشريط تقدّم.'],
+      ['calendar', 'سجل تلقائي', 'كل ما تنجزه يُحفظ حسب اليوم.'],
+      ['lock', 'شارك كل واحدة', 'بدون وصول أو عرض أو تعديل لكل شخص، على كل قائمة ودفتر.'],
+      ['search', 'البحث', 'اعثر على أي قائمة أو دفتر، أو أي شيء داخلها.'],
+      ['globe', 'عربي وإنجليزي', 'واجهة كاملة من اليمين لليسار وكتابة بالعربي.'],
+      ['cloud', 'يعمل بدون إنترنت', 'يستمر بلا شبكة، ويتزامن لاحقًا.'] ] } },
+
+  { kind: 'built',
+    en: { kicker: 'How it is built', h: 'A simple, low-cost web app on Azure', boxes: [
+      ['people', 'Everyone’s phones', 'Any browser on iPhone or Android, added to the home screen.'],
+      ['globe', 'Azure App Service', 'An ASP.NET Core (.NET 10) server sends the app and checks every change. Live updates over SignalR.'],
+      ['db', 'Azure SQL Database', 'Accounts, lists, notes and every note version, kept in Sweden Central.'] ],
+      notes: [
+      ['lock', 'Private by design.', 'The server checks every read and every change: only the owner and the people it is shared with can open a list or notebook.'],
+      ['cloud', 'Offline first.', 'A copy of each list stays on the phone; changes wait and sync when back online.'],
+      ['star', 'Low running cost.', 'The free App Service plan and the Azure SQL free offer cover everyday use.'] ] },
+    ar: { kicker: 'كيف بُني', h: 'تطبيق ويب بسيط وقليل التكلفة على Azure', boxes: [
+      ['people', 'جوالات الجميع', 'أي متصفح على آيفون أو أندرويد، مضاف إلى الشاشة الرئيسية.'],
+      ['globe', 'Azure App Service', 'خادم ASP.NET Core (‏.NET 10) يقدّم التطبيق ويتحقق من كل تغيير، مع تحديثات فورية عبر SignalR.'],
+      ['db', 'Azure SQL Database', 'الحسابات والقوائم والملاحظات وكل نسخة منها، محفوظة في منطقة السويد.'] ],
+      notes: [
+      ['lock', 'الخصوصية من الأساس.', 'الخادم يتحقق من كل قراءة وكل تغيير: لا يفتح القائمة أو الدفتر إلا صاحبه ومن شاركه معهم.'],
+      ['cloud', 'يعمل أولًا بدون إنترنت.', 'نسخة من كل قائمة تبقى على الجوال، والتغييرات تنتظر وتتزامن عند عودة الاتصال.'],
+      ['star', 'تكلفة تشغيل منخفضة.', 'خطة App Service المجانية وعرض Azure SQL المجاني يكفيان للاستخدام اليومي.'] ] } },
+
+  { kind: 'quality',
+    en: { kicker: 'Quality', h: 'Tested on every change', labels: ['automated checks', 'passed in the latest run', 'failed'],
+      p: 'Every pull request runs the app-logic tests, the server tests, and browser tests that use the real app: signing up, adding and ticking items, the + New menu, notebooks, sharing, a note edited from two phones, restoring versions, and Arabic. Installing on a real phone is checked by hand.' },
+    ar: { kicker: 'الجودة', h: 'يُختبر مع كل تغيير', labels: ['فحص تلقائي', 'نجح في آخر تشغيل', 'فشل'],
+      p: 'كل طلب دمج يشغّل اختبارات منطق التطبيق واختبارات الخادم واختبارات متصفح تستخدم التطبيق الحقيقي: التسجيل، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، المشاركة، ملاحظة تُعدّل من جوالين، استرجاع النسخ، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
+
+  { kind: 'part',
+    en: { kicker: 'Part 2', h: 'User guide', p: 'Eleven steps, from signing up to notebooks with full history.' },
+    ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'إحدى عشرة خطوة، من التسجيل إلى دفاتر الملاحظات بسجلها الكامل.' } },
+
+  { kind: 'step', shots: ['welcome', 'usermenu'],
+    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The welcome screen shows what the app can do — tap **Get started**.', 'Enter your name, email and a password (6+ characters) twice, then tap **Register**.'],
+      note: 'Already registered? Tap **Sign in**. Your name button at the top opens your profile, language, Install app and **Sign out**.' },
+    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **sharedlists.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب تعرض ما يستطيعه التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، ثم اضغط **تسجيل**.'],
+      note: 'مسجّل من قبل؟ اضغط **تسجيل الدخول**. زر اسمك في الأعلى يفتح ملفك الشخصي واللغة وتثبيت التطبيق و**تسجيل الخروج**.' } },
+
+  { kind: 'step', shots: ['typing', 'items'],
+    en: { kicker: 'Step 2 · Add items', h: 'Add what you need', ol: ['Type in the bar at the bottom and tap **Add**.', 'Put a number first or last for quantity: “2 milk” or “milk 2”.', 'Add a description after a dash: “2 milk - full fat”.', 'Tap an item to edit its name, description or section; use − and + for quantity.'],
+      note: 'Items sort into sections by themselves. Tap a suggestion to add it in one tap.' },
+    ar: { kicker: 'الخطوة ٢ · إضافة الأغراض', h: 'أضف ما تحتاجه', ol: ['اكتب في الشريط بالأسفل واضغط **إضافة**.', 'ضع رقمًا في البداية أو النهاية للكمية: «حليب ٢» أو «٢ حليب».', 'أضف وصفًا بعد شرطة: «حليب ٢ - كامل الدسم».', 'اضغط على الغرض لتعديل اسمه أو وصفه أو قسمه، واستخدم − و+ للكمية.'],
+      note: 'الأغراض تترتب في أقسام تلقائيًا. اضغط على اقتراح لإضافته بلمسة.' } },
+
+  { kind: 'step', shots: ['tick'],
+    en: { kicker: 'Step 3 · Tick off', h: 'Tick things off as they’re done', ol: ['Tap **Shop** at the top right — it’s **Do**, **Pack** or **Prepare** on other list types.', 'Tap an item to tick it.', 'The green bar shows how much of the list is done.', 'Everyone the list is shared with sees the ticks live.'],
+      note: 'Ticked items clear themselves the next day; they are already saved in History.' },
+    ar: { kicker: 'الخطوة ٣ · الإنجاز', h: 'علّم على ما أنجزته', ol: ['اضغط **التسوق** في الأعلى — وفي الأنواع الأخرى **إنجاز** أو **تجهيز** أو **تحضير**.', 'اضغط على الغرض لتعلّم عليه.', 'الشريط الأخضر يوضح كم أُنجز من القائمة.', 'كل من تشاركه القائمة يرى التعليم مباشرة.'],
+      note: 'الأغراض المعلَّمة تختفي في اليوم التالي، وهي محفوظة في السجل.' } },
+
+  { kind: 'step', shots: ['history'],
+    en: { kicker: 'Step 4 · History', h: 'Everything you finish is saved', ol: ['Tap **History** to see past days, newest first.', 'Each day’s ticked items are grouped, with who ticked them.', 'Tap **+ Add** to put one item back on the list.', 'Tap **Add all items** to repeat a whole day.'],
+      note: 'The top tiles show how often you used the list, this month’s count and the most-added item.' },
+    ar: { kicker: 'الخطوة ٤ · السجل', h: 'كل ما تنجزه محفوظ', ol: ['اضغط **السجل** لترى الأيام السابقة، الأحدث أولًا.', 'أغراض كل يوم مجمّعة، مع من علّم عليها.', 'اضغط **+ إضافة** لإرجاع غرض إلى القائمة.', 'اضغط **أضف كل الأغراض** لتكرار يوم كامل.'],
+      note: 'المربعات في الأعلى تعرض عدد مرات الاستخدام، وعدد هذا الشهر، والغرض الأكثر إضافة.' } },
+
+  { kind: 'step', shots: ['newmenu', 'newlist'],
+    en: { kicker: 'Step 5 · + New', h: 'One button for every list', ol: ['Tap **+ New** at the end of the list row, then **List**.', 'Pick a type: **Shopping**, **To-do**, **Packing** or **Event**.', 'Type a name and an optional description, pick an icon, tap **Create**.', 'Each type brings its own sections and suggestions — chores, calls and bills for a to-do list, for example.'],
+      note: 'Change a list’s type, name, icon or description any time with ✎.' },
+    ar: { kicker: 'الخطوة ٥ · «+ جديد»', h: 'زر واحد لكل قائمة', ol: ['اضغط **«+ جديد»** في آخر صف القوائم، ثم **قائمة**.', 'اختر النوع: **تسوق** أو **مهام** أو **تجهيز سفر** أو **مناسبة**.', 'اكتب اسمًا ووصفًا اختياريًا، واختر أيقونة، ثم اضغط **إنشاء**.', 'لكل نوع أقسامه واقتراحاته — أعمال المنزل والمكالمات والفواتير لقائمة المهام مثلًا.'],
+      note: 'غيّر نوع القائمة أو اسمها أو أيقونتها أو وصفها في أي وقت من ✎.' } },
+
+  { kind: 'step', shots: ['notebook', 'note'],
+    en: { kicker: 'Step 6 · Notebooks', h: 'Write notes in a notebook', ol: ['Tap **+ New**, then **Notebook**; name it and tap **Create**.', 'Tap **+ New note**, type a title, then the text.', 'It saves itself as you type — **Saved** shows at the top.', 'Each note in a notebook needs its own title, and your lists and notebooks each need their own name.'],
+      note: 'Anyone you give **Edit** can write in the notebook; **View** lets them read it.' },
+    ar: { kicker: 'الخطوة ٦ · دفاتر الملاحظات', h: 'اكتب ملاحظاتك في دفتر', ol: ['اضغط **«+ جديد»** ثم **دفتر ملاحظات**، وسمّه واضغط **إنشاء**.', 'اضغط **«+ ملاحظة جديدة»**، واكتب عنوانًا ثم النص.', 'تُحفظ وأنت تكتب — تظهر **تم الحفظ** في الأعلى.', 'لكل ملاحظة في الدفتر عنوان خاص بها، ولكل قائمة ودفتر لديك اسم خاص به.'],
+      note: 'من تعطيه **تعديل** يكتب في الدفتر، و**عرض** يتيح له القراءة.' } },
+
+  { kind: 'step', shots: ['versions', 'changes'],
+    en: { kicker: 'Step 7 · Note history', h: 'See every version, bring any back', ol: ['Open a note and tap **History**.', 'Each version shows who saved it and when.', 'Tap one: **Changes** marks what was added or removed; **Full text** shows it whole.', 'Tap **Restore this version** to bring it back — the restore is saved as a new version, so nothing is lost.'],
+      note: 'The notebook’s **History** tab lists who created, changed, restored or deleted each note.' },
+    ar: { kicker: 'الخطوة ٧ · سجل الملاحظة', h: 'شاهد كل نسخة واسترجع أيًا منها', ol: ['افتح الملاحظة واضغط **السجل**.', 'كل نسخة تعرض من حفظها ومتى.', 'اضغط على نسخة: **التغييرات** تبيّن ما أُضيف أو حُذف، و**النص الكامل** يعرضها كاملة.', 'اضغط **استعادة هذه النسخة** لإعادتها — والاسترجاع نفسه يُحفظ كنسخة جديدة، فلا يضيع شيء.'],
+      note: 'تبويب **السجل** في الدفتر يعرض من أنشأ أو غيّر أو استرجع أو حذف كل ملاحظة.' } },
+
+  { kind: 'step', shots: ['share', 'share-access'],
+    en: { kicker: 'Step 8 · Sharing', h: 'Share each list and notebook with the right people', ol: ['Open the list or notebook and tap **Sharing**.', 'Choose **Can edit** or **View only**, enter their email and tap **Add** — they get the one you have open.', 'Under their name, choose **No access**, **View** or **Edit** for each of your lists and notebooks.', 'Tap **Email** to tell them, from your own mail app.'],
+      note: 'Not signed up yet? They get an invite, and it turns into access when they register with that email. **Remove** takes away all access at once.' },
+    ar: { kicker: 'الخطوة ٨ · المشاركة', h: 'شارك كل قائمة وكل دفتر مع الأشخاص المناسبين', ol: ['افتح القائمة أو الدفتر واضغط **المشاركة**.', 'اختر **يمكنه التعديل** أو **عرض فقط**، واكتب بريده واضغط **إضافة** — يحصل على المفتوح أمامك.', 'تحت اسمه اختر **لا وصول** أو **عرض** أو **تعديل** لكل قائمة ودفتر لديك.', 'اضغط **راسل** لإبلاغه من تطبيق البريد لديك.'],
+      note: 'لم يسجّل بعد؟ تصله دعوة، وتتحول إلى صلاحية عندما يسجّل بذلك البريد. **إزالة** تلغي كل الصلاحيات دفعة واحدة.' } },
+
+  { kind: 'step', shots: ['omar-notebook', 'omar-viewonly'],
+    en: { kicker: 'Step 9 · Shared with you', h: 'Open what others share with you', ol: ['The top row shows **Me** and each person who shared with you.', 'Tap a person to see only the lists and notebooks they shared.', 'With **Edit**, add items or write notes — their phone updates right away.', 'With view-only access, a yellow banner explains you can look but not change.'],
+      note: 'Your changes to a shared note are kept in its history, under your name.' },
+    ar: { kicker: 'الخطوة ٩ · المشارَك معك', h: 'افتح ما يشاركه الآخرون معك', ol: ['الصف العلوي يعرض **أنا** وكل شخص شارك معك.', 'اضغط على الشخص لترى القوائم والدفاتر التي شاركها فقط.', 'مع **تعديل** أضف الأغراض أو اكتب الملاحظات — وجواله يتحدّث فورًا.', 'مع صلاحية العرض فقط، يوضح شريط أصفر أنك ترى ولا تعدّل.'],
+      note: 'تعديلاتك على الملاحظة المشتركة تُحفظ في سجلها باسمك.' } },
+
+  { kind: 'step', shots: ['search', 'editnotebook'],
+    en: { kicker: 'Step 10 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or **Delete** it.', 'Under the tabs you see the description and when it was made.'],
+      note: 'Only the owner can create, edit or delete. Delete everything and the app offers **+ Create a list or notebook**.' },
+    ar: { kicker: 'الخطوة ١٠ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو **حذف**.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
+      note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا»**.' } },
+
+  { kind: 'step', shots: { en: ['ar:items', 'en:items'], ar: ['en:items', 'ar:items'] },
+    en: { kicker: 'Step 11 · Language', h: 'Use it in Arabic or English', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font.', 'Type items in Arabic too — Arabic digits work, and items are sorted into sections.', 'Each phone remembers its own language.'],
+      note: 'Two people can use different languages on the same shared list.' },
+    ar: { kicker: 'الخطوة ١١ · اللغة', h: 'استخدمه بالعربي أو بالإنجليزي', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو في الأعلى أو من قائمتك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي.', 'اكتب الأغراض بالعربي أيضًا — الأرقام العربية تعمل، والأغراض تترتب في أقسام.', 'كل جوال يتذكر لغته.'],
+      note: 'شخصان يمكنهما استخدام لغتين مختلفتين على القائمة المشتركة نفسها.' } },
+
+  { kind: 'faq',
+    en: { kicker: 'Tips & questions', h: 'Quick answers', cards: [
+      ['Don’t see a change?', 'Close the app and open it again to load the latest version.'],
+      ['No signal?', 'Keep going; changes sync when you are back online.'],
+      ['Changed a note by mistake?', 'Open it, tap History and restore the version you want.'],
+      ['Where is “+ New list”?', 'Lists and notebooks share one **+ New** button at the end of the list row.'],
+      ['Forgot your password?', 'Reset by email isn’t switched on yet — ask the person who runs Shared Lists.'],
+      ['Can’t add items?', 'You have view-only access; ask its owner for Edit.'] ] },
+    ar: { kicker: 'نصائح وأسئلة', h: 'إجابات سريعة', cards: [
+      ['لا ترى تغييرًا؟', 'أغلق التطبيق وافتحه مرة أخرى لتحميل آخر نسخة.'],
+      ['لا توجد شبكة؟', 'استمر، والتغييرات تتزامن عند عودة الاتصال.'],
+      ['عدّلت ملاحظة بالخطأ؟', 'افتحها، واضغط السجل، واسترجع النسخة التي تريدها.'],
+      ['أين «+ قائمة جديدة»؟', 'القوائم والدفاتر يجمعها زر **«+ جديد»** واحد في آخر صف القوائم.'],
+      ['نسيت كلمة المرور؟', 'الاستعادة بالبريد غير مفعّلة بعد — اسأل المسؤول عن قوائم مشتركة.'],
+      ['لا تستطيع الإضافة؟', 'لديك صلاحية عرض فقط؛ اطلب من صاحب القائمة صلاحية التعديل.'] ] } },
+
+  { kind: 'end',
+    en: { kicker: 'Start today', h: 'Make your first shared list', url: 'sharedlists.azurewebsites.net', p: 'Open it on your phone, sign up, and add it to your home screen.' },
+    ar: { kicker: 'ابدأ اليوم', h: 'أنشئ أول قائمة مشتركة', url: 'sharedlists.azurewebsites.net', p: 'افتحه على جوالك، وسجّل، وأضفه إلى الشاشة الرئيسية.' } },
+];
