@@ -148,9 +148,9 @@ export const SLIDES = [
 
   { kind: 'step', shots: ['search', 'editnotebook'],
     en: { kicker: 'Step 10 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or **Delete** it.', 'Under the tabs you see the description and when it was made.'],
-      note: 'Only the owner can create, edit or delete. Delete everything and the app offers **+ Create a list or notebook**.' },
+      note: 'Only the owner can create, edit or delete. A short message confirms what was deleted, then fades away. Delete everything and the app offers **+ Create a list or notebook**.' },
     ar: { kicker: 'الخطوة ١٠ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو **حذف**.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
-      note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا»**.' } },
+      note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:items'], ar: ['en:items', 'ar:items'] },
     en: { kicker: 'Step 11 · Language', h: 'Use it in Arabic or English', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font.', 'Type items in Arabic too — Arabic digits work, and items are sorted into sections.', 'Each phone remembers its own language.'],
