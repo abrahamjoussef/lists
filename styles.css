@@ -383,3 +383,16 @@ html[lang=ar] h1{font-size:22px}
 .n-back{flex:none}
 .n-problem{color:#b36b00;font-size:13.5px;margin:6px 2px 0}
 .n-problem.hidden{display:none}
+
+/* ---- "+ New" menu: list or notebook ---- */
+.new-sheet{justify-content:center}
+.new-sheet .box{max-width:560px;margin:0 auto}
+.new-opt{display:flex;align-items:center;gap:14px;width:100%;margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.new-opt:hover,.new-opt:focus-visible{border-color:var(--green)}
+.new-opt .no-ic{flex:none;font-size:26px}
+.new-opt .no-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.new-opt .no-tx b{font-size:16px}
+.new-opt .no-tx small{color:var(--muted);font-size:13.5px;line-height:1.35}
+.new-opt .chev{color:var(--muted)}
+[dir=rtl] .new-opt .chev{transform:scaleX(-1)}
+.new-cancel{display:block;width:100%;margin-top:14px;padding:13px;border-radius:12px;font-weight:800}

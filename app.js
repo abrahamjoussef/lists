@@ -1,11 +1,11 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=34";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=34";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=34";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=34";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=34";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=35";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=35";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=35";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=35";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=35";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -206,9 +206,8 @@ function renderNoLists(){
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
-    const b=el('button','btn btn-primary nl-create',t('createFirstList')); b.type='button'; b.id='createFirstList'; b.onclick=()=>openListSheet(null);
-    const nb=el('button','btn btn-soft nl-create',t('createFirstNotebook')); nb.type='button'; nb.id='createFirstNotebook'; nb.onclick=()=>openListSheet(null,'notes');
-    e.append(b, nb);
+    const b=el('button','btn btn-primary nl-create',t('createFirst')); b.type='button'; b.id='createFirstList'; b.setAttribute('aria-haspopup','dialog'); b.onclick=openNewMenu;
+    e.appendChild(b);
   }
   main.appendChild(e);
 }
@@ -959,8 +958,7 @@ function renderLists(){
   }
   if (listSearchOpen){ box.appendChild(el('span','ls-none hidden',t('noListMatches'))); filterListTabs(); }
   if (ed){
-    const n=el('button','ltab new',t('newList')); n.type='button'; n.id='newListBtn'; n.onclick=()=>openListSheet(null); box.appendChild(n);
-    const nb=el('button','ltab new',t('newNotebook')); nb.type='button'; nb.id='newNotebookBtn'; nb.onclick=()=>openListSheet(null,'notes'); box.appendChild(nb);
+    const n=el('button','ltab new',t('newAny')); n.type='button'; n.id='newBtn'; n.setAttribute('aria-haspopup','dialog'); n.onclick=openNewMenu; box.appendChild(n);
   }
   const act = box.querySelector('.ltab.on'); if (!listSearchOpen && act && act.scrollIntoView) try{ act.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){}
   if (listSearchOpen && hadFocus){ const i=$('listSearch'); if(i){ i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} } }
@@ -970,6 +968,27 @@ function renderLists(){
 const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦'];
 let listSheet=null;
 function closeListSheet(){ listSheet=null; const s=$('listSheet'); if(s) s.remove(); }
+// "+ New": one button for both kinds, then the person picks a list (items to tick) or a notebook (notes)
+function closeNewMenu(){ const s=$('newSheet'); if(s) s.remove(); document.removeEventListener('keydown', newMenuKeys); }
+function newMenuKeys(e){ if(e.key==='Escape') closeNewMenu(); }
+function openNewMenu(){
+  if(owner!==uid) return viewOnly();
+  closeNewMenu();
+  const wrap=el('div','sheet new-sheet'); wrap.id='newSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeNewMenu(); };
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','newSheetTitle');
+  const h=el('h3',null,t('newWhat')); h.id='newSheetTitle'; box.appendChild(h);
+  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc']]){
+    const b=el('button','new-opt'); b.type='button'; b.id=id;
+    const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
+    b.append(el('span','no-ic',icon), tx, el('span','chev','›'));
+    b.onclick=()=>{ closeNewMenu(); openListSheet(null, kind); };
+    box.appendChild(b);
+  }
+  const c=el('button','btn new-cancel',t('cancel')); c.type='button'; c.onclick=closeNewMenu; box.appendChild(c);
+  wrap.appendChild(box); document.body.appendChild(wrap);
+  document.addEventListener('keydown', newMenuKeys);
+  setTimeout(()=>{ const f=$('newListBtn'); if(f) f.focus(); },50);
+}
 // lists and notebooks (lists of notes) are made from separate buttons; kind 'notes' opens the notebook version
 function openListSheet(l, kind){
   if(owner!==uid) return viewOnly();

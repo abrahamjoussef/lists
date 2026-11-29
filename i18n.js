@@ -123,6 +123,7 @@ const EN = {
   fRemoved: '{name} no longer has access to your list.', fRemoveFail: "Couldn't remove them. Please try again.",
   they: 'They', someone: 'Someone',
   // notes lists
+  newAny: '+ New', createFirst: '+ Create a list or notebook', newWhat: 'What would you like to create?', newKindList: 'List', newKindListDesc: 'Items to tick off: shopping, to-dos, packing, events.', newKindNotebook: 'Notebook', newKindNotebookDesc: 'Notes you write and share, with full history.',
   newNotebook: '+ New notebook', createFirstNotebook: '+ Create a notebook', newNotebookTitle: 'New notebook', editNotebookTitle: 'Edit notebook',
   newNotebookSub: 'A place for notes you write and share. Every note keeps its full history.',
   notebookName: 'Notebook name', notebookNamePh: 'e.g. Trip ideas, Recipes, Work',
@@ -268,6 +269,7 @@ const AR = {
   fRemoved: 'لم يعد بإمكان {name} الوصول إلى قائمتك.', fRemoveFail: 'تعذّرت الإزالة. حاول مرة أخرى.',
   they: 'الشخص', someone: 'شخص',
   // notes lists
+  newAny: '+ جديد', createFirst: '+ أنشئ قائمة أو دفترًا', newWhat: 'ماذا تريد أن تنشئ؟', newKindList: 'قائمة', newKindListDesc: 'عناصر تحددها عند إنجازها: تسوق، مهام، تجهيز سفر، مناسبات.', newKindNotebook: 'دفتر ملاحظات', newKindNotebookDesc: 'ملاحظات تكتبها وتشاركها، مع سجلها الكامل.',
   newNotebook: '+ دفتر ملاحظات جديد', createFirstNotebook: '+ أنشئ دفتر ملاحظات', newNotebookTitle: 'دفتر ملاحظات جديد', editNotebookTitle: 'تعديل دفتر الملاحظات',
   newNotebookSub: 'مكان للملاحظات التي تكتبها وتشاركها. كل ملاحظة تحتفظ بسجلها الكامل.',
   notebookName: 'اسم الدفتر', notebookNamePh: 'مثال: أفكار السفر، وصفات، العمل',
