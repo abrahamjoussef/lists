@@ -15,15 +15,15 @@ public class CryptoTests
     }
 
     // the example in https://github.com/firebase/scrypt
-    static readonly FirebaseHashConfig Example = new(
+    static readonly ImportedPasswordHash Example = new(
         "jxspr8Ki0RYycVU8zykbdLGjFQ3McFUH0uiiTvC8pVMXAn210wjLNmdZJzxUECKbm0QsEmYUSDzZvpjeJ9WmXA==", "Bw==", 8, 14);
     const string Salt = "42xEC+ixf3L2lw==";
     const string Hash = "lSrfV15cpx95/sZS2W9c9Kp6i/LVgQNDNC/qzrCnh1SAyZvqmZqAjTdn3aoItz+VHjoZilo78198JAdRuid5lQ==";
 
-    [Fact] public void Firebase_password_is_accepted() => Assert.True(Example.Verify("user1password", Salt, Hash));
+    [Fact] public void Imported_password_is_accepted() => Assert.True(Example.Verify("user1password", Salt, Hash));
     // accounts copied through the Identity Toolkit API come with URL-safe base64 (- and _), sometimes unpadded
     [Fact]
-    public void Url_safe_base64_from_the_firebase_api_is_accepted()
+    public void Url_safe_base64_is_accepted()
     {
         static string Url(string b) => b.Replace('+', '-').Replace('/', '_');
         var cfg = Example with { SignerKey = Url(Example.SignerKey).TrimEnd('=') };
@@ -31,5 +31,5 @@ public class CryptoTests
         Assert.False(cfg.Verify("wrong", Url(Salt), Url(Hash)));
     }
 
-    [Fact] public void Wrong_firebase_password_is_refused() => Assert.False(Example.Verify("user1passwore", Salt, Hash));
+    [Fact] public void Wrong_imported_password_is_refused() => Assert.False(Example.Verify("user1passwore", Salt, Hash));
 }

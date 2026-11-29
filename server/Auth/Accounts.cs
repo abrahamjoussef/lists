@@ -6,8 +6,8 @@ namespace SharedLists.Auth;
 
 /// <summary>
 /// A person's account. PasswordHash is "pbkdf2:..." (ASP.NET Core Identity's format) for accounts
-/// made or signed into here, or "fbscrypt:{salt}:{hash}" for an account brought over from Firebase
-/// that hasn't signed in since; it is upgraded to pbkdf2 on its first sign-in.
+/// made or signed into here, or "fbscrypt:{salt}:{hash}" for an account imported from the app's
+/// previous host that hasn't signed in since (see ImportedPasswordHash); it is upgraded to pbkdf2 on its first sign-in.
 /// </summary>
 public sealed record Account(string Uid, string Email, string DisplayName, string PasswordHash, DateTime CreatedAt);
 

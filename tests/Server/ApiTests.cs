@@ -16,10 +16,10 @@ public sealed class AppFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder b)
     {
         // the example project settings from https://github.com/firebase/scrypt
-        b.UseSetting("FirebaseHash:SignerKey", "jxspr8Ki0RYycVU8zykbdLGjFQ3McFUH0uiiTvC8pVMXAn210wjLNmdZJzxUECKbm0QsEmYUSDzZvpjeJ9WmXA==");
-        b.UseSetting("FirebaseHash:SaltSeparator", "Bw==");
-        b.UseSetting("FirebaseHash:Rounds", "8");
-        b.UseSetting("FirebaseHash:MemCost", "14");
+        b.UseSetting("ImportedPasswordHash:SignerKey", "jxspr8Ki0RYycVU8zykbdLGjFQ3McFUH0uiiTvC8pVMXAn210wjLNmdZJzxUECKbm0QsEmYUSDzZvpjeJ9WmXA==");
+        b.UseSetting("ImportedPasswordHash:SaltSeparator", "Bw==");
+        b.UseSetting("ImportedPasswordHash:Rounds", "8");
+        b.UseSetting("ImportedPasswordHash:MemCost", "14");
         b.UseSetting("Auth:AttemptsPerMinute", "100000");
     }
 }
@@ -103,19 +103,37 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
-    public async Task Accounts_from_firebase_keep_their_password_and_are_upgraded()
+    public async Task Imported_accounts_keep_their_password_and_are_upgraded()
     {
         var accounts = f.Services.GetRequiredService<IAccountStore>();
         var email = NewEmail();
-        await accounts.CreateAsync(new Account("fbUid0000000000000000000001", email, "Old",
+        await accounts.CreateAsync(new Account("oldUid000000000000000000001", email, "Old",
             "fbscrypt:42xEC+ixf3L2lw==:lSrfV15cpx95/sZS2W9c9Kp6i/LVgQNDNC/qzrCnh1SAyZvqmZqAjTdn3aoItz+VHjoZilo78198JAdRuid5lQ==", DateTime.UtcNow));
         var anon = f.CreateClient();
         Assert.Equal("auth/invalid-credential", await Code(await anon.PostAsJsonAsync("/api/auth/signin", new { email, password = "nope123" })));
         var res = await anon.PostAsJsonAsync("/api/auth/signin", new { email, password = "user1password" });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        Assert.Equal("fbUid0000000000000000000001", (string)(await res.Content.ReadFromJsonAsync<JsonObject>())!["user"]!["uid"]!);
+        Assert.Equal("oldUid000000000000000000001", (string)(await res.Content.ReadFromJsonAsync<JsonObject>())!["user"]!["uid"]!);
         Assert.StartsWith("pbkdf2:", (await accounts.FindByEmailAsync(email))!.PasswordHash);
         res = await anon.PostAsJsonAsync("/api/auth/signin", new { email, password = "user1password" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Imported_hash_settings_are_still_read_under_their_older_name()
+    {
+        // the live app has them as FirebaseHash__*; they keep working until renamed to ImportedPasswordHash__*
+        using var old = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("FirebaseHash:SignerKey", "jxspr8Ki0RYycVU8zykbdLGjFQ3McFUH0uiiTvC8pVMXAn210wjLNmdZJzxUECKbm0QsEmYUSDzZvpjeJ9WmXA==");
+            b.UseSetting("FirebaseHash:SaltSeparator", "Bw==");
+            b.UseSetting("FirebaseHash:Rounds", "8");
+            b.UseSetting("FirebaseHash:MemCost", "14");
+        });
+        var email = NewEmail();
+        await old.Services.GetRequiredService<IAccountStore>().CreateAsync(new Account("oldUid000000000000000000002", email, "Old",
+            "fbscrypt:42xEC+ixf3L2lw==:lSrfV15cpx95/sZS2W9c9Kp6i/LVgQNDNC/qzrCnh1SAyZvqmZqAjTdn3aoItz+VHjoZilo78198JAdRuid5lQ==", DateTime.UtcNow));
+        var res = await old.CreateClient().PostAsJsonAsync("/api/auth/signin", new { email, password = "user1password" });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
     }
 

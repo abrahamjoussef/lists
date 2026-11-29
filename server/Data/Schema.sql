@@ -14,7 +14,7 @@ BEGIN
     CREATE INDEX IX_Documents_Parent ON dbo.Documents (Parent) INCLUDE (DocId);
 END
 
--- Accounts. Uid is kept from Firebase for people who had an account there, so every path above still matches.
+-- Accounts. Imported accounts keep the uid they had on the app's previous host, so every path above still matches.
 IF OBJECT_ID('dbo.Users') IS NULL
 BEGIN
     CREATE TABLE dbo.Users (

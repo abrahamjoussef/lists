@@ -5,7 +5,7 @@ namespace SharedLists.Data;
 public record Caller(string Uid, string Email);
 
 /// <summary>
-/// Who may read and write which documents. A line-for-line port of the app's old firestore.rules:
+/// Who may read and write which documents. A line-for-line port of the sharing rules the app had on its previous host:
 /// lists are shared one by one, users/{owner}.access[memberUid][listId] = 'edit' | 'view', and
 /// users/{owner}.invites[email].lists[listId] for people who had no account yet when invited.
 /// Anything not matched here is refused. The app only reads records directly; every change goes through

@@ -1,7 +1,6 @@
 // Sign-in against the app's own server (accounts live in Azure SQL).
-// Same functions and error codes the app used with Firebase Auth, so app.js barely changed.
 const TOKEN = 'sl.token', USER = 'sl.user';
-const auth = { currentUser: null };
+const state = { user: null };
 const listeners = new Set();
 let settled = false;
 
@@ -11,15 +10,15 @@ const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStor
 export const token = () => get(TOKEN);
 
 function toUser(u) {
-  return { uid: u.uid, email: u.email, displayName: u.displayName || '', isAnonymous: false,
+  return { uid: u.uid, email: u.email, displayName: u.displayName || '',
            metadata: { creationTime: new Date(u.createdAt || Date.now()).toUTCString() } };
 }
 function setUser(u, tok) {
   if (tok !== undefined) put(TOKEN, tok);
   put(USER, u ? JSON.stringify(u) : null);
-  auth.currentUser = u ? toUser(u) : null;
+  state.user = u ? toUser(u) : null;
   settled = true;
-  for (const cb of listeners) try { cb(auth.currentUser); } catch (e) { console.error(e); }
+  for (const cb of listeners) try { cb(state.user); } catch (e) { console.error(e); }
 }
 
 export async function call(path, body) {
@@ -37,13 +36,15 @@ export async function call(path, body) {
 }
 
 /** Called by store.js when the server no longer accepts our session. */
-export function sessionEnded() { if (auth.currentUser) { setUser(null, null); location.reload(); } }
+export function sessionEnded() { if (state.user) { setUser(null, null); location.reload(); } }
 
-export function getAuth() { return auth; }
+/** The signed-in account ({uid, email, displayName, metadata}), or null. */
+export const currentUser = () => state.user;
 
-export function onAuthStateChanged(_auth, cb) {
+/** Calls cb(user or null) once the account is known, and on every sign-in and sign-out. */
+export function onUserChanged(cb) {
   listeners.add(cb);
-  if (settled) cb(auth.currentUser);
+  if (settled) cb(state.user);
   return () => listeners.delete(cb);
 }
 
@@ -53,40 +54,34 @@ export function onAuthStateChanged(_auth, cb) {
   if (!tok || !saved) { setTimeout(() => setUser(null, null)); return; }
   let u; try { u = JSON.parse(saved); } catch (e) { setTimeout(() => setUser(null, null)); return; }
   setTimeout(() => setUser(u));
-  call('me').then(fresh => { put(USER, JSON.stringify(fresh)); if (auth.currentUser) Object.assign(auth.currentUser, toUser(fresh)); })
+  call('me').then(fresh => { put(USER, JSON.stringify(fresh)); if (state.user) Object.assign(state.user, toUser(fresh)); })
     .catch(e => { if (e.status === 401) sessionEnded(); });
 })();
 
-export async function createUserWithEmailAndPassword(_auth, email, password) {
+export async function register(email, password) {
   const r = await call('register', { email, password, name: window._pendingName || '' });
   setUser(r.user, r.token);
-  return { user: auth.currentUser };
+  return { user: state.user };
 }
 
-export async function signInWithEmailAndPassword(_auth, email, password) {
+export async function signIn(email, password) {
   const r = await call('signin', { email, password });
   setUser(r.user, r.token);
-  return { user: auth.currentUser };
+  return { user: state.user };
 }
 
-export async function updateProfile(user, { displayName }) {
-  const u = await call('profile', { displayName });
-  put(USER, JSON.stringify(u));
-  user.displayName = u.displayName;
-}
-
-export async function sendPasswordResetEmail(_auth, email) {
+export async function requestPasswordReset(email) {
   try { await call('reset', { email }); }
   catch (e) { if (e.code === 'auth/operation-not-allowed') e.code = 'auth/reset-unavailable'; throw e; }
 }
 
 /** Finishes a reset from the emailed link (?reset=code). */
-export async function confirmPasswordReset(_auth, code, password) { await call('reset/confirm', { code, password }); }
+export async function finishPasswordReset(code, password) { await call('reset/confirm', { code, password }); }
 
 export async function signOut() {
   try { await call('signout', {}); } catch (e) {}
   // forget the lists this phone kept for offline use (unsent changes stay, for the next sign-in)
-  const uid = auth.currentUser && auth.currentUser.uid;
+  const uid = state.user && state.user.uid;
   try { for (const k of Object.keys(localStorage)) if (uid && k.startsWith('sl.c:' + uid + ':')) localStorage.removeItem(k); } catch (e) {}
   setUser(null, null);
 }

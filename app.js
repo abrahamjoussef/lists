@@ -1,11 +1,11 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
-// store.js (same shape as Firestore's API); every change is a named server action (server/Actions.cs).
-import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, deleteField, onSnapshot as fsSnap, act as serverAct } from "./store.js?v=31";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "./account.js?v=31";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, setLang, applyStatic } from "./i18n.js?v=31";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=31";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches } from "./logic.js?v=31";
+// store.js; every change is a named server action (server/Actions.cs).
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=32";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=32";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, setLang, applyStatic } from "./i18n.js?v=32";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=32";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches } from "./logic.js?v=32";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -80,7 +80,7 @@ function toggle(id){
 // ---- automatic trips: every ticked item goes into that day's trip (the server files it; this updates the screen) ----
 function logHistory(it, done, t){
   const key = 'd-'+dayKey(t||Date.now());
-  const entry = done ? {name:it.name, qty:it.qty, cat:it.cat, note:it.note||'', by:me||null, at:t} : deleteField();
+  const entry = done ? {name:it.name, qty:it.qty, cat:it.cat, note:it.note||'', by:me||null, at:t} : removeField();
   // update local copy right away
   let trip = trips.find(h=>h.id===key);
   if (done){
@@ -227,7 +227,7 @@ async function loadOtherItems(){
   if (otherCache && otherCache.key===key && Date.now()-otherCache.at<30000) return otherCache.data;
   const data=new Map();
   await Promise.all(others.map(async l=>{
-    try{ const s=await getDocs(collection(fs, listBase(owner,l.id)+'items')); data.set(l.id, s.docs.map(d=>d.data()||{})); }catch(e){}
+    try{ const s=await readCollection(collection(listBase(owner,l.id)+'items')); data.set(l.id, s.docs.map(d=>d.data()||{})); }catch(e){}
   }));
   otherCache={key, at:Date.now(), data}; return data;
 }
@@ -442,17 +442,17 @@ $('mTick').onclick=()=>{mode='tick'; try{localStorage.setItem('listsMode',mode)}
 $('mHist').onclick=()=>{mode='trips'; render();};
 
 
-// ---- reading records (same shape the app code used with Firestore) ----
-function mkDb(fs, base){
+// ---- reading records ----
+function mkDb(base){
   const wrapDoc = r => ({
     id: r.id,
-    onSnapshot: (n, e) => fsSnap(r, {includeMetadataChanges:true}, s => n({exists:s.exists(), data:()=>s.data(), metadata:s.metadata}), e)
+    listen: (n, e) => listen(r, s => n({exists:s.exists(), data:()=>s.data(), metadata:s.metadata}), e)
   });
   return {
-    doc: p => wrapDoc(doc(fs, base + p)),
+    doc: p => wrapDoc(doc(base + p)),
     collection: p => ({
-      doc: id => wrapDoc(id ? doc(fs, base + p, id) : doc(collection(fs, base + p))),
-      onSnapshot: (n, e) => fsSnap(collection(fs, base + p), {includeMetadataChanges:true},
+      doc: id => wrapDoc(id ? doc(base + p, id) : doc(collection(base + p))),
+      listen: (n, e) => listen(collection(base + p),
         s => n({docs: s.docs.map(d => ({id:d.id, data:()=>d.data()})), metadata:s.metadata}), e)
     })
   };
@@ -481,7 +481,7 @@ function setAuthMode(m){
     f.onclick=async()=>{
       const email=$('aEmail').value.trim();
       if(!email){ $('aErr').textContent=t('typeEmailFirst'); return; }
-      try{ await sendPasswordResetEmail(window._auth, email); $('aErr').className='ok'; $('aErr').textContent=t('resetSent'); }
+      try{ await requestPasswordReset(email); $('aErr').className='ok'; $('aErr').textContent=t('resetSent'); }
       catch(e){ $('aErr').className='err'; $('aErr').textContent=authMsg(e); }
     };
     sw.appendChild(f);
@@ -511,7 +511,7 @@ $('heroSite').onclick=syncSiteLang;
 $('heroCta').onclick=e=>{ e.preventDefault(); $('authForm').scrollIntoView({behavior:'smooth', block:'start'}); setTimeout(()=>{ const f=$('nameWrap').classList.contains('hidden')?$('aEmail'):$('aName'); try{ f.focus({preventScroll:true}); }catch(_){} },450); };
 $('authForm').addEventListener('submit', async e=>{
   e.preventDefault();
-  const auth=window._auth, name=$('aName').value.trim(), email=$('aEmail').value.trim(), pass=$('aPass').value;
+  const name=$('aName').value.trim(), email=$('aEmail').value.trim(), pass=$('aPass').value;
   $('aErr').className='err'; $('aErr').textContent='';
   if(authMode==='register' && !name){ $('aErr').textContent=t('enterName'); $('aName').focus(); return; }
   if(authMode==='register' && (name.match(/\p{L}/gu)||[]).length<3){ $('aErr').textContent=t('nameShort'); $('aName').focus(); return; }
@@ -521,9 +521,9 @@ $('authForm').addEventListener('submit', async e=>{
   try{
     if(authMode==='register'){
       window._pendingName = name;   // set first: the account is made with this name and the sign-in is reported at once
-      await createUserWithEmailAndPassword(auth, email, pass);
+      await register(email, pass);
     } else {
-      await signInWithEmailAndPassword(auth, email, pass);
+      await signIn(email, pass);
     }
     store('listsRegistered','1');
   }catch(err){ window._pendingName = null; $('aErr').textContent=authMsg(err); }
@@ -531,7 +531,7 @@ $('authForm').addEventListener('submit', async e=>{
 });
 
 // ---- people: own list + lists shared with me ----
-let sharedLoaded=false, fs=null, uid=null, myEmail='', owner=null, unsubs=[], sharedWithMe=[], myMembers={}, memberEmails={}, myAccess={}, myInvites={};
+let sharedLoaded=false, uid=null, myEmail='', owner=null, unsubs=[], sharedWithMe=[], myMembers={}, memberEmails={}, myAccess={}, myInvites={};
 // what others share with me = their sharedWithMe docs + invites sent to my email before I had an account
 let swDocs=[], invDocs=[], swLoaded=false, invLoaded=false, swCache=false, invCache=false, openInvite=false;
 // several lists per person: 'main' lives at ulists/{owner}/, the rest at ulists/{owner}/lists/{id}/
@@ -709,7 +709,7 @@ function saveList(){
     change('list.update', {id, name, emoji:S.emoji, description, type:S.type}, [{path:'ulists/'+o+'/lists/'+id, op:'merge', data:{name, emoji:S.emoji, description, type:S.type}}]);
     closeListSheet(); renderLists(); updateTitle(); renderCatPick(); render(); return;
   }
-  const ref=doc(collection(fs,'ulists/'+o+'/lists'));
+  const ref=doc(collection('ulists/'+o+'/lists'));
   const data={name, emoji:S.emoji, description, type:S.type, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
   serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
@@ -787,11 +787,11 @@ function renderUserMenu(){
   const save=el('button','btn btn-primary u-save',t('saveProfile')); save.type='button'; save.id='uSave'; save.disabled=U.busy; save.onclick=saveProfile; box.appendChild(save);
   const menu=el('div','u-menu');
   const reset=el('button','u-item','🔑 '+t('resetPassword')); reset.type='button'; reset.id='uReset';
-  reset.onclick=async()=>{ try{ await sendPasswordResetEmail(window._auth, myEmail); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); } renderUserMenu(); };
+  reset.onclick=async()=>{ try{ await requestPasswordReset(myEmail); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); } renderUserMenu(); };
   const lang=el('button','u-item','🌐 '+t('langSwitch')); lang.type='button'; lang.onclick=()=>setLang(isAr?'en':'ar');
   const site=el('a','u-item',t('aboutApp')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
   const out=el('button','u-item danger','↩ '+t('signOut')); out.type='button'; out.id='uSignOut';
-  out.onclick=async()=>{ try{ await signOut(window._auth); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
+  out.onclick=async()=>{ try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const inst=el('button','u-item','📲 '+t('installApp')); inst.type='button'; inst.id='uInstall';
   inst.onclick=async()=>{
@@ -815,7 +815,7 @@ async function saveProfile(){
   try{
     // the server renames the account and tells the people I share with
     await serverAct('profile.rename', {name});
-    const cu=window._auth && window._auth.currentUser; if (cu) cu.displayName=name;
+    const cu=currentUser(); if (cu) cu.displayName=name;
     me=name; names[me]=me;
     U.busy=false; U.msg=t('profileSaved'); renderUserBtn(); renderSwitcher(); render(); renderUserMenu();
   }catch(e){ U.busy=false; U.err=t('errSave'); renderUserMenu(); }
@@ -831,7 +831,7 @@ function openList(o, lid){
   items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus('');
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
   curBase = hasList() ? listBase(o, listId) : '';
-  db = hasList() ? mkDb(fs, curBase) : null;
+  db = hasList() ? mkDb(curBase) : null;
   renderSwitcher(); renderLists(); render();
   const afterLists = ()=>{
     for (const l of lists) pendingLists.delete(l.id);
@@ -847,14 +847,14 @@ function openList(o, lid){
   const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted});
   const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0});
   if (o===uid){
-    unsubs.push(fsSnap(collection(fs,'ulists/'+o+'/lists'), snap=>{
+    unsubs.push(listen(collection('ulists/'+o+'/lists'), snap=>{
       if (o!==owner) return;
       const md = snap.docs.find(d=>d.id==='main');
       mainInfo = parseMain(md ? (md.data()||{}) : {});
       // the main list existed before dates were recorded: date it from when the account was created
       if (!mainInfo.createdAt && !mainInfo.deleted && !mainDateFixed && (!snap.metadata || !snap.metadata.fromCache)){
         mainDateFixed=true;
-        const cu=window._auth && window._auth.currentUser, ts=(cu && Date.parse(cu.metadata && cu.metadata.creationTime)) || Date.now();
+        const cu=currentUser(), ts=(cu && Date.parse(cu.metadata && cu.metadata.creationTime)) || Date.now();
         mainInfo.createdAt=ts;
         serverAct('list.dateMain', {}, [{path:'ulists/'+o+'/lists/main', op:'merge', data:{createdAt:ts, main:true}}]).catch(()=>{});
       }
@@ -876,7 +876,7 @@ function openList(o, lid){
       afterLists();
     };
     if (!ids.length){ listsLoaded=true; rebuild(); }
-    for (const id of ids) unsubs.push(fsSnap(doc(fs,'ulists/'+o+'/lists/'+id), s=>{
+    for (const id of ids) unsubs.push(listen(doc('ulists/'+o+'/lists/'+id), s=>{
       metas[id] = s.exists() ? (s.data()||{}) : (id==='main' ? {} : null); seen.add(id); rebuild();
     }, ()=>{ metas[id] = id==='main' ? {deleted:true} : null; seen.add(id); rebuild(); }));
   }
@@ -884,7 +884,7 @@ function openList(o, lid){
   const curListAt = listId;
   let reachWarn=false;
   let timer = setTimeout(()=>{ reachWarn=true; setStatus(t('cantReach'), true); }, 10000);
-  unsubs.push(db.collection('items').onSnapshot(snap=>{
+  unsubs.push(db.collection('items').listen(snap=>{
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:Math.max(1,+v.qty||1), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0}]; }));
@@ -895,7 +895,7 @@ function openList(o, lid){
     if (err.code==='permission-denied'){ setStatus(t('noAccess'), true); if(o!==uid) setTimeout(()=>openList(uid), 1500); }
     else setStatus(t('liveStopped'), true); }));
   const myList=listId;
-  unsubs.push(db.collection('trips').onSnapshot(snap=>{
+  unsubs.push(db.collection('trips').listen(snap=>{
     if (o!==owner || myList!==listId) return;
     tripIds = snap.docs.map(d=>d.id);
     trips = sortTrips(snap.docs.map(d=>{ const v=d.data()||{};
@@ -905,7 +905,7 @@ function openList(o, lid){
       return {id:d.id, at:last, items:list}; }));
     if (!editing && mode==='trips') render();
   }, ()=>{}));
-  unsubs.push(db.doc('meta/recent').onSnapshot(snap=>{
+  unsubs.push(db.doc('meta/recent').listen(snap=>{
     if (o!==owner || myList!==listId) return;
     const v = snap.exists ? snap.data() : null;
     recent = (v && Array.isArray(v.items)) ? v.items.filter(r=>r && r.name).map(r=>({name:String(r.name), cat:String(r.cat||'other')})).slice(0,30) : [];
@@ -920,7 +920,7 @@ function myOwnLists(){ return owner===uid ? allLists() : (myListsCache||[]); }
 async function loadMyLists(){
   if (owner===uid) return;
   try{
-    const snap = await getDocs(collection(fs,'ulists/'+uid+'/lists'));
+    const snap = await readCollection(collection('ulists/'+uid+'/lists'));
     const md = snap.docs.find(d=>d.id==='main'), mv = md ? (md.data()||{}) : {};
     const out = mv.deleted ? [] : [{id:'main', name:mv.name||t('mainList'), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒'}];
     for (const d of snap.docs){ if(d.id==='main') continue; const v=d.data()||{}; out.push({id:d.id, name:String(v.name||t('list')), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', createdAt:+v.createdAt||0}); }
@@ -1176,12 +1176,9 @@ renderCatPick(); render();
   const invitedEmail = (new URLSearchParams(location.search).get('invite')||'').trim().toLowerCase();
   if (invitedEmail) openInvite = true;
   if (location.hash || location.search) window.history.replaceState(null,'',location.pathname);
-  fs = initializeFirestore(null, { localCache: persistentLocalCache() });
-  const auth = getAuth(); window._auth = auth;
   let started = false;
 
-  onAuthStateChanged(auth, async user=>{
-    if (user && user.isAnonymous){ signOut(auth); return; }
+  onUserChanged(async user=>{
     if (!user){ if(!started) showLanding(invitedEmail); return; }
     if (started) return; started = true;
     $('auth').classList.add('hidden');
@@ -1191,11 +1188,11 @@ renderCatPick(); render();
     // make sure my profile + email lookup exist
     serverAct('profile.ensure', {}).catch(()=>{});
     addToolbar();
-    fsSnap(doc(fs,'users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); settleInvites(); }, ()=>{});
+    listen(doc('users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); settleInvites(); }, ()=>{});
     const parseShare = d => { const v=d.data()||{}; const ls={}; for (const [k,r] of Object.entries(v.lists||{})) if(r==='edit'||r==='view') ls[k]=r;
       return {uid:d.id, name:String(v.name||t('someone')), email:String(v.email||''), lists:ls}; };
-    fsSnap(collection(fs,'users/'+uid+'/sharedWithMe'), s=>{ swDocs=s.docs.map(parseShare); swLoaded=true; swCache=!!(s.metadata && s.metadata.fromCache); applyShared(); }, ()=>{ swLoaded=true; applyShared(); });
-    if (myEmail) fsSnap(collection(fs,'invites/'+myEmail+'/from'), s=>{ invDocs=s.docs.map(parseShare).filter(sharesWithMe); invLoaded=true; invCache=!!(s.metadata && s.metadata.fromCache); applyShared(); }, ()=>{ invDocs=[]; invLoaded=true; applyShared(); });
+    listen(collection('users/'+uid+'/sharedWithMe'), s=>{ swDocs=s.docs.map(parseShare); swLoaded=true; swCache=!!(s.metadata && s.metadata.fromCache); applyShared(); }, ()=>{ swLoaded=true; applyShared(); });
+    if (myEmail) listen(collection('invites/'+myEmail+'/from'), s=>{ invDocs=s.docs.map(parseShare).filter(sharesWithMe); invLoaded=true; invCache=!!(s.metadata && s.metadata.fromCache); applyShared(); }, ()=>{ invDocs=[]; invLoaded=true; applyShared(); });
     else invLoaded=true;
     const last = store('listsOwner');
     openList(last && last!==uid ? last : uid);

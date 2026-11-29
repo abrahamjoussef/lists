@@ -3,11 +3,11 @@ using System.Text.Json.Nodes;
 namespace SharedLists.Data;
 
 /// <summary>
-/// Write semantics the app relies on (the same ones it had on Firestore):
+/// Write semantics the app relies on (mirrored in store.js applyOp):
 ///  set     replaces the whole document
 ///  merge   deep-merges maps into the existing document (arrays and plain values are replaced)
 ///  update  replaces the given top-level fields; fails if the document doesn't exist
-/// A field whose value is {"$delete": true} (deleteField() in the client) is removed, at any depth.
+/// A field whose value is {"$delete": true} (removeField() in the client) is removed, at any depth.
 /// </summary>
 public static class DocMerge
 {

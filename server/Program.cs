@@ -37,10 +37,12 @@ else
 services.AddSingleton<Rules>();
 
 // ---- accounts ----
-// password hash settings of the old Firebase project, to check passwords of accounts brought over from it
-var fb = config.GetSection("FirebaseHash");
-FirebaseHashConfig? fbHash = fb.Exists() ? new FirebaseHashConfig(fb["SignerKey"]!, fb["SaltSeparator"]!, fb.GetValue<int>("Rounds"), fb.GetValue<int>("MemCost")) : null;
-services.AddSingleton(sp => new AuthService(sp.GetRequiredService<IAccountStore>(), fbHash, sp.GetRequiredService<ILogger<AuthService>>()));
+// hash settings for passwords of accounts imported from the app's previous host (see Auth/Scrypt.cs).
+// "FirebaseHash" is the older name of these settings, still read so the live app keeps working until it is renamed.
+var ih = config.GetSection("ImportedPasswordHash");
+if (!ih.Exists()) ih = config.GetSection("FirebaseHash");
+ImportedPasswordHash? importedHash = ih.Exists() ? new ImportedPasswordHash(ih["SignerKey"]!, ih["SaltSeparator"]!, ih.GetValue<int>("Rounds"), ih.GetValue<int>("MemCost")) : null;
+services.AddSingleton(sp => new AuthService(sp.GetRequiredService<IAccountStore>(), importedHash, sp.GetRequiredService<ILogger<AuthService>>()));
 services.AddSingleton<IEmailSender, NoEmailSender>();
 services.AddAuthentication(SessionAuthHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>(SessionAuthHandler.SchemeName, null);
