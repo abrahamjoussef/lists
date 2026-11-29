@@ -70,7 +70,7 @@ public sealed class SqlDocumentStore(string connectionString) : IDocumentStore
 
     async Task<SqlConnection> OpenAsync(CancellationToken ct)
     {
-        var conn = new SqlConnection(connectionString);
+        var conn = new SqlConnection(connectionString) { RetryLogicProvider = SqlRetry.Provider };
         await conn.OpenAsync(ct);
         return conn;
     }

@@ -140,7 +140,7 @@ public sealed class SqlAccountStore(string connectionString) : IAccountStore
 
     async Task<SqlConnection> OpenAsync()
     {
-        var c = new SqlConnection(connectionString);
+        var c = new SqlConnection(connectionString) { RetryLogicProvider = SharedLists.Data.SqlRetry.Provider };
         await c.OpenAsync();
         return c;
     }
