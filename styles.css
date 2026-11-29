@@ -164,6 +164,9 @@ a.chip{text-decoration:none;display:inline-block}
 .share-sheet{align-items:flex-end;justify-content:center;animation:shareFade .18s ease}
 .share-panel{background:var(--bg);width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);animation:shareUp .22s ease;padding-bottom:env(safe-area-inset-bottom)}
 @media (min-width:600px){ .share-sheet{align-items:center} .share-panel{border-radius:22px;max-height:86vh} }
+/* phones: vh counts the space behind the browser's bars, so a 92vh sheet slides under the address bar; dvh is what's actually visible */
+@supports (height:100dvh){ .share-panel{max-height:calc(100dvh - 12px)} .user-sheet .box{max-height:92dvh} }
+@supports (height:100dvh){ @media (min-width:600px){ .share-panel{max-height:86dvh} } }
 @keyframes shareFade{from{opacity:0}to{opacity:1}}
 @keyframes shareUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 .share-grab{width:40px;height:5px;border-radius:99px;background:var(--line);margin:8px auto 0}
@@ -223,7 +226,9 @@ a.chip{text-decoration:none;display:inline-block}
 .pick:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .share-hint{margin:-4px 0 10px;color:var(--muted);font-size:12.5px}
 .share-go{width:100%;min-height:46px}
-.share-search{margin:0 0 10px;background:var(--card)}
+.members .share-search{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--card);padding:0 16px}
+.members .share-search:focus-within{box-shadow:inset 0 -2px 0 var(--green)}
+.members .share-nomatch{padding:18px 16px;text-align:center;color:var(--muted);font-size:14px}
 .share-search input::-webkit-search-cancel-button{cursor:pointer}
 .member.hidden,.members.hidden,.share-nomatch.hidden,.pick.hidden,.pick-group.hidden,.share-pick-none.hidden{display:none}
 .share-form .share-search{margin:0 0 12px;background:var(--bg)}
