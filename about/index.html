@@ -197,7 +197,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
   <div class="sec-head"><h2 data-i="howTitle">Up and running in three steps</h2><p data-i="howSub">No download, no setup. It works in the browser on iPhone and Android.</p></div>
   <div class="steps">
     <div class="step"><div class="n">1</div><h3 data-i="s1h">Sign up</h3><p data-i="s1p">Open the app on your phone — the welcome screen shows every feature. Tap Get started, enter your name, email and password, and add it to your home screen.</p></div>
-    <div class="step"><div class="n">2</div><h3 data-i="s2h">Share your lists</h3><p data-i="s2p">Tap + New for a list or a notebook. Add anyone by email — friends, flatmates, colleagues or your team — and for each one choose No access, View or Edit.</p></div>
+    <div class="step"><div class="n">2</div><h3 data-i="s2h">Share your lists</h3><p data-i="s2p">Tap + New for a list or a notebook. In Sharing, add anyone by email — friends, flatmates, colleagues or your team — tick what they can open, and choose Can edit or View only.</p></div>
     <div class="step"><div class="n">3</div><h3 data-i="s3h">Add &amp; tick</h3><p data-i="s3p">Anyone who can edit adds items or writes notes. Whoever is out ticks things off. Everyone sees it live.</p></div>
   </div>
 </div></section>
@@ -239,7 +239,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
     <details><summary data-i="q1">Is it really free?</summary><p data-i="a1">Yes. There’s nothing to buy and no ads.</p></details>
     <details><summary data-i="q2">Do I need to install anything?</summary><p data-i="a2">No. Open the link in Safari or Chrome. Tap Share › Add to Home Screen to keep it one tap away.</p></details>
     <details><summary data-i="q3">Does it work on iPhone and Android?</summary><p data-i="a3">Yes — any modern phone browser, and on computers too.</p></details>
-    <details><summary data-i="q4">Who can see my lists?</summary><p data-i="a4">Only you, and the people you share each list or notebook with. For each one you choose No access, View or Edit for each person, and you can change it any time.</p></details>
+    <details><summary data-i="q4">Who can see my lists?</summary><p data-i="a4">Only you, and the people you share each list or notebook with. For each one you choose None, View or Edit for each person, and you can change it any time.</p></details>
     <details><summary data-i="q5">What if there’s no signal?</summary><p data-i="a5">Keep going. The app saves changes on your phone and syncs them when you are back online.</p></details>
     <details><summary data-i="q6">Can I delete lists, even the main one?</summary><p data-i="a6">Yes. Tap ✎ on any list or notebook, then Delete. Only its owner can do this. You can delete everything and start fresh with “+ Create a list or notebook”.</p></details>
     <details><summary data-i="q7">What kinds of lists can I make?</summary><p data-i="a7">Shopping, to-do, packing and event lists. Each type has its own sections and suggestions, and you can change a list’s type any time with ✎. For things you write rather than tick off, make a notebook: tap + New, then Notebook.</p></details>
@@ -274,7 +274,7 @@ const AR = {
   demoTitle:'شاهده في دقيقة ونصف', demoSub:'شاشة الترحيب، إضافة الأغراض، الإنجاز، السجل، قائمة «+ جديد»، دفاتر الملاحظات، المشاركة، التغييرات الفورية، سجل النسخ والعربية — التطبيق كله في دقيقة ونصف تقريبًا.',
   howTitle:'جاهز في ثلاث خطوات', howSub:'بدون تحميل أو إعداد. يعمل من المتصفح على آيفون وأندرويد.',
   s1h:'سجّل', s1p:'افتح التطبيق على جوالك — شاشة الترحيب تعرض كل الميزات. اضغط «ابدأ الآن»، اكتب اسمك وبريدك وكلمة المرور، ثم أضفه إلى الشاشة الرئيسية.',
-  s2h:'شارك قوائمك', s2p:'اضغط «+ جديد» لقائمة أو دفتر ملاحظات. أضف الأشخاص بالبريد الإلكتروني — أصدقاء أو زملاء سكن أو زملاء عمل — ولكل واحد اختر: بدون وصول، عرض، أو تعديل.',
+  s2h:'شارك قوائمك', s2p:'اضغط «+ جديد» لقائمة أو دفتر ملاحظات. ومن «المشاركة» أضف الأشخاص بالبريد الإلكتروني — أصدقاء أو زملاء سكن أو زملاء عمل — وحدّد ما يمكنهم فتحه، واختر «يمكنه التعديل» أو «عرض فقط».',
   s3h:'أضف وعلّم', s3p:'من لديه صلاحية التعديل يضيف الأغراض أو يكتب الملاحظات، ومن في الخارج يعلّم على ما أنجزه. والجميع يرى ذلك مباشرة.',
   featTitle:'كل ما تحتاجه لمشاركة القوائم والملاحظات',
   f1h:'مزامنة فورية', f1p:'التغييرات تظهر على كل الجوالات خلال ثوانٍ.',
@@ -295,7 +295,7 @@ const AR = {
   q1:'هل هو مجاني فعلًا؟', a1:'نعم. لا يوجد شيء للشراء ولا إعلانات.',
   q2:'هل أحتاج لتثبيت شيء؟', a2:'لا. افتح الرابط في سفاري أو كروم، ثم اختر مشاركة › إضافة إلى الشاشة الرئيسية ليبقى على بعد لمسة.',
   q3:'هل يعمل على آيفون وأندرويد؟', a3:'نعم — على أي متصفح جوال حديث، وعلى الكمبيوتر أيضًا.',
-  q4:'من يستطيع رؤية قوائمي؟', a4:'أنت ومن تشارك معهم كل قائمة أو دفتر فقط. لكل واحد تختار لكل شخص: بدون وصول، عرض، أو تعديل، ويمكنك تغيير ذلك في أي وقت.',
+  q4:'من يستطيع رؤية قوائمي؟', a4:'أنت ومن تشارك معهم كل قائمة أو دفتر فقط. لكل واحد تختار لكل شخص: لا شيء، عرض، أو تعديل، ويمكنك تغيير ذلك في أي وقت.',
   q5:'ماذا لو لم توجد شبكة؟', a5:'استمر. التطبيق يحفظ التغييرات على جوالك ويزامنها عند عودة الاتصال.',
   q6:'هل أستطيع حذف القوائم، حتى الرئيسية؟', a6:'نعم. اضغط ✎ على أي قائمة أو دفتر ثم «حذف». صاحبه فقط يستطيع ذلك. ويمكنك حذف كل شيء والبدء من جديد بـ«+ أنشئ قائمة أو دفترًا».',
   q7:'ما أنواع القوائم التي أستطيع إنشاءها؟', a7:'قوائم تسوق، ومهام، وتجهيز سفر، ومناسبات. لكل نوع أقسامه واقتراحاته، ويمكنك تغيير نوع القائمة في أي وقت من ✎. ولما تكتبه بدل أن تعلّم عليه، أنشئ دفتر ملاحظات: اضغط «+ جديد» ثم «دفتر ملاحظات».',
@@ -338,8 +338,8 @@ const CUE_SETS={
   [52.6, "Share each list or notebook with whoever you like, and decide who can edit, and who can just look."],
   [61.4, "When Omar adds to the note on his phone, it updates on yours straight away."],
   [69.2, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [81.2, "It speaks Arabic and English, too."],
-  [85.6, "It’s free. Give it a try!"]
+  [81.4, "It speaks Arabic and English, too."],
+  [85.8, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «قوائم مشتركة». قوائم ودفاتر ملاحظات تشاركها مع اللي تختارهم."],
@@ -351,9 +351,9 @@ const CUE_SETS={
   [37.2, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
   [47.1, "شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
   [54.9, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
-  [61.9, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [73.9, "ويدعم العربي والإنجليزي."],
-  [78, "وهو مجاني. جرّبه الحين!"]
+  [61.8, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
+  [73.8, "ويدعم العربي والإنجليزي."],
+  [77.9, "وهو مجاني. جرّبه الحين!"]
  ]
 };
 let CUES=CUE_SETS[lang]||CUE_SETS.en;

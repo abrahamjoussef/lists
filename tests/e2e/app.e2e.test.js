@@ -1,0 +1,324 @@
+// Browser tests: the real app in Chromium against a running server (in-memory data).
+//   cd server && dotnet run          # http://localhost:5080
+//   npm run test:e2e
+// Set APP_URL to test another server. Each test signs up its own people, so tests don't share data.
+// Case ids match the "Shared Lists — Test Cases" doc.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, BASE, phone, register, openShared, sleep } from '../../tools/demo/harness.js';
+
+let browser;
+before(async () => {
+  const ok = await fetch(BASE + '/').then(r => r.ok).catch(() => false);
+  if (!ok) throw new Error(`No app at ${BASE}. Start it first: cd server && dotnet run`);
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); });
+
+const run = Date.now().toString(36);
+let n = 0;
+const email = who => `${who}.${run}.${++n}@example.com`;
+async function person(name, { lang = 'en' } = {}){
+  const p = await phone(browser, { lang });
+  const mail = email(name.split(' ')[0].toLowerCase());
+  await p.goto(BASE + '/');
+  await register(p, name, mail);
+  return Object.assign(p, { email: mail, who: name });
+}
+const close = async (...ps) => { for (const p of ps) await p.context().close(); };
+const text = (p, sel) => p.locator(sel).innerText();
+async function addItems(p, list){ for (const it of list){ await p.fill('#addInput', it); await p.press('#addInput', 'Enter'); await sleep(150); } }
+const item = (p, name) => p.locator('#main .item').filter({ hasText: new RegExp(name, 'i') }).first();
+async function newNotebook(p, name){
+  await p.click('#newBtn'); await p.click('#newNotebookBtn');
+  await p.fill('#lName', name); await p.click('#lSave');
+  await p.locator('#newNoteBtn').waitFor();
+}
+async function writeNote(p, title, body){
+  await p.click('#newNoteBtn'); await p.fill('#nTitle', title); await p.fill('#nBody', body);
+  await p.locator('#nState', { hasText: /Saved|تم الحفظ/ }).waitFor({ timeout: 10000 });
+  await p.click('#nBack');
+}
+async function share(p, mail, { role = 'edit', open = null } = {}){
+  await p.click('#shareBtn');
+  await p.fill('#shareEmail', mail);
+  if (open) for (const name of open){ const b = p.locator('#sharePick .pick', { hasText: name }); if (!(await b.getAttribute('class')).includes('on')) await b.click(); }
+  await p.click(`#shareSheet .role-opt[data-role="${role}"]`);
+  await p.click('#shareAddBtn');
+  await p.locator('#shareSheet .share-alert').waitFor();
+}
+const closeShare = p => p.click('#shareSheet .icon-btn');
+
+// ---- welcome and accounts ----
+test('WEL-01 welcome screen lists eight features, notebooks among them', async () => {
+  const p = await phone(browser); await p.goto(BASE + '/');
+  await p.locator('#auth:not(.hidden)').waitFor();
+  assert.equal(await p.locator('#auth .feature').count(), 8);
+  assert.match(await text(p, '#auth .features'), /Shared notebooks/);
+  assert.match(await text(p, '#auth .hero'), /Lists and notebooks you share/);
+  await close(p);
+});
+
+test('WEL-02 welcome screen switches to Arabic, right to left', async () => {
+  const p = await phone(browser); await p.goto(BASE + '/');
+  await p.click('#landLang'); await p.locator('#auth:not(.hidden)').waitFor();
+  assert.equal(await p.evaluate(() => document.documentElement.dir), 'rtl');
+  assert.match(await text(p, '#auth .features'), /دفاتر ملاحظات مشتركة/);
+  await close(p);
+});
+
+test('AUTH-01 sign-up refuses a short name and mismatched passwords', async () => {
+  const p = await phone(browser); await p.goto(BASE + '/');
+  await p.click('#heroCta');
+  await p.fill('#aName', 'Al'); await p.fill('#aEmail', email('al')); await p.fill('#aPass', 'secret123'); await p.fill('#aPass2', 'secret123');
+  await p.click('#aGo'); assert.match(await text(p, '#aErr'), /at least 3 letters/);
+  await p.fill('#aName', 'Alia'); await p.fill('#aPass2', 'secret124');
+  await p.click('#aGo'); assert.match(await text(p, '#aErr'), /don’t match/);
+  await close(p);
+});
+
+test('AUTH-02 sign out, then sign in again; a wrong password is refused', async () => {
+  const p = await person('Nora Saleh');
+  await p.click('#userBtn'); await p.click('#uSignOut');
+  await p.locator('#auth:not(.hidden)').waitFor();
+  await p.click('#heroCta');
+  if ((await text(p, '#aGo')).trim() !== 'Sign in') await p.click('#aSwitch .linkbtn');
+  await p.fill('#aEmail', p.email); await p.fill('#aPass', 'wrong-pass'); await p.click('#aGo');
+  await p.locator('#aErr', { hasText: /incorrect/ }).waitFor();
+  await p.fill('#aPass', 'secret123'); await p.click('#aGo');
+  await p.locator('#auth.hidden').waitFor({ state: 'attached' });
+  assert.match(await text(p, '#userBtn'), /Nora/);
+  await close(p);
+});
+
+// ---- lists ----
+test('ITEM-01 quantity and description are read from what you type, and items get sections', async () => {
+  const p = await person('Sami Odeh');
+  await addItems(p, ['2 milk - full fat', 'tomatoes']);
+  const milk = item(p, 'milk');
+  assert.match(await milk.innerText(), /full fat/);
+  assert.equal((await milk.locator('.qty span').innerText()).trim(), '2');
+  assert.match(await text(p, '#main'), /Dairy & Eggs[\s\S]*Milk|Fruit & Veg[\s\S]*Tomatoes/);
+  await milk.locator('.qty button', { hasText: '+' }).click();
+  await p.locator('#main .item', { hasText: /milk/i }).locator('.qty span', { hasText: '3' }).waitFor();
+  await close(p);
+});
+
+test('ITEM-02 tap an item to edit its name and description', async () => {
+  const p = await person('Rana Aziz');
+  await addItems(p, ['bread']);
+  await item(p, 'bread').locator('.body').click();
+  await p.fill('#eName', 'Brown bread'); await p.fill('#eNote', 'sliced'); await p.click('#eSave');
+  await item(p, 'brown bread').filter({ hasText: 'sliced' }).waitFor();
+  await close(p);
+});
+
+test('TICK-01 ticking in Shop mode moves items to the cart and fills the bar', async () => {
+  const p = await person('Laila Haddad');
+  await addItems(p, ['eggs', 'rice']);
+  await p.click('#mTick');
+  await item(p, 'eggs').locator('.check').click();
+  await p.locator('#main .item.done', { hasText: /eggs/i }).waitFor();
+  assert.notEqual(await p.locator('#bar').evaluate(e => e.style.width), '0%');
+  await close(p);
+});
+
+test('HIST-01 ticked items show in History and can be added again', async () => {
+  const p = await person('Hadi Nasser');
+  await addItems(p, ['coffee']);
+  await p.click('#mTick'); await item(p, 'coffee').locator('.check').click(); await sleep(400);
+  await p.click('#mHist');
+  await p.locator('#main', { hasText: /Coffee/ }).waitFor();
+  await close(p);
+});
+
+// ---- + New menu ----
+test('NEW-01 one + New button offers a list or a notebook', async () => {
+  const p = await person('Yara Mansour');
+  await p.click('#newBtn');
+  await p.locator('#newSheet').waitFor();
+  assert.equal(await p.locator('#newSheet .new-opt').count(), 2);
+  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/);
+  await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
+  await close(p);
+});
+
+test('NEW-02 a to-do list gets its own sections, tick tab name and suggestions', async () => {
+  const p = await person('Omar Khalil');
+  await p.click('#newBtn'); await p.click('#newListBtn');
+  await p.click('.type-pick .chip[data-type="todo"]'); await p.fill('#lName', 'Weekend jobs'); await p.click('#lSave');
+  await p.locator('.ltab.on', { hasText: 'Weekend jobs' }).waitFor();
+  assert.equal((await text(p, '#mTick')).trim(), 'Do');
+  await close(p);
+});
+
+test('NEW-03 a second list or notebook with the same name is refused', async () => {
+  const p = await person('Dana Fares');
+  await newNotebook(p, 'Ideas');
+  await p.click('#newBtn'); await p.click('#newListBtn'); await p.fill('#lName', '  ideas '); await p.click('#lSave');
+  await p.locator('#listSheet .lerr', { hasText: /already have a list or notebook/ }).waitFor();
+  await close(p);
+});
+
+// ---- notebooks and history ----
+test('NOTE-01 a note saves itself as you type and shows in the notebook', async () => {
+  const p = await person('Mona Said');
+  await newNotebook(p, 'Trip ideas');
+  await writeNote(p, 'Packing list', 'Passports\nSun cream');
+  const card = p.locator('.note-card', { hasText: 'Packing list' });
+  assert.match(await card.innerText(), /Passports/);
+  assert.equal((await text(p, '#title')).includes('Trip ideas'), true);
+  assert.equal(await p.locator('#status').innerText(), '', 'the "is ready" hint goes once there is a note');
+  await close(p);
+});
+
+test('NOTE-02 a note needs a title, and titles are unique in a notebook', async () => {
+  const p = await person('Tala Amin');
+  await newNotebook(p, 'Recipes');
+  await p.click('#newNoteBtn'); await p.fill('#nBody', 'no title yet');
+  await p.locator('#noteSheet', { hasText: /Add a title/ }).waitFor({ timeout: 8000 });
+  await p.fill('#nTitle', 'Soup'); await p.locator('#nState', { hasText: 'Saved' }).waitFor({ timeout: 8000 });
+  await p.click('#nBack');
+  await p.click('#newNoteBtn'); await p.fill('#nTitle', 'soup'); await p.fill('#nBody', 'again');
+  await p.locator('#noteSheet', { hasText: /already a note called/ }).waitFor({ timeout: 8000 });
+  await close(p);
+});
+
+test('NOTE-03 deleting a note asks first and logs it in History', async () => {
+  const p = await person('Fadi Rami');
+  await newNotebook(p, 'Work');
+  await writeNote(p, 'Agenda', 'Budget');
+  await p.locator('.note-card', { hasText: 'Agenda' }).click();
+  await p.click('#nDel'); await p.click('#nDelYes');
+  await p.locator('.note-card').waitFor({ state: 'detached' });
+  await p.click('#mHist');
+  await p.locator('#main .act-row', { hasText: /Deleted “Agenda”/ }).waitFor();
+  await close(p);
+});
+
+test('SHARE-01 share a notebook; the other person edits a note and it arrives live', async () => {
+  const sara = await person('Sara Ali'), omar = await person('Omar Haddad');
+  await newNotebook(sara, 'Trip ideas');
+  await writeNote(sara, 'Packing list', 'Passports');
+  await share(sara, omar.email, { role: 'edit' });
+  await closeShare(sara);
+  await omar.reload(); await omar.locator('#main').waitFor();
+  await openShared(omar, 'Sara Ali', 'Trip ideas');
+  await omar.locator('.note-card', { hasText: 'Packing list' }).click();
+  await omar.locator('#nBody').click(); await omar.keyboard.press('Control+End'); await omar.keyboard.type('\nCamera');
+  await omar.locator('#nState', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+  await sara.locator('.note-card', { hasText: 'Camera' }).waitFor({ timeout: 10000 });
+  assert.match(await sara.locator('.note-card', { hasText: 'Camera' }).innerText(), /Omar Haddad/);
+  await close(sara, omar);
+});
+
+test('VER-01 version history shows who changed what, and restore brings an old version back', async () => {
+  const sara = await person('Huda Karim'), omar = await person('Ziad Tamer');
+  await newNotebook(sara, 'Plans');
+  await writeNote(sara, 'Friday', 'Dinner at 8');
+  await share(sara, omar.email); await closeShare(sara);
+  await omar.reload(); await omar.locator('#main').waitFor();
+  await openShared(omar, 'Huda Karim', 'Plans');
+  await omar.locator('.note-card').click(); await omar.fill('#nBody', 'Dinner at 9');
+  await omar.locator('#nState', { hasText: 'Saved' }).waitFor({ timeout: 10000 }); await omar.click('#nBack');
+  await sara.locator('.note-card', { hasText: 'Dinner at 9' }).waitFor({ timeout: 10000 });
+  await sara.locator('.note-card').click(); await sara.click('#nHist');
+  await sara.locator('.ver-row').nth(1).waitFor();
+  assert.match(await sara.locator('.ver-row').first().innerText(), /Version 2[\s\S]*Ziad Tamer/);
+  await sara.locator('.ver-row').first().click();
+  assert.equal(await sara.locator('.ver-text del').first().innerText(), 'Dinner at 8');
+  assert.equal(await sara.locator('.ver-text ins').first().innerText(), 'Dinner at 9');
+  await sara.click('#nBack'); await sara.locator('.ver-row').nth(1).click(); await sara.click('#nRestore');
+  await sara.locator('#nBody').waitFor();
+  assert.equal(await sara.locator('#nBody').inputValue(), 'Dinner at 8');
+  await sara.click('#nHist');
+  await sara.locator('.ver-row', { hasText: /Version 3/ }).waitFor();
+  assert.match(await sara.locator('.ver-row').first().innerText(), /restored|Restored/);
+  await close(sara, omar);
+});
+
+test('VER-02 the notebook History tab lists created and edited notes', async () => {
+  const p = await person('Kamal Issa');
+  await newNotebook(p, 'Minutes'); await writeNote(p, 'Monday', 'Item one');
+  await p.click('#mHist');
+  await p.locator('#main .act-row', { hasText: /Created “Monday”/ }).waitFor();
+  await close(p);
+});
+
+test('SHARE-02 the share box ticks the open list, and lists and notebooks are grouped', async () => {
+  const p = await person('Reem Jaber');
+  await newNotebook(p, 'Garden');
+  await p.click('#shareBtn');
+  assert.match(await text(p, '#sharePick'), /Lists[\s\S]*Main list[\s\S]*Notebooks[\s\S]*Garden/);
+  assert.match(await p.locator('#sharePick .pick', { hasText: 'Garden' }).getAttribute('class'), /\bon\b/);
+  await close(p);
+});
+
+test('SHARE-03 view-only access shows a banner and hides the add bar', async () => {
+  const sara = await person('Maha Yousef'), omar = await person('Bilal Saad');
+  await addItems(sara, ['milk']);
+  await share(sara, omar.email, { role: 'view' }); await closeShare(sara);
+  await omar.reload(); await omar.locator('#main').waitFor();
+  await omar.locator('.person[data-uid]', { hasText: 'Maha Yousef' }).click();
+  await omar.locator('#main .viewonly').waitFor();
+  assert.equal(await omar.locator('#main .item .check').first().isDisabled(), true);
+  await close(sara, omar);
+});
+
+test('SHARE-04 an invite for someone without an account turns into access when they sign up', async () => {
+  const sara = await person('Noor Hamdan');
+  await newNotebook(sara, 'Holiday');
+  const mail = email('later');
+  await share(sara, mail);
+  await sara.locator('#shareSheet .member', { hasText: mail }).waitFor();
+  await closeShare(sara);
+  const later = await phone(browser); await later.goto(BASE + '/'); await register(later, 'Later Person', mail);
+  await later.locator('.person[data-uid]', { hasText: 'Noor Hamdan' }).waitFor({ timeout: 10000 });
+  await openShared(later, 'Noor Hamdan', 'Holiday');
+  await later.locator('#newNoteBtn').waitFor();
+  await close(sara, later);
+});
+
+test('SHARE-05 per-person None / View / Edit changes and Remove take effect', async () => {
+  const sara = await person('Lina Bakr'), omar = await person('Tariq Wael');
+  await share(sara, omar.email);
+  const m = sara.locator('#shareSheet .member', { hasText: 'Tariq Wael' });
+  if (!(await m.getAttribute('class')).includes('open')) await m.locator('.top').click();
+  await m.locator('.acc-row').first().locator('.seg-b[data-role="none"]').click();
+  await sara.locator('#shareSheet .share-alert', { hasText: /can no longer open/ }).waitFor();
+  await m.locator('.acts .btn-danger').click();
+  await sara.locator('#shareSheet .confirm .btn-danger-solid').click();
+  await sara.locator('#shareSheet .member', { hasText: 'Tariq Wael' }).waitFor({ state: 'detached' });
+  await close(sara, omar);
+});
+
+test('SRCH-01 search finds items in the open list and lists by name', async () => {
+  const p = await person('Jana Qasem');
+  await addItems(p, ['2 milk', 'bread']);
+  await p.click('#searchBtn'); await p.fill('#itemSearch', 'mil');
+  await p.locator('#main', { hasText: /1 found/ }).waitFor();
+  await p.click('#searchBtn');
+  await newNotebook(p, 'Birthday plans');
+  await p.click('#listSearchBtn'); await p.fill('#listSearch', 'birth');
+  assert.equal(await p.locator('.ltab[data-list]:not(.hide)', { hasText: 'Birthday plans' }).isVisible(), true);
+  await close(p);
+});
+
+test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu', async () => {
+  const p = await person('سارة علي', { lang: 'ar' });
+  assert.equal(await p.evaluate(() => document.documentElement.dir), 'rtl');
+  await addItems(p, ['حليب ٢ - كامل الدسم']);
+  const milk = item(p, 'حليب');
+  assert.equal((await milk.locator('.qty span').innerText()).trim(), '2');
+  await p.click('#newBtn');
+  assert.match(await text(p, '#newSheet'), /ماذا تريد أن تنشئ؟[\s\S]*قائمة[\s\S]*دفتر ملاحظات/);
+  await close(p);
+});
+
+test('LIST-01 the owner can delete their only list, and an empty account offers + Create a list or notebook', async () => {
+  const p = await person('Adam Hijazi');
+  await p.click('#editListBtn'); await p.click('#lDel'); await p.click('#lDelYes');
+  await p.locator('#createFirstList').waitFor();
+  assert.match(await text(p, '#createFirstList'), /Create a list or notebook/);
+  await close(p);
+});

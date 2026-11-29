@@ -64,8 +64,10 @@ await shot(sara, 'notebook');
 await sara.click('#editListBtn'); await shot(sara, 'editnotebook');
 await sara.keyboard.press('Escape'); await sara.locator('#listSheet').evaluate(e => e.remove()).catch(() => {});
 // share the notebook (edit) and the main list (view) with Omar
-await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail); await sara.click('#shareAddBtn'); await sleep(900);
+await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail);
 await shot(sara, 'share');
+await sara.click('#shareAddBtn'); await sleep(900);
+if (!(await sara.locator('#shareSheet .member.open').count())) await sara.locator('#shareSheet .member .top').first().click(); await sleep(400);
 const row = sara.locator('#shareSheet .acc-row').first();
 await row.locator('.seg-b[data-role="view"]').click(); await sleep(800);
 await sara.evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: 9999 }); });

@@ -182,9 +182,11 @@ await hold(said);
 said = await step('share');
 await tap(app.locator('#shareBtn'), { wait: 700 });
 await type(app.locator('#shareEmail'), who.otherEmail, 40);
-await tap(app.locator('#shareAddBtn'), { wait: 1500 });
-await frame().evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: 420, behavior: 'smooth' }); });
-await sleep(1500);
+await sleep(600);
+await tap(app.locator('#shareAddBtn'), { wait: 1300 });
+if (!(await app.locator('#shareSheet .member.open').count())) await tap(app.locator('#shareSheet .member .top').first(), { wait: 400 });
+await frame().evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); });
+await sleep(1600);
 await hold(said, -800);
 await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
 
