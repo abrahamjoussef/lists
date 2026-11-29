@@ -57,7 +57,10 @@ public sealed partial class AuthService(IAccountStore accounts, FirebaseHashConf
         {
             var parts = h.Split(':');
             if (firebaseHash is null) { log.LogError("An account from Firebase signed in but Firebase hash settings are missing"); return false; }
-            if (!firebaseHash.Verify(password, parts[1], parts[2])) return false;
+            bool ok;
+            try { ok = parts.Length == 3 && firebaseHash.Verify(password, parts[1], parts[2]); }
+            catch (FormatException e) { log.LogError(e, "Unreadable Firebase password hash for account {Uid}", acct.Uid); return false; }
+            if (!ok) return false;
             // move this person onto the standard hash now that we know the password
             await accounts.SetPasswordHashAsync(acct.Uid, "pbkdf2:" + Hasher.HashPassword("", password));
             return true;
