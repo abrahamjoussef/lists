@@ -48,7 +48,7 @@ public static class Api
             await accounts.SetDisplayNameAsync(Me(u).Uid, name);
             return Results.Ok(UserJson((await accounts.FindByUidAsync(Me(u).Uid))!));
         });
-
+//        auth.MapPost("/profile", [Authorize] async (Profile p, ClaimsPrincipal u, IAccountStore accounts) =>
         auth.MapPost("/signout", [Authorize] async (ClaimsPrincipal u, AuthService svc) =>
         {
             await svc.SignOutAsync(u.FindFirstValue("token")!);

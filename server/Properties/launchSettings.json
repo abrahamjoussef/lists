@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "SharedLists (local, in-memory data)": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
