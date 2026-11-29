@@ -5,6 +5,7 @@ import {
   parseItemText, findOpenDuplicate, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
+  noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff,
 } from '../logic.js';
 import { TYPES } from '../types.js';
 
@@ -240,5 +241,34 @@ describe('dates and search', () => {
   });
   test('search finds Arabic digits with Latin ones', () => {
     assert.equal(matches('Pay before the 5th', '٥'), true);
+  });
+});
+
+describe('notes', () => {
+  test('a note without a title is called by its first line', () => {
+    assert.equal(noteTitle({title:'Trip', body:'Flights\nHotel'}), 'Trip');
+    assert.equal(noteTitle({title:'  ', body:'\n Flights \nHotel'}), 'Flights');
+    assert.equal(noteTitle({}), '');
+  });
+  test('the preview skips the line already used as the title', () => {
+    assert.equal(noteSnippet({title:'Trip', body:'Flights\nHotel'}), 'Flights Hotel');
+    assert.equal(noteSnippet({title:'', body:'Flights\nHotel\n  car'}), 'Hotel car');
+  });
+  test('newest first, and search looks in the title and the text (Arabic letter variants too)', () => {
+    assert.deepEqual(sortNotes([{id:'a', updatedAt:1}, {id:'b', updatedAt:3}, {id:'c', updatedAt:2}]).map(n=>n.id), ['b','c','a']);
+    assert.ok(noteMatches({title:'رحلة', body:'حجز الفندق'}, 'فندق'));
+    assert.ok(noteMatches({title:'Trip', body:'book the hotel'}, 'HOTEL trip'));
+    assert.ok(!noteMatches({title:'Trip', body:''}, 'car'));
+    assert.deepEqual(sortVersions([{n:1},{n:3},{n:2}]).map(v=>v.n), [3,2,1]);
+  });
+  test('line changes between two versions', () => {
+    assert.deepEqual(lineDiff('a\nb\nc', 'a\nB\nc\nd'), [
+      {t:'same', s:'a'}, {t:'del', s:'b'}, {t:'add', s:'B'}, {t:'same', s:'c'}, {t:'add', s:'d'}]);
+    assert.deepEqual(lineDiff('', 'new'), [{t:'add', s:'new'}]);
+    assert.deepEqual(lineDiff('same', 'same'), [{t:'same', s:'same'}]);
+    assert.deepEqual(lineDiff('gone', ''), [{t:'del', s:'gone'}, {t:'add', s:''}]);
+  });
+  test('notes is a list type without quantities', () => {
+    assert.ok(TYPES.notes && TYPES.notes.notes && !TYPES.notes.qty);
   });
 });
