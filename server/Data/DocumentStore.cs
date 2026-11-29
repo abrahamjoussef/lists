@@ -5,8 +5,8 @@ namespace SharedLists.Data;
 
 /// <summary>
 /// The app's data, stored as documents addressed by path (users/{uid}, ulists/{owner}/items/{id}, ...).
-/// This keeps the same shape the app used on Firestore, so the client code and the sharing rules
-/// carry over unchanged; the documents themselves live in Azure SQL (see SqlDocumentStore).
+/// The paths are the ones the app has always used, so stored data and the sharing rules
+/// carried over unchanged; the documents themselves live in Azure SQL (see SqlDocumentStore).
 /// </summary>
 public interface IDocumentStore
 {

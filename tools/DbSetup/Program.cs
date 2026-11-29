@@ -1,8 +1,10 @@
 // dotnet run --project tools/DbSetup -- <command> "<connection string>" [args]
 //   schema                              create the tables (safe to run again)
 //   grant  <web app name>               let the web app's managed identity read and write
-//   import <firestore.json> <users.json> [--replace-docs]
-//                                       add Firebase accounts that aren't there yet, and its documents
+//   import <documents.json> <accounts.json> [--replace-docs]
+//                                       add imported accounts that aren't there yet, and the documents
+//                                       (documents: [{path, data}]; accounts: the old host's account export,
+//                                       whose scrypt hashes are stored as ImportedPasswordHash, see server/Auth/Scrypt.cs)
 //                                       (--replace-docs first empties the documents table: for the final copy at switch-over)
 //   status                              counts, and when documents were last written
 //   delete-user <email>                 remove an account and everything it owns (its lists, profile, email lookup)
@@ -42,10 +44,10 @@ switch (cmd)
     case "import":
     {
         var docs = JsonNode.Parse(await File.ReadAllTextAsync(args[2]))!.AsArray();
-        var users = JsonNode.Parse(await File.ReadAllTextAsync(args[3]))!.AsArray();
+        var accounts = JsonNode.Parse(await File.ReadAllTextAsync(args[3]))!.AsArray();
         int ua = 0, us = 0, da = 0, ds = 0;
         if (args.Contains("--replace-docs")) Console.WriteLine($"Emptied documents: {await Exec("DELETE FROM dbo.Documents")} removed.");
-        foreach (var u in users)
+        foreach (var u in accounts)
         {
             var email = (string?)u!["email"] ?? "";
             var hash = (string?)u["passwordHash"];

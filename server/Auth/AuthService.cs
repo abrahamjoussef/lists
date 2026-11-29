@@ -9,10 +9,10 @@ using Microsoft.Extensions.Options;
 
 namespace SharedLists.Auth;
 
-/// <summary>Error codes match the ones the app already shows messages for (they came from Firebase Auth).</summary>
+/// <summary>Error codes ("auth/...") match the ones the app shows messages for (app.js authMsg).</summary>
 public sealed class AuthError(string code) : Exception(code) { public string Code { get; } = code; }
 
-public sealed partial class AuthService(IAccountStore accounts, FirebaseHashConfig? firebaseHash, ILogger<AuthService> log)
+public sealed partial class AuthService(IAccountStore accounts, ImportedPasswordHash? importedHash, ILogger<AuthService> log)
 {
     public static readonly TimeSpan SessionLife = TimeSpan.FromDays(180);
     static readonly PasswordHasher<string> Hasher = new();
@@ -53,13 +53,13 @@ public sealed partial class AuthService(IAccountStore accounts, FirebaseHashConf
                 await accounts.SetPasswordHashAsync(acct.Uid, "pbkdf2:" + Hasher.HashPassword("", password));
             return r != PasswordVerificationResult.Failed;
         }
-        if (h.StartsWith("fbscrypt:"))
+        if (h.StartsWith(ImportedPasswordHash.Prefix))
         {
             var parts = h.Split(':');
-            if (firebaseHash is null) { log.LogError("An account from Firebase signed in but Firebase hash settings are missing"); return false; }
+            if (importedHash is null) { log.LogError("An imported account signed in but the imported password hash settings are missing"); return false; }
             bool ok;
-            try { ok = parts.Length == 3 && firebaseHash.Verify(password, parts[1], parts[2]); }
-            catch (FormatException e) { log.LogError(e, "Unreadable Firebase password hash for account {Uid}", acct.Uid); return false; }
+            try { ok = parts.Length == 3 && importedHash.Verify(password, parts[1], parts[2]); }
+            catch (FormatException e) { log.LogError(e, "Unreadable imported password hash for account {Uid}", acct.Uid); return false; }
             if (!ok) return false;
             // move this person onto the standard hash now that we know the password
             await accounts.SetPasswordHashAsync(acct.Uid, "pbkdf2:" + Hasher.HashPassword("", password));
@@ -100,7 +100,7 @@ public sealed partial class AuthService(IAccountStore accounts, FirebaseHashConf
     static string NewToken() => Base64Url(RandomNumberGenerator.GetBytes(32));
     static string Base64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    // 28 letters and digits, like Firebase uids, so new and old accounts look the same in paths
+    // 28 letters and digits, like the uids of imported accounts, so new and old accounts look the same in paths
     static string NewUid()
     {
         const string abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";

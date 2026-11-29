@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 
 namespace SharedLists.Auth;
 
-/// <summary>scrypt (RFC 7914). Only used to check passwords brought over from Firebase.</summary>
+/// <summary>scrypt (RFC 7914). Only used to check passwords of imported accounts (ImportedPasswordHash).</summary>
 public static class Scrypt
 {
     public static byte[] DeriveKey(byte[] password, byte[] salt, int n, int r, int p, int dkLen)
@@ -78,12 +78,18 @@ public static class Scrypt
 }
 
 /// <summary>
-/// Firebase Auth's "modified scrypt": key = scrypt(password, salt + saltSeparator, 2^memCost, rounds, 1, 64);
+/// Checks passwords of accounts imported from the app's previous host (Firebase Auth), so those people keep
+/// their password; each is moved to the standard hash on its first sign-in (AuthService.CheckPasswordAsync).
+/// The format is Firebase's "modified scrypt": key = scrypt(password, salt + saltSeparator, 2^memCost, rounds, 1, 64);
 /// the stored hash is signerKey encrypted with AES-256-CTR under the first 32 bytes of that key, IV zero.
-/// The four parameters are per project (Firebase console: Authentication, Users, "Password hash parameters").
+/// The four parameters belong to the old project ("Password hash parameters" in its console) and are set in the
+/// ImportedPasswordHash__* app settings.
 /// </summary>
-public sealed record FirebaseHashConfig(string SignerKey, string SaltSeparator, int Rounds, int MemCost)
+public sealed record ImportedPasswordHash(string SignerKey, string SaltSeparator, int Rounds, int MemCost)
 {
+    /// <summary>How these hashes are marked in Users.PasswordHash. Stored data: don't change it.</summary>
+    public const string Prefix = "fbscrypt:";
+
     public bool Verify(string password, string saltB64, string hashB64)
     {
         var salt = B64(saltB64).Concat(B64(SaltSeparator)).ToArray();
@@ -94,7 +100,7 @@ public sealed record FirebaseHashConfig(string SignerKey, string SaltSeparator, 
     }
 
     /// <summary>
-    /// Base64 in either alphabet: `firebase auth:export` uses the standard one, but the Identity Toolkit
+    /// Base64 in either alphabet: the old host's export tool uses the standard one, but the Identity Toolkit
     /// API (which the accounts were copied with) returns hashes and salts in the URL-safe one (- and _).
     /// </summary>
     static byte[] B64(string s)

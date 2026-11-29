@@ -2,12 +2,12 @@
 // on what set / merge / update / delete do. These cases mirror tests/Server/ApiTests.cs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { _internal, deleteField, doc, collection } from '../store.js';
+import { _internal, removeField, doc, collection } from '../store.js';
 
 const { applyOp } = _internal;
 
 test('set replaces and drops delete markers', () => {
-  assert.deepEqual(applyOp({ a: 1 }, { op: 'set', data: { b: 2, c: deleteField() } }), { b: 2 });
+  assert.deepEqual(applyOp({ a: 1 }, { op: 'set', data: { b: 2, c: removeField() } }), { b: 2 });
 });
 
 test('merge goes deep into maps and replaces everything else', () => {
@@ -17,9 +17,9 @@ test('merge goes deep into maps and replaces everything else', () => {
   assert.deepEqual(cur.meta, { a: 1, b: 2 }, 'the original is not changed');
 });
 
-test('merge removes fields marked with deleteField, at any depth', () => {
+test('merge removes fields marked with removeField, at any depth', () => {
   const cur = { members: { u1: 'A', u2: 'B' }, family: { x: 1 } };
-  assert.deepEqual(applyOp(cur, { op: 'merge', data: { members: { u1: deleteField() }, family: deleteField() } }), { members: { u2: 'B' } });
+  assert.deepEqual(applyOp(cur, { op: 'merge', data: { members: { u1: removeField() }, family: removeField() } }), { members: { u2: 'B' } });
 });
 
 test('merge into nothing creates the document', () => {
@@ -36,8 +36,9 @@ test('delete removes the document', () => {
 });
 
 test('doc() gives new documents a 20 character id, like before', () => {
-  const r = doc(collection(null, 'ulists/u1/items'));
+  const r = doc(collection('ulists/u1/items'));
   assert.match(r.id, /^[A-Za-z0-9]{20}$/);
   assert.equal(r.path, 'ulists/u1/items/' + r.id);
-  assert.equal(doc(null, 'ulists/u1/items', 'abc').path, 'ulists/u1/items/abc');
+  assert.equal(doc('ulists/u1/items', 'abc').path, 'ulists/u1/items/abc');
+  assert.equal(doc('ulists/u1/items/abc').id, 'abc');
 });

@@ -3,8 +3,8 @@
   <!--
     ASP.NET Core host for Shared Lists. The app itself stays plain HTML/CSS/JS at the repo root
     (so GitHub Pages keeps working); this project copies those files into wwwroot on build and
-    publish and serves them. Only the files listed here are served: tests, scripts, package
-    files and Firestore rules never reach the web.
+    publish and serves them. Only the files listed here are served: tests, tools and package
+    files never reach the web.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

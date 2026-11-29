@@ -56,9 +56,9 @@ public class HostTests(WebApplicationFactory<Program> factory) : IClassFixture<W
 
     [Theory]
     [InlineData("/package.json")]
-    [InlineData("/firestore.rules")]
     [InlineData("/tests/logic.test.js")]
-    [InlineData("/scripts/copy-firestore.mjs")]
+    [InlineData("/tests/store.test.js")]
+    [InlineData("/tools/DbSetup/Program.cs")]
     [InlineData("/SharedLists.dll")]
     [InlineData("/appsettings.json")]
     public async Task Does_not_expose_repo_or_server_files(string path)

@@ -1,12 +1,12 @@
 // The app's data, kept in Azure SQL by the app's server.
-// Reading works like it did with Firestore (doc, collection, getDoc, getDocs, onSnapshot).
+// Reading: doc(), collection(), readDoc(), readCollection() and listen() for live updates.
 // Changes are named server actions: act('item.tick', {...}, ops). The server checks and applies them;
 // `ops` only say how the records should look on this phone until the server confirms. So:
 //  - changes show at once on this phone and are sent to the server in order, even after being offline
 //    (unsent actions are kept in localStorage and sent when the connection is back);
 //  - the last data seen is kept, so lists open offline; snapshots say fromCache until the server answers;
 //  - other people's changes arrive live (the server says which document changed; we fetch it).
-import { token, getAuth, sessionEnded } from './account.js?v=31';
+import { token, currentUser, sessionEnded } from './account.js?v=32';
 
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
@@ -22,7 +22,7 @@ const isMap = v => v && typeof v === 'object' && !Array.isArray(v);
 const parentOf = p => p.slice(0, p.lastIndexOf('/'));
 const idOf = p => p.slice(p.lastIndexOf('/') + 1);
 const err = (code, msg) => Object.assign(new Error(msg || code), { code });
-const me = () => (getAuth().currentUser || {}).uid || 'anon';
+const me = () => (currentUser() || {}).uid || 'anon';
 const ckey = p => 'sl.c:' + me() + ':' + p;          // cached document / collection
 const OUTBOX = () => 'sl.act:' + me();               // unsent actions
 
@@ -46,16 +46,17 @@ function applyOp(cur, op) {
 }
 
 // ---------- refs ----------
-export function initializeFirestore() { return { type: 'db' }; }
-export function persistentLocalCache() { return {}; }
-export function deleteField() { return { $delete: true }; }
+/** Marks a field for removal in a merge or update. */
+export function removeField() { return { $delete: true }; }
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 function autoId() { const a = crypto.getRandomValues(new Uint8Array(20)); let s = ''; for (const b of a) s += ABC[b % 62]; return s; }
 
-export function collection(_db, path) { return { type: 'collection', path, id: idOf(path) }; }
-export function doc(dbOrCol, path, id) {
-  if (dbOrCol && dbOrCol.type === 'collection' && path === undefined) path = dbOrCol.path + '/' + autoId();
+export function collection(path) { return { type: 'collection', path, id: idOf(path) }; }
+/** doc('a/b'), doc('a', 'b'), or doc(collection('a')) for a new document with a fresh id. */
+export function doc(pathOrCol, id) {
+  let path = pathOrCol;
+  if (pathOrCol && pathOrCol.type === 'collection') path = pathOrCol.path + '/' + (id === undefined ? autoId() : id);
   else if (id !== undefined) path = path + '/' + id;
   return { type: 'doc', path, id: idOf(path) };
 }
@@ -125,21 +126,21 @@ function colSnap(v, fromCache) {
   return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), metadata: { fromCache, hasPendingWrites: v.pending } };
 }
 
-export async function getDoc(ref) {
+export async function readDoc(ref) {
   start();
   try { await fetchDoc(ref.path); return docSnap(ref.path, viewDoc(ref.path), false); }
   catch (e) { if (e.code === 'unavailable' && docCache(ref.path)) return docSnap(ref.path, viewDoc(ref.path), true); throw e; }
 }
-export async function getDocs(ref) {
+export async function readCollection(ref) {
   start();
   try { await fetchCol(ref.path); return colSnap(viewCol(ref.path), false); }
   catch (e) { if (e.code === 'unavailable' && colCache(ref.path)) return colSnap(viewCol(ref.path), true); throw e; }
 }
 
 const listeners = new Set();
-export function onSnapshot(ref, a, b, c) {
+/** Calls next(snapshot) now (from the cache, if known) and on every change; returns a function that stops it. */
+export function listen(ref, next, error) {
   start();
-  const [next, error] = typeof a === 'function' ? [a, b] : [b, c];
   const l = { ref, next, error, fromServer: false, live: true, retry: 0 };
   listeners.add(l);
   const v = ref.type === 'doc' ? viewDoc(ref.path) : viewCol(ref.path);
@@ -274,7 +275,7 @@ function unwatch(path) {
 // starts once someone is signed in (cache and unsent writes are kept per account)
 let started = false;
 function start() {
-  if (started || !getAuth().currentUser) return; started = true;
+  if (started || !currentUser()) return; started = true;
   outbox = (ls.get(OUTBOX()) || []).filter(a => a && a.name);
   ls.del('sl.out:' + me());   // raw writes from the version before server actions can't be sent any more
   addEventListener('online', () => { flush(); refreshAll(); ensureHub(); });

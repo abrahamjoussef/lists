@@ -21,27 +21,6 @@ jobs:
         run: for f in app.js logic.js i18n.js types.js store.js account.js; do node --check "$f"; done
       - run: npm test
 
-  rules:
-    name: Firestore sharing rules
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: Cache the Firestore emulator
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/firebase/emulators
-          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
-      - run: npm ci
-      - run: npm run test:rules
-
   server:
     name: ASP.NET Core host
     runs-on: ubuntu-latest
