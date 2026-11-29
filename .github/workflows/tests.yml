@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
       - name: Check the scripts parse
-        run: for f in app.js logic.js i18n.js types.js; do node --check "$f"; done
+        run: for f in app.js logic.js i18n.js types.js store.js account.js; do node --check "$f"; done
       - run: npm test
 
   rules:

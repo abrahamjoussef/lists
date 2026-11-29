@@ -1,19 +1,11 @@
 // Shared Lists app logic
-// Firebase project settings (Firebase console → Project settings → Your apps → Web app)
-const firebaseConfig = {
-  apiKey: "AIzaSyAgq66UGa7vk_YGxUgCLT8CvR-M43YkMOM",
-  authDomain: "shared-lists-7k2m.firebaseapp.com",
-  projectId: "shared-lists-7k2m",
-  storageBucket: "shared-lists-7k2m.firebasestorage.app",
-  messagingSenderId: "817194609982",
-  appId: "1:817194609982:web:fa7bc442b392bf71fb906f"
-};
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { initializeFirestore, persistentLocalCache, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot as fsSnap } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, setLang, applyStatic } from "./i18n.js?v=29";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=29";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches } from "./logic.js?v=29";
+// Accounts and lists live in Azure SQL behind the app's own server (server/). store.js and account.js
+// offer the same functions the app used from Firestore and Firebase Auth.
+import { initializeFirestore, persistentLocalCache, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot as fsSnap } from "./store.js?v=30";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail, signOut } from "./account.js?v=30";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, setLang, applyStatic } from "./i18n.js?v=30";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=30";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches } from "./logic.js?v=30";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -509,7 +501,7 @@ function authMsg(e){
   if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')) return t('errCred');
   if(c.includes('too-many-requests')) return t('errMany');
   if(c.includes('network')) return t('errNet');
-  if(c.includes('operation-not-allowed')) return t('errDisabled');
+  if(c.includes('reset-unavailable')) return t('resetUnavailable');
   return t('errGeneric');
 }
 // invited: the email from an invite link (?invite=name@example.com), or '' when not invited
@@ -534,7 +526,7 @@ $('authForm').addEventListener('submit', async e=>{
   $('aGo').disabled=true;
   try{
     if(authMode==='register'){
-      window._pendingName = name;   // set first: Firebase reports the sign-in before updateProfile runs
+      window._pendingName = name;   // set first: the sign-in is reported before updateProfile runs
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await updateProfile(cred.user, {displayName:name});
     } else {
@@ -812,7 +804,7 @@ function renderUserMenu(){
   const save=el('button','btn btn-primary u-save',t('saveProfile')); save.type='button'; save.id='uSave'; save.disabled=U.busy; save.onclick=saveProfile; box.appendChild(save);
   const menu=el('div','u-menu');
   const reset=el('button','u-item','🔑 '+t('resetPassword')); reset.type='button'; reset.id='uReset';
-  reset.onclick=async()=>{ try{ await sendPasswordResetEmail(window._auth, myEmail); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t('errSave'); } renderUserMenu(); };
+  reset.onclick=async()=>{ try{ await sendPasswordResetEmail(window._auth, myEmail); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); } renderUserMenu(); };
   const lang=el('button','u-item','🌐 '+t('langSwitch')); lang.type='button'; lang.onclick=()=>setLang(isAr?'en':'ar');
   const site=el('a','u-item',t('aboutApp')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
   const out=el('button','u-item danger','↩ '+t('signOut')); out.type='button'; out.id='uSignOut';
@@ -1251,16 +1243,11 @@ function applyShared(){
 // ---- boot ----
 renderCatPick(); render();
 (async ()=>{
-  if (firebaseConfig.apiKey === 'PASTE_HERE'){
-    setStatus(t('setupNotFinished'), true);
-    $('summary').textContent=t('notSyncing'); return;
-  }
   const invitedEmail = (new URLSearchParams(location.search).get('invite')||'').trim().toLowerCase();
   if (invitedEmail) openInvite = true;
   if (location.hash || location.search) window.history.replaceState(null,'',location.pathname);
-  const app = initializeApp(firebaseConfig);
-  fs = initializeFirestore(app, { localCache: persistentLocalCache() });
-  const auth = getAuth(app); window._auth = auth;
+  fs = initializeFirestore(null, { localCache: persistentLocalCache() });
+  const auth = getAuth(); window._auth = auth;
   let started = false;
 
   onAuthStateChanged(auth, async user=>{
