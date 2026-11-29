@@ -14,7 +14,11 @@ Live: https://sharedlists.azurewebsites.net
   (also files it in History), `items.remove` (also keeps the names as suggestions), `list.create`, `list.update`,
   `list.dateMain`, `list.delete` (also removes its items, history and everyone's access), `profile.ensure`,
   `profile.rename`, `share.add`, `share.setAccess`, `invite.setAccess`, `invite.remove`, `invites.settle`,
-  `member.remove`. The server checks who may do what and validates every value; the browser can't write records.
+  `member.remove`, and for notes lists `note.create`, `note.save`, `note.restore`, `note.delete`.
+  The server checks who may do what and validates every value; the browser can't write records.
+- **Notes lists** (list type `notes`): each note is `.../notes/{id}`; every saved version is kept under
+  `.../notes/{id}/versions/v000001…` (the latest 50; one person's saves within 10 minutes share one version), and
+  `.../meta/activity` lists who created, changed, restored or deleted which note (the History tab).
 - **Reading and sharing rules** (`Data/Rules.cs`): the sharing rules, checked on every read and watch.
 - **Accounts** (`Auth/`): `dbo.Users` + `dbo.Sessions` (only token hashes are stored). Accounts imported
   from the app's previous host (Firebase) keep their uid and password: their scrypt hash (stored as `fbscrypt:...`)

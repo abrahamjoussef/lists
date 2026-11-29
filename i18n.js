@@ -22,7 +22,7 @@ const EN = {
   f2t: 'Sorted for you', f2d: 'Items group into sections by themselves — aisles, chores, bags and more.',
   f3t: 'Tick-off mode', f3d: 'Big tick buttons and a progress bar — in the shop or on the go.',
   f4t: 'Descriptions', f4d: 'Add details like “2 milk - full fat” to items and lists.',
-  f5t: 'Lists of every kind', f5d: 'Shopping, to-do, packing, events — each with its own sections and suggestions.',
+  f5t: 'Lists of every kind', f5d: 'Shopping, to-do, packing, events and shared notes — each with its own sections and suggestions.',
   f6t: 'Automatic history', f6d: 'Everything you finish is saved — repeat it in one tap.',
   f7t: 'Choose per list', f7d: 'Decide who can view or edit each list.',
   f8t: 'Arabic & English', f8d: 'Full right-to-left layout and Arabic typing.',
@@ -122,6 +122,22 @@ const EN = {
   fRoleFail: "Couldn't change their access. Please try again.",
   fRemoved: '{name} no longer has access to your list.', fRemoveFail: "Couldn't remove them. Please try again.",
   they: 'They', someone: 'Someone',
+  // notes lists
+  notesListCreated: '“{name}” is ready. Write your first note.',
+  tabNotes: 'Notes', newNote: '＋ New note', untitled: 'Untitled note',
+  noNotes: 'No notes yet. Tap “New note” to write the first one.', noNotesRo: 'No notes here yet.',
+  noteTitlePh: 'Title', noteBodyPh: 'Write your note…', noteBack: 'Notes',
+  noteSaved: 'Saved', noteSaving: 'Saving…', noteOffline: 'Saved on this phone. It will sync when you’re back online.',
+  noteHistory: 'History', noteEditedBy: 'Edited by {name} · {when}', noteCreatedBy: 'Created by {name} · {when}',
+  noteConflict: 'Someone else changed this note while you were writing. Your text is saved, and theirs is kept in History.',
+  noteGone: 'This note was deleted.', deleteNote: 'Delete note',
+  confirmDeleteNote: 'Delete this note and its history? This can’t be undone.',
+  versionsTitle: 'Version history', versionsSub: 'Every change is kept. Tap a version to see what changed, or to bring it back.',
+  versionN: 'Version {n}', versionCurrent: 'Current', versionRestored: 'Restored from version {n}',
+  restoreVersion: 'Restore this version', versionRestoredMsg: 'Version {n} restored.',
+  showChanges: 'Changes', showText: 'Full text', noVersions: 'No saved versions yet.', firstVersion: 'First version', noChanges: 'No changes to the text.',
+  actCreated: 'Created “{title}”', actEdited: 'Edited “{title}”', actRestored: 'Restored an earlier version of “{title}”', actDeleted: 'Deleted “{title}”',
+  noActivity: 'Nothing yet. Changes to notes will show here.', whoWhen: '{name} · {when}', viewOnlyNote: 'You can read this note but not change it.',
   setupNotFinished: 'Setup not finished.', notSyncing: 'Not syncing',
 };
 
@@ -144,7 +160,7 @@ const AR = {
   f2t: 'مرتبة تلقائيًا', f2d: 'العناصر تترتب في أقسام تلقائيًا — أقسام السوق والمهام والشنطة وغيرها.',
   f3t: 'وضع الإنجاز', f3d: 'أزرار كبيرة للتحديد وشريط تقدّم — في السوق أو أثناء الإنجاز.',
   f4t: 'الأوصاف', f4d: 'أضف تفاصيل مثل «٢ حليب - كامل الدسم» للأغراض والقوائم.',
-  f5t: 'قوائم لكل شيء', f5d: 'تسوق، مهام، تجهيز سفر، مناسبات — لكل نوع أقسامه واقتراحاته.',
+  f5t: 'قوائم لكل شيء', f5d: 'تسوق، مهام، تجهيز سفر، مناسبات وملاحظات مشتركة — لكل نوع أقسامه واقتراحاته.',
   f6t: 'سجل تلقائي', f6d: 'كل ما تنجزه يُحفظ — كرّره بلمسة واحدة.',
   f7t: 'اختر لكل قائمة', f7d: 'حدّد من يرى أو يعدّل كل قائمة.',
   f8t: 'عربي وإنجليزي', f8d: 'واجهة كاملة من اليمين لليسار وكتابة بالعربي.',
@@ -244,6 +260,22 @@ const AR = {
   fRoleFail: 'تعذّر تغيير الصلاحية. حاول مرة أخرى.',
   fRemoved: 'لم يعد بإمكان {name} الوصول إلى قائمتك.', fRemoveFail: 'تعذّرت الإزالة. حاول مرة أخرى.',
   they: 'الشخص', someone: 'شخص',
+  // notes lists
+  notesListCreated: '«{name}» جاهزة. اكتب أول ملاحظة.',
+  tabNotes: 'الملاحظات', newNote: '＋ ملاحظة جديدة', untitled: 'ملاحظة بدون عنوان',
+  noNotes: 'لا توجد ملاحظات بعد. اضغط «ملاحظة جديدة» لكتابة أول ملاحظة.', noNotesRo: 'لا توجد ملاحظات هنا بعد.',
+  noteTitlePh: 'العنوان', noteBodyPh: 'اكتب ملاحظتك…', noteBack: 'الملاحظات',
+  noteSaved: 'تم الحفظ', noteSaving: 'جارٍ الحفظ…', noteOffline: 'محفوظة على هذا الجهاز، وستُرسل عند عودة الاتصال.',
+  noteHistory: 'السجل', noteEditedBy: 'آخر تعديل: {name} · {when}', noteCreatedBy: 'أنشأها: {name} · {when}',
+  noteConflict: 'عدّل شخص آخر هذه الملاحظة أثناء كتابتك. تم حفظ نصك، ونصه محفوظ في السجل.',
+  noteGone: 'تم حذف هذه الملاحظة.', deleteNote: 'حذف الملاحظة',
+  confirmDeleteNote: 'حذف هذه الملاحظة وسجلها؟ لا يمكن التراجع عن ذلك.',
+  versionsTitle: 'سجل النسخ', versionsSub: 'كل تعديل محفوظ. اضغط على نسخة لترى ما تغيّر أو لاستعادتها.',
+  versionN: 'النسخة {n}', versionCurrent: 'الحالية', versionRestored: 'مستعادة من النسخة {n}',
+  restoreVersion: 'استعادة هذه النسخة', versionRestoredMsg: 'تمت استعادة النسخة {n}.',
+  showChanges: 'التغييرات', showText: 'النص الكامل', noVersions: 'لا توجد نسخ محفوظة بعد.', firstVersion: 'أول نسخة', noChanges: 'لا تغييرات في النص.',
+  actCreated: 'إنشاء «{title}»', actEdited: 'تعديل «{title}»', actRestored: 'استعادة نسخة سابقة من «{title}»', actDeleted: 'حذف «{title}»',
+  noActivity: 'لا شيء بعد. ستظهر هنا التعديلات على الملاحظات.', whoWhen: '{name} · {when}', viewOnlyNote: 'يمكنك قراءة هذه الملاحظة دون تعديلها.',
   setupNotFinished: 'الإعداد غير مكتمل.', notSyncing: 'غير متزامن',
 };
 
@@ -289,6 +321,15 @@ export function itemsCount(n){
 export function itemsAdded(n){
   if (!isAr) return n + ' item' + (n === 1 ? '' : 's') + ' added to the list ✓';
   return (n === 1 ? 'تمت إضافة غرض واحد' : n === 2 ? 'تمت إضافة غرضين' : 'تمت إضافة ' + itemsCount(n)) + ' إلى القائمة ✓';
+}
+
+export function notesCount(n){
+  if (!isAr) return n === 1 ? '1 note' : n + ' notes';
+  if (n === 0) return 'لا توجد ملاحظات';
+  if (n === 1) return 'ملاحظة واحدة';
+  if (n === 2) return 'ملاحظتان';
+  if (n >= 3 && n <= 10) return n + ' ملاحظات';
+  return n + ' ملاحظة';
 }
 
 export function setLang(l){

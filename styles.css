@@ -332,3 +332,51 @@ html[lang=ar] h1{font-size:22px}
 /* user menu bar at the top of the page */
 .toolbar.topbar{margin:12px 16px 0}
 .toolbar.topbar + header{padding-top:8px}
+
+/* ---- notes lists ---- */
+.mode button.hidden,.progress.hidden{display:none}
+.new-note{display:block;width:100%;margin:4px 0 12px;border:1px dashed var(--green);background:var(--green-l);color:var(--green-d);font:inherit;font-weight:800;font-size:16px;padding:13px;border-radius:var(--radius);cursor:pointer}
+.note-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:16px}
+.note-card{display:flex;flex-direction:column;gap:4px;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;font:inherit;color:var(--ink);cursor:pointer;min-height:92px;min-width:0}
+.note-card:hover{border-color:var(--green)}
+.note-card .nt{font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-card .ns{color:var(--muted);font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.note-card .nm{margin-top:auto;padding-top:4px;font-size:12px;color:var(--muted)}
+.activity .act-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.activity .act-row:last-child{border-bottom:0}
+.activity .act-row.link{cursor:pointer}
+.activity .ai{flex:none;font-size:18px}
+.activity .at{flex:1;min-width:0;overflow-wrap:anywhere}
+.activity .at small{color:var(--muted);font-size:13px}
+.note-sheet{align-items:stretch;justify-content:center}
+.note-sheet .box{display:flex;flex-direction:column;max-width:720px;width:100%;margin:0 auto;border-radius:0;max-height:none;overflow:auto;padding-top:calc(12px + env(safe-area-inset-top))}
+@media (min-width:760px){ .note-sheet{align-items:center;padding:24px} .note-sheet .box{border-radius:20px;height:min(86vh,900px)} }
+.n-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.n-head .grow{flex:1}
+.n-back,.n-btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;font-size:14px;padding:8px 12px;border-radius:999px;cursor:pointer;max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n-state{font-size:13px;color:var(--muted)}
+.n-state.warn{color:#b36b00}
+.n-msg{background:rgba(242,169,59,.14);border:1px solid rgba(242,169,59,.35);border-radius:12px;padding:9px 12px;font-size:14px;margin-bottom:8px}
+.note-sheet .n-title{font-size:20px;font-weight:800;border:0;background:none;padding:8px 2px;border-bottom:1px solid var(--line);border-radius:0;outline:none}
+.note-sheet .n-body{flex:1;min-height:45vh;border:0;background:none;padding:10px 2px;font-size:16px;line-height:1.55;resize:none;outline:none;border-radius:0}
+.n-meta{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin:6px 2px}
+.n-del{align-self:flex-start;margin-top:10px;border:0;background:none;color:var(--red);font:inherit;font-weight:700;padding:8px 2px;cursor:pointer}
+.versions .ver-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
+.versions .ver-row:last-child{border-bottom:0}
+.ver-row .vt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ver-row .vt small{color:var(--muted);font-size:13px}
+.ver-row .vt .vr{color:var(--green-d)}
+.ver-row .tag{margin-inline-start:8px;background:var(--green-l);color:var(--green-d);font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px}
+.ver-row .chev{color:var(--muted)}
+[dir=rtl] .ver-row .chev{transform:scaleX(-1)}
+.ver-seg{margin:6px 0 10px;align-self:flex-start}
+.ver-text{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.ver-text .diff-title{font-weight:800;font-size:17px;margin-bottom:8px}
+.ver-text .dl{display:block;white-space:pre-wrap;min-height:1.4em;text-decoration:none;padding:0 4px;border-radius:4px}
+.ver-text ins.dl{background:rgba(31,138,91,.16)}
+.ver-text del.dl{background:rgba(217,83,79,.14);text-decoration:line-through;color:var(--muted)}
+.ver-text .ver-note{color:var(--muted);font-size:13px;margin-bottom:6px}
+.ver-text .ver-body{white-space:pre-wrap}
+.ver-restore{margin-top:14px;width:100%}
+.ver-restore.btn{padding:13px;font-size:16px}
+.note-sheet .confirm,[dir=rtl] .note-sheet .confirm{margin:12px 0 0}

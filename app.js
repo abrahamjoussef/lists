@@ -1,11 +1,11 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=32";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=32";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, setLang, applyStatic } from "./i18n.js?v=32";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=32";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches } from "./logic.js?v=32";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=33";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=33";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=33";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=33";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff } from "./logic.js?v=33";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -276,7 +276,17 @@ function toggleItemSearch(on){
 }
 function render(){
   renderSearchBar();
-  if (!hasList()) return renderNoLists();
+  if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.remove('hidden'); return renderNoLists(); }
+  // a notes list has Notes and History instead of the checklist tabs
+  const nl = isNotes();
+  $('mPlan').textContent = t(nl ? 'tabNotes' : 'tabList');
+  $('mTick').classList.toggle('hidden', nl);
+  $('bar').parentElement.classList.toggle('hidden', nl);
+  if (nl){
+    if (mode==='tick') mode='plan';
+    $('mPlan').classList.toggle('on', mode!=='trips'); $('mHist').classList.toggle('on', mode==='trips');
+    ensureNotes(); return renderNotes();
+  }
   if ($('catPick').dataset.type!==curType()) renderCatPick();
   const every = [...items.values()];
   const all = itemQuery ? every.filter(itemMatches) : every;
@@ -441,6 +451,294 @@ $('mPlan').onclick=()=>{mode='plan'; try{localStorage.setItem('listsMode',mode)}
 $('mTick').onclick=()=>{mode='tick'; try{localStorage.setItem('listsMode',mode)}catch(e){} render();};
 $('mHist').onclick=()=>{mode='trips'; render();};
 
+
+// ---- notes: lists of type "notes" hold written notes instead of items ----
+// Every save is a server action (note.create / note.save / note.restore / note.delete). The server keeps each
+// version under notes/{id}/versions and logs who did what in meta/activity (the History tab of a notes list).
+// Typing saves by itself after a short pause; offline, saves wait in the outbox like every other change.
+let notes=new Map(), notesLoaded=false, activity=[], notesFor=null, noteEd=null;
+const isNotes = () => hasList() && curType()==='notes';
+const parseNote = (id,v) => ({id, title:String(v.title||'').slice(0,120), body:String(v.body||''), createdAt:+v.createdAt||0, createdBy:v.createdBy?String(v.createdBy):'',
+  updatedAt:+v.updatedAt||0, updatedBy:v.updatedBy?String(v.updatedBy):'', rev:+v.rev||1, versions:+v.versions||0});
+const whoName = n => n===me ? t('you') : n;
+const when = ts => { const {day,time}=fmtDate(ts); return day+' '+time; };
+function ensureNotes(){
+  if (!isNotes() || !db || notesFor===curBase) return;
+  notesFor=curBase; const o=owner, lid=listId;
+  unsubs.push(db.collection('notes').listen(snap=>{
+    if (o!==owner || lid!==listId) return;
+    notes=new Map(snap.docs.map(d=>[d.id, parseNote(d.id, d.data()||{})]));
+    if (!snap.metadata.fromCache) notesLoaded=true;
+    noteArrived();
+    render();
+  }, ()=>{}));
+  unsubs.push(db.doc('meta/activity').listen(snap=>{
+    if (o!==owner || lid!==listId) return;
+    const v = snap.exists ? snap.data() : null;
+    activity = (v && Array.isArray(v.events)) ? v.events.filter(e=>e && e.kind).slice(0,100) : [];
+    if (mode==='trips') render();
+  }, ()=>{}));
+}
+function renderNotes(){
+  const ro=!canEdit(), all=sortNotes([...notes.values()]), shown=all.filter(n=>noteMatches(n, itemQuery));
+  $('summary').textContent = notesCount(all.length);
+  $('addbar').classList.add('hidden');
+  document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
+  const main=$('main'); main.innerHTML=''; main.className='notes';
+  if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); main.appendChild(v); }
+  if (mode==='trips') return renderActivity(main);
+  if (!ro && !itemQuery){ const b=el('button','new-note',t('newNote')); b.type='button'; b.id='newNoteBtn'; b.onclick=newNote; main.appendChild(b); }
+  if (itemQuery){
+    main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
+    const oh=otherHitsEl(); if(oh) main.appendChild(oh);
+    if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>🔍</b>'; e.appendChild(document.createTextNode(t('noMatches'))); main.appendChild(e); return; }
+  }
+  if (!all.length){ const e=el('div','empty'); e.innerHTML='<b>🗒️</b>'; e.appendChild(document.createTextNode(t(ro?'noNotesRo':'noNotes'))); main.appendChild(e); return; }
+  const grid=el('div','note-grid');
+  for (const n of shown){
+    const c=el('button','note-card'); c.type='button'; c.dataset.note=n.id;
+    const nt=el('div','nt', noteTitle(n) || t('untitled')); nt.dir='auto'; c.appendChild(nt);
+    const sn=noteSnippet(n); if (sn){ const ns=el('div','ns', sn); ns.dir='auto'; c.appendChild(ns); }
+    if (n.updatedAt) c.appendChild(el('div','nm', t('whoWhen',{name:whoName(n.updatedBy||n.createdBy), when:when(n.updatedAt)})));
+    c.onclick=()=>openNote(n.id);
+    grid.appendChild(c);
+  }
+  main.appendChild(grid);
+}
+function renderActivity(main){
+  if (!activity.length){ const e=el('div','empty'); e.innerHTML='<b>🕘</b>'; e.appendChild(document.createTextNode(t('noActivity'))); main.appendChild(e); return; }
+  const icon={created:'🆕', edited:'✏️', restored:'↩️', deleted:'🗑️'}, key={created:'actCreated', edited:'actEdited', restored:'actRestored', deleted:'actDeleted'};
+  const shown = itemQuery ? activity.filter(e=>matches(String(e.title||''), itemQuery)) : activity;
+  let day=null, g=null;
+  for (const e of shown){
+    const d=fmtDate(+e.at||0);
+    if (d.day!==day){ day=d.day; main.appendChild(el('div','label',day)); g=el('div','group activity'); main.appendChild(g); }
+    const r=el('div','act-row'+(notes.has(e.note) && e.kind!=='deleted'?' link':''));
+    r.appendChild(el('span','ai',icon[e.kind]||'•'));
+    const tx=el('div','at'); tx.appendChild(el('div',null,t(key[e.kind]||'actEdited',{title:String(e.title||'')||t('untitled')})));
+    tx.appendChild(el('small',null,t('whoWhen',{name:whoName(String(e.by||t('someone'))), when:d.time})));
+    r.appendChild(tx);
+    if (notes.has(e.note) && e.kind!=='deleted'){ r.tabIndex=0; r.setAttribute('role','button'); r.onclick=()=>openNote(e.note, 'history'); r.onkeydown=k=>{ if(k.key==='Enter') openNote(e.note,'history'); }; }
+    g.appendChild(r);
+  }
+}
+
+// ---- the note editor ----
+function newNote(){
+  if (!canEdit()) return viewOnly();
+  noteEd={id:doc(collection(curBase+'notes')).id, isNew:true, base:0, title:'', body:'', dirty:false, view:'edit', msg:'', state:'', versions:null};
+  renderNoteSheet();
+  setTimeout(()=>{ const i=$('nTitle'); if(i) i.focus(); },120);
+}
+function openNote(id, view){
+  const n=notes.get(id); if(!n) return;
+  noteEd={id, isNew:false, base:n.rev, title:n.title, body:n.body, dirty:false, view:'edit', msg:'', state:'', versions:null};
+  renderNoteSheet();
+  if (view==='history') showVersions();
+}
+function closeNote(){
+  if (!noteEd) return;
+  saveNote(); if (noteEd.unV) noteEd.unV();
+  clearTimeout(noteEd.timer); noteEd=null;
+  const s=$('noteSheet'); if(s) s.remove();
+  document.body.style.overflow='';
+  render();
+}
+function noteKeys(e){ if (e.key==='Escape' && noteEd){ if (noteEd.view!=='edit'){ noteEd.view = noteEd.view==='version' ? 'history' : 'edit'; renderNoteSheet(); } else closeNote(); } }
+document.addEventListener('keydown', noteKeys);
+// leaving the page or the app: send what was typed (it waits in the outbox if offline)
+document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') saveNote(); });
+addEventListener('pagehide', ()=>saveNote());
+
+function noteInput(){
+  const E=noteEd; if(!E) return;
+  E.title=$('nTitle').value; E.body=$('nBody').value; E.dirty=true; E.state='saving'; setNoteState();
+  clearTimeout(E.timer); E.timer=setTimeout(saveNote, 1200);
+}
+function setNoteState(){
+  const s=$('nState'); if(!s || !noteEd) return;
+  const st=noteEd.state;
+  s.textContent = st==='saving' ? t('noteSaving') : st==='offline' ? t('noteOffline') : st==='saved' ? '✓ '+t('noteSaved') : '';
+  s.className='n-state'+(st==='offline'?' warn':'');
+}
+function saveNote(){
+  const E=noteEd; if(!E || !E.dirty || !canEdit()) return;
+  clearTimeout(E.timer); E.dirty=false;
+  const id=E.id, title=E.title.trim().slice(0,120), body=E.body.slice(0,20000), path=P('notes/'+id), now=Date.now();
+  let call;
+  if (E.isNew){
+    if (!title && !body.trim()){ E.state=''; setNoteState(); return; }
+    E.isNew=false; E.base=1;
+    const data={title, body, createdAt:now, createdBy:me||null, updatedAt:now, updatedBy:me||null, updatedByUid:uid, rev:1, versions:1};
+    notes.set(id, parseNote(id, data));
+    call = change('note.create', {...here(), id, title, body}, [{path, op:'set', data}]);
+  } else {
+    const cur=notes.get(id);
+    if (cur && cur.title===title && cur.body===body){ E.state='saved'; setNoteState(); return; }
+    const upd={title, body, updatedAt:now, updatedBy:me||null, updatedByUid:uid};
+    if (cur) notes.set(id, {...cur, ...upd});
+    call = change('note.save', {...here(), id, title, body, base:E.base}, [{path, op:'update', data:upd}]);
+  }
+  const offlineTimer=setTimeout(()=>{ if (noteEd===E && E.state==='saving'){ E.state='offline'; setNoteState(); } }, 2500);
+  call.then(r=>{
+    clearTimeout(offlineTimer);
+    if (noteEd!==E) return;
+    if (r && r.rev && !E.dirty) E.base=r.rev;
+    if (!E.dirty){ E.state = r ? 'saved' : ''; setNoteState(); }
+    renderNoteMeta();
+    if (r && r.conflict){ E.msg=t('noteConflict'); renderNoteSheet(); }
+    if (E.view!=='edit' && E.versions) renderNoteSheet();
+  });
+}
+// a new copy of the open note arrived (someone else saved, or the server confirmed ours)
+function noteArrived(){
+  const E=noteEd; if(!E || E.isNew) return;
+  const n=notes.get(E.id);
+  if (!n){ if (notesLoaded){ noteEd.dirty=false; closeNote(); setStatus(t('noteGone'), true); } return; }
+  if (E.dirty || (n.title===E.title.trim() && n.body===E.body)) return;
+  // not typing right now: show their text, keeping the cursor where it was
+  E.title=n.title; E.body=n.body; E.base=n.rev;
+  if (E.view==='edit'){
+    for (const [fid,val] of [['nTitle',n.title],['nBody',n.body]]){
+      const f=$(fid); if(!f || f.value===val) continue;
+      const focused=document.activeElement===f, a=f.selectionStart, b=f.selectionEnd;
+      f.value=val; if (focused) try{ f.setSelectionRange(Math.min(a,val.length), Math.min(b,val.length)); }catch(e){}
+    }
+    renderNoteMeta();
+  }
+}
+function renderNoteMeta(){
+  const box=$('nMeta'); if(!box || !noteEd) return; box.innerHTML='';
+  const n=notes.get(noteEd.id); if(!n) return;
+  if (n.createdAt) box.appendChild(el('div',null,t('noteCreatedBy',{name:whoName(n.createdBy||t('someone')), when:when(n.createdAt)})));
+  if (n.updatedAt && n.updatedAt!==n.createdAt) box.appendChild(el('div',null,t('noteEditedBy',{name:whoName(n.updatedBy||t('someone')), when:when(n.updatedAt)})));
+}
+function showVersions(){
+  const E=noteEd; if(!E || E.isNew) return;
+  saveNote();
+  E.view='history';
+  if (!E.unV) E.unV = listen(collection(P('notes/'+E.id+'/versions')), s=>{
+    if (noteEd!==E) return;
+    E.versions = sortVersions(s.docs.map(d=>{ const v=d.data()||{}; return {id:d.id, n:+v.n||0, title:String(v.title||''), body:String(v.body||''), by:String(v.by||''), at:+v.at||0, restored:v.restored?+v.restored:null}; }));
+    if (E.view!=='edit') renderNoteSheet();
+  }, ()=>{ if (noteEd===E){ E.versions=[]; renderNoteSheet(); } });
+  renderNoteSheet();
+}
+function restoreVersion(v){
+  const E=noteEd; if(!E || !canEdit()) return;
+  saveNote();
+  const now=Date.now(), upd={title:v.title, body:v.body, updatedAt:now, updatedBy:me||null, updatedByUid:uid};
+  const cur=notes.get(E.id); if (cur) notes.set(E.id, {...cur, ...upd});
+  E.title=v.title; E.body=v.body; E.view='edit'; E.msg=t('versionRestoredMsg',{n:v.n});
+  change('note.restore', {...here(), id:E.id, version:v.n}, [{path:P('notes/'+E.id), op:'update', data:upd}])
+    .then(r=>{ if (r && r.rev && noteEd===E && !E.dirty) E.base=r.rev; });
+  renderNoteSheet();
+}
+function deleteNote(){
+  const E=noteEd; if(!E || !canEdit()) return;
+  const id=E.id;
+  E.dirty=false; if (E.unV) E.unV(); E.unV=null;
+  if (!E.isNew){ notes.delete(id); change('note.delete', {...here(), id}, [{path:P('notes/'+id), op:'delete'}]); }
+  noteEd=null; const s=$('noteSheet'); if(s) s.remove(); document.body.style.overflow='';
+  render();
+}
+function renderNoteSheet(){
+  const E=noteEd; if(!E) return;
+  const ro=!canEdit();
+  let wrap=$('noteSheet');
+  if (!wrap){ wrap=el('div','sheet note-sheet'); wrap.id='noteSheet'; document.body.appendChild(wrap); document.body.style.overflow='hidden'; }
+  wrap.innerHTML='';
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
+  const head=el('div','n-head');
+  const back=el('button','n-back', (isAr?'› ':'‹ ')+(E.view==='edit'?t('noteBack'):E.view==='history'?t('noteBack'):t('versionsTitle'))); back.type='button'; back.id='nBack';
+  back.onclick=()=>{ if (E.view==='version'){ E.view='history'; renderNoteSheet(); } else if (E.view==='history'){ E.view='edit'; renderNoteSheet(); } else closeNote(); };
+  if (E.view==='history') back.textContent=(isAr?'› ':'‹ ')+(noteTitle(E)||t('untitled'));
+  head.appendChild(back);
+  head.appendChild(el('span','grow'));
+  if (E.view==='edit'){
+    const st=el('span','n-state'); st.id='nState'; head.appendChild(st);
+    if (!E.isNew){ const h=el('button','n-btn','🕘 '+t('noteHistory')); h.type='button'; h.id='nHist'; h.onclick=showVersions; head.appendChild(h); }
+  }
+  box.appendChild(head);
+  if (E.msg){ const m=el('div','n-msg'); m.setAttribute('role','status'); m.textContent=E.msg; box.appendChild(m); E.msg=''; }
+
+  if (E.view==='edit'){
+    if (ro) box.appendChild(el('div','viewonly',t('viewOnlyNote')));
+    const ti=document.createElement('input'); ti.id='nTitle'; ti.className='n-title'; ti.maxLength=120; ti.value=E.title; ti.placeholder=t('noteTitlePh'); ti.autocomplete='off'; ti.readOnly=ro; ti.dir='auto'; ti.setAttribute('aria-label',t('noteTitlePh'));
+    ti.oninput=noteInput; ti.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('nBody').focus(); } };
+    const ta=document.createElement('textarea'); ta.id='nBody'; ta.className='n-body'; ta.maxLength=20000; ta.value=E.body; ta.placeholder=t('noteBodyPh'); ta.readOnly=ro; ta.dir='auto'; ta.setAttribute('aria-label',t('noteBodyPh'));
+    ta.oninput=noteInput;
+    box.append(ti, ta);
+    const meta=el('div','n-meta'); meta.id='nMeta'; box.appendChild(meta);
+    if (!ro){
+      if (E.confirm){
+        const c=el('div','confirm'); c.appendChild(el('div',null,t('confirmDeleteNote')));
+        const r=el('div','row2');
+        const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ E.confirm=false; renderNoteSheet(); };
+        const yes=el('button','btn btn-danger-solid',t('delete')); yes.type='button'; yes.id='nDelYes'; yes.onclick=deleteNote;
+        r.append(no,yes); c.appendChild(r); box.appendChild(c);
+      } else {
+        const d=el('button','n-del',t('deleteNote')); d.type='button'; d.id='nDel';
+        d.onclick=()=>{ if (E.isNew && !E.title.trim() && !E.body.trim()) return deleteNote(); E.confirm=true; renderNoteSheet(); };
+        box.appendChild(d);
+      }
+    }
+    wrap.appendChild(box);
+    renderNoteMeta(); setNoteState();
+    return;
+  }
+
+  if (E.view==='history'){
+    box.appendChild(el('h3',null,t('versionsTitle')));
+    box.appendChild(el('p','sub',t('versionsSub')));
+    const vs=E.versions;
+    if (!vs){ box.appendChild(el('div','empty',t('loading'))); }
+    else if (!vs.length){ box.appendChild(el('div','empty',t('noVersions'))); }
+    else {
+      const g=el('div','group versions');
+      vs.forEach((v,i)=>{
+        const r=el('button','ver-row'); r.type='button'; r.dataset.version=String(v.n);
+        const tx=el('div','vt');
+        const h=el('b',null,t('versionN',{n:v.n})); if (i===0) h.appendChild(el('span','tag',t('versionCurrent')));
+        tx.appendChild(h);
+        tx.appendChild(el('small',null,t('whoWhen',{name:whoName(v.by||t('someone')), when:when(v.at)})));
+        if (v.restored) tx.appendChild(el('small','vr',t('versionRestored',{n:v.restored})));
+        r.appendChild(tx); r.appendChild(el('span','chev','›'));
+        r.onclick=()=>{ E.view='version'; E.pick=v.n; E.showDiff=true; renderNoteSheet(); };
+        g.appendChild(r);
+      });
+      box.appendChild(g);
+    }
+    wrap.appendChild(box); return;
+  }
+
+  // one version: what changed since the version before it, or its full text
+  const vs=E.versions||[], i=vs.findIndex(v=>v.n===E.pick), v=vs[i];
+  if (!v){ E.view='history'; return renderNoteSheet(); }
+  const prev=vs[i+1];
+  box.appendChild(el('h3',null,t('versionN',{n:v.n})));
+  box.appendChild(el('p','sub',t('whoWhen',{name:whoName(v.by||t('someone')), when:when(v.at)}) + (v.restored ? ' · '+t('versionRestored',{n:v.restored}) : '')));
+  const seg=el('div','seg ver-seg');
+  for (const [on,lab] of [[true,t('showChanges')],[false,t('showText')]]){
+    const b=el('button','seg-b'+(E.showDiff===on?' on':''),lab); b.type='button'; b.onclick=()=>{ E.showDiff=on; renderNoteSheet(); }; seg.appendChild(b);
+  }
+  box.appendChild(seg);
+  const pane=el('div','ver-text'); pane.dir='auto';
+  if (E.showDiff){
+    if (!prev && v.n===1) pane.appendChild(el('div','ver-note',t('firstVersion')));
+    if (prev && prev.title!==v.title){ const d=el('div','diff-title'); d.append(el('del',null,prev.title||t('untitled')), document.createTextNode(' → '), el('ins',null,v.title||t('untitled'))); pane.appendChild(d); }
+    else pane.appendChild(el('div','diff-title',v.title||t('untitled')));
+    const diff=lineDiff(prev?prev.body:'', v.body);
+    if (prev && !diff.some(x=>x.t!=='same') && prev.title===v.title) pane.appendChild(el('div','ver-note',t('noChanges')));
+    for (const x of diff) pane.appendChild(el(x.t==='add'?'ins':x.t==='del'?'del':'div','dl', x.s||' '));
+  } else {
+    pane.appendChild(el('div','diff-title',v.title||t('untitled')));
+    pane.appendChild(el('div','ver-body',v.body));
+  }
+  box.appendChild(pane);
+  if (!ro && i!==0){ const rb=el('button','btn btn-primary ver-restore',t('restoreVersion')); rb.type='button'; rb.id='nRestore'; rb.onclick=()=>restoreVersion(v); box.appendChild(rb); }
+  wrap.appendChild(box);
+}
 
 // ---- reading records ----
 function mkDb(base){
@@ -661,7 +959,9 @@ function renderListSheet(){
   if(S.edit && S.edit.createdAt) box.appendChild(el('p','sub created-on','📅 '+fmtCreated(S.edit.createdAt)));
   box.appendChild(el('label',null,tl('listType')));
   const types=el('div','chips type-pick');
-  for (const ty of TYPE_IDS){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
+  // a notes list stays a notes list (and a checklist stays a checklist): their contents are different
+  const tys = S.edit ? TYPE_IDS.filter(ty => (ty==='notes') === (S.edit.type==='notes')) : TYPE_IDS;
+  for (const ty of tys){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
     b.onclick=()=>{ S.type=ty; if(!S.iconTouched) S.emoji=TYPES[ty].icon; renderListSheet(); }; types.appendChild(b); }
   box.appendChild(types);
   const lb=el('label',null,t('listName')); lb.htmlFor='lName'; box.appendChild(lb);
@@ -717,7 +1017,7 @@ function saveList(){
   closeListSheet();
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   openList(o, ref.id);
-  setStatus(t('listCreated',{name}));
+  setStatus(t(S.type==='notes' ? 'notesListCreated' : 'listCreated',{name}));
 }
 function deleteList(l){
   if (myRoleOn(owner)!=='owner' || !l) return;
@@ -822,6 +1122,7 @@ async function saveProfile(){
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 function openList(o, lid){
+  if (noteEd) closeNote();   // sends what was typed to the list it belongs to
   unsubs.forEach(f=>{ try{f()}catch(e){} }); unsubs=[];
   if (o!==owner){ lists=[]; listsLoaded=false; mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}; }
   owner=o; store('listsOwner', o);
@@ -829,6 +1130,7 @@ function openList(o, lid){
   if (listsLoaded && (listId==='none' ? allLists().length : !allLists().some(l=>l.id===listId)) && !pendingLists.has(listId)) listId=firstListId();
   store('lastList:'+o, listId);
   items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus('');
+  notes=new Map(); notesLoaded=false; activity=[]; notesFor=null;
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
   curBase = hasList() ? listBase(o, listId) : '';
   db = hasList() ? mkDb(curBase) : null;
@@ -1156,6 +1458,8 @@ function applyShared(){
   for (const x of swDocs){ const i=all.get(x.uid); all.set(x.uid, i ? {...x, lists:{...i.lists, ...x.lists}} : x); }
   sharedWithMe = [...all.values()];
   if (!swLoaded || !invLoaded) return;   // wait for both
+  // someone else's list opened before we knew what they share (after a reload) is opened again now
+  const firstTime = !sharedLoaded;
   sharedLoaded = true;
   if (openInvite && invDocs.length && !swCache && !invCache){
     // just arrived from an invite link: open the list they were invited to
@@ -1165,7 +1469,7 @@ function applyShared(){
   } else if (owner && owner!==uid){
     const p = sharedWithMe.find(x=>x.uid===owner);
     if (!sharesWithMe(p)){ if (!swCache && !invCache){ openList(uid); setStatus(t('noAccess'), true); } }
-    else if (key(owner)!==before) openList(owner, listId);   // what they share with me changed
+    else if (firstTime || key(owner)!==before) openList(owner, listId);   // what they share with me changed
   }
   renderSwitcher(); renderLists(); if(shareOpen) renderSharing(); if(owner && owner!==uid && !editing) render();
 }

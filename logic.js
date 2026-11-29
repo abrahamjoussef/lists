@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./i18n.js?v=32";
-import { TYPES } from "./types.js?v=32";
+import { normDigits, AR_KEYWORDS } from "./i18n.js?v=33";
+import { TYPES } from "./types.js?v=33";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -117,3 +117,35 @@ export function dayKey(t){ const d=new Date(t); return d.getFullYear()+'-'+Strin
 // search ignores case, Arabic diacritics and the common letter variants (أ/ا, ة/ه, ى/ي)
 export const normQ = s => normDigits(String(s||'')).toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 export const matches = (text, q) => { const n=normQ(text); return normQ(q).split(/\s+/).every(w=>n.includes(w)); };
+
+// ---- notes (lists of type "notes") ----
+// the title shown for a note: its title, or else the first line of its text
+export const noteTitle = n => String((n && n.title) || '').trim() || String((n && n.body) || '').trim().split('\n')[0].trim().slice(0, 80);
+// a one-line preview of the text under the title (the first line is the title when there's none)
+export function noteSnippet(n){
+  const body = String((n && n.body) || '').trim();
+  const rest = String((n && n.title) || '').trim() ? body : body.split('\n').slice(1).join('\n');
+  return rest.replace(/\s+/g, ' ').trim().slice(0, 140);
+}
+export const sortNotes = notes => notes.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0) || String(a.id).localeCompare(String(b.id)));
+export const noteMatches = (n, q) => !q || matches(String(n.title||'')+' '+String(n.body||''), q);
+export const sortVersions = vs => vs.slice().sort((a,b)=>(b.n||0)-(a.n||0));
+
+// what changed between two versions of a note, line by line: [{t:'same'|'add'|'del', s}]
+// (longest common subsequence; very long notes fall back to "all removed, all added")
+export function lineDiff(before, after){
+  const a = String(before||'').split('\n'), b = String(after||'').split('\n');
+  if (before == null || before === '') return after ? b.map(s=>({t:'add', s})) : [];
+  if (a.length * b.length > 250000) return [...a.map(s=>({t:'del', s})), ...b.map(s=>({t:'add', s}))];
+  const m = a.length, n = b.length, L = Array.from({length:m+1}, ()=>new Uint32Array(n+1));
+  for (let i=m-1; i>=0; i--) for (let j=n-1; j>=0; j--) L[i][j] = a[i]===b[j] ? L[i+1][j+1]+1 : Math.max(L[i+1][j], L[i][j+1]);
+  const out = []; let i=0, j=0;
+  while (i<m && j<n){
+    if (a[i]===b[j]){ out.push({t:'same', s:a[i]}); i++; j++; }
+    else if (L[i+1][j] >= L[i][j+1]) out.push({t:'del', s:a[i++]});
+    else out.push({t:'add', s:b[j++]});
+  }
+  while (i<m) out.push({t:'del', s:a[i++]});
+  while (j<n) out.push({t:'add', s:b[j++]});
+  return out;
+}

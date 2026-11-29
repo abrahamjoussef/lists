@@ -330,6 +330,103 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal("invalid-argument", await Code(await Act(a, "profile.rename", new { name = "Al" })));
     }
 
+    // ---- notes ----
+
+    static async Task<JsonArray> Docs(Person p, string collection) =>
+        (await p.Http.GetFromJsonAsync<JsonObject>("/api/docs?collection=" + Uri.EscapeDataString(collection)))!["docs"]!.AsArray();
+
+    [Fact]
+    public async Task Notes_keep_a_version_history_shared_with_members()
+    {
+        var a = await Register(name: "Alex"); var b = await Register(name: "Bea");
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "ideas", name = "Ideas", emoji = "📝", type = "notes" }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "ideas" }));
+        var n = $"ulists/{a.Uid}/lists/ideas/notes/n1";
+        var at = new { owner = a.Uid, list = "ideas" };
+
+        await Ok(Act(a, "note.create", new { at.owner, at.list, id = "n1", title = "Trip", body = "Flights" }));
+        Assert.Equal("already-exists", await Code(await Act(a, "note.create", new { at.owner, at.list, id = "n1", title = "x" })));
+        // the same person typing on keeps one version
+        await Ok(Act(a, "note.save", new { at.owner, at.list, id = "n1", body = "Flights, hotel", @base = 1 }));
+        Assert.Single(await Docs(a, n + "/versions"));
+        // someone else's save is a new version; saving from an older rev says so but still saves
+        var r = await Ok(Act(b, "note.save", new { at.owner, at.list, id = "n1", body = "Flights, hotel, car", @base = 2 }));
+        Assert.False((bool)r["result"]!["conflict"]!);
+        r = await Ok(Act(a, "note.save", new { at.owner, at.list, id = "n1", body = "Flights only", @base = 2 }));
+        Assert.True((bool)r["result"]!["conflict"]!);
+        var note = (await Read(b, n))!;
+        Assert.Equal("Flights only", (string)note["body"]!); Assert.Equal("Alex", (string)note["updatedBy"]!); Assert.Equal(4, (int)note["rev"]!);
+        var versions = await Docs(b, n + "/versions");
+        Assert.Equal(["Flights, hotel", "Flights, hotel, car", "Flights only"], versions.Select(v => (string)v!["data"]!["body"]!));
+        Assert.Equal(["Alex", "Bea", "Alex"], versions.Select(v => (string)v!["data"]!["by"]!));
+
+        // nothing changed: no new version
+        await Ok(Act(a, "note.save", new { at.owner, at.list, id = "n1", title = "Trip", body = "Flights only" }));
+        Assert.Equal(3, (await Docs(a, n + "/versions")).Count);
+
+        // restoring an earlier version adds it as a new one
+        await Ok(Act(b, "note.restore", new { at.owner, at.list, id = "n1", version = 2 }));
+        Assert.Equal("Flights, hotel, car", (string)(await Read(a, n))!["body"]!);
+        var last = (await Read(a, n + "/versions/v000004"))!;
+        Assert.Equal(2, (int)last["restored"]!); Assert.Equal("Bea", (string)last["by"]!);
+        Assert.Equal("not-found", await Code(await Act(a, "note.restore", new { at.owner, at.list, id = "n1", version = 99 })));
+
+        var events = (await Read(b, $"ulists/{a.Uid}/lists/ideas/meta/activity"))!["events"]!.AsArray();
+        Assert.Equal(["restored", "edited", "edited", "created"], events.Select(e => (string)e!["kind"]!));
+
+        // view-only members can read notes and their history but not change them
+        await Ok(Act(a, "share.setAccess", new { uid = b.Uid, list = "ideas", role = "view" }));
+        Assert.Equal(4, (await Docs(b, n + "/versions")).Count);
+        Assert.Equal("permission-denied", await Code(await Act(b, "note.save", new { at.owner, at.list, id = "n1", body = "x" })));
+        Assert.Equal("permission-denied", await Code(await Act(b, "note.create", new { at.owner, at.list, id = "n2", body = "x" })));
+        Assert.Equal("permission-denied", await Code(await Act(b, "note.delete", new { at.owner, at.list, id = "n1" })));
+
+        await Ok(Act(a, "note.delete", new { at.owner, at.list, id = "n1" }));
+        Assert.Null(await Read(a, n));
+        Assert.Empty(await Docs(a, n + "/versions"));
+        Assert.Equal("deleted", (string)(await Read(a, $"ulists/{a.Uid}/lists/ideas/meta/activity"))!["events"]![0]!["kind"]!);
+    }
+
+    [Fact]
+    public async Task Notes_check_their_input_and_keep_the_latest_versions()
+    {
+        var a = await Register(name: "Alex"); var b = await Register(name: "Bea");
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "main" }));
+        var at = new { owner = a.Uid, list = "main" };
+        Assert.Equal("invalid-argument", await Code(await Act(a, "note.create", new { at.owner, at.list, id = "n1", title = " ", body = "  " })));
+        Assert.Equal("not-found", await Code(await Act(a, "note.save", new { at.owner, at.list, id = "nope", body = "x" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "note.restore", new { at.owner, at.list, id = "n1", version = "two" })));
+        await Ok(Act(a, "note.create", new { at.owner, at.list, id = "n1", body = new string('x', Actions.NoteBodyMax + 10) }));
+        Assert.Equal(Actions.NoteBodyMax, ((string)(await Read(a, $"ulists/{a.Uid}/notes/n1"))!["body"]!).Length);
+
+        // two people taking turns: only the latest versions are kept
+        for (int i = 0; i < Actions.NoteVersionsKept + 5; i++)
+            await Ok(Act(i % 2 == 0 ? b : a, "note.save", new { at.owner, at.list, id = "n1", body = "v" + i }));
+        var versions = await Docs(a, $"ulists/{a.Uid}/notes/n1/versions");
+        Assert.Equal(Actions.NoteVersionsKept, versions.Count);
+        Assert.Equal("v" + (Actions.NoteVersionsKept + 4), (string)versions[^1]!["data"]!["body"]!);
+        Assert.InRange((await Read(a, $"ulists/{a.Uid}/meta/activity"))!["events"]!.AsArray().Count, 2, Actions.ActivityKept);
+    }
+
+    [Fact]
+    public async Task Notes_lists_stay_notes_and_are_deleted_with_their_notes()
+    {
+        var a = await Register();
+        await Ok(Act(a, "list.create", new { id = "ideas", name = "Ideas", emoji = "📝", type = "notes" }));
+        await Ok(Act(a, "list.create", new { id = "shop", name = "Shop", type = "shopping" }));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "ideas", name = "Ideas", type = "todo" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "shop", name = "Shop", type = "notes" })));
+        await Ok(Act(a, "list.update", new { id = "ideas", name = "Big ideas", type = "notes" }));
+
+        await Ok(Act(a, "note.create", new { owner = a.Uid, list = "ideas", id = "n1", title = "One" }));
+        await Ok(Act(a, "list.delete", new { id = "ideas" }));
+        Assert.Empty(await Docs(a, $"ulists/{a.Uid}/lists/ideas/notes"));
+        Assert.Empty(await Docs(a, $"ulists/{a.Uid}/lists/ideas/notes/n1/versions"));
+        Assert.Null(await Read(a, $"ulists/{a.Uid}/lists/ideas/meta/activity"));
+    }
+
     [Fact]
     public async Task Bad_paths_are_refused()
     {

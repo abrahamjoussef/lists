@@ -23,8 +23,12 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 /// </summary>
 public static partial class Actions
 {
-    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general"];
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes"];
     static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦"];
+
+    // notes: every save is kept as a version; saves by the same person close together share one version
+    public const int NoteTitleMax = 120, NoteBodyMax = 20000, NoteVersionsKept = 50, ActivityKept = 100;
+    public static readonly TimeSpan NoteMergeWindow = TimeSpan.FromMinutes(10);
 
     [GeneratedRegex("^[A-Za-z0-9_-]{1,64}$")] private static partial Regex IdRx();
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")] private static partial Regex DayRx();
@@ -171,6 +175,9 @@ public static partial class Actions
             var path = $"ulists/{a.Me.Uid}/lists/{id}";
             if (id != "main" && await a.Get(path) is null) throw new ActionError("not-found", 404);
             var data = a.ListFields(main: id == "main");
+            // a notes list can't become a checklist or the other way round: their records are different
+            var oldType = (string?)(await a.Get(path))?["type"] ?? "shopping";
+            if ((oldType == "notes") != ((string?)data["type"] == "notes")) throw new ActionError("invalid-argument");
             if (id == "main") data["main"] = true;
             await a.Merge(path, data);
             return null;
@@ -193,9 +200,70 @@ public static partial class Actions
             // the main list's record is kept, marked deleted, so it doesn't come back on the next visit
             if (id == "main") await a.Merge($"ulists/{me}/lists/main", new JsonObject { ["deleted"] = true, ["deletedAt"] = Now(), ["main"] = true });
             else await a.Delete($"ulists/{me}/lists/{id}");
-            foreach (var coll in new[] { "items", "trips", "meta" })
+            foreach (var coll in new[] { "items", "trips", "meta", "notes" })
                 foreach (var (docId, _) in await a.Store.ListAsync(b + coll))
+                {
+                    if (coll == "notes") await DeleteVersions(a, $"{b}notes/{docId}");
                     await a.Delete($"{b}{coll}/{docId}");
+                }
+            return null;
+        },
+
+        // ---- notes (lists of type "notes") ----
+        // a note is ulists/.../notes/{id}; each saved version is .../notes/{id}/versions/v000001, v000002, ...
+        // and the list's meta/activity says who created, changed, restored or deleted which note, newest first
+        ["note.create"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var id = a.Id("id");
+            var path = b + "notes/" + id;
+            var title = a.Text("title", NoteTitleMax); var body = a.NoteBody();
+            if (title == "" && body.Trim() == "") throw new ActionError("invalid-argument");
+            if (await a.Get(path) is not null) throw new ActionError("already-exists", 409);
+            long now = Now();
+            await a.Set(path, new JsonObject
+            {
+                ["title"] = title, ["body"] = body, ["createdAt"] = now, ["createdBy"] = a.MyName,
+                ["updatedAt"] = now, ["updatedBy"] = a.MyName, ["updatedByUid"] = a.Me.Uid, ["rev"] = 1, ["versions"] = 1,
+            });
+            await a.Set(path + "/versions/" + VersionId(1), Version(a, title, body, now, 1, null));
+            await LogActivity(a, b, id, title, "created", now);
+            return new { rev = 1 };
+        },
+        // "base" is the rev the person started editing from: if someone else saved since, it's still saved
+        // (their text stays in the history) and the answer says conflict so the app can tell them
+        ["note.save"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var path = b + "notes/" + a.Id("id");
+            var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
+            var title = a.Has("title") ? a.Text("title", NoteTitleMax) : (string?)cur["title"] ?? "";
+            var body = a.Has("body") ? a.NoteBody() : (string?)cur["body"] ?? "";
+            int rev = (int?)cur["rev"] ?? 1;
+            bool conflict = a.Has("base") && a.Int("base") != rev && (string?)cur["updatedByUid"] != a.Me.Uid;
+            if (title == ((string?)cur["title"] ?? "") && body == ((string?)cur["body"] ?? "")) return new { rev, conflict };
+            return new { rev = await SaveNote(a, b, path, cur, title, body, null), conflict };
+        },
+        // bring back an earlier version: saved as a new version, so nothing in between is lost
+        ["note.restore"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var path = b + "notes/" + a.Id("id");
+            int n = a.Int("version");
+            var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
+            var ver = await a.Get(path + "/versions/" + VersionId(n)) ?? throw new ActionError("not-found", 404);
+            return new { rev = await SaveNote(a, b, path, cur, (string?)ver["title"] ?? "", (string?)ver["body"] ?? "", n) };
+        },
+        ["note.delete"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var id = a.Id("id");
+            var path = b + "notes/" + id;
+            var cur = await a.Get(path);
+            if (cur is null) return null;
+            await DeleteVersions(a, path);
+            await a.Delete(path);
+            await LogActivity(a, b, id, (string?)cur["title"] ?? "", "deleted", Now());
             return null;
         },
 
@@ -320,6 +388,55 @@ public static partial class Actions
         }
     }
 
+    public static string VersionId(int n) => "v" + n.ToString("D6");
+
+    static JsonObject Version(Act a, string title, string body, long at, int n, int? restored)
+    {
+        var v = new JsonObject { ["title"] = title, ["body"] = body, ["by"] = a.MyName, ["byUid"] = a.Me.Uid, ["at"] = at, ["n"] = n };
+        if (restored is not null) v["restored"] = restored;
+        return v;
+    }
+
+    /// <summary>Saves a note's new text and files it in the note's history; returns the note's new rev.</summary>
+    static async Task<int> SaveNote(Act a, string b, string path, JsonObject cur, string title, string body, int? restored)
+    {
+        long now = Now();
+        int rev = ((int?)cur["rev"] ?? 1) + 1, n = (int?)cur["versions"] ?? 0;
+        var last = n > 0 ? await a.Get(path + "/versions/" + VersionId(n)) : null;
+        // the same person typing on: their latest version grows instead of a new one being added
+        bool sameSitting = restored is null && last is not null && last["restored"] is null
+            && (string?)last["byUid"] == a.Me.Uid && now - ((long?)last["at"] ?? 0) < NoteMergeWindow.TotalMilliseconds;
+        if (!sameSitting) n++;
+        await a.Set(path + "/versions/" + VersionId(n), Version(a, title, body, now, n, restored));
+        if (!sameSitting && n > NoteVersionsKept) await a.Delete(path + "/versions/" + VersionId(n - NoteVersionsKept));
+        await a.Merge(path, new JsonObject
+        {
+            ["title"] = title, ["body"] = body, ["updatedAt"] = now, ["updatedBy"] = a.MyName, ["updatedByUid"] = a.Me.Uid,
+            ["rev"] = rev, ["versions"] = n,
+        });
+        await LogActivity(a, b, DocPath.Id(path), title, restored is null ? "edited" : "restored", now);
+        return rev;
+    }
+
+    static async Task DeleteVersions(Act a, string notePath)
+    {
+        foreach (var (vid, _) in await a.Store.ListAsync(notePath + "/versions")) await a.Delete($"{notePath}/versions/{vid}");
+    }
+
+    /// <summary>Adds to the list's activity (newest first); one person's edits to one note close together are one entry.</summary>
+    static async Task LogActivity(Act a, string b, string noteId, string title, string kind, long at)
+    {
+        var events = ((await a.Get(b + "meta/activity"))?["events"] as JsonArray ?? []).OfType<JsonObject>().Select(e => (JsonObject)e.DeepClone()).ToList();
+        var top = events.FirstOrDefault();
+        if (kind == "edited" && top is not null && (string?)top["note"] == noteId && (string?)top["byUid"] == a.Me.Uid
+            && (string?)top["kind"] is "edited" or "created" && at - ((long?)top["at"] ?? 0) < NoteMergeWindow.TotalMilliseconds)
+        {
+            top["title"] = title; top["at"] = at;
+        }
+        else events.Insert(0, new JsonObject { ["note"] = noteId, ["title"] = title, ["kind"] = kind, ["by"] = a.MyName, ["byUid"] = a.Me.Uid, ["at"] = at });
+        await a.Set(b + "meta/activity", new JsonObject { ["events"] = new JsonArray(events.Take(ActivityKept).Select(e => (JsonNode)e).ToArray()) });
+    }
+
     /// <summary>Same as mergeRecent in logic.js: newest first, one entry per name, at most 30.</summary>
     public static JsonArray MergeRecent(JsonArray? recent, IEnumerable<JsonObject> added)
     {
@@ -367,6 +484,12 @@ public static partial class Actions
             args[k] is JsonArray arr && arr.Count <= max
                 ? arr.Select(n => n is JsonValue v && v.TryGetValue<string>(out var s) && IdRx().IsMatch(s) ? s : throw new ActionError("invalid-argument")).Distinct().ToList()
                 : throw new ActionError("invalid-argument");
+        public string NoteBody()
+        {
+            var v = args["body"] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : (args["body"] is null ? "" : throw new ActionError("invalid-argument"));
+            return v.Length > NoteBodyMax ? v[..NoteBodyMax] : v;
+        }
+        public int Int(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 0 && d <= int.MaxValue && d == Math.Floor(d) ? (int)d : throw new ActionError("invalid-argument");
         public bool Bool(string k) => args[k] is JsonValue jv && jv.TryGetValue<bool>(out var b) ? b : throw new ActionError("invalid-argument");
         public int Qty() => args["qty"] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 1 && d <= 999 ? (int)d : throw new ActionError("invalid-argument");
         public string Day() => args["day"] is JsonValue jv && jv.TryGetValue<string>(out var s) && DayRx().IsMatch(s) ? s : throw new ActionError("invalid-argument");
