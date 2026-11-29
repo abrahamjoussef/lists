@@ -1,0 +1,66 @@
+// Shared helpers for the demo video, the slide screenshots and the browser tests.
+// They drive the real app on a local server: `cd server && dotnet run` (in-memory data, http://localhost:5080).
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+export const { chromium } = require('playwright');
+export const BASE = process.env.APP_URL || 'http://localhost:5080';
+
+// Machines without internet access to cdnjs / Google Fonts can point these at local copies:
+//   SIGNALR_JS=.../signalr.min.js   (from `npm pack @microsoft/signalr@8.0.7`)
+//   FONTS_DIR=...                   (folder holding the unpacked @fontsource/nunito, tajawal and inter packages)
+export async function offlineAssets(ctx){
+  if (process.env.SIGNALR_JS){
+    const js = fs.readFileSync(process.env.SIGNALR_JS, 'utf8');
+    await ctx.route(/cdnjs\.cloudflare\.com.*signalr/, r => r.fulfill({ body: js, contentType: 'application/javascript' }));
+  }
+  if (process.env.FONTS_DIR){
+    const dir = process.env.FONTS_DIR;
+    const file = (pkg, name) => `https://fontfiles.local/${pkg}/${name}`;
+    const pkgOf = n => fs.readdirSync(dir).find(d => d.startsWith('fontsource-' + n) && !d.endsWith('.tgz'));
+    let css = '';
+    const nun = pkgOf('nunito'), taj = pkgOf('tajawal'), int = pkgOf('inter');
+    const latin = 'U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-21FF';
+    for (const w of [400, 500, 600, 700, 800, 900]){
+      if (nun) css += `@font-face{font-family:Nunito;font-weight:${w};font-display:block;src:url(${file(nun, `package/files/nunito-latin-${w}-normal.woff2`)});unicode-range:${latin}}\n`;
+      if (int) css += `@font-face{font-family:Inter;font-weight:${w};font-display:block;src:url(${file(int, `package/files/inter-latin-${w}-normal.woff2`)});unicode-range:${latin}}\n`;
+    }
+    for (const w of [400, 500, 700, 800]) if (taj){
+      css += `@font-face{font-family:Tajawal;font-weight:${w};font-display:block;src:url(${file(taj, `package/files/tajawal-arabic-${w}-normal.woff2`)});unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E}\n`;
+      css += `@font-face{font-family:Tajawal;font-weight:${w};font-display:block;src:url(${file(taj, `package/files/tajawal-latin-${w}-normal.woff2`)});unicode-range:${latin}}\n`;
+    }
+    await ctx.route(/fonts\.googleapis\.com/, r => r.fulfill({ body: css, contentType: 'text/css' }));
+    await ctx.route(/fonts\.gstatic\.com/, r => r.abort());
+    await ctx.route(/fontfiles\.local/, r => r.fulfill({ body: fs.readFileSync(path.join(dir, new URL(r.request().url()).pathname)), contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } }));
+  }
+}
+
+export async function phone(browser, { lang = 'en', scale = 1, viewport = { width: 390, height: 844 } } = {}){
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, serviceWorkers: 'block', locale: lang === 'ar' ? 'ar-SA' : 'en-GB' });
+  await offlineAssets(ctx);
+  await ctx.addInitScript(l => { try { if (!localStorage.getItem('listsLang')) localStorage.setItem('listsLang', l); } catch (e) {} }, lang);
+  const page = await ctx.newPage();
+  page.on('pageerror', e => console.error('page error:', e.message));
+  return page;
+}
+
+// sign up through the welcome screen (page or frame)
+export async function register(p, name, email, pass = 'secret123', { typeDelay = 0 } = {}){
+  await p.locator('#auth:not(.hidden)').waitFor();
+  await p.locator('#heroCta').click();
+  const fill = async (sel, v) => typeDelay ? p.locator(sel).pressSequentially(v, { delay: typeDelay }) : p.locator(sel).fill(v);
+  await fill('#aName', name); await fill('#aEmail', email); await fill('#aPass', pass); await fill('#aPass2', pass);
+  await p.locator('#aGo').click();
+  await p.locator('#auth.hidden').waitFor({ state: 'attached' });
+  await p.locator('#main').waitFor();
+}
+
+// open another person's list or notebook (top row chip, then the tab)
+export async function openShared(p, ownerName, listName){
+  await p.locator('.person[data-uid]', { hasText: ownerName }).click();
+  await p.locator('.ltab[data-list]', { hasText: listName }).click();
+}
+
+export const sleep = ms => new Promise(r => setTimeout(r, ms));

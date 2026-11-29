@@ -1,7 +1,7 @@
 {
   "name": "Shared Lists",
   "short_name": "Lists",
-  "description": "Lists you share with the people you choose: shopping, to-dos, packing and events.",
+  "description": "Lists and notebooks you share with the people you choose: shopping, to-dos, packing, events and notes.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
