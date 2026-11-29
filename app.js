@@ -1,11 +1,11 @@
 // Shared Lists app logic
-// Accounts and lists live in Azure SQL behind the app's own server (server/). store.js and account.js
-// offer the same functions the app used from Firestore and Firebase Auth.
-import { initializeFirestore, persistentLocalCache, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot as fsSnap } from "./store.js?v=30";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail, signOut } from "./account.js?v=30";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, setLang, applyStatic } from "./i18n.js?v=30";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=30";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches } from "./logic.js?v=30";
+// Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
+// store.js (same shape as Firestore's API); every change is a named server action (server/Actions.cs).
+import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, deleteField, onSnapshot as fsSnap, act as serverAct } from "./store.js?v=31";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "./account.js?v=31";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, setLang, applyStatic } from "./i18n.js?v=31";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=31";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches } from "./logic.js?v=31";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -27,14 +27,11 @@ const $ = id=>document.getElementById(id);
 
 try{ mode = localStorage.getItem('listsMode')||'plan'; if (mode==='shop') mode='tick'; }catch(e){}
 
-// ---- writes: one at a time per doc ----
-const queues = {};
-function write(path, fn){
-  path = curBase+path;
-  const prev = queues[path]||Promise.resolve();
-  const p = prev.then(fn).catch(err=>{ handleWriteError(err); });
-  queues[path]=p; return p;
-}
+// ---- changes: every change is a server action ----
+// args say what the person did; ops say how the records look here until the server confirms (see store.js)
+const here = () => ({owner, list:listId});
+const P = path => curBase+path;   // full record path inside the open list
+function change(name, args, ops){ return serverAct(name, args, ops||[]).catch(err=>{ handleWriteError(err); }); }
 function handleWriteError(err){
   const code = err && err.code;
   if (code==='permission-denied') setStatus(t('errPerm'), true);
@@ -58,7 +55,7 @@ async function addItem(raw){
   const text = parsed.name, qty = parsed.qty, desc = parsed.note;
   const existing = findOpenDuplicate(items.values(), text);
   if (existing){
-    if (desc && !existing.note){ items.set(existing.id,{...existing,note:desc}); if(!localOnly()) write('items/'+existing.id, ()=>db.doc('items/'+existing.id).update({note:desc})); }
+    if (desc && !existing.note){ items.set(existing.id,{...existing,note:desc}); if(!localOnly()) change('item.update', {...here(), id:existing.id, note:desc}, [{path:P('items/'+existing.id), op:'update', data:{note:desc}}]); }
     return changeQty(existing.id, existing.qty+qty);
   }
   const cat = pickedCat || guessCat(text);
@@ -66,7 +63,7 @@ async function addItem(raw){
   if (localOnly()){ const id='l'+Date.now(); items.set(id,{id,...data}); render(); return; }
   const ref = db.collection('items').doc();
   items.set(ref.id,{id:ref.id,...data}); render();
-  write('items/'+ref.id, ()=>ref.set(data));
+  change('item.add', {...here(), id:ref.id, name:text, qty, cat, note:desc}, [{path:P('items/'+ref.id), op:'set', data}]);
 }
 function toggle(id){
   if(!canEdit()) return viewOnly();
@@ -76,10 +73,11 @@ function toggle(id){
   const doneAt = done ? Date.now() : null;
   items.set(id,{...it,done,doneBy:done?me:null,doneAt}); render();
   if (localOnly()) return;
-  write('items/'+id, ()=>db.doc('items/'+id).update({done, doneBy:done?(me||null):null, doneAt}));
-  logHistory(it, done, doneAt || it.doneAt);
+  const t0 = doneAt || it.doneAt || Date.now();
+  change('item.tick', {...here(), id, done, day:dayKey(t0)},
+    [{path:P('items/'+id), op:'update', data:{done, doneBy:done?(me||null):null, doneAt}}, logHistory(it, done, t0)]);
 }
-// ---- automatic trips: every ticked item goes into that day's trip ----
+// ---- automatic trips: every ticked item goes into that day's trip (the server files it; this updates the screen) ----
 function logHistory(it, done, t){
   const key = 'd-'+dayKey(t||Date.now());
   const entry = done ? {name:it.name, qty:it.qty, cat:it.cat, note:it.note||'', by:me||null, at:t} : deleteField();
@@ -90,7 +88,7 @@ function logHistory(it, done, t){
     trip.items = trip.items.filter(x=>x.key!==it.id).concat([{key:it.id, name:it.name, qty:it.qty, cat:it.cat, note:it.note||'', by:me, at:t}]);
     trip.at = Math.max(trip.at, t);
   } else if (trip){ trip.items = trip.items.filter(x=>x.key!==it.id); }
-  write('trips/'+key, ()=>db.doc('trips/'+key).merge({day:dayKey(t||Date.now()), at:Date.now(), items:{[it.id]:entry}}));
+  return {path:P('trips/'+key), op:'merge', data:{day:dayKey(t||Date.now()), at:Date.now(), items:{[it.id]:entry}}};
 }
 // ticked items from an earlier day are already in History: tidy them off the list
 function autoClearOld(){
@@ -98,35 +96,35 @@ function autoClearOld(){
   const today = dayKey(Date.now());
   const old = [...items.values()].filter(i=>i.done && i.doneAt && dayKey(i.doneAt)!==today);
   if (!old.length) return;
-  remember(old);
-  for (const it of old){ items.delete(it.id); write('items/'+it.id, ()=>db.doc('items/'+it.id).delete()); }
+  removeItems(old);
 }
 function changeQty(id, q){
   if(!canEdit()) return viewOnly();
   const it = items.get(id); if(!it) return;
   if (q<1) return removeItem(id);
   items.set(id,{...it,qty:q}); render();
-  if (!localOnly()) write('items/'+id, ()=>db.doc('items/'+id).update({qty:q}));
+  if (!localOnly()) change('item.update', {...here(), id, qty:q}, [{path:P('items/'+id), op:'update', data:{qty:q}}]);
 }
 function removeItem(id){
   if(!canEdit()) return viewOnly();
   const it = items.get(id); if(!it) return;
-  remember([it]);
-  items.delete(id); render();
-  if (!localOnly()) write('items/'+id, ()=>db.doc('items/'+id).delete());
+  removeItems([it]);
+  render();
 }
-function remember(list){
-  if(!canEdit()) return;
-  const changed = list.length>0;
+// items leave the list; their names are kept as suggestions (the server does both)
+function removeItems(list){
+  if(!list.length) return;
+  for (const it of list) items.delete(it.id);
   recent = mergeRecent(recent, list);
-  if (changed && !localOnly()){ const r=recent.slice(); write('meta/recent', ()=>db.doc('meta/recent').set({items:r})); }
+  if (localOnly()) return;
+  change('items.remove', {...here(), ids:list.map(i=>i.id)},
+    [...list.map(i=>({path:P('items/'+i.id), op:'delete'})), {path:P('meta/recent'), op:'set', data:{items:recent.slice()}}]);
 }
 function clearDone(){
   if(!canEdit()) return viewOnly();
   const done = [...items.values()].filter(i=>i.done);
   if(!done.length) return;
-  remember(done);
-  for (const it of done){ items.delete(it.id); if(!localOnly()) write('items/'+it.id, ()=>db.doc('items/'+it.id).delete()); }
+  removeItems(done);
   render();
 }
 
@@ -157,7 +155,7 @@ $('eSave').onclick=()=>{
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim();
   if (name===it.name && note===(it.note||'') && editCat===it.cat) return;
   items.set(id,{...it,name,note,cat:editCat}); render();
-  if (!localOnly()) write('items/'+id, ()=>db.doc('items/'+id).update({name,note,cat:editCat}));
+  if (!localOnly()) change('item.update', {...here(), id, name, note, cat:editCat}, [{path:P('items/'+id), op:'update', data:{name,note,cat:editCat}}]);
 };
 
 // ---- render ----
@@ -444,14 +442,10 @@ $('mTick').onclick=()=>{mode='tick'; try{localStorage.setItem('listsMode',mode)}
 $('mHist').onclick=()=>{mode='trips'; render();};
 
 
-// ---- Firebase adapter (same shape the app code uses) ----
+// ---- reading records (same shape the app code used with Firestore) ----
 function mkDb(fs, base){
   const wrapDoc = r => ({
     id: r.id,
-    set: d => setDoc(r, d),
-    merge: d => setDoc(r, d, {merge:true}),
-    update: d => updateDoc(r, d),
-    delete: () => deleteDoc(r),
     onSnapshot: (n, e) => fsSnap(r, {includeMetadataChanges:true}, s => n({exists:s.exists(), data:()=>s.data(), metadata:s.metadata}), e)
   });
   return {
@@ -526,9 +520,8 @@ $('authForm').addEventListener('submit', async e=>{
   $('aGo').disabled=true;
   try{
     if(authMode==='register'){
-      window._pendingName = name;   // set first: the sign-in is reported before updateProfile runs
-      const cred = await createUserWithEmailAndPassword(auth, email, pass);
-      await updateProfile(cred.user, {displayName:name});
+      window._pendingName = name;   // set first: the account is made with this name and the sign-in is reported at once
+      await createUserWithEmailAndPassword(auth, email, pass);
     } else {
       await signInWithEmailAndPassword(auth, email, pass);
     }
@@ -707,19 +700,19 @@ function saveList(){
   if (S.edit && S.edit.id==='main'){
     const stored = (name===t('mainList') || name===mainEntry().name && !mainInfo.name) ? '' : name;
     mainInfo={...mainInfo, name:stored, emoji:S.emoji, description, type:S.type};
-    setDoc(doc(fs,'ulists/'+o+'/lists/main'), {name:stored, emoji:S.emoji, description, type:S.type, main:true}, {merge:true}).catch(handleWriteError);
+    change('list.update', {id:'main', name:stored, emoji:S.emoji, description, type:S.type}, [{path:'ulists/'+o+'/lists/main', op:'merge', data:{name:stored, emoji:S.emoji, description, type:S.type, main:true}}]);
     closeListSheet(); renderLists(); updateTitle(); renderCatPick(); render(); return;
   }
   if (S.edit){
     const id=S.edit.id;
     lists=lists.map(l=>l.id===id?{...l,name,emoji:S.emoji,description,type:S.type}:l);
-    setDoc(doc(fs,'ulists/'+o+'/lists/'+id), {name, emoji:S.emoji, description, type:S.type}, {merge:true}).catch(handleWriteError);
+    change('list.update', {id, name, emoji:S.emoji, description, type:S.type}, [{path:'ulists/'+o+'/lists/'+id, op:'merge', data:{name, emoji:S.emoji, description, type:S.type}}]);
     closeListSheet(); renderLists(); updateTitle(); renderCatPick(); render(); return;
   }
   const ref=doc(collection(fs,'ulists/'+o+'/lists'));
   const data={name, emoji:S.emoji, description, type:S.type, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
-  setDoc(ref, data).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
+  serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
   lists=[...lists,{id:ref.id,...data}];
   closeListSheet();
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
@@ -728,25 +721,15 @@ function saveList(){
 }
 function deleteList(l){
   if (myRoleOn(owner)!=='owner' || !l) return;
-  const o=owner, base=listBase(o,l.id), isMain=l.id==='main';
-  const itemIds=[...new Set([...items.keys(), ...Object.keys(queues).filter(k=>k.startsWith(base+'items/')).map(k=>k.slice((base+'items/').length))])], tids=tripIds.slice();
-  const pending=Object.keys(queues).filter(k=>k.startsWith(base)).map(k=>queues[k]);   // let edits still on their way land first
+  const o=owner, isMain=l.id==='main';
   closeListSheet();
   if (isMain) mainInfo={...mainInfo, deleted:true}; else lists=lists.filter(x=>x.id!==l.id);
   openList(o, firstListId());
   setStatus(t('listDeleted'));
-  (async()=>{
-    try{
-      await Promise.all(pending);
-      // the main list's record is kept (marked deleted) so it doesn't come back on the next visit
-      dropListAccess(l.id);
-      if (isMain) await setDoc(doc(fs,'ulists/'+o+'/lists/main'), {deleted:true, deletedAt:Date.now(), main:true}, {merge:true});
-      else await deleteDoc(doc(fs,'ulists/'+o+'/lists/'+l.id));
-      for (const id of itemIds) await deleteDoc(doc(fs, base+'items/'+id));
-      for (const id of tids) await deleteDoc(doc(fs, base+'trips/'+id));
-      await deleteDoc(doc(fs, base+'meta/recent'));
-    }catch(e){ handleWriteError(e); }
-  })();
+  // the server removes its items, history and suggestions, and takes it out of everyone's access;
+  // changes still on their way are sent first. The main list's record is kept, marked deleted.
+  const ref='ulists/'+o+'/lists/'+l.id;
+  change('list.delete', {id:l.id}, [isMain ? {path:ref, op:'merge', data:{deleted:true, deletedAt:Date.now(), main:true}} : {path:ref, op:'delete'}]);
 }
 function addToolbar(){
   const sw=el('div','switcher'); sw.id='switcher';
@@ -830,12 +813,9 @@ async function saveProfile(){
   if(name===me){ U.err=''; U.msg=t('profileSaved'); return renderUserMenu(); }
   U.busy=true; U.err=''; renderUserMenu();
   try{
-    const cu=window._auth && window._auth.currentUser;
-    if (cu) await updateProfile(cu, {displayName:name});
-    await setDoc(doc(fs,'users/'+uid), {name}, {merge:true});
-    if (myEmail) await setDoc(doc(fs,'emails/'+myEmail), {uid, name}, {merge:true});
-    // the people I share with see my new name
-    for (const fid of Object.keys(myMembers||{})) { try{ await setDoc(doc(fs,'users/'+fid+'/sharedWithMe/'+uid), {name}, {merge:true}); }catch(e){} }
+    // the server renames the account and tells the people I share with
+    await serverAct('profile.rename', {name});
+    const cu=window._auth && window._auth.currentUser; if (cu) cu.displayName=name;
     me=name; names[me]=me;
     U.busy=false; U.msg=t('profileSaved'); renderUserBtn(); renderSwitcher(); render(); renderUserMenu();
   }catch(e){ U.busy=false; U.err=t('errSave'); renderUserMenu(); }
@@ -876,7 +856,7 @@ function openList(o, lid){
         mainDateFixed=true;
         const cu=window._auth && window._auth.currentUser, ts=(cu && Date.parse(cu.metadata && cu.metadata.creationTime)) || Date.now();
         mainInfo.createdAt=ts;
-        setDoc(doc(fs,'ulists/'+o+'/lists/main'), {createdAt:ts, main:true}, {merge:true}).catch(()=>{});
+        serverAct('list.dateMain', {}, [{path:'ulists/'+o+'/lists/main', op:'merge', data:{createdAt:ts, main:true}}]).catch(()=>{});
       }
       lists = sortLists(snap.docs.filter(d=>d.id!=='main').map(d=>parseList(d.id, d.data()||{})), lang);
       if (!snap.metadata || !snap.metadata.fromCache) listsLoaded=true;
@@ -934,13 +914,6 @@ function openList(o, lid){
 }
 
 // ---- sharing page ----
-// people I share with used to be saved as 'family'/'familyEmails' on users/{uid}; move them to 'members'/'memberEmails' once
-let oldFieldsMoved=false;
-function moveOldMemberFields(d){
-  if (oldFieldsMoved || !(d.family || d.familyEmails)) return;
-  oldFieldsMoved=true;
-  setDoc(doc(fs,'users/'+uid), {members:{...(d.family||{}), ...(d.members||{})}, memberEmails:{...(d.familyEmails||{}), ...(d.memberEmails||{})}, family:deleteField(), familyEmails:deleteField()}, {merge:true}).catch(()=>{ oldFieldsMoved=false; });
-}
 let shareOpen=false, shareMsg='', shareOk=false, shareBusy=false, shareConfirm=null, shareInviteRole='edit', shareMail=null, myListsCache=null;
 // my own lists, to choose which ones each person can open
 function myOwnLists(){ return owner===uid ? allLists() : (myListsCache||[]); }
@@ -1089,7 +1062,7 @@ function renderSharing(msg, ok){
       } else {
         const acts=el('div','acts');
         if(p.sharedWithMe){ const o=el('button','btn btn-soft',t('openTheirList')); o.type='button'; o.onclick=()=>{ closeSharing(); openList(p.uid); }; acts.appendChild(o); }
-        if(!p.canEditMine){ const s=el('button','btn',t('shareMyList')); s.type='button'; s.onclick=()=>shareWith(p.uid,p.name,p.email,shareInviteRole); acts.appendChild(s); }
+        if(!p.canEditMine){ const s=el('button','btn',t('shareMyList')); s.type='button'; s.onclick=()=>addPerson({uid:p.uid, name:p.name, email:p.email}, shareInviteRole); acts.appendChild(s); }
         acts.appendChild(el('span','sp'));
         if(p.canEditMine){ const rm=el('button','btn btn-danger',t('remove')); rm.type='button'; rm.onclick=()=>{ shareConfirm=p.uid; renderSharing(); }; acts.appendChild(rm); }
         m.appendChild(acts);
@@ -1112,107 +1085,64 @@ async function addMember(email){
   if(known) return renderSharing(t('fAlready',{name:known.name}), true);
   if(myInvites[email]) return renderSharing(t('fAlreadyInvited',{email}), true);
   shareBusy=true; renderSharing('');
-  try{
-    const snap=await getDoc(doc(fs,'emails/'+email));
-    if(!snap.exists()){ shareBusy=false; await inviteByEmail(email, shareInviteRole); const i=$('shareEmail'); if(i) i.value=''; return; }
-    const p=snap.data();
-    if(myMembers[p.uid]){ shareBusy=false; return renderSharing(t('fAlready',{name:p.name||t('they')}), true); }
-    shareBusy=false;
-    await shareWith(p.uid, p.name, email, shareInviteRole);
-    const i=$('shareEmail'); if(i) i.value='';
-  }catch(e){ shareBusy=false; renderSharing(t('fAddFail')); }
+  await addPerson({email}, shareInviteRole);
+  shareBusy=false;
 }
-// add someone to my people; if one of my lists is open, they get it straight away
-async function shareWith(fid, fname, femail, role){
+// share with someone (by email, or by account when sharing back): the server shares my open list with them
+// if they have an account, or saves an invite for their email if not
+async function addPerson(who, role){
   role = role==='view' ? 'view' : 'edit';
   const l = owner===uid && hasList() ? allLists().find(x=>x.id===listId) : null;
-  try{
-    const upd = {members:{[fid]:String(fname||'')}, memberEmails:{[fid]:String(femail||'')}};
-    if (l) upd.access = {[fid]:{[l.id]:role}};
-    await setDoc(doc(fs,'users/'+uid), upd, {merge:true});
-    const sw = {name:me, email:myEmail, at:Date.now()}; if (l) sw.lists = {[l.id]:role};
-    await setDoc(doc(fs,'users/'+fid+'/sharedWithMe/'+uid), sw, {merge:true});
-    shareMail = l ? {name:fname, email:femail, grants:[{name:l.name, emoji:l.emoji, role}]} : null;
-    renderSharing(l ? t(role==='view'?'fListView':'fListEdit',{name:fname||t('they'), list:l.name}) : t('fAdded',{name:fname||t('they')}), true);
-  }catch(e){ renderSharing(t('fShareFail')); }
-}
-// no account uses that email yet: save an invite. It is kept in two places:
-//  users/{me}.invites[email].lists — what Firestore rules check, so they can open the lists as soon as they register
-//  invites/{email}/from/{me}       — what their app reads to find out who invited them
-async function inviteByEmail(email, role){
-  role = role==='view' ? 'view' : 'edit';
-  const l = owner===uid && hasList() ? allLists().find(x=>x.id===listId) : null;
-  const lists = l ? {[l.id]:role} : {}, at = Date.now();
-  try{
-    await setDoc(doc(fs,'users/'+uid), {invites:{[email]:{lists, at}}}, {merge:true});
-    await setDoc(doc(fs,'invites/'+email+'/from/'+uid), {name:me, email:myEmail, lists, at}, {merge:true});
-    shareMail = l ? {name:'', email, grants:[{name:l.name, emoji:l.emoji, role}], pending:true} : null;
-    renderSharing(l ? t('fInvited',{email, list:l.name}) : t('fInvitedNone',{email}), true);
-  }catch(e){ renderSharing(t('fShareFail')); }
+  let r;
+  try{ r = await serverAct('share.add', {...who, role, ...(l ? {list:l.id} : {})}); }
+  catch(e){
+    const c = e && e.code;
+    if (c==='already-member') return renderSharing(t('fAlready',{name:t('they')}), true);
+    if (c==='already-invited') return renderSharing(t('fAlreadyInvited',{email:who.email}), true);
+    if (c==='own-email') return renderSharing(t('fOwn'));
+    if (c==='invalid-email') return renderSharing(t('errEmail'));
+    return renderSharing(t(who.uid ? 'fShareFail' : 'fAddFail'));
+  }
+  const i=$('shareEmail'); if(i && !who.uid) i.value='';
+  if (r && r.kind==='invited'){
+    shareMail = l ? {name:'', email:r.email, grants:[{name:l.name, emoji:l.emoji, role}], pending:true} : null;
+    return renderSharing(l ? t('fInvited',{email:r.email, list:l.name}) : t('fInvitedNone',{email:r.email}), true);
+  }
+  const fname = (r && r.name) || who.name || '';
+  shareMail = l ? {name:fname, email:(r && r.email) || who.email || '', grants:[{name:l.name, emoji:l.emoji, role}]} : null;
+  renderSharing(l ? t(role==='view'?'fListView':'fListEdit',{name:fname||t('they'), list:l.name}) : t('fAdded',{name:fname||t('they')}), true);
 }
 async function setInviteAccess(email, l, role){
-  const v = role==='edit'||role==='view' ? role : deleteField();
   try{
-    await setDoc(doc(fs,'users/'+uid), {invites:{[email]:{lists:{[l.id]:v}}}}, {merge:true});
-    await setDoc(doc(fs,'invites/'+email+'/from/'+uid), {name:me, email:myEmail, lists:{[l.id]:v}}, {merge:true});
+    await serverAct('invite.setAccess', {email, list:l.id, role:role||null});
     shareMail = role ? {name:'', email, grants:[{name:l.name, emoji:l.emoji, role}], pending:true} : null;
     renderSharing(t(!role?'fListNone':role==='view'?'fListView':'fListEdit',{name:email, list:l.name}), true);
   }catch(e){ renderSharing(t('fRoleFail')); }
 }
 async function removeInvite(email){
   try{
-    await setDoc(doc(fs,'users/'+uid), {invites:{[email]:deleteField()}}, {merge:true});
-    await deleteDoc(doc(fs,'invites/'+email+'/from/'+uid));
+    await serverAct('invite.remove', {email});
     shareMail=null; renderSharing(t('fInviteRemoved',{email}), true);
   }catch(e){ renderSharing(t('fRemoveFail')); }
 }
-// once an invited person has registered, turn their invite into a normal member (same lists, same roles)
+// once an invited person has registered, the server turns their invite into a normal member (same lists, same roles)
 const invitesChecked = new Set();
 async function settleInvites(){
-  for (const [em,inv] of Object.entries(myInvites||{})){
-    if (!inv || invitesChecked.has(em)) continue;
-    invitesChecked.add(em);
-    try{
-      const s = await getDoc(doc(fs,'emails/'+em));
-      const p = s.exists() ? (s.data()||{}) : null;
-      if (!p || !p.uid || p.uid===uid) continue;
-      const lists = inv.lists||{}, name = String(p.name||em.split('@')[0]);
-      await setDoc(doc(fs,'users/'+uid), {members:{[p.uid]:name}, memberEmails:{[p.uid]:em}, access:{[p.uid]:lists}, invites:{[em]:deleteField()}}, {merge:true});
-      await setDoc(doc(fs,'users/'+p.uid+'/sharedWithMe/'+uid), {name:me, email:myEmail, lists, at:Date.now()}, {merge:true});
-      await deleteDoc(doc(fs,'invites/'+em+'/from/'+uid));
-    }catch(e){ invitesChecked.delete(em); }
-  }
+  const fresh = Object.keys(myInvites||{}).filter(em=>!invitesChecked.has(em));
+  if (!fresh.length) return;
+  fresh.forEach(em=>invitesChecked.add(em));
+  try{ await serverAct('invites.settle', {}); }catch(e){ fresh.forEach(em=>invitesChecked.delete(em)); }
 }
 async function setListAccess(fid, fname, femail, l, role){
-  const v = role==='edit'||role==='view' ? role : deleteField();
   try{
-    await setDoc(doc(fs,'users/'+uid), {access:{[fid]:{[l.id]:v}}}, {merge:true});
-    await setDoc(doc(fs,'users/'+fid+'/sharedWithMe/'+uid), {name:me, email:myEmail, lists:{[l.id]:v}}, {merge:true});
+    await serverAct('share.setAccess', {uid:fid, list:l.id, role:role||null});
     shareMail = role ? {name:fname, email:femail, grants:[{name:l.name, emoji:l.emoji, role}]} : null;
     renderSharing(t(!role?'fListNone':role==='view'?'fListView':'fListEdit',{name:fname||t('they'), list:l.name}), true);
   }catch(e){ renderSharing(t('fRoleFail')); }
 }
-// a deleted list is taken out of everyone's access
-async function dropListAccess(lid){
-  for (const [fid,acc] of Object.entries(myAccess||{})){
-    if (!acc || !acc[lid]) continue;
-    try{
-      await setDoc(doc(fs,'users/'+uid), {access:{[fid]:{[lid]:deleteField()}}}, {merge:true});
-      await setDoc(doc(fs,'users/'+fid+'/sharedWithMe/'+uid), {lists:{[lid]:deleteField()}}, {merge:true});
-    }catch(e){}
-  }
-  for (const [em,inv] of Object.entries(myInvites||{})){
-    if (!inv || !inv.lists || !inv.lists[lid]) continue;
-    try{
-      await setDoc(doc(fs,'users/'+uid), {invites:{[em]:{lists:{[lid]:deleteField()}}}}, {merge:true});
-      await setDoc(doc(fs,'invites/'+em+'/from/'+uid), {lists:{[lid]:deleteField()}}, {merge:true});
-    }catch(e){}
-  }
-}
 async function removeMember(fid, fname){
   try{
-    await setDoc(doc(fs,'users/'+uid), {members:{[fid]:deleteField()}, memberEmails:{[fid]:deleteField()}, family:{[fid]:deleteField()}, familyEmails:{[fid]:deleteField()}, access:{[fid]:deleteField()}}, {merge:true});
-    await deleteDoc(doc(fs,'users/'+fid+'/sharedWithMe/'+uid));
+    await serverAct('member.remove', {uid:fid});
     shareMail=null; renderSharing(t('fRemoved',{name:fname||t('they')}), true);
   }catch(e){ renderSharing(t('fRemoveFail')); }
 }
@@ -1259,12 +1189,9 @@ renderCatPick(); render();
     me = window._pendingName || user.displayName || myEmail.split('@')[0] || 'Me';
     names[me] = me;
     // make sure my profile + email lookup exist
-    try{
-      await setDoc(doc(fs,'users/'+uid), {name:me, email:myEmail}, {merge:true});
-      if (myEmail) await setDoc(doc(fs,'emails/'+myEmail), {uid, name:me});
-    }catch(e){}
+    serverAct('profile.ensure', {}).catch(()=>{});
     addToolbar();
-    fsSnap(doc(fs,'users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; moveOldMemberFields(d); myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); settleInvites(); }, ()=>{});
+    fsSnap(doc(fs,'users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); settleInvites(); }, ()=>{});
     const parseShare = d => { const v=d.data()||{}; const ls={}; for (const [k,r] of Object.entries(v.lists||{})) if(r==='edit'||r==='view') ls[k]=r;
       return {uid:d.id, name:String(v.name||t('someone')), email:String(v.email||''), lists:ls}; };
     fsSnap(collection(fs,'users/'+uid+'/sharedWithMe'), s=>{ swDocs=s.docs.map(parseShare); swLoaded=true; swCache=!!(s.metadata && s.metadata.fromCache); applyShared(); }, ()=>{ swLoaded=true; applyShared(); });

@@ -9,13 +9,19 @@ Live: https://sharedlists.azurewebsites.net
   of those files into `wwwroot` on build; nothing else from the repo is served.
 - **Data** (`Data/`): the app's documents (`users/{uid}`, `ulists/{owner}/items/{id}`, ...) are rows in
   `dbo.Documents` (path + JSON). This keeps the shape the app used on Firestore, so `app.js` only changed its
-  imports: `store.js` offers the same functions (`doc`, `setDoc`, `onSnapshot`, ...) over this server.
-- **Sharing rules** (`Data/Rules.cs`): a port of the old `firestore.rules`, checked on every read, write and watch.
+  imports: `store.js` offers the same reading functions (`doc`, `getDocs`, `onSnapshot`, ...) over this server,
+  plus `act(name, args, ops)` to send an action (ops only say how the screen should look until the server confirms).
+- **Changes are server actions** (`Actions.cs`, `POST /api/act/{name}`): `item.add`, `item.update`, `item.tick`
+  (also files it in History), `items.remove` (also keeps the names as suggestions), `list.create`, `list.update`,
+  `list.dateMain`, `list.delete` (also removes its items, history and everyone's access), `profile.ensure`,
+  `profile.rename`, `share.add`, `share.setAccess`, `invite.setAccess`, `invite.remove`, `invites.settle`,
+  `member.remove`. The server checks who may do what and validates every value; the browser can't write records.
+- **Reading and sharing rules** (`Data/Rules.cs`): a port of the old `firestore.rules`, checked on every read and watch.
 - **Accounts** (`Auth/`): `dbo.Users` + `dbo.Sessions` (only token hashes are stored). Accounts brought over
   from Firebase keep their uid and password: their Firebase scrypt hash is checked with the project's hash
   settings (`FirebaseHash__*` app settings) and replaced by a standard ASP.NET Core hash on first sign-in.
 - **Live updates**: SignalR hub at `/hub`. The app watches documents/collections; on a change the server sends the
-  path and the app fetches it. `store.js` also keeps the last data seen and a queue of unsent changes in
+  path and the app fetches it. `store.js` also keeps the last data seen and a queue of unsent actions in
   localStorage, so lists open and can be edited offline.
 - **Password reset by email** is built (`/api/auth/reset`) but switched off: `NoEmailSender` is registered until an
   email service is chosen. The app says reset isn't available yet.

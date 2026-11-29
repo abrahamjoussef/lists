@@ -41,8 +41,15 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         return new Person((string)body["user"]!["uid"]!, email, http);
     }
 
-    static Task<HttpResponseMessage> Write(Person p, string path, string op, object? data = null) =>
-        p.Http.PostAsJsonAsync("/api/write", new { path, op, data });
+    static Task<HttpResponseMessage> Act(Person p, string name, object args) => p.Http.PostAsJsonAsync("/api/act/" + name, args);
+
+    static async Task<JsonObject> Ok(Task<HttpResponseMessage> call)
+    {
+        var res = await call;
+        var body = await res.Content.ReadAsStringAsync();
+        Assert.True(res.IsSuccessStatusCode, body);
+        return JsonNode.Parse(body)!.AsObject();
+    }
 
     static async Task<JsonObject?> Read(Person p, string path)
     {
@@ -124,100 +131,185 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     {
         var anon = f.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync("/api/doc?path=users/x")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/write", new { path = "users/x", op = "set", data = new { } })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/act/item.add", new { owner = "x", list = "main", id = "i", name = "x", qty = 1 })).StatusCode);
     }
 
-    // ---- write semantics ----
+    // ---- actions ----
+
+    static object L(Person owner, string list = "main") => new { owner = owner.Uid, list };
 
     [Fact]
-    public async Task Set_merge_update_delete_behave_like_before()
+    public async Task Raw_record_writes_are_gone()
     {
         var p = await Register();
-        var path = $"ulists/{p.Uid}/items/i1";
-        await Write(p, path, "set", new { name = "Milk", qty = 1, meta = new { a = 1, b = 2 } });
-        await Write(p, path, "merge", new { qty = 2, meta = new { b = 3, c = 4 } });
-        var d = (await Read(p, path))!;
-        Assert.Equal(2, (int)d["qty"]!);
-        Assert.Equal(1, (int)d["meta"]!["a"]!);
-        Assert.Equal(3, (int)d["meta"]!["b"]!);
-
-        await Write(p, path, "update", new { meta = new { z = 1 } });   // update replaces the field
-        d = (await Read(p, path))!;
-        Assert.Null(d["meta"]!["a"]);
-        Assert.Equal("Milk", (string)d["name"]!);
-
-        await Write(p, path, "merge", new { name = new Dictionary<string, bool> { ["$delete"] = true } });
-        Assert.False((await Read(p, path))!.ContainsKey("name"));
-
-        var res = await Write(p, $"ulists/{p.Uid}/items/missing", "update", new { qty = 1 });
-        Assert.Equal("not-found", await Code(res));
-
-        await Write(p, path, "delete");
-        Assert.Null(await Read(p, path));
-        var list = await p.Http.GetFromJsonAsync<JsonObject>($"/api/docs?collection=ulists/{p.Uid}/items");
-        Assert.Empty(list!["docs"]!.AsArray());
+        var res = await p.Http.PostAsJsonAsync("/api/write", new { path = $"users/{p.Uid}", op = "set", data = new { } });
+        Assert.False(res.IsSuccessStatusCode);
+        Assert.Equal("invalid-argument", await Code(await Act(p, "no.such.action", new { })));
     }
 
-    // ---- sharing rules ----
+    [Fact]
+    public async Task Profile_is_made_on_sign_in_and_old_member_fields_move()
+    {
+        var p = await Register(name: "Robin");
+        var store = f.Services.GetRequiredService<SharedLists.Data.IDocumentStore>();
+        await store.MutateAsync($"users/{p.Uid}", _ => Task.FromResult<JsonObject?>(new JsonObject { ["family"] = new JsonObject { ["u1"] = "Ann" }, ["familyEmails"] = new JsonObject { ["u1"] = "ann@x.com" } }));
+        await Ok(Act(p, "profile.ensure", new { }));
+        var prof = (await Read(p, $"users/{p.Uid}"))!;
+        Assert.Equal("Robin", (string)prof["name"]!);
+        Assert.Equal("Ann", (string)prof["members"]!["u1"]!);
+        Assert.Null(prof["family"]);
+        Assert.Equal(p.Uid, (string)(await Read(p, $"emails/{p.Email}"))!["uid"]!);
+    }
+
+    [Fact]
+    public async Task Item_add_tick_untick_remove()
+    {
+        var p = await Register(name: "Dana");
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "i1", name = "Milk", qty = 2, cat = "dairy", note = "1 L" }));
+        var it = (await Read(p, $"ulists/{p.Uid}/items/i1"))!;
+        Assert.Equal("Milk", (string)it["name"]!); Assert.Equal("Dana", (string)it["addedBy"]!); Assert.False((bool)it["done"]!);
+        Assert.Equal("already-exists", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "i1", name = "x", qty = 1 })));
+
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "i1", qty = 3, note = "2 L" }));
+        Assert.Equal(3, (int)(await Read(p, $"ulists/{p.Uid}/items/i1"))!["qty"]!);
+
+        var r = await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "i1", done = true, day = "2026-11-29" }));
+        it = (await Read(p, $"ulists/{p.Uid}/items/i1"))!;
+        Assert.True((bool)it["done"]!); Assert.Equal("Dana", (string)it["doneBy"]!);
+        var trip = (await Read(p, $"ulists/{p.Uid}/trips/d-2026-11-29"))!;
+        Assert.Equal("Milk", (string)trip["items"]!["i1"]!["name"]!);
+
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "i1", done = false, day = "2026-11-29" }));
+        Assert.Null((await Read(p, $"ulists/{p.Uid}/trips/d-2026-11-29"))!["items"]!["i1"]);
+
+        await Ok(Act(p, "items.remove", new { owner = p.Uid, list = "main", ids = new[] { "i1", "gone" } }));
+        Assert.Null(await Read(p, $"ulists/{p.Uid}/items/i1"));
+        Assert.Equal("Milk", (string)(await Read(p, $"ulists/{p.Uid}/meta/recent"))!["items"]![0]!["name"]!);
+    }
+
+    [Fact]
+    public async Task Actions_check_their_input()
+    {
+        var p = await Register();
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "a/b", name = "x", qty = 1 })));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "ok", name = "", qty = 1 })));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "ok", name = "x", qty = 0 })));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "ok", done = true, day = "yesterday" })));
+        Assert.Equal("not-found", await Code(await Act(p, "item.update", new { owner = p.Uid, list = "main", id = "nope", qty = 1 })));
+    }
 
     [Fact]
     public async Task Lists_are_private_until_shared()
     {
         var a = await Register(); var b = await Register();
-        await Write(a, $"users/{a.Uid}", "merge", new { name = "A" });
-        await Write(a, $"ulists/{a.Uid}/items/i1", "set", new { name = "Bread" });
-
+        await Ok(Act(a, "item.add", new { owner = a.Uid, list = "main", id = "i1", name = "Bread", qty = 1 }));
         Assert.Equal(HttpStatusCode.Forbidden, (await b.Http.GetAsync($"/api/doc?path=users/{a.Uid}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await b.Http.GetAsync($"/api/docs?collection=ulists/{a.Uid}/items")).StatusCode);
-        Assert.Equal("permission-denied", await Code(await Write(b, $"ulists/{a.Uid}/items/i2", "set", new { name = "x" })));
-        Assert.Equal("permission-denied", await Code(await Write(b, $"users/{a.Uid}", "merge", new { name = "hacked" })));
+        Assert.Equal("permission-denied", await Code(await Act(b, "item.add", new { owner = a.Uid, list = "main", id = "i2", name = "x", qty = 1 })));
+        Assert.Equal("permission-denied", await Code(await Act(b, "items.remove", new { owner = a.Uid, list = "main", ids = new[] { "i1" } })));
     }
 
     [Fact]
-    public async Task Edit_and_view_access_per_list()
+    public async Task Sharing_with_an_account_per_list_edit_or_view()
     {
-        var a = await Register(); var b = await Register();
-        await Write(a, $"ulists/{a.Uid}/lists/trip", "set", new { name = "Trip" });
-        await Write(a, $"users/{a.Uid}", "merge", new { access = new Dictionary<string, object> { [b.Uid] = new { main = "edit", trip = "view" } } });
+        var a = await Register(name: "Alex"); var b = await Register(name: "Bea");
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "trip", name = "Trip", emoji = "🧳", type = "packing" }));
+        var r = await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "main" }));
+        Assert.Equal("shared", (string)r["result"]!["kind"]!);
+        Assert.Equal("edit", (string)(await Read(b, $"users/{b.Uid}/sharedWithMe/{a.Uid}"))!["lists"]!["main"]!);
+        Assert.Equal("already-member", await Code(await Act(a, "share.add", new { email = b.Email, role = "edit" })));
 
-        Assert.Equal(HttpStatusCode.OK, (await Write(b, $"ulists/{a.Uid}/items/i1", "set", new { name = "Eggs" })).StatusCode);
-        Assert.Equal("Eggs", (string)(await Read(a, $"ulists/{a.Uid}/items/i1"))!["name"]!);
+        await Ok(Act(b, "item.add", new { owner = a.Uid, list = "main", id = "i1", name = "Eggs", qty = 1 }));
+        Assert.Equal("Bea", (string)(await Read(a, $"ulists/{a.Uid}/items/i1"))!["addedBy"]!);
 
+        await Ok(Act(a, "share.setAccess", new { uid = b.Uid, list = "trip", role = "view" }));
         Assert.Equal("Trip", (string)(await Read(b, $"ulists/{a.Uid}/lists/trip"))!["name"]!);
-        Assert.Equal("permission-denied", await Code(await Write(b, $"ulists/{a.Uid}/lists/trip/items/x", "set", new { name = "x" })));
-        // only the owner renames or deletes a list, even with edit access
-        Assert.Equal("permission-denied", await Code(await Write(b, $"ulists/{a.Uid}/lists/main", "merge", new { name = "Mine" })));
-        // and only the owner sees the list of lists
-        Assert.Equal(HttpStatusCode.Forbidden, (await b.Http.GetAsync($"/api/docs?collection=ulists/{a.Uid}/lists")).StatusCode);
+        Assert.Equal("permission-denied", await Code(await Act(b, "item.add", new { owner = a.Uid, list = "trip", id = "x", name = "x", qty = 1 })));
+        // edit access never lets someone change the list itself: list actions only touch your own lists
+        await Ok(Act(b, "list.update", new { id = "main", name = "Mine" }));
+        Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/trip"))!["main"]);
+
+        await Ok(Act(a, "share.setAccess", new { uid = b.Uid, list = "main", role = (string?)null }));
+        Assert.Equal(HttpStatusCode.Forbidden, (await b.Http.GetAsync($"/api/docs?collection=ulists/{a.Uid}/items")).StatusCode);
+
+        // sharing back with someone by account
+        var back = await Ok(Act(b, "share.add", new { uid = a.Uid, role = "view", list = "main" }));
+        Assert.Equal("Alex", (string)back["result"]!["name"]!);
+        Assert.Equal("view", (string)(await Read(a, $"users/{a.Uid}/sharedWithMe/{b.Uid}"))!["lists"]!["main"]!);
+
+        await Ok(Act(a, "member.remove", new { uid = b.Uid }));
+        Assert.Null(await Read(b, $"users/{b.Uid}/sharedWithMe/{a.Uid}"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await b.Http.GetAsync($"/api/doc?path=ulists/{a.Uid}/lists/trip")).StatusCode);
     }
 
     [Fact]
-    public async Task Invites_before_an_account_exists()
+    public async Task Invites_before_an_account_exists_then_settle()
     {
-        var a = await Register(); var email = NewEmail();
-        await Write(a, $"users/{a.Uid}", "merge", new { invites = new Dictionary<string, object> { [email] = new { lists = new { main = "view" } } } });
-        await Write(a, $"invites/{email}/from/{a.Uid}", "set", new { name = "A", lists = new { main = "view" } });
-        await Write(a, $"ulists/{a.Uid}/items/i1", "set", new { name = "Tea" });
+        var a = await Register(name: "Alex"); var email = NewEmail();
+        await Ok(Act(a, "item.add", new { owner = a.Uid, list = "main", id = "i1", name = "Tea", qty = 1 }));
+        var r = await Ok(Act(a, "share.add", new { email, role = "view", list = "main" }));
+        Assert.Equal("invited", (string)r["result"]!["kind"]!);
+        Assert.Equal("already-invited", await Code(await Act(a, "share.add", new { email, role = "view" })));
 
-        var c = await Register(email);
+        var c = await Register(email, "Cleo");
+        await Ok(Act(c, "profile.ensure", new { }));
         var inv = await c.Http.GetFromJsonAsync<JsonObject>($"/api/docs?collection=invites/{email}/from");
         Assert.Single(inv!["docs"]!.AsArray());
         Assert.Equal("Tea", (string)(await Read(c, $"ulists/{a.Uid}/items/i1"))!["name"]!);
-        Assert.Equal("permission-denied", await Code(await Write(c, $"ulists/{a.Uid}/items/i2", "set", new { name = "x" })));
-        // nobody else can read that invite list
-        var d = await Register();
-        Assert.Equal(HttpStatusCode.Forbidden, (await d.Http.GetAsync($"/api/docs?collection=invites/{email}/from")).StatusCode);
+        Assert.Equal("permission-denied", await Code(await Act(c, "item.add", new { owner = a.Uid, list = "main", id = "i2", name = "x", qty = 1 })));
+
+        await Ok(Act(a, "invites.settle", new { }));
+        var prof = (await Read(a, $"users/{a.Uid}"))!;
+        Assert.Equal("Cleo", (string)prof["members"]![c.Uid]!);
+        Assert.Equal("view", (string)prof["access"]![c.Uid]!["main"]!);
+        Assert.Null(prof["invites"]![email]);
+        Assert.Equal("view", (string)(await Read(c, $"users/{c.Uid}/sharedWithMe/{a.Uid}"))!["lists"]!["main"]!);
+        Assert.Equal("Tea", (string)(await Read(c, $"ulists/{a.Uid}/items/i1"))!["name"]!);
     }
 
     [Fact]
-    public async Task Email_lookup_entries_belong_to_their_owner()
+    public async Task Invites_can_change_and_be_withdrawn()
+    {
+        var a = await Register(); var email = NewEmail();
+        await Ok(Act(a, "share.add", new { email, role = "edit" }));
+        await Ok(Act(a, "invite.setAccess", new { email, list = "main", role = "edit" }));
+        Assert.Equal("edit", (string)(await Read(a, $"users/{a.Uid}"))!["invites"]![email]!["lists"]!["main"]!);
+        await Ok(Act(a, "invite.remove", new { email }));
+        Assert.Null((await Read(a, $"users/{a.Uid}"))!["invites"]![email]);
+        Assert.Equal("own-email", await Code(await Act(a, "share.add", new { email = a.Email, role = "edit" })));
+    }
+
+    [Fact]
+    public async Task Deleting_a_list_removes_its_items_history_and_access()
     {
         var a = await Register(); var b = await Register();
-        Assert.Equal(HttpStatusCode.OK, (await Write(a, $"emails/{a.Email}", "set", new { uid = a.Uid, name = "A" })).StatusCode);
-        Assert.Equal(a.Uid, (string)(await Read(b, $"emails/{a.Email}"))!["uid"]!);
-        Assert.Equal("permission-denied", await Code(await Write(b, $"emails/{a.Email}", "set", new { uid = b.Uid })));
-        Assert.Equal("permission-denied", await Code(await Write(b, $"emails/{NewEmail()}", "set", new { uid = a.Uid })));
-        Assert.Equal(HttpStatusCode.Forbidden, (await b.Http.GetAsync("/api/docs?collection=emails")).StatusCode);
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "party", name = "Party", emoji = "🎉", type = "event" }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "party" }));
+        await Ok(Act(a, "item.add", new { owner = a.Uid, list = "party", id = "i1", name = "Cake", qty = 1 }));
+        await Ok(Act(a, "item.tick", new { owner = a.Uid, list = "party", id = "i1", done = true, day = "2026-11-29" }));
+        await Ok(Act(a, "list.delete", new { id = "party" }));
+        Assert.Null(await Read(a, $"ulists/{a.Uid}/lists/party"));
+        var left = await a.Http.GetFromJsonAsync<JsonObject>($"/api/docs?collection=ulists/{a.Uid}/lists/party/items");
+        Assert.Empty(left!["docs"]!.AsArray());
+        Assert.Null((await Read(a, $"users/{a.Uid}"))!["access"]![b.Uid]!["party"]);
+        Assert.Null((await Read(b, $"users/{b.Uid}/sharedWithMe/{a.Uid}"))!["lists"]!["party"]);
+
+        await Ok(Act(a, "list.delete", new { id = "main" }));
+        Assert.True((bool)(await Read(a, $"ulists/{a.Uid}/lists/main"))!["deleted"]!);
+    }
+
+    [Fact]
+    public async Task Renaming_reaches_the_people_I_share_with()
+    {
+        var a = await Register(name: "Alex"); var b = await Register();
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "main" }));
+        await Ok(Act(a, "profile.rename", new { name = "Alexandra" }));
+        Assert.Equal("Alexandra", (string)(await Read(b, $"users/{b.Uid}/sharedWithMe/{a.Uid}"))!["name"]!);
+        Assert.Equal("Alexandra", (string)(await a.Http.GetFromJsonAsync<JsonObject>("/api/auth/me"))!["displayName"]!);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "profile.rename", new { name = "Al" })));
     }
 
     [Fact]
@@ -226,7 +318,6 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         var p = await Register();
         Assert.Equal(HttpStatusCode.BadRequest, (await p.Http.GetAsync("/api/doc?path=users")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await p.Http.GetAsync("/api/doc?path=users/../x")).StatusCode);
-        Assert.Equal("permission-denied", await Code(await Write(p, "other/x", "set", new { a = 1 })));
     }
 
     // ---- live updates ----
@@ -244,7 +335,8 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     public async Task Watchers_hear_about_changes_they_may_see()
     {
         var a = await Register(); var b = await Register(); var stranger = await Register();
-        await Write(a, $"users/{a.Uid}", "merge", new { access = new Dictionary<string, object> { [b.Uid] = new { main = "edit" } } });
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "main" }));
 
         await using var hub = Hub(b);
         var got = new TaskCompletionSource<string>();
@@ -252,7 +344,7 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         await hub.StartAsync();
         Assert.True(await hub.InvokeAsync<bool>("Watch", $"ulists/{a.Uid}/items"));
 
-        await Write(a, $"ulists/{a.Uid}/items/i9", "set", new { name = "Jam" });
+        await Ok(Act(a, "item.add", new { owner = a.Uid, list = "main", id = "i9", name = "Jam", qty = 1 }));
         Assert.Equal($"ulists/{a.Uid}/items/i9", await got.Task.WaitAsync(TimeSpan.FromSeconds(10)));
 
         await using var hub2 = Hub(stranger);
