@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    ASP.NET Core host for Shared Lists. The app itself stays plain HTML/CSS/JS at the repo root
+    (so GitHub Pages keeps working); this project copies those files into wwwroot on build and
+    publish and serves them. Only the files listed here are served: tests, scripts, package
+    files and Firestore rules never reach the web.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SharedLists</RootNamespace>
+    <!-- plain copy into wwwroot; the app files live at the repo root, not in a project wwwroot folder -->
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data/Schema.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AppFile Include="../index.html;../styles.css;../app.js;../i18n.js;../types.js;../logic.js;../store.js;../account.js;../sw.js;../manifest.webmanifest" />
+    <AppFile Include="../icons/**/*;../about/**/*" Exclude="../**/.DS_Store" />
+    <Content Include="@(AppFile)"
+             Link="wwwroot/$([MSBuild]::MakeRelative($([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..')), $([System.IO.Path]::GetFullPath('%(FullPath)'))))"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

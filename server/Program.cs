@@ -1,0 +1,118 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Net.Http.Headers;
+using SharedLists;
+using SharedLists.Auth;
+using SharedLists.Data;
+
+// The app's files are copied next to the binary (see SharedLists.csproj), so serve from there
+// both when running locally and on Azure.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory,
+    WebRootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot"),
+});
+var services = builder.Services;
+var config = builder.Configuration;
+
+// ---- data: Azure SQL when a connection string is set, otherwise in memory (local runs and tests) ----
+var sql = config.GetConnectionString("Sql");
+if (!string.IsNullOrEmpty(sql))
+{
+    services.AddSingleton<IDocumentStore>(new SqlDocumentStore(sql));
+    services.AddSingleton<IAccountStore>(new SqlAccountStore(sql));
+}
+else if (builder.Environment.IsProduction())
+{
+    throw new InvalidOperationException("ConnectionStrings:Sql is not set");
+}
+else
+{
+    services.AddSingleton<IDocumentStore, InMemoryDocumentStore>();
+    services.AddSingleton<IAccountStore, InMemoryAccountStore>();
+}
+services.AddSingleton<Rules>();
+
+// ---- accounts ----
+// password hash settings of the old Firebase project, to check passwords of accounts brought over from it
+var fb = config.GetSection("FirebaseHash");
+FirebaseHashConfig? fbHash = fb.Exists() ? new FirebaseHashConfig(fb["SignerKey"]!, fb["SaltSeparator"]!, fb.GetValue<int>("Rounds"), fb.GetValue<int>("MemCost")) : null;
+services.AddSingleton(sp => new AuthService(sp.GetRequiredService<IAccountStore>(), fbHash, sp.GetRequiredService<ILogger<AuthService>>()));
+services.AddSingleton<IEmailSender, NoEmailSender>();
+services.AddAuthentication(SessionAuthHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>(SessionAuthHandler.SchemeName, null);
+services.AddAuthorization();
+services.AddSignalR();
+
+// at most Auth:AttemptsPerMinute (20) sign-in, sign-up or reset attempts a minute from one address
+services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = 429;
+    o.OnRejected = (ctx, ct) => new ValueTask(ctx.HttpContext.Response.WriteAsJsonAsync(new { code = "auth/too-many-requests" }, ct));
+    o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = config.GetValue("Auth:AttemptsPerMinute", 20), Window = TimeSpan.FromMinutes(1) }));
+});
+
+// App Service passes the visitor's address and https in X-Forwarded-* headers
+services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+app.Use(async (ctx, next) =>
+{
+    var h = ctx.Response.Headers;
+    h["X-Content-Type-Options"] = "nosniff";
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    h["X-Frame-Options"] = "DENY";
+    if (!app.Environment.IsDevelopment())
+        h[HeaderNames.StrictTransportSecurity] = "max-age=31536000";
+    if (ctx.Request.Path.StartsWithSegments("/api"))
+        h[HeaderNames.CacheControl] = "no-store";
+    await next();
+});
+
+app.MapGet("/healthz", () => Results.Text("ok"));
+
+// /about -> /about/ so the page's relative links resolve, then index.html for folders
+app.UseDefaultFiles();
+
+var types = new FileExtensionContentTypeProvider();
+types.Mappings[".webmanifest"] = "application/manifest+json";
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = types,
+    OnPrepareResponse = ctx =>
+    {
+        var req = ctx.Context.Request;
+        var name = ctx.File.Name;
+        string cache;
+        if (name is "sw.js" or "index.html" or "manifest.webmanifest")
+            cache = "no-cache";                              // always check, so updates reach phones
+        else if (req.Query.ContainsKey("v"))
+            cache = "public, max-age=31536000, immutable";   // styles.css?v=29 etc. change name on update
+        else
+            cache = "public, max-age=86400";
+        ctx.Context.Response.Headers[HeaderNames.CacheControl] = cache;
+    },
+});
+
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+Api.Map(app);
+app.MapHub<ChangesHub>("/hub");
+
+app.Run();
+
+public partial class Program;

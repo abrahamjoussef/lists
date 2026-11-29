@@ -1,26 +1,28 @@
 // Service worker: lets Shared Lists install to the home screen and open offline.
-// List data itself is kept offline by Firestore's own local cache (persistentLocalCache in app.js);
+// List data itself is kept offline by store.js (last data seen + unsent changes, in localStorage);
 // this file only caches the app's files so the page can load without a connection.
 // When you bump ?v= in index.html, bump VERSION here too so old files are cleared.
-const VERSION = 'v29';
+const VERSION = 'v30';
 const CACHE = 'lists-' + VERSION;
-const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=29',
-  'app.js?v=29',
-  'i18n.js?v=29',
-  'types.js?v=29',
-  'logic.js?v=29',
+  'styles.css?v=30',
+  'app.js?v=30',
+  'i18n.js?v=30',
+  'types.js?v=30',
+  'logic.js?v=30',
+  'store.js?v=30',
+  'account.js?v=30',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
   'icons/favicon-32.png',
 ];
-const CDN = [FB + 'firebase-app.js', FB + 'firebase-firestore.js', FB + 'firebase-auth.js'];
+const CDN = [SIGNALR];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -40,7 +42,7 @@ self.addEventListener('activate', event => {
 });
 
 const isFont = url => url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-const isFirebaseLib = url => url.href.startsWith('https://www.gstatic.com/firebasejs/');
+const isVersionedLib = url => url.href === SIGNALR;
 
 self.addEventListener('fetch', event => {
   const req = event.request;
@@ -62,15 +64,18 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Firebase library files are versioned in the URL, so the cached copy is always right
-  if (isFirebaseLib(url)) { event.respondWith(cacheFirst(req)); return; }
+  // The server's data and live updates are never cached here (store.js keeps its own copy)
+  if (sameOrigin && (url.pathname.includes('/api/') || url.pathname.includes('/hub'))) return;
+
+  // Library files are versioned in the URL, so the cached copy is always right
+  if (isVersionedLib(url)) { event.respondWith(cacheFirst(req)); return; }
 
   // App files and fonts: answer from the cache at once, refresh it in the background
   // (skip video and the about/ pages, which aren't needed offline)
   if ((sameOrigin && !url.pathname.includes('/about/') && !/\.(mp4|webm)$/.test(url.pathname)) || isFont(url)) {
     event.respondWith(staleWhileRevalidate(req, event));
   }
-  // Everything else (Firestore, sign-in) goes straight to the network as usual
+  // Everything else goes straight to the network as usual
 });
 
 async function cacheFirst(req) {

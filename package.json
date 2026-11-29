@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Dev tooling only: the app itself has no build step and no dependencies.",
   "scripts": {
-    "test": "node --test tests/logic.test.js",
+    "test": "node --test tests/logic.test.js tests/store.test.js",
     "test:rules": "firebase emulators:exec --only firestore --project demo-lists \"node --test tests/rules.test.js\""
   },
   "devDependencies": {

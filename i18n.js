@@ -39,7 +39,8 @@ const EN = {
   errCred: 'Email or password is incorrect.',
   errMany: 'Too many attempts. Please wait a minute and try again.',
   errNet: 'No internet connection. Please try again.',
-  errDisabled: 'Email sign-in is not enabled yet in Firebase.',
+  errDisabled: 'Email sign-in is not available right now.',
+  resetUnavailable: 'Password reset by email is not available yet. Please ask the person who runs Shared Lists for help.',
   errGeneric: 'Something went wrong. Please try again.',
   enterName: 'Please enter your name.', nameShort: 'Your name must have at least 3 letters.',
   confirmPass: 'Confirm password', confirmPassPh: 'Type your password again', confirmPassNeeded: 'Please type your password again to confirm it.', passMismatch: 'The two passwords don’t match.', enterEmailPass: 'Please enter your email and password.',
@@ -121,7 +122,7 @@ const EN = {
   fRoleFail: "Couldn't change their access. Please try again.",
   fRemoved: '{name} no longer has access to your list.', fRemoveFail: "Couldn't remove them. Please try again.",
   they: 'They', someone: 'Someone',
-  setupNotFinished: 'Setup not finished: paste your Firebase config at the top of app.js.', notSyncing: 'Not syncing',
+  setupNotFinished: 'Setup not finished.', notSyncing: 'Not syncing',
 };
 
 const AR = {
@@ -160,7 +161,8 @@ const AR = {
   errCred: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
   errMany: 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
   errNet: 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.',
-  errDisabled: 'تسجيل الدخول بالبريد الإلكتروني غير مفعّل بعد في Firebase.',
+  errDisabled: 'تسجيل الدخول بالبريد الإلكتروني غير متاح حاليًا.',
+  resetUnavailable: 'إعادة تعيين كلمة المرور عبر البريد الإلكتروني غير متاحة بعد. اطلب المساعدة من المسؤول عن تطبيق القوائم المشتركة.',
   errGeneric: 'حدث خطأ ما. حاول مرة أخرى.',
   enterName: 'يرجى إدخال اسمك.', nameShort: 'يجب أن يتكون الاسم من ٣ أحرف على الأقل.',
   confirmPass: 'تأكيد كلمة المرور', confirmPassPh: 'اكتب كلمة المرور مرة أخرى', confirmPassNeeded: 'يرجى كتابة كلمة المرور مرة أخرى لتأكيدها.', passMismatch: 'كلمتا المرور غير متطابقتين.', enterEmailPass: 'يرجى إدخال البريد الإلكتروني وكلمة المرور.',
@@ -242,7 +244,7 @@ const AR = {
   fRoleFail: 'تعذّر تغيير الصلاحية. حاول مرة أخرى.',
   fRemoved: 'لم يعد بإمكان {name} الوصول إلى قائمتك.', fRemoveFail: 'تعذّرت الإزالة. حاول مرة أخرى.',
   they: 'الشخص', someone: 'شخص',
-  setupNotFinished: 'الإعداد غير مكتمل: أضف إعدادات Firebase في أعلى ملف app.js.', notSyncing: 'غير متزامن',
+  setupNotFinished: 'الإعداد غير مكتمل.', notSyncing: 'غير متزامن',
 };
 
 const DICT = { en: EN, ar: AR };

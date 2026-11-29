@@ -1,0 +1,130 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+
+namespace SharedLists.Auth;
+
+/// <summary>Error codes match the ones the app already shows messages for (they came from Firebase Auth).</summary>
+public sealed class AuthError(string code) : Exception(code) { public string Code { get; } = code; }
+
+public sealed partial class AuthService(IAccountStore accounts, FirebaseHashConfig? firebaseHash, ILogger<AuthService> log)
+{
+    public static readonly TimeSpan SessionLife = TimeSpan.FromDays(180);
+    static readonly PasswordHasher<string> Hasher = new();
+
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")] private static partial Regex EmailRx();
+
+    public static string Normalize(string? email) => (email ?? "").Trim().ToLowerInvariant();
+
+    public async Task<(Account, string Token)> RegisterAsync(string? email, string? password, string? name)
+    {
+        email = Normalize(email);
+        if (email.Length > 254 || !EmailRx().IsMatch(email)) throw new AuthError("auth/invalid-email");
+        if (string.IsNullOrEmpty(password) || password.Length < 6) throw new AuthError("auth/weak-password");
+        name = (name ?? "").Trim();
+        if (name.Length > 100) name = name[..100];
+        var acct = new Account(NewUid(), email, name, "pbkdf2:" + Hasher.HashPassword("", password), DateTime.UtcNow);
+        if (!await accounts.CreateAsync(acct)) throw new AuthError("auth/email-already-in-use");
+        return (acct, await NewSessionAsync(acct.Uid));
+    }
+
+    public async Task<(Account, string Token)> SignInAsync(string? email, string? password)
+    {
+        email = Normalize(email);
+        if (!EmailRx().IsMatch(email)) throw new AuthError("auth/invalid-email");
+        var acct = await accounts.FindByEmailAsync(email);
+        if (acct is null || string.IsNullOrEmpty(password) || !await CheckPasswordAsync(acct, password))
+            throw new AuthError("auth/invalid-credential");
+        return (acct, await NewSessionAsync(acct.Uid));
+    }
+
+    async Task<bool> CheckPasswordAsync(Account acct, string password)
+    {
+        var h = acct.PasswordHash;
+        if (h.StartsWith("pbkdf2:"))
+        {
+            var r = Hasher.VerifyHashedPassword("", h[7..], password);
+            if (r == PasswordVerificationResult.SuccessRehashNeeded)
+                await accounts.SetPasswordHashAsync(acct.Uid, "pbkdf2:" + Hasher.HashPassword("", password));
+            return r != PasswordVerificationResult.Failed;
+        }
+        if (h.StartsWith("fbscrypt:"))
+        {
+            var parts = h.Split(':');
+            if (firebaseHash is null) { log.LogError("An account from Firebase signed in but Firebase hash settings are missing"); return false; }
+            if (!firebaseHash.Verify(password, parts[1], parts[2])) return false;
+            // move this person onto the standard hash now that we know the password
+            await accounts.SetPasswordHashAsync(acct.Uid, "pbkdf2:" + Hasher.HashPassword("", password));
+            return true;
+        }
+        return false;   // e.g. "none:" for an account that only ever signed in some other way
+    }
+
+    public async Task<string> NewSessionAsync(string uid)
+    {
+        var token = NewToken();
+        await accounts.CreateSessionAsync(Hash(token), uid, DateTime.UtcNow + SessionLife);
+        return token;
+    }
+
+    public Task SignOutAsync(string token) => accounts.DeleteSessionAsync(Hash(token));
+
+    /// <summary>Makes a one-hour, single-use reset code for this email, or null if there is no such account.</summary>
+    public async Task<(Account, string Code)?> StartResetAsync(string? email)
+    {
+        var acct = await accounts.FindByEmailAsync(Normalize(email));
+        if (acct is null) return null;
+        var code = NewToken();
+        await accounts.CreateResetAsync(Hash(code), acct.Uid, DateTime.UtcNow.AddHours(1));
+        return (acct, code);
+    }
+
+    public async Task FinishResetAsync(string? code, string? password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Length < 6) throw new AuthError("auth/weak-password");
+        var uid = string.IsNullOrEmpty(code) ? null : await accounts.TakeResetAsync(Hash(code));
+        if (uid is null) throw new AuthError("auth/invalid-action-code");
+        await accounts.SetPasswordHashAsync(uid, "pbkdf2:" + Hasher.HashPassword("", password));
+        await accounts.DeleteSessionsAsync(uid);   // sign out everywhere else
+    }
+
+    public static byte[] Hash(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));
+    static string NewToken() => Base64Url(RandomNumberGenerator.GetBytes(32));
+    static string Base64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    // 28 letters and digits, like Firebase uids, so new and old accounts look the same in paths
+    static string NewUid()
+    {
+        const string abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        return string.Create(28, 0, (span, _) => { for (int i = 0; i < span.Length; i++) span[i] = abc[RandomNumberGenerator.GetInt32(abc.Length)]; });
+    }
+}
+
+/// <summary>Reads "Authorization: Bearer {token}" (or ?access_token= for the live-updates connection).</summary>
+public sealed class SessionAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, ILoggerFactory l, UrlEncoder e, IAccountStore accounts)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(o, l, e)
+{
+    public const string SchemeName = "Session";
+
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        string? token = null;
+        var h = Request.Headers.Authorization.ToString();
+        if (h.StartsWith("Bearer ", StringComparison.Ordinal)) token = h[7..].Trim();
+        else if (Request.Path.StartsWithSegments("/hub")) token = Request.Query["access_token"];
+        if (string.IsNullOrEmpty(token) || token.Length > 100) return AuthenticateResult.NoResult();
+
+        var uid = await accounts.UseSessionAsync(AuthService.Hash(token), DateTime.UtcNow + AuthService.SessionLife);
+        if (uid is null) return AuthenticateResult.Fail("expired");
+        var acct = await accounts.FindByUidAsync(uid);
+        if (acct is null) return AuthenticateResult.Fail("no account");
+
+        var id = new ClaimsIdentity([new Claim("uid", acct.Uid), new Claim("email", acct.Email), new Claim("token", token)], SchemeName);
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(id), SchemeName));
+    }
+}
