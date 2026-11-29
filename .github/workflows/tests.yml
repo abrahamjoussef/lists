@@ -47,9 +47,9 @@ jobs:
       - name: Start the app (in-memory data)
         run: |
           dotnet build server -v q
-          (cd server && Auth__AttemptsPerMinute=1000 nohup dotnet run --no-build > ../server.log 2>&1 &)
+          (cd server && Auth__AttemptsPerMinute=1000 Logging__LogLevel__Default=Warning nohup dotnet run --no-build > ../server.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:5080/ > /dev/null && break; sleep 1; done
       - run: npm run test:e2e
       - name: Server log
         if: failure()
-        run: cat server.log
+        run: tail -n 200 server.log
