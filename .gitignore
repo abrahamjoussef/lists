@@ -5,3 +5,5 @@ obj/
 publish/
 *.zip
 .DS_Store
+tools/slides/shots/
+tools/slides/.deck-*.html

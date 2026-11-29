@@ -4,6 +4,10 @@
   "type": "module",
   "description": "Dev tooling only: the app itself has no build step and no dependencies.",
   "scripts": {
-    "test": "node --test tests/logic.test.js tests/store.test.js"
+    "test": "node --test tests/logic.test.js tests/store.test.js",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/app.e2e.test.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
   }
 }

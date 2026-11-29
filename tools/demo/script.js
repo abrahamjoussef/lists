@@ -1,0 +1,68 @@
+// What the demo video shows and says, in English and Arabic.
+// Each step: caption title + line (left of the phone) and the narration the site speaks (about/index.html CUES).
+// The app actions for each step are in record.js.
+
+export const PEOPLE = {
+  en: { me: 'Sara Ali', meEmail: 'sara@example.com', other: 'Omar Haddad', otherEmail: 'omar@example.com' },
+  ar: { me: 'سارة علي', meEmail: 'sara@example.com', other: 'عمر حداد', otherEmail: 'omar@example.com' },
+};
+
+export const CONTENT = {
+  en: {
+    items: ['2 milk - full fat', 'eggs - free range', 'bread', 'tomatoes', 'chicken'],
+    tick: ['Bread', 'Tomatoes'],
+    notebook: 'Trip ideas', notebookDesc: 'Our summer holiday',
+    noteTitle: 'Packing list', noteBody: 'Passports\nSun cream\nPhone chargers',
+    otherAdds: '\nSwimsuits\nCamera',
+  },
+  ar: {
+    items: ['حليب ٢ - كامل الدسم', 'بيض', 'خبز', 'طماطم', 'دجاج'],
+    tick: ['خبز', 'طماطم'],
+    notebook: 'أفكار الرحلة', notebookDesc: 'إجازة الصيف',
+    noteTitle: 'أغراض السفر', noteBody: 'جوازات السفر\nواقي الشمس\nشواحن الجوالات',
+    otherAdds: '\nملابس السباحة\nالكاميرا',
+  },
+};
+
+export const BRAND = { en: 'SHARED LISTS', ar: 'قوائم مشتركة' };
+export const STEP_OF = { en: (i, n) => `STEP ${i} OF ${n}`, ar: (i, n) => `الخطوة ${i} من ${n}` };
+
+// id, then [title, line, narration] per language
+export const STEPS = [
+  { id: 'intro',
+    en: ['Lists and notes you share with the people you choose', 'Shopping, to-dos, packing, events — and notebooks with full history.', 'Meet Shared Lists. Lists and notebooks you share with the people you choose.'],
+    ar: ['قوائم وملاحظات تشاركها مع من تختار', 'تسوق، مهام، تجهيز سفر، مناسبات — ودفاتر ملاحظات بسجلها الكامل.', 'هذي «قوائم مشتركة». قوائم ودفاتر ملاحظات تشاركها مع اللي تختارهم.'] },
+  { id: 'start',
+    en: ['Everything at a glance', 'The welcome screen shows what it can do — then tap Get started.', 'Everything it does is right there on the welcome screen. Tap Get started, and you’re in.'],
+    ar: ['كل شيء من أول شاشة', 'شاشة الترحيب تعرض كل الميزات — ثم اضغط «ابدأ الآن».', 'كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز.'] },
+  { id: 'add',
+    en: ['Add items in seconds', 'Type “2 milk - full fat” — the quantity and the description are picked up for you.', 'Add things the way you’d say them. Two milk, full fat. It sorts out the rest.'],
+    ar: ['أضف الأغراض بثوانٍ', 'اكتب «حليب ٢ - كامل الدسم» — الكمية والوصف يُفهمان تلقائيًا.', 'اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه.'] },
+  { id: 'tick',
+    en: ['Tick things off', 'Items sort into sections. Tap to tick — everyone sees it live.', 'Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away.'],
+    ar: ['علّم على ما أنجزته', 'الأغراض تترتب في أقسام. اضغط لتعلّم — والجميع يرى ذلك فورًا.', 'ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول.'] },
+  { id: 'history',
+    en: ['Everything you finish is saved', 'History fills itself. Repeat a past list in one tap.', 'Everything you finish is saved in History, so nothing gets lost.'],
+    ar: ['كل ما تنجزه محفوظ', 'السجل يمتلئ وحده. كرّر قائمة سابقة بلمسة.', 'وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي.'] },
+  { id: 'new',
+    en: ['One + New button', 'Make a list to tick off — shopping, to-do, packing or event — or a notebook to write in.', 'One New button makes everything. A list to tick off, or a notebook to write in.'],
+    ar: ['زر «+ جديد» واحد', 'أنشئ قائمة تعلّم عليها — تسوق أو مهام أو سفر أو مناسبة — أو دفترًا تكتب فيه.', 'زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه.'] },
+  { id: 'notebook',
+    en: ['Notebooks for what you write', 'Recipes, trip plans, meeting notes — each note saves itself as you type.', 'Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type.'],
+    ar: ['دفاتر لكل ما تكتبه', 'وصفات، خطط سفر، ملاحظات اجتماعات — والملاحظة تُحفظ وأنت تكتب.', 'الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب.'] },
+  { id: 'share',
+    en: ['Share each one', 'Add someone by email, then choose View or Edit for each list and notebook.', 'Share each list or notebook with whoever you like, and decide who can edit, and who can just look.'],
+    ar: ['شارك كل واحدة', 'أضف الشخص ببريده، ثم اختر «عرض» أو «تعديل» لكل قائمة ودفتر.', 'شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس.'] },
+  { id: 'live',
+    en: ['Changes arrive live', 'Omar adds to the note on his phone — it updates on yours straight away.', 'When Omar adds to the note on his phone, it updates on yours straight away.'],
+    ar: ['التغييرات تصل فورًا', 'عمر يضيف على الملاحظة من جواله — وتتحدّث عندك على طول.', 'ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول.'] },
+  { id: 'versions',
+    en: ['Every version is kept', 'Open History on a note to see who changed what — and bring back any earlier version.', 'Every change is kept. See who changed what, and bring back any earlier version.'],
+    ar: ['كل نسخة محفوظة', 'افتح «السجل» في الملاحظة لترى من غيّر ماذا — واسترجع أي نسخة سابقة.', 'كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة.'] },
+  { id: 'lang',
+    en: ['Arabic or English', 'Switch the whole app with one tap — right-to-left included.', 'It speaks Arabic and English, too.'],
+    ar: ['عربي أو إنجليزي', 'بدّل لغة التطبيق كله بلمسة.', 'ويدعم العربي والإنجليزي.'] },
+  { id: 'outro',
+    en: ['Free. Give it a try.', 'sharedlists.azurewebsites.net', 'It’s free. Give it a try!'],
+    ar: ['مجاني. جرّبه الآن', 'sharedlists.azurewebsites.net', 'وهو مجاني. جرّبه الحين!'] },
+];
