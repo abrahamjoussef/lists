@@ -4,6 +4,7 @@
 //   import <firestore.json> <users.json> [--replace-docs]
 //                                       add Firebase accounts that aren't there yet, and its documents
 //                                       (--replace-docs first empties the documents table: for the final copy at switch-over)
+//   status                              counts, and when documents were last written
 //   delete-user <email>                 remove an account and everything it owns (its lists, profile, email lookup)
 // Sign in with `az login` first; the connection string uses Authentication=Active Directory Default.
 using System.Data;
@@ -69,6 +70,16 @@ switch (cmd)
             if (n > 0) da++; else ds++;
         }
         Console.WriteLine($"Accounts: {ua} added, {us} skipped. Documents: {da} added, {ds} already there.");
+        return 0;
+    }
+    case "status":
+    {
+        await using var q = new SqlCommand("""
+            SELECT (SELECT COUNT(*) FROM dbo.Documents), (SELECT COUNT(*) FROM dbo.Users), (SELECT COUNT(*) FROM dbo.Sessions),
+                   (SELECT CONVERT(varchar(30), MIN(UpdatedAt), 126) FROM dbo.Documents), (SELECT CONVERT(varchar(30), MAX(UpdatedAt), 126) FROM dbo.Documents)
+            """, conn);
+        await using var r = await q.ExecuteReaderAsync(); await r.ReadAsync();
+        Console.WriteLine($"Documents {r[0]}, accounts {r[1]}, sign-in sessions {r[2]}, documents written {r[3]} to {r[4]} (UTC)");
         return 0;
     }
     case "delete-user":
