@@ -13,7 +13,6 @@ public static class Api
     public record Profile(string? DisplayName);
     public record ResetStart(string? Email);
     public record ResetFinish(string? Code, string? Password);
-    public record Write(string? Path, string? Op, JsonObject? Data);
 
     static object UserJson(Account a) => new
     {
@@ -95,35 +94,8 @@ public static class Api
             return Results.Ok(new { docs = list.Select(x => new { id = x.Id, data = x.Data }) });
         });
 
-        data.MapPost("/write", async (Write w, ClaimsPrincipal u, Rules rules, IDocumentStore store, IHubContext<ChangesHub> hub) =>
-        {
-            var path = w.Path ?? "";
-            if (!DocPath.IsDocument(path) || w.Op is not ("set" or "merge" or "update" or "delete")) return Err("invalid-argument");
-            if (w.Op != "delete" && w.Data is null) return Err("invalid-argument");
-            if (w.Data is not null && w.Data.ToJsonString().Length > 900_000) return Err("invalid-argument");
-            var me = Me(u);
-            string? failure = null;
-            bool changed = false;
-            await store.MutateAsync(path, async before =>
-            {
-                JsonObject? after = w.Op switch
-                {
-                    "set" => DocMerge.Set(w.Data!),
-                    "merge" => DocMerge.Merge(before, w.Data!),
-                    "update" when before is not null => DocMerge.Update(before, w.Data!),
-                    "update" => null,
-                    _ => null,
-                };
-                if (w.Op == "update" && before is null) { failure = "not-found"; return before; }
-                if (before is null && after is null) return null;   // deleting what isn't there: nothing to do
-                if (!await rules.CanWriteAsync(me, path, before, after)) { failure = "permission-denied"; return before; }
-                changed = true;
-                return after;
-            });
-            if (failure is not null) return Err(failure, failure == "permission-denied" ? 403 : 404);
-            if (changed) await ChangesHub.NotifyAsync(hub, path);
-            return Results.Ok();
-        });
+        // changes go through named actions (Actions.cs); records can only be read here
+        Actions.Map(app);
     }
 }
 

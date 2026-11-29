@@ -8,7 +8,8 @@ public record Caller(string Uid, string Email);
 /// Who may read and write which documents. A line-for-line port of the app's old firestore.rules:
 /// lists are shared one by one, users/{owner}.access[memberUid][listId] = 'edit' | 'view', and
 /// users/{owner}.invites[email].lists[listId] for people who had no account yet when invited.
-/// Anything not matched here is refused.
+/// Anything not matched here is refused. The app only reads records directly; every change goes through
+/// Actions.cs, which uses RoleAsync below, so the write branches here are kept only as the record of the old rules.
 /// </summary>
 public sealed class Rules(IDocumentStore store)
 {
@@ -19,8 +20,6 @@ public sealed class Rules(IDocumentStore store)
     /// <summary>Listing a collection is allowed when reading any document in it would be.</summary>
     public async Task<bool> CanListAsync(Caller c, string collection) => await AllowedAsync(c, collection + "/*", Op.List, null, null);
 
-    public Task<bool> CanWriteAsync(Caller c, string path, JsonObject? before, JsonObject? after) =>
-        AllowedAsync(c, path, before is null ? Op.Create : after is null ? Op.Delete : Op.Update, before, after);
 
     async Task<bool> AllowedAsync(Caller c, string path, Op op, JsonObject? before, JsonObject? after)
     {
@@ -74,6 +73,10 @@ public sealed class Rules(IDocumentStore store)
         }
         return false;
     }
+
+    /// <summary>"owner", "edit", "view" or "" (no access) for this person on owner's list lid ("main" for the main list).</summary>
+    public async Task<string> RoleAsync(Caller c, string owner, string lid) =>
+        c.Uid == owner ? "owner" : await RoleOnAsync(c, owner, lid);
 
     async Task<string> RoleOnAsync(Caller c, string owner, string lid)
     {

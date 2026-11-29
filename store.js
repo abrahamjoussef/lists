@@ -1,11 +1,12 @@
 // The app's data, kept in Azure SQL by the app's server.
-// This module offers the same functions app.js used from Firestore (doc, collection, getDoc, setDoc,
-// onSnapshot, ...) with the same behaviour the app relies on:
+// Reading works like it did with Firestore (doc, collection, getDoc, getDocs, onSnapshot).
+// Changes are named server actions: act('item.tick', {...}, ops). The server checks and applies them;
+// `ops` only say how the records should look on this phone until the server confirms. So:
 //  - changes show at once on this phone and are sent to the server in order, even after being offline
-//    (unsent changes are kept in localStorage and sent when the connection is back);
+//    (unsent actions are kept in localStorage and sent when the connection is back);
 //  - the last data seen is kept, so lists open offline; snapshots say fromCache until the server answers;
 //  - other people's changes arrive live (the server says which document changed; we fetch it).
-import { token, getAuth, sessionEnded } from './account.js?v=30';
+import { token, getAuth, sessionEnded } from './account.js?v=31';
 
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
@@ -23,7 +24,7 @@ const idOf = p => p.slice(p.lastIndexOf('/') + 1);
 const err = (code, msg) => Object.assign(new Error(msg || code), { code });
 const me = () => (getAuth().currentUser || {}).uid || 'anon';
 const ckey = p => 'sl.c:' + me() + ':' + p;          // cached document / collection
-const OUTBOX = () => 'sl.out:' + me();               // unsent writes
+const OUTBOX = () => 'sl.act:' + me();               // unsent actions
 
 // The same write rules as the server (server/Data/DocMerge.cs)
 function strip(o) { const r = {}; for (const [k, v] of Object.entries(o)) { if (isDel(v)) continue; r[k] = isMap(v) ? strip(v) : clone(v); } return r; }
@@ -70,7 +71,8 @@ function saveServerCol(path, docs) {
   for (const d of docs) ls.set(ckey(path + '/' + d.id), { exists: true, data: d.data });
 }
 // what this phone should show: the server's data with unsent changes on top
-function pendingFor(path) { return outbox.filter(o => o.path === path); }
+const pendingOps = () => outbox.flatMap(a => a.ops || []);
+function pendingFor(path) { return pendingOps().filter(o => o.path === path); }
 function viewDoc(path) {
   const c = docCache(path);
   let data = c ? c.data : null;
@@ -82,7 +84,7 @@ function viewCol(path) {
   const c = colCache(path);
   const byId = new Map((c || []).map(d => [d.id, d.data]));
   let pending = false;
-  for (const o of outbox) {
+  for (const o of pendingOps()) {
     if (parentOf(o.path) !== path) continue;
     pending = true;
     const id = idOf(o.path);
@@ -180,48 +182,52 @@ function showLocal(path) {
 }
 function refreshAll() { for (const l of listeners) refresh(l); }
 
-// ---------- writes ----------
+// ---------- changes (server actions) ----------
 let outbox = [];
-const waiting = new Map();   // write id -> {resolve, reject}
+const waiting = new Map();   // action id -> {resolve, reject}
 let flushing = false;
 
-function write(path, op, data) {
+/**
+ * Asks the server to do something. Resolves with the action's result once the server has done it
+ * (which can be much later when offline); rejects with {code} if the server refuses it.
+ * ops: [{path, op:'set'|'merge'|'update'|'delete', data}] — how this phone shows it meanwhile.
+ */
+export function act(name, args, ops) {
   start();
-  const o = { n: autoId(), path, op, data: data === undefined ? undefined : clone(data) };
-  if (op === 'update' && !viewDoc(path).data) return Promise.reject(err('not-found'));
-  outbox.push(o); ls.set(OUTBOX(), outbox);
-  showLocal(path);
-  const p = new Promise((resolve, reject) => waiting.set(o.n, { resolve, reject }));
+  const a = { n: autoId(), name, args: clone(args || {}), ops: clone(ops || []) };
+  outbox.push(a); ls.set(OUTBOX(), outbox);
+  for (const p of new Set(a.ops.map(o => o.path))) showLocal(p);
+  const p = new Promise((resolve, reject) => waiting.set(a.n, { resolve, reject }));
   flush();
   return p;
 }
-export const setDoc = (ref, data, opts) => write(ref.path, opts && opts.merge ? 'merge' : 'set', data);
-export const updateDoc = (ref, data) => write(ref.path, 'update', data);
-export const deleteDoc = ref => write(ref.path, 'delete');
 
 async function flush() {
   if (flushing) return;
   flushing = true;
   try {
     while (outbox.length) {
-      const o = outbox[0];
-      let failure = null;
-      try { await api('write', { path: o.path, op: o.op, data: o.data }); }
+      const a = outbox[0];
+      let failure = null, res = null;
+      try { res = await api('act/' + encodeURIComponent(a.name), a.args); }
       catch (e) { if (e.code === 'unavailable' || e.code === 'unauthenticated') break; failure = e; }
-      // sent (or refused): it's no longer ours to show; the server's copy is
       outbox.shift(); ls.set(OUTBOX(), outbox);
-      try {
-        if (!failure) {
-          const c = docCache(o.path);
-          const next = applyOp(c ? c.data : null, o);
-          saveServerDoc(o.path, next);
-          const col = colCache(parentOf(o.path));
-          if (col) { const rest = col.filter(d => d.id !== idOf(o.path)); if (next != null) rest.push({ id: idOf(o.path), data: next }); ls.set(ckey(parentOf(o.path)), rest); }
-        }
-      } catch (e) {}
-      const w = waiting.get(o.n); waiting.delete(o.n);
-      if (failure) { if (w) w.reject(failure); changed(o.path); }   // refused: show the real data again
-      else { if (w) w.resolve(); showLocal(o.path); }
+      // done (or refused): keep showing the expected result until the fresh copy arrives, then fetch it
+      if (!failure) {
+        try {
+          for (const o of a.ops) {
+            const c = docCache(o.path);
+            const next = applyOp(c ? c.data : null, o);
+            saveServerDoc(o.path, next);
+            const col = colCache(parentOf(o.path));
+            if (col) { const rest = col.filter(d => d.id !== idOf(o.path)); if (next != null) rest.push({ id: idOf(o.path), data: next }); ls.set(ckey(parentOf(o.path)), rest); }
+          }
+        } catch (e) {}
+      }
+      const w = waiting.get(a.n); waiting.delete(a.n);
+      const touched = new Set([...a.ops.map(o => o.path), ...((res && res.changed) || [])]);
+      for (const p of touched) changed(p);
+      if (failure) { if (w) w.reject(failure); } else if (w) w.resolve(res && res.result);
     }
   } finally { flushing = false; }
 }
@@ -269,7 +275,8 @@ function unwatch(path) {
 let started = false;
 function start() {
   if (started || !getAuth().currentUser) return; started = true;
-  outbox = ls.get(OUTBOX()) || [];
+  outbox = (ls.get(OUTBOX()) || []).filter(a => a && a.name);
+  ls.del('sl.out:' + me());   // raw writes from the version before server actions can't be sent any more
   addEventListener('online', () => { flush(); refreshAll(); ensureHub(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flush(); refreshAll(); ensureHub(); } });
   setInterval(() => { if (outbox.length) flush(); }, 15000);

@@ -86,11 +86,21 @@ public sealed record FirebaseHashConfig(string SignerKey, string SaltSeparator, 
 {
     public bool Verify(string password, string saltB64, string hashB64)
     {
-        var salt = Convert.FromBase64String(saltB64).Concat(Convert.FromBase64String(SaltSeparator)).ToArray();
+        var salt = B64(saltB64).Concat(B64(SaltSeparator)).ToArray();
         var key = Scrypt.DeriveKey(System.Text.Encoding.UTF8.GetBytes(password), salt, 1 << MemCost, Rounds, 1, 64);
-        var computed = AesCtr(key.AsSpan(0, 32).ToArray(), Convert.FromBase64String(SignerKey));
-        var expected = Convert.FromBase64String(hashB64);
+        var computed = AesCtr(key.AsSpan(0, 32).ToArray(), B64(SignerKey));
+        var expected = B64(hashB64);
         return CryptographicOperations.FixedTimeEquals(computed, expected);
+    }
+
+    /// <summary>
+    /// Base64 in either alphabet: `firebase auth:export` uses the standard one, but the Identity Toolkit
+    /// API (which the accounts were copied with) returns hashes and salts in the URL-safe one (- and _).
+    /// </summary>
+    static byte[] B64(string s)
+    {
+        s = s.Trim().Replace('-', '+').Replace('_', '/');
+        return Convert.FromBase64String(s.PadRight(s.Length + (4 - s.Length % 4) % 4, '='));
     }
 
     static byte[] AesCtr(byte[] key, byte[] data)

@@ -1,0 +1,407 @@
+using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.SignalR;
+using SharedLists.Auth;
+using SharedLists.Data;
+
+namespace SharedLists;
+
+/// <summary>Thrown by an action to refuse it; the code is what the app shows a message for.</summary>
+public sealed class ActionError(string code, int status = 400) : Exception(code)
+{
+    public string Code { get; } = code;
+    public int Status { get; } = status;
+}
+
+/// <summary>
+/// Every change the app makes is one of these named actions. The browser says what the person did
+/// ("tick this item", "share this list with sam@..."); the server checks it, decides what that means
+/// for the stored records (history, suggestions, both sides of a share, ...) and saves it.
+/// The browser can only read records directly; it can't write them.
+/// </summary>
+public static partial class Actions
+{
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦"];
+
+    [GeneratedRegex("^[A-Za-z0-9_-]{1,64}$")] private static partial Regex IdRx();
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")] private static partial Regex DayRx();
+    [GeneratedRegex(@"^[^@\s/]+@[^@\s/]+\.[^@\s/]+$")] private static partial Regex EmailRx();
+
+    public static void Map(WebApplication app)
+    {
+        app.MapPost("/api/act/{name}", async (string name, JsonObject? args, ClaimsPrincipal u, HttpContext http,
+            Rules rules, IDocumentStore store, IAccountStore accounts, IHubContext<ChangesHub> hub) =>
+        {
+            var acct = await accounts.FindByUidAsync(u.FindFirstValue("uid")!);
+            if (acct is null) return Results.Unauthorized();
+            var a = new Act(new Caller(acct.Uid, acct.Email), acct, args ?? [], rules, store, accounts);
+            try
+            {
+                if (!Handlers.TryGetValue(name, out var handler)) throw new ActionError("invalid-argument");
+                var result = await handler(a);
+                return Results.Ok(new { result, changed = a.Changed });
+            }
+            catch (ActionError e) { return Results.Json(new { code = e.Code }, statusCode: e.Status); }
+            finally { foreach (var p in a.Changed) await ChangesHub.NotifyAsync(hub, p); }
+        }).RequireAuthorization();
+    }
+
+    static readonly Dictionary<string, Func<Act, Task<object?>>> Handlers = new()
+    {
+        // ---- profile ----
+        ["profile.ensure"] = async a =>
+        {
+            var me = a.Me;
+            var prof = await a.Get($"users/{me.Uid}");
+            var patch = new JsonObject { ["name"] = a.MyName, ["email"] = me.Email };
+            // people I share with used to be kept as family/familyEmails: move them to members/memberEmails once
+            if (prof?["family"] is JsonObject || prof?["familyEmails"] is JsonObject)
+            {
+                patch["members"] = Join(prof["family"], prof["members"]);
+                patch["memberEmails"] = Join(prof["familyEmails"], prof["memberEmails"]);
+                patch["family"] = Del(); patch["familyEmails"] = Del();
+            }
+            await a.Merge($"users/{me.Uid}", patch);
+            if (me.Email != "") await a.Set($"emails/{me.Email}", new JsonObject { ["uid"] = me.Uid, ["name"] = a.MyName });
+            return null;
+        },
+        ["profile.rename"] = async a =>
+        {
+            var name = a.Text("name", 40, required: true);
+            if (name.Count(char.IsLetter) < 3) throw new ActionError("invalid-argument");
+            await a.Accounts.SetDisplayNameAsync(a.Me.Uid, name);
+            a.MyName = name;
+            await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["name"] = name });
+            if (a.Me.Email != "") await a.Merge($"emails/{a.Me.Email}", new JsonObject { ["uid"] = a.Me.Uid, ["name"] = name });
+            // the people I share with see my new name
+            var prof = await a.Get($"users/{a.Me.Uid}");
+            foreach (var fid in Keys(prof?["members"]).Concat(Keys(prof?["family"])).Distinct())
+                if (IdRx().IsMatch(fid)) await a.Merge($"users/{fid}/sharedWithMe/{a.Me.Uid}", new JsonObject { ["name"] = name });
+            return null;
+        },
+
+        // ---- items ----
+        ["item.add"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var id = a.Id("id");
+            var item = new JsonObject
+            {
+                ["name"] = a.Text("name", 120, required: true), ["qty"] = a.Qty(), ["cat"] = a.Text("cat", 30),
+                ["note"] = a.Text("note", 120), ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null,
+                ["createdAt"] = Now(),
+            };
+            if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
+            await a.Set(b + "items/" + id, item);
+            return null;
+        },
+        ["item.update"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var path = b + "items/" + a.Id("id");
+            var patch = new JsonObject();
+            if (a.Has("name")) patch["name"] = a.Text("name", 120, required: true);
+            if (a.Has("note")) patch["note"] = a.Text("note", 120);
+            if (a.Has("cat")) patch["cat"] = a.Text("cat", 30);
+            if (a.Has("qty")) patch["qty"] = a.Qty();
+            if (patch.Count == 0) throw new ActionError("invalid-argument");
+            if (await a.Get(path) is null) throw new ActionError("not-found", 404);
+            await a.Merge(path, patch);
+            return null;
+        },
+        // ticking also files the item in History under that day ("day" is the person's own calendar day)
+        ["item.tick"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var id = a.Id("id");
+            var done = a.Bool("done");
+            var day = a.Day();
+            var it = await a.Get(b + "items/" + id) ?? throw new ActionError("not-found", 404);
+            long now = Now();
+            await a.Merge(b + "items/" + id, new JsonObject
+            {
+                ["done"] = done, ["doneBy"] = done ? a.MyName : null, ["doneAt"] = done ? now : null,
+            });
+            JsonNode entry = done
+                ? new JsonObject { ["name"] = it["name"]?.DeepClone(), ["qty"] = it["qty"]?.DeepClone(), ["cat"] = it["cat"]?.DeepClone(),
+                                   ["note"] = (string?)it["note"] ?? "", ["by"] = a.MyName, ["at"] = now }
+                : Del();
+            await a.Merge(b + "trips/d-" + day, new JsonObject { ["day"] = day, ["at"] = now, ["items"] = new JsonObject { [id] = entry } });
+            return new { at = done ? now : (long?)null };
+        },
+        // removing items (one, the ticked ones, or yesterday's ticked ones) keeps their names as suggestions
+        ["items.remove"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var ids = a.Ids("ids", 500);
+            var removed = new List<JsonObject>();
+            foreach (var id in ids)
+            {
+                var it = await a.Get(b + "items/" + id);
+                if (it is null) continue;
+                removed.Add(it);
+                await a.Delete(b + "items/" + id);
+            }
+            if (removed.Count > 0)
+            {
+                var recent = (await a.Get(b + "meta/recent"))?["items"] as JsonArray;
+                await a.Set(b + "meta/recent", new JsonObject { ["items"] = MergeRecent(recent, removed) });
+            }
+            return new { removed = removed.Count };
+        },
+
+        // ---- lists (only their owner creates, changes or deletes them) ----
+        ["list.create"] = async a =>
+        {
+            var id = a.Id("id");
+            if (id == "main") throw new ActionError("invalid-argument");
+            var path = $"ulists/{a.Me.Uid}/lists/{id}";
+            if (await a.Get(path) is not null) throw new ActionError("already-exists", 409);
+            var data = a.ListFields(main: false);
+            data["createdAt"] = Now(); data["createdBy"] = a.MyName;
+            await a.Set(path, data);
+            return null;
+        },
+        ["list.update"] = async a =>
+        {
+            var id = a.Id("id");
+            var path = $"ulists/{a.Me.Uid}/lists/{id}";
+            if (id != "main" && await a.Get(path) is null) throw new ActionError("not-found", 404);
+            var data = a.ListFields(main: id == "main");
+            if (id == "main") data["main"] = true;
+            await a.Merge(path, data);
+            return null;
+        },
+        // the main list existed before dates were recorded: date it once from when the account was made
+        ["list.dateMain"] = async a =>
+        {
+            var path = $"ulists/{a.Me.Uid}/lists/main";
+            var cur = await a.Get(path);
+            if (cur?["createdAt"] is null)
+                await a.Merge(path, new JsonObject { ["createdAt"] = new DateTimeOffset(DateTime.SpecifyKind(a.Account.CreatedAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds(), ["main"] = true });
+            return null;
+        },
+        ["list.delete"] = async a =>
+        {
+            var id = a.Id("id");
+            var me = a.Me.Uid;
+            var b = $"ulists/{me}/" + (id == "main" ? "" : $"lists/{id}/");
+            await DropListAccess(a, id);
+            // the main list's record is kept, marked deleted, so it doesn't come back on the next visit
+            if (id == "main") await a.Merge($"ulists/{me}/lists/main", new JsonObject { ["deleted"] = true, ["deletedAt"] = Now(), ["main"] = true });
+            else await a.Delete($"ulists/{me}/lists/{id}");
+            foreach (var coll in new[] { "items", "trips", "meta" })
+                foreach (var (docId, _) in await a.Store.ListAsync(b + coll))
+                    await a.Delete($"{b}{coll}/{docId}");
+            return null;
+        },
+
+        // ---- sharing ----
+        // add someone by email: shares the given list (if any) when they have an account, otherwise saves an invite
+        ["share.add"] = async a =>
+        {
+            // by email (from the Sharing box), or by account (sharing back with someone who shared with me)
+            string email; string? fid = null; string fname = "";
+            if (a.Has("uid"))
+            {
+                fid = a.Id("uid");
+                var acc = await a.Accounts.FindByUidAsync(fid) ?? throw new ActionError("not-found", 404);
+                email = acc.Email; fname = acc.DisplayName;
+            }
+            else email = a.Email("email");
+            if (email == a.Me.Email || fid == a.Me.Uid) throw new ActionError("own-email");
+            var role = a.Role(required: true)!;
+            var lid = a.Has("list") ? a.Id("list") : null;
+            var prof = await a.Get($"users/{a.Me.Uid}");
+            if (fid is null)
+            {
+                if (prof?["invites"]?[email] is JsonObject) throw new ActionError("already-invited");
+                var who = await a.Get($"emails/{email}");
+                fid = (string?)who?["uid"];
+                fname = (string?)who?["name"] ?? "";
+            }
+            if (fid is null || !IdRx().IsMatch(fid))
+            {
+                var lists = new JsonObject(); if (lid is not null) lists[lid] = role;
+                long at = Now();
+                await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["invites"] = new JsonObject { [email] = new JsonObject { ["lists"] = lists, ["at"] = at } } });
+                await a.Merge($"invites/{email}/from/{a.Me.Uid}", new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["lists"] = lists.DeepClone(), ["at"] = at });
+                return new { kind = "invited", email };
+            }
+            if (!a.Has("uid") && prof?["members"]?[fid] is not null) throw new ActionError("already-member");
+            var upd = new JsonObject { ["members"] = new JsonObject { [fid] = fname }, ["memberEmails"] = new JsonObject { [fid] = email } };
+            if (lid is not null) upd["access"] = new JsonObject { [fid] = new JsonObject { [lid] = role } };
+            await a.Merge($"users/{a.Me.Uid}", upd);
+            var sw = new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["at"] = Now() };
+            if (lid is not null) sw["lists"] = new JsonObject { [lid] = role };
+            await a.Merge($"users/{fid}/sharedWithMe/{a.Me.Uid}", sw);
+            return new { kind = "shared", uid = fid, name = fname, email };
+        },
+        // what one person may do on one of my lists: "edit", "view", or null for nothing
+        ["share.setAccess"] = async a =>
+        {
+            var fid = a.Id("uid"); var lid = a.Id("list"); var role = a.Role(required: false);
+            JsonNode v = role is null ? Del() : JsonValue.Create(role)!;
+            await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["access"] = new JsonObject { [fid] = new JsonObject { [lid] = v } } });
+            await a.Merge($"users/{fid}/sharedWithMe/{a.Me.Uid}", new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["lists"] = new JsonObject { [lid] = v.DeepClone() } });
+            return null;
+        },
+        ["invite.setAccess"] = async a =>
+        {
+            var email = a.Email("email"); var lid = a.Id("list"); var role = a.Role(required: false);
+            JsonNode v = role is null ? Del() : JsonValue.Create(role)!;
+            await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["invites"] = new JsonObject { [email] = new JsonObject { ["lists"] = new JsonObject { [lid] = v } } } });
+            await a.Merge($"invites/{email}/from/{a.Me.Uid}", new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["lists"] = new JsonObject { [lid] = v.DeepClone() } });
+            return null;
+        },
+        ["invite.remove"] = async a =>
+        {
+            var email = a.Email("email");
+            await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["invites"] = new JsonObject { [email] = Del() } });
+            await a.Delete($"invites/{email}/from/{a.Me.Uid}");
+            return null;
+        },
+        // people I invited who have since made an account become normal members, with the same lists
+        ["invites.settle"] = async a =>
+        {
+            var prof = await a.Get($"users/{a.Me.Uid}");
+            int n = 0;
+            foreach (var (em, inv) in (prof?["invites"] as JsonObject ?? []).ToList())
+            {
+                if (inv is not JsonObject) continue;
+                var who = await a.Get($"emails/{em}");
+                var fid = (string?)who?["uid"];
+                if (fid is null || fid == a.Me.Uid || !IdRx().IsMatch(fid)) continue;
+                var lists = inv["lists"] as JsonObject ?? [];
+                var name = (string?)who!["name"] ?? em.Split('@')[0];
+                await a.Merge($"users/{a.Me.Uid}", new JsonObject
+                {
+                    ["members"] = new JsonObject { [fid] = name }, ["memberEmails"] = new JsonObject { [fid] = em },
+                    ["access"] = new JsonObject { [fid] = lists.DeepClone() }, ["invites"] = new JsonObject { [em] = Del() },
+                });
+                await a.Merge($"users/{fid}/sharedWithMe/{a.Me.Uid}", new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["lists"] = lists.DeepClone(), ["at"] = Now() });
+                await a.Delete($"invites/{em}/from/{a.Me.Uid}");
+                n++;
+            }
+            return new { settled = n };
+        },
+        ["member.remove"] = async a =>
+        {
+            var fid = a.Id("uid");
+            await a.Merge($"users/{a.Me.Uid}", new JsonObject
+            {
+                ["members"] = new JsonObject { [fid] = Del() }, ["memberEmails"] = new JsonObject { [fid] = Del() },
+                ["family"] = new JsonObject { [fid] = Del() }, ["familyEmails"] = new JsonObject { [fid] = Del() },
+                ["access"] = new JsonObject { [fid] = Del() },
+            });
+            await a.Delete($"users/{fid}/sharedWithMe/{a.Me.Uid}");
+            return null;
+        },
+    };
+
+    // a deleted list is taken out of everyone's access and invites
+    static async Task DropListAccess(Act a, string lid)
+    {
+        var prof = await a.Get($"users/{a.Me.Uid}");
+        foreach (var (fid, acc) in prof?["access"] as JsonObject ?? [])
+        {
+            if (acc?[lid] is null || !IdRx().IsMatch(fid)) continue;
+            await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["access"] = new JsonObject { [fid] = new JsonObject { [lid] = Del() } } });
+            await a.Merge($"users/{fid}/sharedWithMe/{a.Me.Uid}", new JsonObject { ["lists"] = new JsonObject { [lid] = Del() } });
+        }
+        foreach (var (em, inv) in prof?["invites"] as JsonObject ?? [])
+        {
+            if (inv?["lists"]?[lid] is null) continue;
+            await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["invites"] = new JsonObject { [em] = new JsonObject { ["lists"] = new JsonObject { [lid] = Del() } } } });
+            await a.Merge($"invites/{em}/from/{a.Me.Uid}", new JsonObject { ["lists"] = new JsonObject { [lid] = Del() } });
+        }
+    }
+
+    /// <summary>Same as mergeRecent in logic.js: newest first, one entry per name, at most 30.</summary>
+    public static JsonArray MergeRecent(JsonArray? recent, IEnumerable<JsonObject> added)
+    {
+        var list = (recent ?? []).OfType<JsonObject>()
+            .Select(r => (Name: (string?)r["name"] ?? "", Cat: (string?)r["cat"] ?? "other")).Where(r => r.Name != "").ToList();
+        foreach (var it in added)
+        {
+            var name = (string?)it["name"] ?? ""; if (name == "") continue;
+            list.RemoveAll(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+            list.Insert(0, (name, (string?)it["cat"] ?? "other"));
+        }
+        return new JsonArray(list.Take(30).Select(r => (JsonNode)new JsonObject { ["name"] = r.Name, ["cat"] = r.Cat }).ToArray());
+    }
+
+    static JsonObject Del() => new() { ["$delete"] = true };
+    static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    static IEnumerable<string> Keys(JsonNode? n) => n is JsonObject o ? o.Select(kv => kv.Key) : [];
+    static JsonObject Join(JsonNode? older, JsonNode? newer)
+    {
+        var r = new JsonObject();
+        foreach (var src in new[] { older, newer }) if (src is JsonObject o) foreach (var (k, v) in o) r[k] = v?.DeepClone();
+        return r;
+    }
+
+    /// <summary>One action being carried out: its arguments, who asked, and which records it changed.</summary>
+    sealed class Act(Caller me, Account account, JsonObject args, Rules rules, IDocumentStore store, IAccountStore accounts)
+    {
+        public Caller Me => me;
+        public Account Account => account;
+        public IAccountStore Accounts => accounts;
+        public IDocumentStore Store => store;
+        public string MyName { get; set; } = account.DisplayName != "" ? account.DisplayName : account.Email.Split('@')[0];
+        public List<string> Changed { get; } = [];
+
+        public bool Has(string k) => args.ContainsKey(k);
+        public string Text(string k, int max, bool required = false)
+        {
+            var v = args[k] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s.Trim() : (args[k] is null ? "" : throw new ActionError("invalid-argument"));
+            if (v.Length > max) v = v[..max];
+            if (required && v == "") throw new ActionError("invalid-argument");
+            return v;
+        }
+        public string Id(string k) => args[k] is JsonValue jv && jv.TryGetValue<string>(out var s) && IdRx().IsMatch(s) ? s : throw new ActionError("invalid-argument");
+        public List<string> Ids(string k, int max) =>
+            args[k] is JsonArray arr && arr.Count <= max
+                ? arr.Select(n => n is JsonValue v && v.TryGetValue<string>(out var s) && IdRx().IsMatch(s) ? s : throw new ActionError("invalid-argument")).Distinct().ToList()
+                : throw new ActionError("invalid-argument");
+        public bool Bool(string k) => args[k] is JsonValue jv && jv.TryGetValue<bool>(out var b) ? b : throw new ActionError("invalid-argument");
+        public int Qty() => args["qty"] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 1 && d <= 999 ? (int)d : throw new ActionError("invalid-argument");
+        public string Day() => args["day"] is JsonValue jv && jv.TryGetValue<string>(out var s) && DayRx().IsMatch(s) ? s : throw new ActionError("invalid-argument");
+        public string Email(string k)
+        {
+            var e = AuthService.Normalize(args[k] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : "");
+            return e.Length <= 254 && EmailRx().IsMatch(e) ? e : throw new ActionError("invalid-email");
+        }
+        public string? Role(bool required)
+        {
+            var r = args["role"] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : null;
+            if (r is "edit" or "view") return r;
+            if (r is null && !required) return null;
+            throw new ActionError("invalid-argument");
+        }
+        public JsonObject ListFields(bool main)
+        {
+            var name = Text("name", 40, required: !main);
+            var emoji = args["emoji"] is JsonValue jv && jv.TryGetValue<string>(out var e) && ListIcons.Contains(e) ? e : "🛒";
+            var type = args["type"] is JsonValue tv && tv.TryGetValue<string>(out var t) && ListTypes.Contains(t) ? t : "shopping";
+            return new JsonObject { ["name"] = name, ["emoji"] = emoji, ["description"] = Text("description", 120), ["type"] = type };
+        }
+
+        /// <summary>The records path of the list named by "owner" and "list", after checking this person may use it.</summary>
+        public async Task<string> ListBase(bool edit)
+        {
+            var owner = Id("owner"); var lid = Id("list");
+            var role = await rules.RoleAsync(me, owner, lid);
+            if (role == "" || (edit && role == "view")) throw new ActionError("permission-denied", 403);
+            return $"ulists/{owner}/" + (lid == "main" ? "" : $"lists/{lid}/");
+        }
+
+        public Task<JsonObject?> Get(string path) => store.GetAsync(path);
+        public async Task Set(string path, JsonObject data) { await store.MutateAsync(path, _ => Task.FromResult<JsonObject?>(DocMerge.Set(data))); Changed.Add(path); }
+        public async Task Merge(string path, JsonObject data) { await store.MutateAsync(path, cur => Task.FromResult<JsonObject?>(DocMerge.Merge(cur, data))); Changed.Add(path); }
+        public async Task Delete(string path) { await store.MutateAsync(path, _ => Task.FromResult<JsonObject?>(null)); Changed.Add(path); }
+    }
+}
