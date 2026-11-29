@@ -196,6 +196,33 @@ test('NOTE-03 deleting a note asks first and logs it in History', async () => {
   await close(p);
 });
 
+test('NOTE-04 "Note deleted." and "Notebook deleted." show, then go away on their own', async () => {
+  const p = await person('Hana Nasser');
+  await newNotebook(p, 'Errands');
+  await writeNote(p, 'Bank', 'Card');
+  await p.locator('.note-card', { hasText: 'Bank' }).click();
+  await p.click('#nDel'); await p.click('#nDelYes');
+  assert.equal(await text(p, '#status'), 'Note deleted.');
+  await p.locator('#status:empty').waitFor({ state: 'attached', timeout: 7000 });
+  await p.click('#editListBtn'); await p.click('#lDel');
+  assert.match(await text(p, '#listSheet .list-confirm'), /all its notes/);
+  assert.equal((await text(p, '#lDelYes')).trim(), 'Delete notebook');
+  await p.click('#lDelYes');
+  assert.equal(await text(p, '#status'), 'Notebook deleted.');
+  await p.locator('#status:empty').waitFor({ state: 'attached', timeout: 7000 });
+  await close(p);
+});
+
+test('NOTE-05 in Arabic, deleting a list says so and the message goes away', async () => {
+  const p = await person('Rami Aziz', { lang: 'ar' });
+  await p.click('#newBtn'); await p.click('#newListBtn'); await p.fill('#lName', 'سفر'); await p.click('#lSave');
+  await p.locator('.ltab.on', { hasText: 'سفر' }).waitFor();
+  await p.click('#editListBtn'); await p.click('#lDel'); await p.click('#lDelYes');
+  assert.equal(await text(p, '#status'), 'تم حذف القائمة.');
+  await p.locator('#status:empty').waitFor({ state: 'attached', timeout: 7000 });
+  await close(p);
+});
+
 test('SHARE-01 share a notebook; the other person edits a note and it arrives live', async () => {
   const sara = await person('Sara Ali'), omar = await person('Omar Haddad');
   await newNotebook(sara, 'Trip ideas');

@@ -38,7 +38,22 @@ function handleWriteError(err){
   else if (code==='duplicate-name') setStatus(t('dupNameSaved'), true);
   else setStatus(t('errSave'), true);
 }
-function setStatus(msg, warn){ const s=$('status'); s.textContent=msg||''; s.className='status'+(warn?' warn':''); }
+// Status messages show as a small toast near the bottom and go away on their own: confirmations after
+// 4 seconds, warnings after 7. Tapping the toast closes it. Only ongoing states (offline, live updates
+// stopped) pass keep=true and stay until the code clears them.
+let statusTimer=null;
+function setStatus(msg, warn, keep){
+  const s=$('status'); clearTimeout(statusTimer); statusTimer=null;
+  if (!s.onclick) s.onclick=hideStatus;
+  s.textContent=msg||''; s.className='status'+(warn?' warn':'')+(msg?' show':'');
+  if (msg && !keep) statusTimer=setTimeout(hideStatus, warn ? 7000 : 4000);
+}
+function hideStatus(){
+  const s=$('status'); clearTimeout(statusTimer); statusTimer=null; readyHint=false;
+  s.classList.remove('show');
+  // let it fade out, then empty it (unless a new message arrived meanwhile)
+  statusTimer=setTimeout(()=>{ statusTimer=null; if (!s.classList.contains('show')){ s.textContent=''; s.className='status'; } }, 250);
+}
 
 // local fallback (no sync) so the page still works
 function localOnly(){ return !db; }
@@ -277,8 +292,11 @@ function toggleItemSearch(on){
 }
 // the "is ready, add your first item/note" hint goes once the new list or notebook has something in it
 let readyHint=false;
+// the type of the list or notebook on screen, so a "was deleted" message can name the right thing
+let shownType='';
 function render(){
   if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
+  if (hasList()) shownType=curType();
   renderSearchBar();
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.remove('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
@@ -669,6 +687,7 @@ function deleteNote(){
   if (!E.isNew){ notes.delete(id); change('note.delete', {...here(), id}, [{path:P('notes/'+id), op:'delete'}]); }
   noteEd=null; const s=$('noteSheet'); if(s) s.remove(); document.body.style.overflow='';
   render();
+  if (!E.isNew) setStatus(t('noteDeleted'));
 }
 function renderNoteSheet(){
   const E=noteEd; if(!E) return;
@@ -1032,10 +1051,10 @@ function renderListSheet(){
   box.appendChild(icons);
   if (S.err) box.appendChild(el('div','lerr',S.err));
   if (S.confirm){
-    const c=el('div','confirm list-confirm'); c.appendChild(el('div',null,t('confirmDeleteList',{name:S.edit.name})));
+    const c=el('div','confirm list-confirm'); const nb=S.edit.type==='notes'; c.appendChild(el('div',null,t(nb ? 'confirmDeleteNotebook' : 'confirmDeleteList',{name:S.edit.name})));
     const r=el('div','row2');
     const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ S.confirm=false; renderListSheet(); };
-    const yes=el('button','btn btn-danger-solid',t('deleteList')); yes.type='button'; yes.id='lDelYes'; yes.onclick=()=>deleteList(S.edit);
+    const yes=el('button','btn btn-danger-solid',t(nb ? 'deleteNotebook' : 'deleteList')); yes.type='button'; yes.id='lDelYes'; yes.onclick=()=>deleteList(S.edit);
     r.append(no,yes); c.appendChild(r); box.appendChild(c);
   } else {
     const row=el('div','row');
@@ -1083,7 +1102,7 @@ function deleteList(l){
   closeListSheet();
   if (isMain) mainInfo={...mainInfo, deleted:true}; else lists=lists.filter(x=>x.id!==l.id);
   openList(o, firstListId());
-  setStatus(t('listDeleted'));
+  setStatus(t(l.type==='notes' ? 'notebookDeleted' : 'listDeleted'));
   // the server removes its items, history and suggestions, and takes it out of everyone's access;
   // changes still on their way are sent first. The main list's record is kept, marked deleted.
   const ref='ulists/'+o+'/lists/'+l.id;
@@ -1199,7 +1218,7 @@ function openList(o, lid){
       const gone = listId==='none' ? allLists().length>0 : !allLists().some(l=>l.id===listId);
       if (gone){
         const wasReal = listId!=='none' && listId!=='main';
-        closeListSheet(); openList(o, firstListId()); if (wasReal) setStatus(t('listGone'), true); return;
+        closeListSheet(); openList(o, firstListId()); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : 'listGone'), true); return;
       }
     }
     renderLists(); updateTitle(); if (!editing) render(); if (shareOpen) renderSharing();
@@ -1243,7 +1262,7 @@ function openList(o, lid){
   if (!hasList()) return;   // no lists: only the list of lists is watched
   const curListAt = listId;
   let reachWarn=false;
-  let timer = setTimeout(()=>{ reachWarn=true; setStatus(t('cantReach'), true); }, 10000);
+  let timer = setTimeout(()=>{ reachWarn=true; setStatus(t('cantReach'), true, true); }, 10000);
   unsubs.push(db.collection('items').listen(snap=>{
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
@@ -1253,7 +1272,7 @@ function openList(o, lid){
     if (!editing) render();
   }, err=>{ clearTimeout(timer);
     if (err.code==='permission-denied'){ setStatus(t('noAccess'), true); if(o!==uid) setTimeout(()=>openList(uid), 1500); }
-    else setStatus(t('liveStopped'), true); }));
+    else setStatus(t('liveStopped'), true, true); }));
   const myList=listId;
   unsubs.push(db.collection('trips').listen(snap=>{
     if (o!==owner || myList!==listId) return;
