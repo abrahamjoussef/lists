@@ -1,11 +1,11 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=37";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=37";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=37";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=37";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=37";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=38";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=38";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=38";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=38";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=38";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -1412,19 +1412,20 @@ function renderSharing(msg, ok){
   const sec=el('section');
   const sh=el('div','share-sec-head'); sh.appendChild(el('h4',null,t('members'))); if(people.length) sh.appendChild(el('span','num',String(people.length)));
   sec.appendChild(sh);
-  // search people by name or email (filters the rows in place, so typing keeps focus)
-  if(people.length>1){
-    const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
-    const q=document.createElement('input'); q.id='sharePeopleSearch'; q.type='search'; q.placeholder=t('searchPeople'); q.setAttribute('aria-label',t('searchPeople')); q.autocomplete='off'; q.value=shareQuery;
-    q.oninput=()=>{ shareQuery=q.value; filterSharePeople(); };
-    sf.appendChild(q); sec.appendChild(sf);
-  }
   if(!people.length){
     const e=el('div','members share-empty'); const ic=el('div','ic'); ic.innerHTML=ICON.people; e.appendChild(ic);
     e.appendChild(el('b',null,t('noMembers'))); e.appendChild(document.createTextNode(t('noMembersHint')));
     sec.appendChild(e);
   } else {
     const list=el('div','members');
+    // search people by name or email (filters the rows in place, so typing keeps focus)
+    if(people.length>1){
+      const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
+      const q=document.createElement('input'); q.id='sharePeopleSearch'; q.type='search'; q.placeholder=t('searchPeople'); q.setAttribute('aria-label',t('searchPeople')); q.autocomplete='off'; q.value=shareQuery;
+      q.oninput=()=>{ shareQuery=q.value; filterSharePeople(); };
+      sf.appendChild(q); list.appendChild(sf);
+      list.appendChild(el('div','share-nomatch hidden',t('noPeopleMatch')));
+    }
     const mine=myOwnLists(), mineIds=new Set(mine.map(l=>l.id));
     for(const p of people){
       const open=shareOpenPerson===p.uid;
@@ -1489,7 +1490,6 @@ function renderSharing(msg, ok){
       list.appendChild(m);
     }
     sec.appendChild(list);
-    const none=el('div','members share-empty share-nomatch hidden',t('noPeopleMatch')); sec.appendChild(none);
   }
   body.appendChild(sec);
   body.appendChild(el('p','share-note',t('shareNote')));
@@ -1517,7 +1517,6 @@ function filterSharePeople(){
     m.classList.toggle('hidden', !ok); if(ok) shown++;
   }
   const none=wrap.querySelector('.share-nomatch'); if(none) none.classList.toggle('hidden', !!shown);
-  const list=wrap.querySelector('.members:not(.share-empty)'); if(list) list.classList.toggle('hidden', !shown);
 }
 // the Share button: give this email the chosen lists and notebooks, whether they're new, already one of my people, or already invited
 async function addMember(email){
