@@ -1,11 +1,11 @@
 /* Shared lists app styles */
 :root{
   --bg:#f6f4ee; --card:#ffffff; --ink:#1f2a24; --muted:#6c7a71; --line:#e6e2d8;
-  --green:#1f8a5b; --green-d:#166b46; --green-l:#e3f3ea; --amber:#f2a93b; --red:#d9534f;
+  --green:#1f8a5b; --green-d:#166b46; --green-l:#e3f3ea; --amber:#f2a93b; --red:#d9534f; --red-l:#fbeceb; --red-line:#f1c9c7;
   --radius:16px;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#121714; --card:#1c231f; --ink:#eef3ef; --muted:#97a69c; --line:#2b352f; --green-l:#1c3a2b; }
+  :root{ --bg:#121714; --card:#1c231f; --ink:#eef3ef; --muted:#97a69c; --line:#2b352f; --green-l:#1c3a2b; --red-l:#3a1f1e; --red-line:#5c2e2c; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,sans-serif}
@@ -81,7 +81,12 @@ main{padding:4px 12px}
 .sheet .row{display:flex;gap:8px;margin-top:16px}
 .sheet .row button{flex:1;padding:13px;border-radius:12px;font:inherit;font-weight:800;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .sheet .row .primary{background:var(--green);color:#fff;border-color:var(--green)}
-.sheet .row .danger{color:var(--red)}
+.sheet .row .danger{color:var(--red);background:var(--red-l);border-color:var(--red-line)}
+/* one look for every delete button (item, list, notebook, note): soft red pill with a bin icon */
+.sheet .row .danger::before,.n-del::before{content:'';width:1.05em;height:1.05em;flex:none;margin-inline-end:7px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'/%3E%3C/svg%3E") center/contain no-repeat}
+.sheet .row .danger,.n-del{display:inline-flex;align-items:center;justify-content:center}
+.sheet .row .danger:active,.n-del:active{transform:scale(.98)}
+@media (prefers-color-scheme: dark){ .sheet .row .danger,.n-del{color:#ff8a85} }
 /* ---- landing & registration ---- */
 #auth{position:fixed;inset:0;z-index:50;overflow-y:auto;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .hero{background:linear-gradient(160deg,#1f8a5b 0%,#14603f 100%);color:#fff;padding:48px 24px 72px;text-align:center;border-radius:0 0 32px 32px}
@@ -401,7 +406,7 @@ html[lang=ar] h1{font-size:22px}
 .note-sheet .n-title{font-size:20px;font-weight:800;border:0;background:none;padding:8px 2px;border-bottom:1px solid var(--line);border-radius:0;outline:none}
 .note-sheet .n-body{flex:1;min-height:45vh;border:0;background:none;padding:10px 2px;font-size:16px;line-height:1.55;resize:none;outline:none;border-radius:0}
 .n-meta{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin:6px 2px}
-.n-del{align-self:flex-start;margin-top:10px;border:0;background:none;color:var(--red);font:inherit;font-weight:700;padding:8px 2px;cursor:pointer}
+.n-del{align-self:stretch;margin-top:14px;border:1px solid var(--red-line);background:var(--red-l);color:var(--red);font:inherit;font-weight:800;font-size:15px;padding:12px 18px;border-radius:999px;cursor:pointer}
 .versions .ver-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
 .versions .ver-row:last-child{border-bottom:0}
 .ver-row .vt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
