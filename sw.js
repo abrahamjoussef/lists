@@ -2,20 +2,20 @@
 // List data itself is kept offline by store.js (last data seen + unsent changes, in localStorage);
 // this file only caches the app's files so the page can load without a connection.
 // When you bump ?v= in index.html, bump VERSION here too so old files are cleared.
-const VERSION = 'v34';
+const VERSION = 'v35';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=34',
-  'app.js?v=34',
-  'i18n.js?v=34',
-  'types.js?v=34',
-  'logic.js?v=34',
-  'store.js?v=34',
-  'account.js?v=34',
+  'styles.css?v=35',
+  'app.js?v=35',
+  'i18n.js?v=35',
+  'types.js?v=35',
+  'logic.js?v=35',
+  'store.js?v=35',
+  'account.js?v=35',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
