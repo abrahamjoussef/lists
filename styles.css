@@ -380,3 +380,6 @@ html[lang=ar] h1{font-size:22px}
 .ver-restore{margin-top:14px;width:100%}
 .ver-restore.btn{padding:13px;font-size:16px}
 .note-sheet .confirm,[dir=rtl] .note-sheet .confirm{margin:12px 0 0}
+.n-back{flex:none}
+.n-problem{color:#b36b00;font-size:13.5px;margin:6px 2px 0}
+.n-problem.hidden{display:none}

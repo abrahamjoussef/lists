@@ -1,11 +1,11 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=33";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=33";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=33";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=33";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff } from "./logic.js?v=33";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=34";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=34";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=34";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=34";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=34";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -35,6 +35,7 @@ function change(name, args, ops){ return serverAct(name, args, ops||[]).catch(er
 function handleWriteError(err){
   const code = err && err.code;
   if (code==='permission-denied') setStatus(t('errPerm'), true);
+  else if (code==='duplicate-name') setStatus(t('dupNameSaved'), true);
   else setStatus(t('errSave'), true);
 }
 function setStatus(msg, warn){ const s=$('status'); s.textContent=msg||''; s.className='status'+(warn?' warn':''); }
@@ -206,7 +207,8 @@ function renderNoLists(){
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
     const b=el('button','btn btn-primary nl-create',t('createFirstList')); b.type='button'; b.id='createFirstList'; b.onclick=()=>openListSheet(null);
-    e.appendChild(b);
+    const nb=el('button','btn btn-soft nl-create',t('createFirstNotebook')); nb.type='button'; nb.id='createFirstNotebook'; nb.onclick=()=>openListSheet(null,'notes');
+    e.append(b, nb);
   }
   main.appendChild(e);
 }
@@ -536,9 +538,12 @@ function openNote(id, view){
   renderNoteSheet();
   if (view==='history') showVersions();
 }
-function closeNote(){
+function closeNote(force){
   if (!noteEd) return;
-  saveNote(); if (noteEd.unV) noteEd.unV();
+  saveNote();
+  // unsaved text with a missing or taken title: say so instead of losing it (unless we must leave)
+  if (!force && noteEd.dirty && noteEd.state==='problem'){ if (noteEd.view!=='edit'){ noteEd.view='edit'; renderNoteSheet(); } const i=$('nTitle'); if(i) i.focus(); return; }
+  if (noteEd.unV) noteEd.unV();
   clearTimeout(noteEd.timer); noteEd=null;
   const s=$('noteSheet'); if(s) s.remove();
   document.body.style.overflow='';
@@ -558,26 +563,36 @@ function noteInput(){
 function setNoteState(){
   const s=$('nState'); if(!s || !noteEd) return;
   const st=noteEd.state;
-  s.textContent = st==='saving' ? t('noteSaving') : st==='offline' ? t('noteOffline') : st==='saved' ? '✓ '+t('noteSaved') : '';
-  s.className='n-state'+(st==='offline'?' warn':'');
+  s.textContent = st==='saving' ? t('noteSaving') : st==='offline' ? t('noteOffline') : st==='saved' ? '✓ '+t('noteSaved') : st==='problem' ? t('noteNotSaved') : '';
+  s.className='n-state'+(st==='offline'||st==='problem'?' warn':'');
+  const pr=$('nProblem'); if (pr){ pr.textContent = st==='problem' ? (noteEd.problem||t('noteNeedsTitle')) : ''; pr.classList.toggle('hidden', st!=='problem'); }
+}
+// a note needs a title, and no two notes in a notebook share one (the server checks this too)
+function noteTitleProblem(E){
+  const title=E.title.trim();
+  if (!title) return (E.body.trim() || !E.isNew) ? t('noteNeedsTitle') : '';
+  const other=[...notes.values()].find(n=>n.id!==E.id && nameKey(n.title)===nameKey(title));
+  return other ? t('dupNoteName',{name:title}) : '';
 }
 function saveNote(){
   const E=noteEd; if(!E || !E.dirty || !canEdit()) return;
-  clearTimeout(E.timer); E.dirty=false;
+  clearTimeout(E.timer);
+  const problem=noteTitleProblem(E);
+  if (problem || !E.title.trim()){ E.state='problem'; E.problem=problem; setNoteState(); return; }   // kept until the title is fixed
+  E.dirty=false;
   const id=E.id, title=E.title.trim().slice(0,120), body=E.body.slice(0,20000), path=P('notes/'+id), now=Date.now();
   let call;
   if (E.isNew){
-    if (!title && !body.trim()){ E.state=''; setNoteState(); return; }
     E.isNew=false; E.base=1;
     const data={title, body, createdAt:now, createdBy:me||null, updatedAt:now, updatedBy:me||null, updatedByUid:uid, rev:1, versions:1};
     notes.set(id, parseNote(id, data));
-    call = change('note.create', {...here(), id, title, body}, [{path, op:'set', data}]);
+    call = noteAct(E, 'note.create', {...here(), id, title, body}, [{path, op:'set', data}]);
   } else {
     const cur=notes.get(id);
     if (cur && cur.title===title && cur.body===body){ E.state='saved'; setNoteState(); return; }
     const upd={title, body, updatedAt:now, updatedBy:me||null, updatedByUid:uid};
     if (cur) notes.set(id, {...cur, ...upd});
-    call = change('note.save', {...here(), id, title, body, base:E.base}, [{path, op:'update', data:upd}]);
+    call = noteAct(E, 'note.save', {...here(), id, title, body, base:E.base}, [{path, op:'update', data:upd}]);
   }
   const offlineTimer=setTimeout(()=>{ if (noteEd===E && E.state==='saving'){ E.state='offline'; setNoteState(); } }, 2500);
   call.then(r=>{
@@ -590,11 +605,22 @@ function saveNote(){
     if (E.view!=='edit' && E.versions) renderNoteSheet();
   });
 }
+// a note change; if the server refuses it, the open note says why (the list goes back to the server's copy)
+function noteAct(E, name, args, ops){
+  return serverAct(name, args, ops).catch(err=>{
+    if (noteEd!==E){ handleWriteError(err); return null; }
+    E.msg = err && err.code==='duplicate-name' ? t('dupNoteName',{name:args.title||E.title.trim()}) : err && err.code==='permission-denied' ? t('errPerm') : t('errSave');
+    const n=notes.get(E.id);
+    if (name==='note.create'){ E.isNew=true; E.base=0; } else if (n){ E.title=n.title; E.body=n.body; }
+    E.dirty=false; E.state=''; renderNoteSheet();
+    return null;
+  });
+}
 // a new copy of the open note arrived (someone else saved, or the server confirmed ours)
 function noteArrived(){
   const E=noteEd; if(!E || E.isNew) return;
   const n=notes.get(E.id);
-  if (!n){ if (notesLoaded){ noteEd.dirty=false; closeNote(); setStatus(t('noteGone'), true); } return; }
+  if (!n){ if (notesLoaded){ noteEd.dirty=false; closeNote(true); setStatus(t('noteGone'), true); } return; }
   if (E.dirty || (n.title===E.title.trim() && n.body===E.body)) return;
   // not typing right now: show their text, keeping the cursor where it was
   E.title=n.title; E.body=n.body; E.base=n.rev;
@@ -630,7 +656,7 @@ function restoreVersion(v){
   const now=Date.now(), upd={title:v.title, body:v.body, updatedAt:now, updatedBy:me||null, updatedByUid:uid};
   const cur=notes.get(E.id); if (cur) notes.set(E.id, {...cur, ...upd});
   E.title=v.title; E.body=v.body; E.view='edit'; E.msg=t('versionRestoredMsg',{n:v.n});
-  change('note.restore', {...here(), id:E.id, version:v.n}, [{path:P('notes/'+E.id), op:'update', data:upd}])
+  noteAct(E, 'note.restore', {...here(), id:E.id, version:v.n}, [{path:P('notes/'+E.id), op:'update', data:upd}])
     .then(r=>{ if (r && r.rev && noteEd===E && !E.dirty) E.base=r.rev; });
   renderNoteSheet();
 }
@@ -668,7 +694,8 @@ function renderNoteSheet(){
     ti.oninput=noteInput; ti.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('nBody').focus(); } };
     const ta=document.createElement('textarea'); ta.id='nBody'; ta.className='n-body'; ta.maxLength=20000; ta.value=E.body; ta.placeholder=t('noteBodyPh'); ta.readOnly=ro; ta.dir='auto'; ta.setAttribute('aria-label',t('noteBodyPh'));
     ta.oninput=noteInput;
-    box.append(ti, ta);
+    const pr=el('div','n-problem hidden'); pr.id='nProblem'; pr.setAttribute('role','alert');
+    box.append(ti, pr, ta);
     const meta=el('div','n-meta'); meta.id='nMeta'; box.appendChild(meta);
     if (!ro){
       if (E.confirm){
@@ -931,7 +958,10 @@ function renderLists(){
     }
   }
   if (listSearchOpen){ box.appendChild(el('span','ls-none hidden',t('noListMatches'))); filterListTabs(); }
-  if (ed){ const n=el('button','ltab new',t('newList')); n.type='button'; n.id='newListBtn'; n.onclick=()=>openListSheet(null); box.appendChild(n); }
+  if (ed){
+    const n=el('button','ltab new',t('newList')); n.type='button'; n.id='newListBtn'; n.onclick=()=>openListSheet(null); box.appendChild(n);
+    const nb=el('button','ltab new',t('newNotebook')); nb.type='button'; nb.id='newNotebookBtn'; nb.onclick=()=>openListSheet(null,'notes'); box.appendChild(nb);
+  }
   const act = box.querySelector('.ltab.on'); if (!listSearchOpen && act && act.scrollIntoView) try{ act.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){}
   if (listSearchOpen && hadFocus){ const i=$('listSearch'); if(i){ i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} } }
 }
@@ -940,9 +970,11 @@ function renderLists(){
 const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦'];
 let listSheet=null;
 function closeListSheet(){ listSheet=null; const s=$('listSheet'); if(s) s.remove(); }
-function openListSheet(l){
+// lists and notebooks (lists of notes) are made from separate buttons; kind 'notes' opens the notebook version
+function openListSheet(l, kind){
   if(owner!==uid) return viewOnly();
-  listSheet={edit:l, name:l?l.name:'', emoji:l?l.emoji:'🛒', desc:l?(l.description||''):'', type:l&&TYPES[l.type]?l.type:'shopping', iconTouched:!!l, confirm:false, err:''};
+  const nb = l ? l.type==='notes' : kind==='notes';
+  listSheet={edit:l, notes:nb, name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:'🛒'), desc:l?(l.description||''):'', type:nb?'notes':(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:''};
   renderListSheet();
   setTimeout(()=>{ const i=$('lName'); if(i && !l) i.focus(); },150);
 }
@@ -954,18 +986,19 @@ function renderListSheet(){
   else { wrap=el('div','sheet list-sheet'); wrap.id='listSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeListSheet(); }; document.body.appendChild(wrap); }
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
-  box.appendChild(el('h3',null,S.edit?t('editListTitle'):t('newListTitle')));
-  if(!S.edit) box.appendChild(el('p','sub',t('newListSub')));
+  box.appendChild(el('h3',null,t(S.notes ? (S.edit?'editNotebookTitle':'newNotebookTitle') : (S.edit?'editListTitle':'newListTitle'))));
+  if(!S.edit) box.appendChild(el('p','sub',t(S.notes?'newNotebookSub':'newListSub')));
   if(S.edit && S.edit.createdAt) box.appendChild(el('p','sub created-on','📅 '+fmtCreated(S.edit.createdAt)));
-  box.appendChild(el('label',null,tl('listType')));
-  const types=el('div','chips type-pick');
-  // a notes list stays a notes list (and a checklist stays a checklist): their contents are different
-  const tys = S.edit ? TYPE_IDS.filter(ty => (ty==='notes') === (S.edit.type==='notes')) : TYPE_IDS;
-  for (const ty of tys){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
-    b.onclick=()=>{ S.type=ty; if(!S.iconTouched) S.emoji=TYPES[ty].icon; renderListSheet(); }; types.appendChild(b); }
-  box.appendChild(types);
-  const lb=el('label',null,t('listName')); lb.htmlFor='lName'; box.appendChild(lb);
-  const inp=document.createElement('input'); inp.id='lName'; inp.maxLength=40; inp.value=S.name; inp.placeholder=t('listNamePh'); inp.autocomplete='off'; inp.enterKeyHint='done';
+  // a notebook has no list type: notes are their own kind, never one of the checklist types
+  if (!S.notes){
+    box.appendChild(el('label',null,tl('listType')));
+    const types=el('div','chips type-pick');
+    for (const ty of TYPE_IDS.filter(ty=>ty!=='notes')){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
+      b.onclick=()=>{ S.type=ty; if(!S.iconTouched) S.emoji=TYPES[ty].icon; renderListSheet(); }; types.appendChild(b); }
+    box.appendChild(types);
+  }
+  const lb=el('label',null,t(S.notes?'notebookName':'listName')); lb.htmlFor='lName'; box.appendChild(lb);
+  const inp=document.createElement('input'); inp.id='lName'; inp.maxLength=40; inp.value=S.name; inp.placeholder=t(S.notes?'notebookNamePh':'listNamePh'); inp.autocomplete='off'; inp.enterKeyHint='done';
   inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
   box.appendChild(inp);
   const dl=el('label',null,t('listDesc')); dl.htmlFor='lDesc'; box.appendChild(dl);
@@ -996,6 +1029,9 @@ function saveList(){
   const name=($('lName').value||'').trim().slice(0,40);
   const description=(($('lDesc')||{}).value||'').trim().slice(0,120);
   if(!name){ S.err=t('enterListName'); return renderListSheet(); }
+  // no two of my lists or notebooks share a name (the server checks this too)
+  const selfId = S.edit ? S.edit.id : null;
+  if (allLists().some(l=>l.id!==selfId && nameKey(l.name)===nameKey(name))){ S.err=t('dupListName',{name}); return renderListSheet(); }
   const o=owner;
   if (S.edit && S.edit.id==='main'){
     const stored = (name===t('mainList') || name===mainEntry().name && !mainInfo.name) ? '' : name;
@@ -1122,7 +1158,7 @@ async function saveProfile(){
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 function openList(o, lid){
-  if (noteEd) closeNote();   // sends what was typed to the list it belongs to
+  if (noteEd) closeNote(true);   // sends what was typed to the list it belongs to
   unsubs.forEach(f=>{ try{f()}catch(e){} }); unsubs=[];
   if (o!==owner){ lists=[]; listsLoaded=false; mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}; }
   owner=o; store('listsOwner', o);

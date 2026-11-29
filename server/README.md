@@ -19,6 +19,8 @@ Live: https://sharedlists.azurewebsites.net
 - **Notes lists** (list type `notes`): each note is `.../notes/{id}`; every saved version is kept under
   `.../notes/{id}/versions/v000001…` (the latest 50; one person's saves within 10 minutes share one version), and
   `.../meta/activity` lists who created, changed, restored or deleted which note (the History tab).
+- **Names are unique**: one person's lists and notebooks can't share a name, and notes in one notebook can't share a
+  title (ignoring case and extra spaces; an unnamed main list counts as "Main list"). Refused with `duplicate-name`.
 - **Reading and sharing rules** (`Data/Rules.cs`): the sharing rules, checked on every read and watch.
 - **Accounts** (`Auth/`): `dbo.Users` + `dbo.Sessions` (only token hashes are stored). Accounts imported
   from the app's previous host (Firebase) keep their uid and password: their scrypt hash (stored as `fbscrypt:...`)

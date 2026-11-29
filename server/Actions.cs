@@ -165,6 +165,7 @@ public static partial class Actions
             var path = $"ulists/{a.Me.Uid}/lists/{id}";
             if (await a.Get(path) is not null) throw new ActionError("already-exists", 409);
             var data = a.ListFields(main: false);
+            await CheckListName(a, (string)data["name"]!, id);
             data["createdAt"] = Now(); data["createdBy"] = a.MyName;
             await a.Set(path, data);
             return null;
@@ -178,6 +179,7 @@ public static partial class Actions
             // a notes list can't become a checklist or the other way round: their records are different
             var oldType = (string?)(await a.Get(path))?["type"] ?? "shopping";
             if ((oldType == "notes") != ((string?)data["type"] == "notes")) throw new ActionError("invalid-argument");
+            await CheckListName(a, (string)data["name"]!, id);
             if (id == "main") data["main"] = true;
             await a.Merge(path, data);
             return null;
@@ -217,9 +219,9 @@ public static partial class Actions
             var b = await a.ListBase(edit: true);
             var id = a.Id("id");
             var path = b + "notes/" + id;
-            var title = a.Text("title", NoteTitleMax); var body = a.NoteBody();
-            if (title == "" && body.Trim() == "") throw new ActionError("invalid-argument");
+            var title = a.Text("title", NoteTitleMax, required: true); var body = a.NoteBody();
             if (await a.Get(path) is not null) throw new ActionError("already-exists", 409);
+            await CheckNoteTitle(a, b, title, id);
             long now = Now();
             await a.Set(path, new JsonObject
             {
@@ -237,8 +239,9 @@ public static partial class Actions
             var b = await a.ListBase(edit: true);
             var path = b + "notes/" + a.Id("id");
             var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
-            var title = a.Has("title") ? a.Text("title", NoteTitleMax) : (string?)cur["title"] ?? "";
+            var title = a.Has("title") ? a.Text("title", NoteTitleMax, required: true) : (string?)cur["title"] ?? "";
             var body = a.Has("body") ? a.NoteBody() : (string?)cur["body"] ?? "";
+            if (NameKey(title) != NameKey((string?)cur["title"] ?? "")) await CheckNoteTitle(a, b, title, DocPath.Id(path));
             int rev = (int?)cur["rev"] ?? 1;
             bool conflict = a.Has("base") && a.Int("base") != rev && (string?)cur["updatedByUid"] != a.Me.Uid;
             if (title == ((string?)cur["title"] ?? "") && body == ((string?)cur["body"] ?? "")) return new { rev, conflict };
@@ -252,7 +255,10 @@ public static partial class Actions
             int n = a.Int("version");
             var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
             var ver = await a.Get(path + "/versions/" + VersionId(n)) ?? throw new ActionError("not-found", 404);
-            return new { rev = await SaveNote(a, b, path, cur, (string?)ver["title"] ?? "", (string?)ver["body"] ?? "", n) };
+            // an old version without a title keeps the note's title; a title another note has taken since is refused
+            var title = (string?)ver["title"] is { Length: > 0 } vt ? vt : (string?)cur["title"] ?? "";
+            if (NameKey(title) != NameKey((string?)cur["title"] ?? "")) await CheckNoteTitle(a, b, title, DocPath.Id(path));
+            return new { rev = await SaveNote(a, b, path, cur, title, (string?)ver["body"] ?? "", n) };
         },
         ["note.delete"] = async a =>
         {
@@ -386,6 +392,34 @@ public static partial class Actions
             await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["invites"] = new JsonObject { [em] = new JsonObject { ["lists"] = new JsonObject { [lid] = Del() } } } });
             await a.Merge($"invites/{em}/from/{a.Me.Uid}", new JsonObject { ["lists"] = new JsonObject { [lid] = Del() } });
         }
+    }
+
+    // ---- names: no two of one person's lists, and no two notes in one notes list, share a name ----
+    // compared ignoring case and extra spaces; an unnamed main list counts as "Main list" in both languages
+    public static string NameKey(string s) => string.Join(' ', s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+    static readonly string[] MainListNames = ["main list", "القائمة الرئيسية"];
+
+    static async Task CheckListName(Act a, string name, string selfId)
+    {
+        var key = NameKey(name);
+        if (key == "") return;
+        bool sawMain = false;
+        foreach (var (id, d) in await a.Store.ListAsync($"ulists/{a.Me.Uid}/lists"))
+        {
+            if (id == "main") sawMain = true;
+            if (id == selfId || d["deleted"] is JsonValue dv && dv.TryGetValue<bool>(out var del) && del) continue;
+            var other = NameKey((string?)d["name"] ?? "");
+            if (other == key || (other == "" && id == "main" && MainListNames.Contains(key))) throw new ActionError("duplicate-name", 409);
+        }
+        // the main list has no record until it is first renamed, but it is still there as "Main list"
+        if (!sawMain && selfId != "main" && MainListNames.Contains(key)) throw new ActionError("duplicate-name", 409);
+    }
+
+    static async Task CheckNoteTitle(Act a, string b, string title, string selfId)
+    {
+        var key = NameKey(title);
+        foreach (var (id, d) in await a.Store.ListAsync(b + "notes"))
+            if (id != selfId && NameKey((string?)d["title"] ?? "") == key) throw new ActionError("duplicate-name", 409);
     }
 
     public static string VersionId(int n) => "v" + n.ToString("D6");
