@@ -223,6 +223,10 @@ a.chip{text-decoration:none;display:inline-block}
 .pick:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .share-hint{margin:-4px 0 10px;color:var(--muted);font-size:12.5px}
 .share-go{width:100%;min-height:46px}
+.share-search{margin:0 0 10px;background:var(--card)}
+.share-search input::-webkit-search-cancel-button{cursor:pointer}
+.member.hidden,.members.hidden,.share-nomatch.hidden,.pick.hidden,.pick-group.hidden,.share-pick-none.hidden{display:none}
+.share-form .share-search{margin:0 0 12px;background:var(--bg)}
 
 .avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;letter-spacing:.3px}
 .member .who2{flex:1;min-width:0}

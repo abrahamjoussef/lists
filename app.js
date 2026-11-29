@@ -1271,7 +1271,7 @@ function openList(o, lid){
 }
 
 // ---- sharing page ----
-let shareOpen=false, shareMsg='', shareOk=false, shareBusy=false, shareConfirm=null, shareInviteRole='edit', shareMail=null, myListsCache=null, shareSel=new Set(), shareOpenPerson=null;
+let shareOpen=false, shareMsg='', shareOk=false, shareBusy=false, shareConfirm=null, shareInviteRole='edit', shareMail=null, myListsCache=null, shareSel=new Set(), shareOpenPerson=null, shareQuery='', sharePickQuery='';
 // my own lists, to choose which ones each person can open
 function myOwnLists(){ return owner===uid ? allLists() : (myListsCache||[]); }
 async function loadMyLists(){
@@ -1303,6 +1303,7 @@ const ICON = {
   eye:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   pencil:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
   chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   people:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.3c2.4.1 4.3 1.8 4.8 4.7"/></svg>'
 };
 function iconEl(name){ const s=document.createElement('span'); s.style.display='inline-flex'; s.innerHTML=ICON[name]; return s; }
@@ -1318,7 +1319,7 @@ function sharePeople(){
 }
 function closeSharing(){ shareOpen=false; shareMsg=''; shareConfirm=null; const s=$('shareSheet'); if(s) s.remove(); document.body.style.overflow=''; document.removeEventListener('keydown', shareKeys); }
 function shareKeys(e){ if(e.key==='Escape') closeSharing(); }
-function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareSel=new Set(owner===uid && hasList() ? [listId] : []); loadMyLists(); document.body.style.overflow='hidden'; document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
+function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() ? [listId] : []); loadMyLists(); document.body.style.overflow='hidden'; document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();
@@ -1356,6 +1357,14 @@ function renderSharing(msg, ok){
   field.appendChild(inp); form.appendChild(field);
 
   form.appendChild(el('div','share-q',t('pickWhat')));
+  // search my lists and notebooks (filters the choices in place, so typing keeps focus)
+  if(myOwnLists().length>1){
+    const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
+    const q=document.createElement('input'); q.id='shareListSearch'; q.type='search'; q.placeholder=t('searchWhat'); q.setAttribute('aria-label',t('searchWhat')); q.autocomplete='off'; q.value=sharePickQuery;
+    q.oninput=()=>{ sharePickQuery=q.value; filterSharePick(); };
+    q.onkeydown=e=>{ if(e.key==='Enter') e.preventDefault(); };
+    sf.appendChild(q); form.appendChild(sf);
+  }
   const pick=el('div','share-pick'); pick.id='sharePick';
   if(!groups.length) pick.appendChild(el('div','acc-empty',t('noListsToShare')));
   for(const [gk, ls] of groups){
@@ -1363,7 +1372,7 @@ function renderSharing(msg, ok){
     g.appendChild(el('div','acc-h',t(gk)));
     for(const l of ls){
       const on=shareSel.has(l.id);
-      const b=el('button','pick'+(on?' on':'')); b.type='button'; b.dataset.list=l.id;
+      const b=el('button','pick'+(on?' on':'')); b.type='button'; b.dataset.list=l.id; b.dataset.find=l.name;
       b.setAttribute('role','checkbox'); b.setAttribute('aria-checked',on?'true':'false');
       const box=el('span','pk-box'); if(on) box.appendChild(iconEl('check'));
       b.append(box, el('span','pk-ic',l.emoji), el('span','pk-nm',l.name));
@@ -1372,6 +1381,7 @@ function renderSharing(msg, ok){
     }
     pick.appendChild(g);
   }
+  if(groups.length) pick.appendChild(el('div','acc-empty share-pick-none hidden',t('noListMatches')));
   form.appendChild(pick);
 
   form.appendChild(el('div','share-q',t('pickRole')));
@@ -1399,6 +1409,13 @@ function renderSharing(msg, ok){
   const sec=el('section');
   const sh=el('div','share-sec-head'); sh.appendChild(el('h4',null,t('members'))); if(people.length) sh.appendChild(el('span','num',String(people.length)));
   sec.appendChild(sh);
+  // search people by name or email (filters the rows in place, so typing keeps focus)
+  if(people.length>1){
+    const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
+    const q=document.createElement('input'); q.id='sharePeopleSearch'; q.type='search'; q.placeholder=t('searchPeople'); q.setAttribute('aria-label',t('searchPeople')); q.autocomplete='off'; q.value=shareQuery;
+    q.oninput=()=>{ shareQuery=q.value; filterSharePeople(); };
+    sf.appendChild(q); sec.appendChild(sf);
+  }
   if(!people.length){
     const e=el('div','members share-empty'); const ic=el('div','ic'); ic.innerHTML=ICON.people; e.appendChild(ic);
     e.appendChild(el('b',null,t('noMembers'))); e.appendChild(document.createTextNode(t('noMembersHint')));
@@ -1408,7 +1425,7 @@ function renderSharing(msg, ok){
     const mine=myOwnLists(), mineIds=new Set(mine.map(l=>l.id));
     for(const p of people){
       const open=shareOpenPerson===p.uid;
-      const m=el('div','member'+(open?' open':'')); m.dataset.uid=p.uid;
+      const m=el('div','member'+(open?' open':'')); m.dataset.uid=p.uid; m.dataset.find=p.name+' '+(p.email||p.inviteEmail||'');
       const top=document.createElement('button'); top.type='button'; top.className='top';
       top.setAttribute('aria-expanded',open?'true':'false'); top.setAttribute('aria-label',t('personOpen',{name:p.name}));
       top.onclick=()=>{ shareOpenPerson = open ? null : p.uid; shareConfirm=null; renderSharing(); };
@@ -1469,12 +1486,35 @@ function renderSharing(msg, ok){
       list.appendChild(m);
     }
     sec.appendChild(list);
+    const none=el('div','members share-empty share-nomatch hidden',t('noPeopleMatch')); sec.appendChild(none);
   }
   body.appendChild(sec);
   body.appendChild(el('p','share-note',t('shareNote')));
   panel.appendChild(body);
   wrap.appendChild(panel);
+  filterSharePick(); filterSharePeople();
   body.scrollTop=scroll;
+}
+function filterSharePick(){
+  const pick=$('sharePick'); if(!pick) return;
+  let shown=0;
+  for(const g of pick.querySelectorAll('.pick-group')){
+    let n=0;
+    // ticked ones always stay visible, so a search never hides what's about to be shared
+    for(const b of g.querySelectorAll('.pick')){ const ok=!sharePickQuery.trim() || b.classList.contains('on') || matches(b.dataset.find||'', sharePickQuery); b.classList.toggle('hidden',!ok); if(ok) n++; }
+    g.classList.toggle('hidden',!n); shown+=n;
+  }
+  const none=pick.querySelector('.share-pick-none'); if(none) none.classList.toggle('hidden', !!shown);
+}
+function filterSharePeople(){
+  const wrap=$('shareSheet'); if(!wrap) return;
+  let shown=0;
+  for(const m of wrap.querySelectorAll('.member')){
+    const ok=!shareQuery.trim() || matches(m.dataset.find||'', shareQuery);
+    m.classList.toggle('hidden', !ok); if(ok) shown++;
+  }
+  const none=wrap.querySelector('.share-nomatch'); if(none) none.classList.toggle('hidden', !!shown);
+  const list=wrap.querySelector('.members:not(.share-empty)'); if(list) list.classList.toggle('hidden', !shown);
 }
 // the Share button: give this email the chosen lists and notebooks, whether they're new, already one of my people, or already invited
 async function addMember(email){
