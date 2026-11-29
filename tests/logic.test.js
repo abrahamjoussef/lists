@@ -5,7 +5,7 @@ import {
   parseItemText, findOpenDuplicate, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
-  noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff,
+  noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
 } from '../logic.js';
 import { TYPES } from '../types.js';
 
@@ -270,5 +270,15 @@ describe('notes', () => {
   });
   test('notes is a list type without quantities', () => {
     assert.ok(TYPES.notes && TYPES.notes.notes && !TYPES.notes.qty);
+  });
+});
+
+describe('nameKey: when two names count as the same', () => {
+  test('case and extra spaces are ignored', () => {
+    assert.equal(nameKey('  Big   Trip '), 'big trip');
+    assert.equal(nameKey('GROCERIES'), nameKey('groceries'));
+    assert.notEqual(nameKey('Trip 1'), nameKey('Trip 2'));
+    assert.equal(nameKey('رحلة  الصيف'), 'رحلة الصيف');
+    assert.equal(nameKey(null), '');
   });
 });

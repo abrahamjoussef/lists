@@ -379,7 +379,7 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(Act(a, "share.setAccess", new { uid = b.Uid, list = "ideas", role = "view" }));
         Assert.Equal(4, (await Docs(b, n + "/versions")).Count);
         Assert.Equal("permission-denied", await Code(await Act(b, "note.save", new { at.owner, at.list, id = "n1", body = "x" })));
-        Assert.Equal("permission-denied", await Code(await Act(b, "note.create", new { at.owner, at.list, id = "n2", body = "x" })));
+        Assert.Equal("permission-denied", await Code(await Act(b, "note.create", new { at.owner, at.list, id = "n2", title = "x" })));
         Assert.Equal("permission-denied", await Code(await Act(b, "note.delete", new { at.owner, at.list, id = "n1" })));
 
         await Ok(Act(a, "note.delete", new { at.owner, at.list, id = "n1" }));
@@ -395,10 +395,11 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(Act(b, "profile.ensure", new { }));
         await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "main" }));
         var at = new { owner = a.Uid, list = "main" };
-        Assert.Equal("invalid-argument", await Code(await Act(a, "note.create", new { at.owner, at.list, id = "n1", title = " ", body = "  " })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "note.create", new { at.owner, at.list, id = "n1", title = " ", body = "text" })));
         Assert.Equal("not-found", await Code(await Act(a, "note.save", new { at.owner, at.list, id = "nope", body = "x" })));
         Assert.Equal("invalid-argument", await Code(await Act(a, "note.restore", new { at.owner, at.list, id = "n1", version = "two" })));
-        await Ok(Act(a, "note.create", new { at.owner, at.list, id = "n1", body = new string('x', Actions.NoteBodyMax + 10) }));
+        await Ok(Act(a, "note.create", new { at.owner, at.list, id = "n1", title = "Long", body = new string('x', Actions.NoteBodyMax + 10) }));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "note.save", new { at.owner, at.list, id = "n1", title = "" })));
         Assert.Equal(Actions.NoteBodyMax, ((string)(await Read(a, $"ulists/{a.Uid}/notes/n1"))!["body"]!).Length);
 
         // two people taking turns: only the latest versions are kept
@@ -425,6 +426,52 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Empty(await Docs(a, $"ulists/{a.Uid}/lists/ideas/notes"));
         Assert.Empty(await Docs(a, $"ulists/{a.Uid}/lists/ideas/notes/n1/versions"));
         Assert.Null(await Read(a, $"ulists/{a.Uid}/lists/ideas/meta/activity"));
+    }
+
+    [Fact]
+    public async Task List_names_are_unique_per_person_ignoring_case_and_spaces()
+    {
+        var a = await Register(); var b = await Register();
+        await Ok(Act(a, "list.create", new { id = "l1", name = "Groceries", type = "shopping" }));
+        Assert.Equal("duplicate-name", await Code(await Act(a, "list.create", new { id = "l2", name = "  groceries ", type = "todo" })));
+        // lists and notebooks share one set of names: they sit side by side in the list bar
+        Assert.Equal("duplicate-name", await Code(await Act(a, "list.create", new { id = "l2", name = "GROCERIES", type = "notes" })));
+        // the unnamed main list is "Main list" in either language
+        Assert.Equal("duplicate-name", await Code(await Act(a, "list.create", new { id = "l2", name = "Main list" })));
+        Assert.Equal("duplicate-name", await Code(await Act(a, "list.create", new { id = "l2", name = "القائمة الرئيسية" })));
+        await Ok(Act(a, "list.create", new { id = "l2", name = "Trip" }));
+        Assert.Equal("duplicate-name", await Code(await Act(a, "list.update", new { id = "l2", name = "Groceries" })));
+        Assert.Equal("duplicate-name", await Code(await Act(a, "list.update", new { id = "main", name = "trip" })));
+        await Ok(Act(a, "list.update", new { id = "l2", name = "trip" }));   // renaming a list to itself is fine
+        await Ok(Act(a, "list.update", new { id = "main", name = "Home" }));
+        await Ok(Act(a, "list.create", new { id = "l3", name = "Main list" }));   // free once the main list has its own name
+        // someone else may use the same names
+        await Ok(Act(b, "list.create", new { id = "l1", name = "Groceries" }));
+        // a deleted list's name can be used again
+        await Ok(Act(a, "list.delete", new { id = "l1" }));
+        await Ok(Act(a, "list.create", new { id = "l4", name = "Groceries" }));
+    }
+
+    [Fact]
+    public async Task Note_titles_are_unique_within_a_notes_list()
+    {
+        var a = await Register();
+        await Ok(Act(a, "list.create", new { id = "nb", name = "Ideas", type = "notes" }));
+        await Ok(Act(a, "list.create", new { id = "nb2", name = "Work", type = "notes" }));
+        var at = new { owner = a.Uid, list = "nb" };
+        await Ok(Act(a, "note.create", new { at.owner, at.list, id = "n1", title = "Trip", body = "one" }));
+        Assert.Equal("duplicate-name", await Code(await Act(a, "note.create", new { at.owner, at.list, id = "n2", title = " trip ", body = "two" })));
+        await Ok(Act(a, "note.create", new { owner = a.Uid, list = "nb2", id = "n2", title = "Trip" }));   // another notes list
+        await Ok(Act(a, "note.create", new { at.owner, at.list, id = "n2", title = "Plans", body = "two" }));
+        Assert.Equal("duplicate-name", await Code(await Act(a, "note.save", new { at.owner, at.list, id = "n2", title = "TRIP" })));
+        await Ok(Act(a, "note.save", new { at.owner, at.list, id = "n1", title = "Trip", body = "one, more" }));   // same title, new text
+        // restoring a version whose title another note has taken since is refused
+        var b = await Register();
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "nb" }));
+        await Ok(Act(b, "note.save", new { at.owner, at.list, id = "n2", title = "Holiday" }));
+        await Ok(Act(a, "note.save", new { at.owner, at.list, id = "n1", title = "Plans" }));
+        Assert.Equal("duplicate-name", await Code(await Act(a, "note.restore", new { at.owner, at.list, id = "n2", version = 1 })));
     }
 
     [Fact]
