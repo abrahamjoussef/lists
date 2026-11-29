@@ -1,5 +1,5 @@
 // Browser tests: the real app in Chromium against a running server (in-memory data).
-//   cd server && dotnet run          # http://localhost:5080
+//   cd server && Auth__AttemptsPerMinute=1000 dotnet run    # http://localhost:5080; the tests sign up ~35 people, more than the usual 20 a minute
 //   npm run test:e2e
 // Set APP_URL to test another server. Each test signs up its own people, so tests don't share data.
 // Case ids match the "Shared Lists — Test Cases" doc.
@@ -10,7 +10,7 @@ import { chromium, BASE, phone, register, openShared, sleep } from '../../tools/
 let browser;
 before(async () => {
   const ok = await fetch(BASE + '/').then(r => r.ok).catch(() => false);
-  if (!ok) throw new Error(`No app at ${BASE}. Start it first: cd server && dotnet run`);
+  if (!ok) throw new Error(`No app at ${BASE}. Start it first: cd server && Auth__AttemptsPerMinute=1000 dotnet run`);
   browser = await chromium.launch();
 });
 after(async () => { await browser?.close(); });

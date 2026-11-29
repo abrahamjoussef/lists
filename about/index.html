@@ -187,7 +187,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
   <a class="thumb" href="slides/" aria-label="Open the slides"><img src="slides/slide-01.jpg" alt="First slide: Shared Lists — business overview and user guide" width="1600" height="900" loading="lazy"></a>
   <div>
     <h2 data-i="slTitle">Presentation &amp; user guide</h2>
-    <p data-i="slSub">Want the full picture? 19 slides explain why we built it and walk through every feature, step by step.</p>
+    <p data-i="slSub">Want the full picture? 21 slides explain why we built it and walk through every feature, step by step — in English and Arabic.</p>
     <ul><li data-i="sl1">The idea and what you gain</li><li data-i="sl2">How it’s built on Azure and kept private</li><li data-i="sl3">A step-by-step guide with real screens</li></ul>
     <div class="cta"><a class="btn btn-primary" href="slides/" data-i="slView">View the slides</a></div>
   </div>
@@ -267,7 +267,7 @@ const AR = {
   brand:'قوائم مشتركة', openApp:'افتح التطبيق', eyebrow:'مجاني · عربي وإنجليزي',
   h1:'قوائم وملاحظات تشاركها مع <em>من تختار</em>.',
   lead:'للتسوق والمهام وتجهيز السفر والمناسبات — ودفاتر ملاحظات لكل ما تكتبه. أضف من أي مكان، وعلّم على ما تم إنجازه، وكل جوال تشاركه يتحدّث فورًا. وكل ملاحظة تحتفظ بسجلها، فلا يضيع شيء.',
-  navSlides:'الشرائح', slTitle:'العرض التقديمي ودليل الاستخدام', slSub:'تريد الصورة الكاملة؟ ١٩ شريحة تشرح فكرة التطبيق وتمر على كل ميزة خطوة بخطوة.', sl1:'الفكرة وما تكسبه منها', sl2:'كيف بُني على Azure وكيف يحافظ على الخصوصية', sl3:'دليل خطوة بخطوة بشاشات حقيقية', slView:'عرض الشرائح',
+  navSlides:'الشرائح', slTitle:'العرض التقديمي ودليل الاستخدام', slSub:'تريد الصورة الكاملة؟ ٢١ شريحة تشرح فكرة التطبيق وتمر على كل ميزة خطوة بخطوة — بالعربي والإنجليزي.', sl1:'الفكرة وما تكسبه منها', sl2:'كيف بُني على Azure وكيف يحافظ على الخصوصية', sl3:'دليل خطوة بخطوة بشاشات حقيقية', slView:'عرض الشرائح',
   playL:'تشغيل', pauseL:'إيقاف مؤقت', fullL:'ملء الشاشة', seekL:'موضع الفيديو',
   voice:'🔊 الصوت', subs:'الترجمة', noVoice:'لا يوجد صوت عربي على هذا الجهاز — تظهر الترجمة بدلًا منه.', voiceHint:'التعليق الصوتي بالعربية — يمكنك إيقافه من زر الصوت.',
   start:'ابدأ أول قائمة', watch:'▶ شاهد العرض', t1:'مجاني', t2:'أي جوال، بدون متجر تطبيقات', t3:'خصوصية لكل قائمة',
@@ -338,8 +338,8 @@ const CUE_SETS={
   [52.6, "Share each list or notebook with whoever you like, and decide who can edit, and who can just look."],
   [61.4, "When Omar adds to the note on his phone, it updates on yours straight away."],
   [69.2, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [81.4, "It speaks Arabic and English, too."],
-  [85.8, "It’s free. Give it a try!"]
+  [81.3, "It speaks Arabic and English, too."],
+  [85.7, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «قوائم مشتركة». قوائم ودفاتر ملاحظات تشاركها مع اللي تختارهم."],
@@ -352,7 +352,7 @@ const CUE_SETS={
   [47.1, "شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
   [54.9, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
   [61.8, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [73.8, "ويدعم العربي والإنجليزي."],
+  [73.9, "ويدعم العربي والإنجليزي."],
   [77.9, "وهو مجاني. جرّبه الحين!"]
  ]
 };
@@ -492,8 +492,10 @@ document.querySelectorAll('.player').forEach(setupPlayer);
 function setVideos(l){ const V=VIDEOS[l]||VIDEOS.en; CUES=CUE_SETS[l]||CUE_SETS.en;
   players.forEach(p=>{ if(p.v.getAttribute('src')===V.src) return; if(!p.v.paused) p.v.pause(); stopVoice(); p.v.setAttribute('poster',V.poster); p.v.src=V.src; p.v.load(); p.reset(); }); }
 setVideos(lang);
+function setThumb(l){ const im=document.querySelector('#slides .thumb img'); if(im) im.src = l==='ar' ? 'slides/ar/slide-01.jpg' : 'slides/slide-01.jpg'; }
+setThumb(lang);
 updateNote();
-const _apply=apply; apply=function(l){ _apply(l); setVideos(l); players.forEach(p=>{ p.sync(); if(!p.v.paused) restart(p,p.cur,true); showSub(p,p.cur); }); updateNote(); };
+const _apply=apply; apply=function(l){ _apply(l); setVideos(l); setThumb(l); players.forEach(p=>{ p.sync(); if(!p.v.paused) restart(p,p.cur,true); showSub(p,p.cur); }); updateNote(); };
 // share
 document.getElementById('shareBtn').onclick=async()=>{
   const url=location.href.split('#')[0], m=document.getElementById('shareMsg');

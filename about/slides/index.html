@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slides — Shared Lists</title>
-<meta name="description" content="Business overview and user guide for Shared Lists, in 19 slides.">
+<meta name="description" content="Business overview and user guide for Shared Lists, in 21 slides, in English and Arabic.">
 <meta property="og:image" content="slide-01.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -35,37 +35,40 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
 </head>
 <body>
 <header>
-  <a class="back" href="../">← Back to the site</a>
-  <h1>Business overview &amp; user guide</h1>
+  <a class="back" id="back" href="../">← Back to the site</a>
+  <h1 id="h1">Business overview &amp; user guide</h1>
+  <button class="btn btn-primary" id="lang" type="button">عربي</button>
 </header>
 <main>
   <div class="track" id="track" tabindex="0" aria-label="Slides" aria-roledescription="carousel">
-    <figure class="slide" id="s1"><img src="slide-01.jpg" alt="Slide 1: Shared Lists — business overview and user guide" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s2"><img src="slide-02.jpg" alt="Slide 2: The problem: shared lists today are scattered" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s3"><img src="slide-03.jpg" alt="Slide 3: The solution: live lists, shared one by one" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s4"><img src="slide-04.jpg" alt="Slide 4: What you gain" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s5"><img src="slide-05.jpg" alt="Slide 5: Features at a glance" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s6"><img src="slide-06.jpg" alt="Slide 6: How it is built" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s7"><img src="slide-07.jpg" alt="Slide 7: Quality: tested before every release" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s8"><img src="slide-08.jpg" alt="Slide 8: Part 2: user guide" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s9"><img src="slide-09.jpg" alt="Slide 9: Step 1: open the app and sign up" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s10"><img src="slide-10.jpg" alt="Slide 10: Step 2: add what you need" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s11"><img src="slide-11.jpg" alt="Slide 11: Step 3: tick things off" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s12"><img src="slide-12.jpg" alt="Slide 12: Step 4: everything you finish is saved" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s13"><img src="slide-13.jpg" alt="Slide 13: Step 5: make a list for anything" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s14"><img src="slide-14.jpg" alt="Slide 14: Step 6: share each list with the right people" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s15"><img src="slide-15.jpg" alt="Slide 15: Step 7: open lists others share with you" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s16"><img src="slide-16.jpg" alt="Slide 16: Step 8: find, edit and delete lists" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s17"><img src="slide-17.jpg" alt="Slide 17: Step 9: use it in Arabic or English" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s18"><img src="slide-18.jpg" alt="Slide 18: Tips and questions" width="1600" height="900" decoding="async"></figure>
-    <figure class="slide" id="s19"><img src="slide-19.jpg" alt="Slide 19: Make your first shared list" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s1"><img src="slide-01.jpg" alt="Slide 1: Shared Lists" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s2"><img src="slide-02.jpg" alt="Slide 2: Shared lists and notes today are scattered" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s3"><img src="slide-03.jpg" alt="Slide 3: Live lists and notebooks, shared one by one" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s4"><img src="slide-04.jpg" alt="Slide 4: Less forgetting, less repeating, nothing lost" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s5"><img src="slide-05.jpg" alt="Slide 5: Ten things the app does for you" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s6"><img src="slide-06.jpg" alt="Slide 6: A simple, low-cost web app on Azure" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s7"><img src="slide-07.jpg" alt="Slide 7: Tested on every change" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s8"><img src="slide-08.jpg" alt="Slide 8: User guide" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s9"><img src="slide-09.jpg" alt="Slide 9: Open the app and sign up" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s10"><img src="slide-10.jpg" alt="Slide 10: Add what you need" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s11"><img src="slide-11.jpg" alt="Slide 11: Tick things off as they’re done" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s12"><img src="slide-12.jpg" alt="Slide 12: Everything you finish is saved" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s13"><img src="slide-13.jpg" alt="Slide 13: One button for every list" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s14"><img src="slide-14.jpg" alt="Slide 14: Write notes in a notebook" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s15"><img src="slide-15.jpg" alt="Slide 15: See every version, bring any back" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s16"><img src="slide-16.jpg" alt="Slide 16: Share each list and notebook with the right people" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s17"><img src="slide-17.jpg" alt="Slide 17: Open what others share with you" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s18"><img src="slide-18.jpg" alt="Slide 18: Find, edit and delete" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s19"><img src="slide-19.jpg" alt="Slide 19: Use it in Arabic or English" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s20"><img src="slide-20.jpg" alt="Slide 20: Quick answers" width="1600" height="900" decoding="async"></figure>
+    <figure class="slide" id="s21"><img src="slide-21.jpg" alt="Slide 21: Make your first shared list" width="1600" height="900" decoding="async"></figure>
   </div>
   <div class="bar">
     <button class="nav" id="prev" type="button" aria-label="Previous slide">‹</button>
-    <span class="count" id="count" aria-live="polite">1 / 19</span>
+    <span class="count" id="count" aria-live="polite">1 / 21</span>
     <button class="nav" id="next" type="button" aria-label="Next slide">›</button>
   </div>
-  <p class="hint">Swipe, or use the ← → keys</p>
+  <p class="hint" id="hint">Swipe, or use the ← → keys</p>
 </main>
 <script>
 // discourage saving media: no right-click / long-press / drag on videos and slides
@@ -86,6 +89,23 @@ document.addEventListener('dragstart',e=>{ if(e.target.closest('video,img')) e.p
   const start=parseInt((location.hash.match(/^#s(\d+)$/)||[])[1]||'1',10)-1;
   show(Math.max(0,Math.min(N-1,start)));
   if(start>0) requestAnimationFrame(()=>{ track.style.scrollBehavior='auto'; slides[Math.min(N-1,start)].scrollIntoView({block:'nearest',inline:'center'}); track.style.scrollBehavior=''; });
+}
+</script>
+<script>
+// English or Arabic slides (images in ar/), remembered with the site's language
+{
+  const T={"en": ["Shared Lists", "Shared lists and notes today are scattered", "Live lists and notebooks, shared one by one", "Less forgetting, less repeating, nothing lost", "Ten things the app does for you", "A simple, low-cost web app on Azure", "Tested on every change", "User guide", "Open the app and sign up", "Add what you need", "Tick things off as they’re done", "Everything you finish is saved", "One button for every list", "Write notes in a notebook", "See every version, bring any back", "Share each list and notebook with the right people", "Open what others share with you", "Find, edit and delete", "Use it in Arabic or English", "Quick answers", "Make your first shared list"], "ar": ["قوائم مشتركة", "القوائم والملاحظات المشتركة اليوم مبعثرة", "قوائم ودفاتر حيّة، تشاركها واحدة واحدة", "نسيان أقل، تكرار أقل، ولا شيء يضيع", "عشرة أشياء يقوم بها التطبيق لك", "تطبيق ويب بسيط وقليل التكلفة على Azure", "يُختبر مع كل تغيير", "دليل الاستخدام", "افتح التطبيق وسجّل", "أضف ما تحتاجه", "علّم على ما أنجزته", "كل ما تنجزه محفوظ", "زر واحد لكل قائمة", "اكتب ملاحظاتك في دفتر", "شاهد كل نسخة واسترجع أيًا منها", "شارك كل قائمة وكل دفتر مع الأشخاص المناسبين", "افتح ما يشاركه الآخرون معك", "ابحث وعدّل واحذف", "استخدمه بالعربي أو بالإنجليزي", "إجابات سريعة", "أنشئ أول قائمة مشتركة"]};
+  const L={en:{back:'← Back to the site',h1:'Business overview & user guide',hint:'Swipe, or use the ← → keys',sw:'عربي',alt:'Slide',title:'Slides — Shared Lists'},
+           ar:{back:'→ العودة إلى الموقع',h1:'نظرة عامة ودليل الاستخدام',hint:'اسحب، أو استخدم مفاتيح الأسهم',sw:'English',alt:'الشريحة',title:'الشرائح — قوائم مشتركة'}};
+  let lang='en'; try{ lang=localStorage.getItem('siteLang')||((navigator.language||'').startsWith('ar')?'ar':'en'); }catch(e){}
+  const imgs=[...document.querySelectorAll('#track img')];
+  function apply(l){ lang=l; const D=L[l];
+    imgs.forEach((im,i)=>{ im.src=(l==='ar'?'ar/':'')+'slide-'+String(i+1).padStart(2,'0')+'.jpg'; im.alt=D.alt+' '+(i+1)+': '+T[l][i]; });
+    document.getElementById('back').textContent=D.back; document.getElementById('h1').textContent=D.h1; document.getElementById('hint').textContent=D.hint;
+    document.getElementById('lang').textContent=D.sw; document.title=D.title; document.documentElement.lang=l;
+    try{ localStorage.setItem('siteLang',l); }catch(e){} }
+  document.getElementById('lang').onclick=()=>apply(lang==='ar'?'en':'ar');
+  if(lang==='ar') apply('ar');
 }
 </script>
 </body>
