@@ -1,8 +1,9 @@
 // In-app help chat: questions about using Shared Lists, answered by the server from built-in English and
 // Arabic topics (server/Help/HelpTopics.cs). No AI.
 // The conversation lives only in this page while it is open; nothing is saved.
-import { askHelp } from "./store.js?v=59";
-import { t, lang } from "./i18n.js?v=59";
+import { askHelp } from "./store.js?v=60";
+import { t, lang } from "./i18n.js?v=60";
+import { buttonWork, busyLook } from "./busy.js?v=60";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -56,7 +57,8 @@ function render(){
   const form = el('form','help-form'); form.autocomplete='off';
   const inp = document.createElement('input'); inp.id='helpInput'; inp.maxLength=MAX; inp.value=C.draft;
   inp.placeholder=t('helpPh'); inp.setAttribute('aria-label',t('helpPh')); inp.enterKeyHint='send';
-  const go = el('button','btn btn-primary',t('helpSend')); go.type='submit'; go.disabled=C.busy;
+  const go = el('button','btn btn-primary',t('helpSend')); go.type='submit'; go.id='helpSend';
+  if (C.busy) busyLook(go, t('helpSending'));
   form.onsubmit = e => { e.preventDefault(); send(inp.value); };
   form.append(inp, go); box.appendChild(form);
   box.appendChild(el('div','help-foot',t('helpScope')));
@@ -82,7 +84,8 @@ async function send(text, topic){
   const i=$('helpInput'); if (i) i.value='';
   render();
   try{
-    const r = await askHelp(topic ? null : text, lang, topic || null);
+    // the "typing" dots and the busy Send button show it's working; the top pill only joins in if it gets slow
+    const r = await buttonWork(askHelp(topic ? null : text, lang, topic || null));
     C.turns.push({ role:'bot', text:r.answer, related:r.related || [] });
   }catch(e){
     const code = e && e.code;

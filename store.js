@@ -6,7 +6,8 @@
 //    (unsent actions are kept in localStorage and sent when the connection is back);
 //  - the last data seen is kept, so lists open offline; snapshots say fromCache until the server answers;
 //  - other people's changes arrive live (the server says which document changed; we fetch it).
-import { token, currentUser, sessionEnded } from './account.js?v=59';
+import { token, currentUser, sessionEnded } from './account.js?v=60';
+import { track } from './busy.js?v=60';
 
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
@@ -93,7 +94,12 @@ function viewCol(path) {
 }
 
 // ---------- server calls ----------
-async function api(path, body) {
+// quiet: a background refresh nobody is waiting for (someone else changed something), so no loading pill
+function api(path, body, quiet) {
+  const p = call(path, body);
+  return quiet ? p : track(p, path.startsWith('act/') ? 'save' : 'load');
+}
+async function call(path, body) {
   let res;
   try {
     res = await fetch('api/' + path, {
@@ -117,15 +123,15 @@ let tick = 0;
 const newest = new Map();   // path -> number of the newest data saved for it
 const isNewer = (path, n) => n > (newest.get(path) || 0);
 const mark = (path, n) => { if (isNewer(path, n)) newest.set(path, n); };
-async function fetchDoc(path) {
+async function fetchDoc(path, quiet) {
   const n = ++tick;
-  const r = await api('doc?path=' + encodeURIComponent(path));
+  const r = await api('doc?path=' + encodeURIComponent(path), undefined, quiet);
   if (!isNewer(path, n)) return;
   mark(path, n); saveServerDoc(path, r.exists ? r.data : null);
 }
-async function fetchCol(path) {
+async function fetchCol(path, quiet) {
   const n = ++tick;
-  const r = await api('docs?collection=' + encodeURIComponent(path));
+  const r = await api('docs?collection=' + encodeURIComponent(path), undefined, quiet);
   if (!isNewer(path, n)) return;
   mark(path, n);
   ls.set(ckey(path), r.docs.map(d => ({ id: d.id, data: d.data })));
@@ -171,9 +177,9 @@ function emit(l, fromCache) {
   try { l.next(l.ref.type === 'doc' ? docSnap(p, viewDoc(p), fromCache) : colSnap(viewCol(p), fromCache)); }
   catch (e) { console.error(e); }
 }
-async function refresh(l) {
+async function refresh(l, quiet) {
   try {
-    await (l.ref.type === 'doc' ? fetchDoc(l.ref.path) : fetchCol(l.ref.path));
+    await (l.ref.type === 'doc' ? fetchDoc(l.ref.path, quiet) : fetchCol(l.ref.path, quiet));
     l.fromServer = true; l.retry = 0; emit(l, false);
   } catch (e) {
     if (e.code === 'unauthenticated') return;
@@ -191,7 +197,7 @@ function changed(path) {
   for (const l of listeners) {
     const p = l.ref.path;
     if (p !== path && p !== parentOf(path)) continue;
-    clearTimeout(due.get(l)); due.set(l, setTimeout(() => { due.delete(l); refresh(l); }, 60));
+    clearTimeout(due.get(l)); due.set(l, setTimeout(() => { due.delete(l); refresh(l, true); }, 60));
   }
 }
 function showLocal(path) {
