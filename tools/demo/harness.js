@@ -52,6 +52,7 @@ export async function register(p, name, email, pass = 'secret123', { typeDelay =
   await p.locator('#heroCta').click();
   const fill = async (sel, v) => typeDelay ? p.locator(sel).pressSequentially(v, { delay: typeDelay }) : p.locator(sel).fill(v);
   await fill('#aName', name); await fill('#aEmail', email); await fill('#aPass', pass); await fill('#aPass2', pass);
+  await p.locator('#aTerms').check();
   await p.locator('#aGo').click();
   await p.locator('#auth.hidden').waitFor({ state: 'attached' });
   await p.locator('#main').waitFor();

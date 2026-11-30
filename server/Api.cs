@@ -9,7 +9,7 @@ namespace SharedLists;
 
 public static class Api
 {
-    public record Creds(string? Email, string? Password, string? Name);
+    public record Creds(string? Email, string? Password, string? Name, string? TermsVersion = null);
     public record Profile(string? DisplayName);
     public record ResetStart(string? Email);
     public record ResetFinish(string? Code, string? Password);
@@ -26,9 +26,19 @@ public static class Api
     {
         var auth = app.MapGroup("/api/auth");
 
-        auth.MapPost("/register", async (Creds c, AuthService svc) =>
+        auth.MapPost("/register", async (Creds c, AuthService svc, IDocumentStore store) =>
         {
-            try { var (a, token) = await svc.RegisterAsync(c.Email, c.Password, c.Name); return Results.Ok(new { token, user = UserJson(a) }); }
+            try
+            {
+                var (a, token) = await svc.RegisterAsync(c.Email, c.Password, c.Name, c.TermsVersion);
+                // which terms this account agreed to, and when (see Auth/Terms.cs)
+                await store.MutateAsync(Terms.DocPath(a.Uid), _ => Task.FromResult<JsonObject?>(new JsonObject
+                {
+                    ["version"] = Terms.Version,
+                    ["acceptedAt"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                }));
+                return Results.Ok(new { token, user = UserJson(a) });
+            }
             catch (AuthError e) { return Err(e.Code); }
         }).RequireRateLimiting("auth");
 
@@ -75,6 +85,9 @@ public static class Api
             try { await svc.FinishResetAsync(r.Code, r.Password); return Results.Ok(); }
             catch (AuthError e) { return Err(e.Code); }
         }).RequireRateLimiting("auth");
+
+        // public settings the pages show: Contact:Email in appsettings.json (or the Contact__Email app setting on Azure)
+        app.MapGet("/api/config", (IConfiguration config) => Results.Ok(new { contactEmail = config["Contact:Email"] ?? "" }));
 
         var data = app.MapGroup("/api").RequireAuthorization();
 
