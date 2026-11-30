@@ -78,8 +78,8 @@ test('ADM-02 numbers and the people list show a new person with their lists', as
   const a = await adminPhone(); await a.goto(BASE + '/admin/');
   await findPerson(a, p.email);
   await row(a, p.email).locator('.prow').click();
-  const facts = await row(a, p.email).locator('.facts').innerText();
-  assert.match(facts, /Lists\s*1/); assert.match(facts, /Items\s*1/);
+  const facts = await row(a, p.email).locator('.counts').innerText();
+  assert.match(facts, /1\s*Lists/); assert.match(facts, /1\s*Items/);
   assert.match(await a.locator('#tiles').innerText(), /People/);
   await close(p, a);
 });
@@ -115,7 +115,7 @@ test('ADM-04 delete asks for the email, then the account and its lists are gone'
   const a = await adminPhone(); await a.goto(BASE + '/admin/');
   await findPerson(a, p.email);
   await row(a, p.email).locator('.prow').click();
-  await row(a, p.email).getByRole('button', { name: 'Delete account' }).click();
+  await row(a, p.email).getByRole('button', { name: 'Delete', exact: true }).click();
   assert.equal(await a.locator('#shGo').isDisabled(), true);
   await a.fill('#shIn', 'not-their@email.com');
   assert.equal(await a.locator('#shGo').isDisabled(), true);
