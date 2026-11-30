@@ -1,11 +1,11 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=41";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=41";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=41";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=41";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=41";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=42";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=42";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=42";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=42";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=42";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -501,6 +501,17 @@ function ensureNotes(){
     if (mode==='trips') render();
   }, ()=>{}));
 }
+// Note card footer: who last changed the note (avatar + name) and when, split by a hairline.
+function noteByline(by, ts){
+  const f=el('div','nm'), mine=by===me, w=whoName(by), name=w.charAt(0).toUpperCase()+w.slice(1);
+  const av=el('span','nm-av',initialsOf(mine?me:by)); av.setAttribute('aria-hidden','true');
+  if (!mine) av.style.background=avatarColor(by);
+  const who=el('span','nm-who',name); who.dir='auto';
+  const tm=el('time','nm-when',when(ts)); tm.dateTime=new Date(ts).toISOString();
+  f.title=t('whoWhen',{name, when:when(ts)});
+  f.append(av, who, tm);
+  return f;
+}
 function renderNotes(){
   const ro=!canEdit(), all=sortNotes([...notes.values()]), shown=all.filter(n=>noteMatches(n, itemQuery));
   $('summary').textContent = notesCount(all.length);
@@ -521,7 +532,7 @@ function renderNotes(){
     const c=el('button','note-card'); c.type='button'; c.dataset.note=n.id;
     const nt=el('div','nt', noteTitle(n) || t('untitled')); nt.dir='auto'; c.appendChild(nt);
     const sn=noteSnippet(n); if (sn){ const ns=el('div','ns', sn); ns.dir='auto'; c.appendChild(ns); }
-    if (n.updatedAt) c.appendChild(el('div','nm', t('whoWhen',{name:whoName(n.updatedBy||n.createdBy), when:when(n.updatedAt)})));
+    if (n.updatedAt) c.appendChild(noteByline(n.updatedBy||n.createdBy||t('someone'), n.updatedAt));
     c.onclick=()=>openNote(n.id);
     grid.appendChild(c);
   }
