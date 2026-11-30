@@ -107,12 +107,14 @@ section{scroll-margin-top:72px}
 
 </main>
 <script>
-// Where people write for questions and account deletion.
-const CONTACT = 'ib.youssef@hotmail.com';
-for (const s of document.querySelectorAll('.contact')) {
-  if (CONTACT) { const a = document.createElement('a'); a.href = 'mailto:' + CONTACT; a.textContent = CONTACT; a.dir = 'ltr'; s.append(a); }
-  else s.textContent = '[contact email]';
-}
+// Where people write for questions and account deletion: Contact:Email in server/appsettings.json
+// (on Azure it can also be changed without a release: App Service > Environment variables > Contact__Email).
+fetch('../api/config').then(r => r.json()).then(({ contactEmail }) => {
+  if (!contactEmail) return;
+  for (const s of document.querySelectorAll('.contact')) {
+    const a = document.createElement('a'); a.href = 'mailto:' + contactEmail; a.textContent = contactEmail; a.dir = 'ltr'; s.replaceChildren(a);
+  }
+}).catch(() => {});
 // language: ?lang=ar|en, else the app's choice, else the site's, else the phone's
 let lang = 'en';
 try {

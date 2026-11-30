@@ -26,6 +26,10 @@ Live: https://sharedlists.azurewebsites.net
   from the app's previous host (Firebase) keep their uid and password: their scrypt hash (stored as `fbscrypt:...`)
   is checked with the old project's hash settings (`ImportedPasswordHash__*` app settings; the older name
   `FirebaseHash__*` is still read) and replaced by a standard ASP.NET Core hash on first sign-in.
+- **Terms** (`Auth/Terms.cs`, page `terms/`): sign-up needs the current terms version; each account's agreement is
+  kept in `terms/{uid}` (server only).
+- **Contact email** shown on the terms page: `Contact:Email` in `appsettings.json`. On Azure it can be changed
+  without a release by adding the app setting `Contact__Email` (App Service > Environment variables); that wins over the file.
 - **Live updates**: SignalR hub at `/hub`. The app watches documents/collections; on a change the server sends the
   path and the app fetches it. `store.js` also keeps the last data seen and a queue of unsent actions in
   localStorage, so lists open and can be edited offline.

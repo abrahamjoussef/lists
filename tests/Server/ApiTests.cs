@@ -117,6 +117,13 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Config_gives_the_contact_email_to_anyone()
+    {
+        var c = (await f.CreateClient().GetFromJsonAsync<JsonObject>("/api/config"))!;
+        Assert.Contains("@", (string)c["contactEmail"]!);
+    }
+
+    [Fact]
     public async Task Sign_out_ends_the_session()
     {
         var p = await Register();

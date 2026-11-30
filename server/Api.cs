@@ -86,6 +86,9 @@ public static class Api
             catch (AuthError e) { return Err(e.Code); }
         }).RequireRateLimiting("auth");
 
+        // public settings the pages show: Contact:Email in appsettings.json (or the Contact__Email app setting on Azure)
+        app.MapGet("/api/config", (IConfiguration config) => Results.Ok(new { contactEmail = config["Contact:Email"] ?? "" }));
+
         var data = app.MapGroup("/api").RequireAuthorization();
 
         data.MapGet("/doc", async (string path, ClaimsPrincipal u, Rules rules, IDocumentStore store) =>
