@@ -107,8 +107,8 @@ section{scroll-margin-top:72px}
 
 </main>
 <script>
-// Where people write for questions and account deletion. Empty shows a placeholder until it is set.
-const CONTACT = '';
+// Where people write for questions and account deletion.
+const CONTACT = 'ib.youssef@hotmail.com';
 for (const s of document.querySelectorAll('.contact')) {
   if (CONTACT) { const a = document.createElement('a'); a.href = 'mailto:' + CONTACT; a.textContent = CONTACT; a.dir = 'ltr'; s.append(a); }
   else s.textContent = '[contact email]';
