@@ -74,6 +74,9 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
 
 test('ADM-02 numbers and the people list show a new person with their lists', async () => {
   const p = await person('Lina Haddad');
+  // new accounts start with no lists: make one first
+  await p.click('#newBtn'); await p.click('#newListBtn'); await p.fill('#lName', 'Groceries'); await p.click('#lSave');
+  await p.locator('.ltab.on', { hasText: 'Groceries' }).waitFor();
   await p.fill('#addInput', 'bread'); await p.press('#addInput', 'Enter'); await sleep(300);
   const a = await adminPhone(); await a.goto(BASE + '/admin/');
   await findPerson(a, p.email);

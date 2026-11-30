@@ -299,7 +299,9 @@ function render(){
   if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
   if (hasList()) shownType=curType();
   renderSearchBar();
-  if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.remove('hidden'); return renderNoLists(); }
+  // no lists or notebooks yet: no List/Shop/History tabs or progress bar, just the way to make the first one
+  $('mPlan').parentElement.classList.toggle('hidden', !hasList());
+  if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
   const nl = isNotes();
   $('mPlan').textContent = t(nl ? 'tabNotes' : 'tabList');
@@ -902,7 +904,8 @@ let sharedLoaded=false, uid=null, myEmail='', owner=null, unsubs=[], sharedWithM
 // what others share with me = their sharedWithMe docs + invites sent to my email before I had an account
 let swDocs=[], invDocs=[], swLoaded=false, invLoaded=false, swCache=false, invCache=false, openInvite=false;
 // several lists per person: 'main' lives at ulists/{owner}/, the rest at ulists/{owner}/lists/{id}/
-let listId='main', lists=[], tripIds=[], curBase='', listsLoaded=false, mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}, mainDateFixed=false;
+// newAccount: signed up just now, so there is no main list (new accounts start with no lists or notebooks)
+let reachTimer=0, newAccount=false, listId='main', lists=[], tripIds=[], curBase='', listsLoaded=false, mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}, mainDateFixed=false;
 const pendingLists = new Set();
 const mainCustom = () => !!(mainInfo.name || mainInfo.emoji!=='🛒' || (mainInfo.type && mainInfo.type!=='shopping'));
 const mainEntry = () => ({id:'main', name:mainInfo.name||t('mainList'), emoji:mainInfo.emoji||'🛒', description:mainInfo.description||'', type:mainInfo.type||'shopping', createdAt:mainInfo.createdAt||0});
@@ -1228,9 +1231,11 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) close
 function openList(o, lid){
   if (noteEd) closeNote(true);   // sends what was typed to the list it belongs to
   unsubs.forEach(f=>{ try{f()}catch(e){} }); unsubs=[];
-  if (o!==owner){ lists=[]; listsLoaded=false; mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}; }
+  clearTimeout(reachTimer);   // the "can't reach" warning was for the list we're leaving
+  const fresh = o===uid && newAccount;
+  if (o!==owner){ lists=[]; listsLoaded=false; mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:fresh}; }
   owner=o; store('listsOwner', o);
-  listId = lid || store('lastList:'+o) || 'main';
+  listId = lid || store('lastList:'+o) || (fresh ? 'none' : 'main');
   if (listsLoaded && (listId==='none' ? allLists().length : !allLists().some(l=>l.id===listId)) && !pendingLists.has(listId)) listId=firstListId();
   store('lastList:'+o, listId);
   items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus(''); readyHint=false;
@@ -1256,7 +1261,7 @@ function openList(o, lid){
     unsubs.push(listen(collection('ulists/'+o+'/lists'), snap=>{
       if (o!==owner) return;
       const md = snap.docs.find(d=>d.id==='main');
-      mainInfo = parseMain(md ? (md.data()||{}) : {});
+      mainInfo = parseMain(md ? (md.data()||{}) : (newAccount ? {deleted:true} : {}));
       // the main list existed before dates were recorded: date it from when the account was created
       if (!mainInfo.createdAt && !mainInfo.deleted && !mainDateFixed && (!snap.metadata || !snap.metadata.fromCache)){
         mainDateFixed=true;
@@ -1289,7 +1294,7 @@ function openList(o, lid){
   if (!hasList()) return;   // no lists: only the list of lists is watched
   const curListAt = listId;
   let reachWarn=false;
-  let timer = setTimeout(()=>{ reachWarn=true; setStatus(t('cantReach'), true, true); }, 10000);
+  const timer = reachTimer = setTimeout(()=>{ reachWarn=true; setStatus(t('cantReach'), true, true); }, 10000);
   unsubs.push(db.collection('items').listen(snap=>{
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
@@ -1697,6 +1702,7 @@ renderCatPick(); render();
     if (started) return; started = true;
     $('auth').classList.add('hidden');
     uid = user.uid; myEmail = (user.email||'').toLowerCase();
+    newAccount = !!window._pendingName;
     me = window._pendingName || user.displayName || myEmail.split('@')[0] || 'Me';
     names[me] = me;
     // make sure my profile + email lookup exist
