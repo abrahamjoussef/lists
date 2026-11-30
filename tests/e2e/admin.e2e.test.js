@@ -47,9 +47,18 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
   const sam = await person('Sam Reed');
   await sam.click('#userBtn');
   assert.equal(await sam.locator('#uAdmin').count(), 0);
-  await sam.goto(BASE + '/admin/');
-  await sam.locator('#gate', { hasText: 'is not an admin' }).waitFor();
-  assert.equal(await sam.locator('#body').isVisible(), false);
+  // note every moment the admin parts are on screen, from the very first paint, through a load and a refresh
+  await sam.context().addInitScript(() => {
+    window.__shown = 0;
+    const check = () => { const b = document.getElementById('body'); if (b && !b.hidden) window.__shown++; };
+    new MutationObserver(check).observe(document, { subtree: true, childList: true, attributes: true });
+  });
+  for (const go of [() => sam.goto(BASE + '/admin/'), () => sam.reload()]){
+    await go();
+    await sam.locator('#gate', { hasText: 'is not an admin' }).waitFor();
+    assert.equal(await sam.evaluate(() => window.__shown), 0, 'the admin parts showed before the not-an-admin message');
+    assert.equal(await sam.locator('#refresh').isVisible(), false);
+  }
 
   const anon = await phone(browser); await anon.goto(BASE + '/admin/');
   await anon.locator('#gate', { hasText: 'Sign in to the app first' }).waitFor();
