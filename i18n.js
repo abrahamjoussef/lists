@@ -155,6 +155,11 @@ const EN = {
   helpTitle: 'Help', helpHello: 'Hi! Ask me anything about using Shared Lists: lists, notebooks, sharing, your account.',
   helpQ1: 'How do I share a list?', helpQ2: 'How do I tick things off?', helpQ3: 'How do I get back an older note?', helpQ4: 'How do I install the app?',
   helpPh: 'Ask a question about the app…', helpSend: 'Send', helpThinking: 'Writing an answer…',
+  // loading feedback (busy.js): the pill at the top, busy buttons and first-load states
+  busySave: 'Saving…', busyLoad: 'Loading…', busyWork: 'Still working…', busySlow: 'The server is waking up. This can take up to 30 seconds.',
+  signingIn: 'Signing in…', creatingAccount: 'Creating your account…', sendingReset: 'Sending the link…', savingBtn: 'Saving…', signingOut: 'Signing out…',
+  sharingNow: 'Sharing…', removingNow: 'Removing…', helpSending: 'Sending…',
+  loadingLists: 'Loading your lists…', loadingList: 'Loading the list…', loadingNotes: 'Loading the notes…', loadingVersions: 'Loading earlier versions…',
   helpScope: 'Answers questions about using Shared Lists only.', helpTooMany: 'That’s a lot of questions at once. Please wait a minute and try again.',
 };
 
@@ -310,6 +315,10 @@ const AR = {
   helpTitle: 'المساعدة', helpHello: 'أهلًا! اسألني أي شيء عن استخدام قوائم مشتركة: القوائم، الدفاتر، المشاركة، حسابك.',
   helpQ1: 'كيف أشارك قائمة؟', helpQ2: 'كيف أحدد ما أنجزته؟', helpQ3: 'كيف أسترجع نسخة سابقة من ملاحظة؟', helpQ4: 'كيف أثبّت التطبيق؟',
   helpPh: 'اكتب سؤالك عن التطبيق…', helpSend: 'إرسال', helpThinking: 'جارٍ كتابة الإجابة…',
+  busySave: 'جارٍ الحفظ…', busyLoad: 'جارٍ التحميل…', busyWork: 'ما زال العمل جاريًا…', busySlow: 'الخادم يستيقظ الآن، وقد يستغرق ذلك حتى 30 ثانية.',
+  signingIn: 'جارٍ تسجيل الدخول…', creatingAccount: 'جارٍ إنشاء حسابك…', sendingReset: 'جارٍ إرسال الرابط…', savingBtn: 'جارٍ الحفظ…', signingOut: 'جارٍ تسجيل الخروج…',
+  sharingNow: 'جارٍ المشاركة…', removingNow: 'جارٍ الإزالة…', helpSending: 'جارٍ الإرسال…',
+  loadingLists: 'جارٍ تحميل قوائمك…', loadingList: 'جارٍ تحميل القائمة…', loadingNotes: 'جارٍ تحميل الملاحظات…', loadingVersions: 'جارٍ تحميل النسخ السابقة…',
   helpScope: 'يجيب فقط عن الأسئلة المتعلقة باستخدام قوائم مشتركة.', helpTooMany: 'أسئلة كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.',
 };
 

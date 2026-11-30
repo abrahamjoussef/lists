@@ -1,13 +1,17 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=59";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=59";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=59";
-import { openHelp } from "./help.js?v=59";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=59";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=59";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=60";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=60";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=60";
+import { openHelp } from "./help.js?v=60";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./busy.js?v=60";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=60";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=60";
 applyStatic();
+setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
+// "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
+function loadingBlock(msg){ const e=el('div','empty loading-state'); e.setAttribute('role','status'); const sp=el('span','spin'); sp.setAttribute('aria-hidden','true'); e.append(sp, el('div',null,msg)); return e; }
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
 const tl = (key, vars) => { const s=(TYPE_TEXT[lang]||TYPE_TEXT.en)[key] ?? TYPE_TEXT.en[key]; return s==null ? t(key,vars) : (vars ? s.replace(/\{(\w+)\}/g,(_,k)=>vars[k]??'') : s); };
@@ -23,7 +27,7 @@ const guessCat = name => guessCatFor(name, curType());
 // ---- state ----
 let db=null, user=null, me=null, items=new Map(), recent=[], mode='plan', pickedCat=null, offline=false;
 const names = {}; // id -> display name
-let editing=null, editCat=null, trips=[];
+let editing=null, editCat=null, trips=[], itemsSeen=false;
 const $ = id=>document.getElementById(id);
 
 try{ mode = localStorage.getItem('listsMode')||'plan'; if (mode==='shop') mode='tick'; }catch(e){}
@@ -213,6 +217,12 @@ function itemRow(it){
 
 function renderNoLists(){
   const ro=!canEdit(), mine=owner===uid;
+  if (!listsLoaded && owner){   // still finding out which lists there are: don't offer "create your first list" yet
+    $('summary').textContent = t('loading');
+    $('bar').style.width='0'; $('addbar').classList.add('hidden');
+    document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
+    const main=$('main'); main.innerHTML=''; main.className=''; main.appendChild(loadingBlock(t('loadingLists'))); return;
+  }
   $('summary').textContent = t('noListsSummary');
   $('bar').style.width='0';
   $('addbar').classList.add('hidden');
@@ -317,7 +327,8 @@ function render(){
   const all = itemQuery ? every.filter(itemMatches) : every;
   const todo = all.filter(i=>!i.done), done = all.filter(i=>i.done);
   const allTodo = every.filter(i=>!i.done), allDone = every.filter(i=>i.done);
-  $('summary').textContent = every.length ? tw('summary',{todo:allTodo.length, done:allDone.length}) : t('nothingYet');
+  const waiting = !itemsSeen && !every.length;   // the list hasn't arrived yet (nothing kept on this phone)
+  $('summary').textContent = every.length ? tw('summary',{todo:allTodo.length, done:allDone.length}) : t(waiting ? 'loading' : 'nothingYet');
   $('mTick').textContent = tw('tabTick'); $('addInput').placeholder = tw('addPlaceholder');
   $('bar').style.width = every.length ? (allDone.length/every.length*100)+'%' : '0';
   $('mPlan').classList.toggle('on', mode==='plan');
@@ -329,6 +340,7 @@ function render(){
 
   const main = $('main'); main.innerHTML=''; main.className = mode==='tick'?'tick':'';
   if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); main.appendChild(v); }
+  if (waiting && !itemQuery){ main.appendChild(loadingBlock(t('loadingList'))); return; }
   if (mode==='trips'){ renderHistory(main); return; }
   if (itemQuery){
     main.appendChild(el('div','label search-count', t('searchCount',{n:all.length, q:itemQuery})));
@@ -481,7 +493,7 @@ $('mHist').onclick=()=>{mode='trips'; render();};
 // Every save is a server action (note.create / note.save / note.restore / note.delete). The server keeps each
 // version under notes/{id}/versions and logs who did what in meta/activity (the History tab of a notes list).
 // Typing saves by itself after a short pause; offline, saves wait in the outbox like every other change.
-let notes=new Map(), notesLoaded=false, activity=[], notesFor=null, noteEd=null;
+let notes=new Map(), notesLoaded=false, notesSeen=false, activity=[], notesFor=null, noteEd=null;
 const isNotes = () => hasList() && curType()==='notes';
 const parseNote = (id,v) => ({id, title:String(v.title||'').slice(0,120), body:String(v.body||''), createdAt:+v.createdAt||0, createdBy:v.createdBy?String(v.createdBy):'',
   updatedAt:+v.updatedAt||0, updatedBy:v.updatedBy?String(v.updatedBy):'', rev:+v.rev||1, versions:+v.versions||0});
@@ -493,10 +505,11 @@ function ensureNotes(){
   unsubs.push(db.collection('notes').listen(snap=>{
     if (o!==owner || lid!==listId) return;
     notes=new Map(snap.docs.map(d=>[d.id, parseNote(d.id, d.data()||{})]));
+    notesSeen=true;
     if (!snap.metadata.fromCache) notesLoaded=true;
     noteArrived();
     render();
-  }, ()=>{}));
+  }, ()=>{ notesSeen=true; if (o===owner && lid===listId) render(); }));
   unsubs.push(db.doc('meta/activity').listen(snap=>{
     if (o!==owner || lid!==listId) return;
     const v = snap.exists ? snap.data() : null;
@@ -517,11 +530,13 @@ function noteByline(by, ts){
 }
 function renderNotes(){
   const ro=!canEdit(), all=sortNotes([...notes.values()]), shown=all.filter(n=>noteMatches(n, itemQuery));
-  $('summary').textContent = notesCount(all.length);
+  const waiting = !notesSeen && !all.length;   // the notebook hasn't arrived yet
+  $('summary').textContent = waiting ? t('loading') : notesCount(all.length);
   $('addbar').classList.add('hidden');
   document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
   const main=$('main'); main.innerHTML=''; main.className='notes';
   if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); main.appendChild(v); }
+  if (waiting && !itemQuery){ main.appendChild(loadingBlock(t('loadingNotes'))); return; }
   if (mode==='trips') return renderActivity(main);
   if (!ro && !itemQuery){ const b=el('button','new-note',t('newNote')); b.type='button'; b.id='newNoteBtn'; b.onclick=newNote; main.appendChild(b); }
   if (itemQuery){
@@ -754,7 +769,7 @@ function renderNoteSheet(){
     box.appendChild(el('h3',null,t('versionsTitle')));
     box.appendChild(el('p','sub',t('versionsSub')));
     const vs=E.versions;
-    if (!vs){ box.appendChild(el('div','empty',t('loading'))); }
+    if (!vs){ box.appendChild(loadingBlock(t('loadingVersions'))); }
     else if (!vs.length){ box.appendChild(el('div','empty',t('noVersions'))); }
     else {
       const g=el('div','group versions');
@@ -842,8 +857,11 @@ function setAuthMode(m){
     f.onclick=async()=>{
       const email=$('aEmail').value.trim();
       if(!email){ authAlert(t('typeEmailFirst'), {fields:['aEmail']}); return; }
+      clearAuthAlert();
+      const idle=busyButton(f, t('sendingReset'));
       try{ await requestPasswordReset(email); authAlert(t('resetSent'), {kind:'ok'}); }
       catch(e){ authError(e); }
+      idle();
     };
     sw.appendChild(f);
   }
@@ -916,7 +934,7 @@ $('authForm').addEventListener('submit', async e=>{
   if(!email || !pass){ authAlert(t('enterEmailPass'), {fields:[!email&&'aEmail', !pass&&'aPass'].filter(Boolean)}); return; }
   if(authMode==='register' && pass!==$('aPass2').value){ authAlert(t($('aPass2').value?'passMismatch':'confirmPassNeeded'), {fields:['aPass2']}); return; }
   if(authMode==='register' && !$('aTerms').checked){ authAlert(t('termsNeeded'), {fields:['aTerms']}); return; }
-  $('aGo').disabled=true;
+  const idle=busyButton($('aGo'), t(authMode==='register' ? 'creatingAccount' : 'signingIn'));
   try{
     if(authMode==='register'){
       window._pendingName = name;   // set first: the account is made with this name and the sign-in is reported at once
@@ -926,7 +944,7 @@ $('authForm').addEventListener('submit', async e=>{
     }
     store('listsRegistered','1');
   }catch(err){ window._pendingName = null; authError(err); }
-  $('aGo').disabled=false;
+  idle();
 });
 
 // ---- people: own list + lists shared with me ----
@@ -1219,16 +1237,23 @@ function renderUserMenu(){
   const em=document.createElement('input'); em.id='uEmail'; em.value=myEmail; em.readOnly=true; em.disabled=true; box.appendChild(em);
   if (U.err) box.appendChild(el('div','lerr',U.err));
   if (U.msg) box.appendChild(el('div','umsg',U.msg));
-  const save=el('button','btn btn-primary u-save',t('saveProfile')); save.type='button'; save.id='uSave'; save.disabled=U.busy; save.onclick=saveProfile; box.appendChild(save);
+  const save=el('button','btn btn-primary u-save',t('saveProfile')); save.type='button'; save.id='uSave'; save.onclick=saveProfile; box.appendChild(save);
+  if (U.busy) busyLook(save, t('savingBtn'));
   const menu=el('div','u-menu');
   const reset=el('button','u-item','🔑 '+t('resetPassword')); reset.type='button'; reset.id='uReset';
-  reset.onclick=async()=>{ try{ await requestPasswordReset(myEmail); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); } renderUserMenu(); };
+  if (U.resetting) busyLook(reset, t('sendingReset'));
+  reset.onclick=async()=>{
+    if (U.resetting) return;
+    U.resetting=true; U.msg=''; U.err=''; renderUserMenu();
+    try{ await buttonWork(requestPasswordReset(myEmail)); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); }
+    U.resetting=false; renderUserMenu();
+  };
   const lang=el('button','u-item','🌐 '+t('langSwitch')); lang.type='button'; lang.onclick=()=>setLang(isAr?'en':'ar');
   const site=el('a','u-item',t('aboutApp')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
   // only for accounts in the Admin:Emails setting (the server checks it again on every admin call)
   const admin=el('a','u-item','🛡️ '+t('adminPage')); admin.href='admin/'; admin.id='uAdmin';
   const out=el('button','u-item danger','↩ '+t('signOut')); out.type='button'; out.id='uSignOut';
-  out.onclick=async()=>{ try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
+  out.onclick=async()=>{ busyButton(out, t('signingOut')); try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const inst=el('button','u-item','📲 '+t('installApp')); inst.type='button'; inst.id='uInstall';
   inst.onclick=async()=>{
@@ -1252,7 +1277,7 @@ async function saveProfile(){
   U.busy=true; U.err=''; renderUserMenu();
   try{
     // the server renames the account and tells the people I share with
-    await serverAct('profile.rename', {name});
+    await buttonWork(serverAct('profile.rename', {name}));
     const cu=currentUser(); if (cu) cu.displayName=name;
     me=name; names[me]=me;
     U.busy=false; U.msg=t('profileSaved'); renderUserBtn(); renderSwitcher(); render(); renderUserMenu();
@@ -1269,8 +1294,8 @@ function openList(o, lid){
   listId = lid || store('lastList:'+o) || (fresh ? 'none' : 'main');
   if (listsLoaded && (listId==='none' ? allLists().length : !allLists().some(l=>l.id===listId)) && !pendingLists.has(listId)) listId=firstListId();
   store('lastList:'+o, listId);
-  items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus(''); readyHint=false;
-  notes=new Map(); notesLoaded=false; activity=[]; notesFor=null;
+  items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus(''); readyHint=false; itemsSeen=false;
+  notes=new Map(); notesLoaded=false; notesSeen=false; activity=[]; notesFor=null;
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
   curBase = hasList() ? listBase(o, listId) : '';
   db = hasList() ? mkDb(curBase) : null;
@@ -1333,11 +1358,12 @@ function openList(o, lid){
   unsubs.push(db.collection('items').listen(snap=>{
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
+    itemsSeen=true;
     items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:Math.max(1,+v.qty||1), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
-  }, err=>{ clearTimeout(timer);
+  }, err=>{ clearTimeout(timer); itemsSeen=true; if (!editing) render();
     if (err.code==='permission-denied'){ setStatus(t('noAccess'), true); if(o!==uid) setTimeout(()=>openList(uid), 1500); }
     else setStatus(t('liveStopped'), true, true); }));
   const myList=listId;
@@ -1360,6 +1386,8 @@ function openList(o, lid){
 }
 
 // ---- sharing page ----
+// shareWork: the one sharing change on its way ({kind:'role', who, list, role} | {kind:'remove', who} | {kind:'back', who}), shown on its button
+let shareWork=null;
 let shareOpen=false, shareMsg='', shareOk=false, shareBusy=false, shareConfirm=null, shareInviteRole='edit', shareMail=null, myListsCache=null, shareSel=new Set(), shareOpenPerson=null, shareQuery='', sharePickQuery='';
 // my own lists, to choose which ones each person can open
 function myOwnLists(){ return owner===uid ? allLists() : (myListsCache||[]); }
@@ -1485,7 +1513,7 @@ function renderSharing(msg, ok){
   form.appendChild(roles);
   if(groups.length && !shareSel.size) form.appendChild(el('p','share-hint',t('pickNone')));
   const add=document.createElement('button'); add.type='submit'; add.className='btn btn-primary share-go'; add.id='shareAddBtn'; add.disabled=shareBusy;
-  if(shareBusy){ add.appendChild(el('span','spin')); add.setAttribute('aria-label',t('adding')); } else add.textContent=t('shareBtn');
+  if(shareBusy) busyLook(add, t('sharingNow')); else add.textContent=t('shareBtn');
   form.appendChild(add);
   form.onsubmit=e=>{ e.preventDefault(); if(!shareBusy) addMember(inp.value); };
   card.appendChild(form);
@@ -1546,6 +1574,8 @@ function renderSharing(msg, ok){
                 const b=el('button','seg-b'+(cur===val?' on':''),lab); b.type='button'; b.dataset.role=val||'none';
                 b.setAttribute('role','radio'); b.setAttribute('aria-checked',cur===val?'true':'false');
                 b.onclick=()=>{ if(cur===val) return; if(p.pending) setInviteAccess(p.inviteEmail,l,val); else setListAccess(p.uid,p.name,p.email,l,val); };
+                const w=shareWork;
+                if(w && w.kind==='role' && w.who===p.uid && w.list===l.id){ b.disabled=true; b.classList.toggle('on', w.role===val); if(w.role===val) busyLook(b, lab); }
                 seg.appendChild(b);
               }
               row.appendChild(seg); box.appendChild(row);
@@ -1560,14 +1590,17 @@ function renderSharing(msg, ok){
           c.appendChild(el('div',null,p.pending ? t('confirmCancelInvite',{email:p.inviteEmail}) : t('confirmRemove',{name:p.name})));
           const r=el('div','row2');
           const cancel=el('button','btn',t('cancel')); cancel.type='button'; cancel.onclick=()=>{ shareConfirm=null; renderSharing(); };
-          const yes=el('button','btn btn-danger-solid',t('remove')); yes.type='button'; yes.onclick=()=>{ shareConfirm=null; if(p.pending) removeInvite(p.inviteEmail); else removeMember(p.uid,p.name); };
+          const yes=el('button','btn btn-danger-solid',t('remove')); yes.type='button'; yes.onclick=()=>{ if(shareWork && shareWork.kind==='remove' && shareWork.who===p.uid) return; if(p.pending) removeInvite(p.inviteEmail); else removeMember(p.uid,p.name); };
+          if(shareWork && shareWork.kind==='remove' && shareWork.who===p.uid){ busyLook(yes, t('removingNow')); cancel.disabled=true; }
           r.append(cancel,yes); c.appendChild(r); m.appendChild(c);
         } else {
           const acts=el('div','acts');
           if(p.canEditMine && nAcc){ const grants=mine.filter(l=>(p.access||{})[l.id]).map(l=>({name:l.name, emoji:l.emoji, role:p.access[l.id]}));
             const m2=el('a','btn btn-soft','✉️ '+t('emailThem',{name:p.pending?'':p.name}).trim()); m2.href=p.pending ? mailtoFor('',p.inviteEmail,grants,true) : mailtoFor(p.name,p.email,grants); m2.target='_blank'; m2.rel='noopener'; acts.appendChild(m2); }
           if(p.sharedWithMe){ const o=el('button','btn btn-soft',t('openTheirList')); o.type='button'; o.onclick=()=>{ closeSharing(); openList(p.uid); }; acts.appendChild(o); }
-          if(!p.canEditMine){ const s=el('button','btn',t('shareMyList')); s.type='button'; s.onclick=()=>addPerson({uid:p.uid, name:p.name, email:p.email}, []); acts.appendChild(s); }
+          if(!p.canEditMine){ const s=el('button','btn',t('shareMyList')); s.type='button'; s.onclick=()=>shareBack(p);
+            if(shareWork && shareWork.kind==='back' && shareWork.who===p.uid) busyLook(s, t('sharingNow'));
+            acts.appendChild(s); }
           acts.appendChild(el('span','sp'));
           if(p.canEditMine){ const rm=el('button','btn btn-danger',t('remove')); rm.type='button'; rm.onclick=()=>{ shareConfirm=p.uid; renderSharing(); }; acts.appendChild(rm); }
           m.appendChild(acts);
@@ -1614,9 +1647,9 @@ async function addMember(email){
   const invited=!!myInvites[email];
   if((known || invited) && !sel.length) return renderSharing(t('fPickFirst',{name:known?known.name:email}));
   shareBusy=true; renderSharing('');
-  if(known) await giveAccess({uid:known.uid, name:known.name, email}, sel, shareInviteRole);
-  else if(invited) await giveAccess({email, pending:true}, sel, shareInviteRole);
-  else await addPerson({email}, sel, shareInviteRole);
+  await buttonWork(known ? giveAccess({uid:known.uid, name:known.name, email}, sel, shareInviteRole)
+    : invited ? giveAccess({email, pending:true}, sel, shareInviteRole)
+    : addPerson({email}, sel, shareInviteRole));
   shareBusy=false; renderSharing();
 }
 // set one role on several of my lists for a person (or an invite) who is already on my People list
@@ -1664,18 +1697,30 @@ async function addPerson(who, sel, role){
   if (pending) return renderSharing(sel.length ? t('fInvited',{email, list:joinNames(sel)}) : t('fInvitedNone',{email}), true);
   renderSharing(sel.length ? t(role==='view'?'fListView':'fListEdit',{name:fname||t('they'), list:joinNames(sel)}) : t('fAdded',{name:fname||t('they')}), true);
 }
+// "Share my lists" with someone who shares with me
+async function shareBack(p){
+  if(shareWork && shareWork.kind==='back' && shareWork.who===p.uid) return;
+  const work=shareWork={kind:'back', who:p.uid}; renderSharing();
+  await buttonWork(addPerson({uid:p.uid, name:p.name, email:p.email}, []));
+  if(shareWork===work){ shareWork=null; renderSharing(); }
+}
+// runs one sharing change with its button showing it's busy
+async function shareStep(work, run){
+  shareWork=work; renderSharing();
+  try{ return await buttonWork(run()); } finally { if(shareWork===work) shareWork=null; }
+}
 async function setInviteAccess(email, l, role){
   try{
-    await serverAct('invite.setAccess', {email, list:l.id, role:role||null});
+    await shareStep({kind:'role', who:'invite:'+email, list:l.id, role:role||''}, ()=>serverAct('invite.setAccess', {email, list:l.id, role:role||null}));
     shareMail = role ? {name:'', email, grants:[{name:l.name, emoji:l.emoji, role}], pending:true} : null;
     renderSharing(t(!role?'fListNone':role==='view'?'fListView':'fListEdit',{name:email, list:l.name}), true);
   }catch(e){ renderSharing(t('fRoleFail')); }
 }
 async function removeInvite(email){
   try{
-    await serverAct('invite.remove', {email});
-    shareMail=null; renderSharing(t('fInviteRemoved',{email}), true);
-  }catch(e){ renderSharing(t('fRemoveFail')); }
+    await shareStep({kind:'remove', who:'invite:'+email}, ()=>serverAct('invite.remove', {email}));
+    shareConfirm=null; shareMail=null; renderSharing(t('fInviteRemoved',{email}), true);
+  }catch(e){ shareConfirm=null; renderSharing(t('fRemoveFail')); }
 }
 // once an invited person has registered, the server turns their invite into a normal member (same lists, same roles)
 const invitesChecked = new Set();
@@ -1687,16 +1732,16 @@ async function settleInvites(){
 }
 async function setListAccess(fid, fname, femail, l, role){
   try{
-    await serverAct('share.setAccess', {uid:fid, list:l.id, role:role||null});
+    await shareStep({kind:'role', who:fid, list:l.id, role:role||''}, ()=>serverAct('share.setAccess', {uid:fid, list:l.id, role:role||null}));
     shareMail = role ? {name:fname, email:femail, grants:[{name:l.name, emoji:l.emoji, role}]} : null;
     renderSharing(t(!role?'fListNone':role==='view'?'fListView':'fListEdit',{name:fname||t('they'), list:l.name}), true);
   }catch(e){ renderSharing(t('fRoleFail')); }
 }
 async function removeMember(fid, fname){
   try{
-    await serverAct('member.remove', {uid:fid});
-    shareMail=null; renderSharing(t('fRemoved',{name:fname||t('they')}), true);
-  }catch(e){ renderSharing(t('fRemoveFail')); }
+    await shareStep({kind:'remove', who:fid}, ()=>serverAct('member.remove', {uid:fid}));
+    shareConfirm=null; shareMail=null; renderSharing(t('fRemoved',{name:fname||t('they')}), true);
+  }catch(e){ shareConfirm=null; renderSharing(t('fRemoveFail')); }
 }
 
 // combine what people shared with me directly and what they invited my email to before I registered

@@ -1,4 +1,5 @@
 // Sign-in against the app's own server (accounts live in Azure SQL).
+import { track } from './busy.js?v=60';
 const TOKEN = 'sl.token', USER = 'sl.user';
 const state = { user: null };
 const listeners = new Set();
@@ -21,7 +22,8 @@ function setUser(u, tok) {
   for (const cb of listeners) try { cb(state.user); } catch (e) { console.error(e); }
 }
 
-export async function call(path, body) {
+export function call(path, body) { return track(send(path, body), body === undefined ? 'load' : 'save'); }
+async function send(path, body) {
   let res;
   try {
     res = await fetch('api/auth/' + path, {
@@ -54,7 +56,8 @@ export function onUserChanged(cb) {
   if (!tok || !saved) { setTimeout(() => setUser(null, null)); return; }
   let u; try { u = JSON.parse(saved); } catch (e) { setTimeout(() => setUser(null, null)); return; }
   setTimeout(() => setUser(u));
-  call('me').then(fresh => { put(USER, JSON.stringify(fresh)); if (state.user) Object.assign(state.user, toUser(fresh)); })
+  // checked in the background (no loading pill): the app is already open with what this phone kept
+  send('me').then(fresh => { put(USER, JSON.stringify(fresh)); if (state.user) Object.assign(state.user, toUser(fresh)); })
     .catch(e => { if (e.status === 401) sessionEnded(); });
 })();
 

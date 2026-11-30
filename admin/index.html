@@ -139,6 +139,25 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast.bad{background:var(--red);color:#fff}
 .skeleton{color:var(--muted);padding:16px}
+
+/* loading feedback (../busy.js), like the app's */
+.spin{display:inline-block;flex:none;width:1.05em;height:1.05em;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.9;animation:spin .7s linear infinite;vertical-align:-.18em}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ .spin{animation-duration:1.6s} }
+.is-busy{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:progress!important}
+.is-busy:disabled{opacity:.88!important}
+.is-busy .ic{display:none}
+.busy-pill{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:60;transform:translate(-50%,-12px);opacity:0;visibility:hidden;pointer-events:none;
+  display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);width:max-content;padding:9px 16px;border-radius:999px;
+  background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.14);font-size:14px;line-height:1.35;
+  transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}
+.busy-pill.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .2s ease,transform .2s ease}
+.busy-pill .spin{color:var(--green);width:18px;height:18px;border-width:2.5px}
+.busy-pill b{display:block;font-weight:800}
+.busy-pill small{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
+.busy-pill.slow{border-radius:16px;padding:11px 16px;max-width:min(360px, calc(100vw - 32px))}
+.loading-state{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:700}
+.loading-state .spin{width:20px;height:20px;border-width:2.5px;color:var(--green)}
 </style>
 </head>
 <body>
@@ -152,7 +171,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
   <h1 data-t="title">Admin</h1>
   <div class="sub" id="asof"></div>
 
-  <div class="card notice" id="gate"><p>Loading…</p></div>
+  <div class="card notice" id="gate"><p class="loading-state"><span class="spin" aria-hidden="true"></span>Loading…</p></div>
 
   <div id="body" hidden>
     <h2 data-t="numbers">Numbers</h2>
@@ -163,7 +182,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
     <form class="search" id="searchForm" role="search">
       <input id="q" type="search" autocomplete="off" data-ph="searchPh" placeholder="Search by name or email">
     </form>
-    <div class="card people" id="people"><div class="skeleton" data-t="loading">Loading…</div></div>
+    <div class="card people" id="people"><div class="skeleton loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading">Loading…</span></div></div>
 
     <h2 data-t="log">Admin log</h2>
     <div class="card log" id="log"></div>
@@ -172,9 +191,12 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
+import { track, busyButton, setBusyText } from '../busy.js?v=60';
 const T = {
   en: {
     app: 'Shared Lists', title: 'Admin', refresh: 'Refresh', numbers: 'Numbers', people: 'People', log: 'Admin log', loading: 'Loading…',
+    busySave: 'Saving…', busyLoad: 'Loading…', busyWork: 'Still working…', busySlow: 'The server is waking up. This can take up to 30 seconds.',
+    refreshing: 'Refreshing…', signingOut: 'Signing out…', banning: 'Banning…', unbanning: 'Unbanning…', deleting: 'Deleting…',
     pageTitle: 'Shared Lists admin', langBtn: 'عربي',
     searchPh: 'Search by name or email',
     asof: 'Updated {time}',
@@ -205,6 +227,8 @@ const T = {
   },
   ar: {
     app: 'القوائم المشتركة', title: 'الإدارة', refresh: 'تحديث', numbers: 'الأرقام', people: 'الأشخاص', log: 'سجل الإدارة', loading: 'جارٍ التحميل…',
+    busySave: 'جارٍ الحفظ…', busyLoad: 'جارٍ التحميل…', busyWork: 'ما زال العمل جاريًا…', busySlow: 'الخادم يستيقظ الآن، وقد يستغرق ذلك حتى 30 ثانية.',
+    refreshing: 'جارٍ التحديث…', signingOut: 'جارٍ تسجيل الخروج…', banning: 'جارٍ الحظر…', unbanning: 'جارٍ إلغاء الحظر…', deleting: 'جارٍ الحذف…',
     pageTitle: 'إدارة القوائم المشتركة', langBtn: 'English',
     searchPh: 'ابحث بالاسم أو البريد',
     asof: 'آخر تحديث {time}',
@@ -262,7 +286,8 @@ const initials = (name, email) => ((name || email || '?').trim().split(/\s+/).sl
 
 // the app's sign-in on this phone or computer (account.js keeps it here)
 const token = (() => { try { return localStorage.getItem('sl.token'); } catch (e) { return null; } })();
-async function api(path, body) {
+function api(path, body) { return track(send(path, body), body === undefined ? 'load' : 'save'); }
+async function send(path, body) {
   const res = await fetch('../api/' + path, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
@@ -288,7 +313,7 @@ function renderStatic() {
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.title = t('pageTitle');
   $('lang').textContent = t('langBtn');
-  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const e of document.querySelectorAll('[data-t]')) if (!e.classList.contains('is-busy')) e.textContent = t(e.dataset.t);
   for (const e of document.querySelectorAll('[data-ph]')) e.placeholder = t(e.dataset.ph);
 }
 
@@ -296,7 +321,7 @@ function renderGate() {
   const g = $('gate');
   g.hidden = !S.gate; $('body').hidden = !!S.gate; $('refresh').hidden = !!S.gate && S.gate !== 'offline';
   $('asof').hidden = !!S.gate;
-  if (S.gate === 'loading') g.innerHTML = `<p>${esc(t('loading'))}</p>`;
+  if (S.gate === 'loading') g.innerHTML = `<p class="loading-state"><span class="spin" aria-hidden="true"></span>${esc(t('loading'))}</p>`;
   else if (S.gate === 'signin') g.innerHTML = `<p>${esc(t('signIn'))}</p><a href="../">${esc(t('openApp'))}</a>`;
   else if (S.gate === 'admin') g.innerHTML = `<p>${esc(t('notAdmin', { email: S.me?.email || '' }))}</p><a href="../">${esc(t('openApp'))}</a>`;
   else if (S.gate === 'offline') g.innerHTML = `<p>${esc(t('offline'))}</p>`;
@@ -360,9 +385,9 @@ function detail(u) {
   if (u.admin || u.me) { d.insertAdjacentHTML('beforeend', `<div class="note">${esc(t('protectedNote'))}</div>`); return d; }
   const btn = (box, cls, ic, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = `<i class="ic ${ic}"></i>${esc(label)}`; b.onclick = fn; box.appendChild(b); return b; };
   const acts = document.createElement('div'); acts.className = 'acts';
-  if (u.banned) btn(acts, 'primary wide', 'ok', t('unban'), e => act(e.currentTarget, u, 'unban', {}, 'doneUnban'));
+  if (u.banned) btn(acts, 'primary wide', 'ok', t('unban'), e => act(e.currentTarget, u, 'unban', {}, 'doneUnban', 'unbanning'));
   else {
-    btn(acts, '', 'out', t('signOutAll'), e => act(e.currentTarget, u, 'signout', {}, 'doneOut'));
+    btn(acts, '', 'out', t('signOutAll'), e => act(e.currentTarget, u, 'signout', {}, 'doneOut', 'signingOut'));
     btn(acts, 'warn', 'ban', t('ban'), () => confirmBan(u));
   }
   const zone = document.createElement('div'); zone.className = 'danger-zone';
@@ -374,23 +399,25 @@ function detail(u) {
 
 const nameOf = u => u.name || u.email.split('@')[0];
 
-async function act(button, u, what, body, done) {
-  if (button) button.disabled = true;
+// button: shows a spinner and `busy` ("Banning…") until the server has done it
+async function act(button, u, what, body, done, busy) {
+  const idle = button ? busyButton(button, t(busy)) : () => {};
   try {
     await api(`admin/users/${encodeURIComponent(u.uid)}/${what}`, body);
     toast(t(done, { name: nameOf(u) }));
     if (what === 'delete') S.open = null;
     await load();
+    idle();
     return true;
   } catch (e) {
+    idle();
     if (e.code === 'confirm-mismatch') throw e;
     toast(t('failed'), true);
-    if (button) button.disabled = false;
     return false;
   }
 }
 
-function sheet({ title, text, label, placeholder, ltr, goLabel, goClass, check, run }) {
+function sheet({ title, text, label, placeholder, ltr, goLabel, goClass, busyLabel, check, run }) {
   const wrap = document.createElement('div'); wrap.className = 'sheet';
   wrap.innerHTML = `<form class="box" role="dialog" aria-modal="true" aria-labelledby="shT">
       <h3 id="shT">${esc(title)}</h3><p>${esc(text)}</p>
@@ -409,9 +436,9 @@ function sheet({ title, text, label, placeholder, ltr, goLabel, goClass, check, 
   if (check) { go.disabled = true; input.oninput = () => { go.disabled = !check(input.value); wrap.querySelector('#shErr').textContent = ''; }; }
   wrap.querySelector('form').onsubmit = async e => {
     e.preventDefault(); if (go.disabled) return;
-    go.disabled = true;
-    try { if (await run(input.value)) close(); else go.disabled = false; }
-    catch (err) { wrap.querySelector('#shErr').textContent = t('mismatch'); go.disabled = false; }
+    const idle = busyButton(go, busyLabel);
+    try { const ok = await run(input.value); idle(); if (ok) close(); }
+    catch (err) { idle(); wrap.querySelector('#shErr').textContent = t('mismatch'); }
   };
   document.body.appendChild(wrap);
   input.focus();
@@ -419,14 +446,14 @@ function sheet({ title, text, label, placeholder, ltr, goLabel, goClass, check, 
 
 function confirmBan(u) {
   sheet({ title: t('banTitle', { name: nameOf(u) }), text: t('banText'), label: t('reasonLbl'), placeholder: t('reasonPh'),
-    goLabel: `<i class="ic ban"></i>${esc(t('banGo'))}`, goClass: 'warn',
+    goLabel: `<i class="ic ban"></i>${esc(t('banGo'))}`, goClass: 'warn', busyLabel: t('banning'),
     run: reason => act(null, u, 'ban', { reason }, 'doneBan') });
 }
 
 function confirmDelete(u) {
   const norm = s => s.trim().toLowerCase();
   sheet({ title: t('delTitle', { name: nameOf(u) }), text: t('delText'), label: t('delLbl'), placeholder: u.email, ltr: true,
-    goLabel: `<i class="ic bin"></i>${esc(t('delGo'))}`, goClass: 'danger solid',
+    goLabel: `<i class="ic bin"></i>${esc(t('delGo'))}`, goClass: 'danger solid', busyLabel: t('deleting'),
     check: v => norm(v) === u.email, run: v => act(null, u, 'delete', { confirm: v }, 'doneDel') });
 }
 
@@ -442,6 +469,7 @@ function renderLog() {
   }).join('');
 }
 
+setBusyText(k => t({ save: 'busySave', load: 'busyLoad', work: 'busyWork', slow: 'busySlow' }[k]));
 function render() { renderStatic(); renderGate(); if (!S.gate) { renderStats(); renderPeople(); renderLog(); } }
 
 async function loadPeople() {
@@ -466,7 +494,7 @@ async function load() {
 }
 
 $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('listsLang', lang); } catch (e) {} render(); };
-$('refresh').onclick = () => load();
+$('refresh').onclick = async e => { const idle = busyButton(e.currentTarget, t('refreshing')); await load(); idle(); };
 let qTimer;
 $('q').oninput = e => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value.trim(); loadPeople().catch(() => toast(t('failed'), true)); }, 250); };
 $('searchForm').onsubmit = e => { e.preventDefault(); S.q = $('q').value.trim(); loadPeople().catch(() => toast(t('failed'), true)); };
