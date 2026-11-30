@@ -17,6 +17,7 @@ const APP_SHELL = [
   'logic.js?v=54',
   'store.js?v=54',
   'account.js?v=54',
+  'help.js?v=54',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

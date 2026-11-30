@@ -286,4 +286,7 @@ function start() {
 }
 
 // test hook (tests/store.test.js)
+// in-app help chat (server/Help/HelpService.cs)
+export function askHelp(question, lang, topic) { return api('help', { question, lang, topic }); }
+
 export const _internal = { applyOp, viewCol, viewDoc };

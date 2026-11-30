@@ -151,6 +151,11 @@ const EN = {
   actCreated: 'Created “{title}”', actEdited: 'Edited “{title}”', actRestored: 'Restored an earlier version of “{title}”', actDeleted: 'Deleted “{title}”',
   noActivity: 'Nothing yet. Changes to notes will show here.', whoWhen: '{name} · {when}', viewOnlyNote: 'You can read this note but not change it.',
   setupNotFinished: 'Setup not finished.', notSyncing: 'Not syncing',
+  // help chat
+  helpTitle: 'Help', helpHello: 'Hi! Ask me anything about using Shared Lists: lists, notebooks, sharing, your account.',
+  helpQ1: 'How do I share a list?', helpQ2: 'How do I tick things off?', helpQ3: 'How do I get back an older note?', helpQ4: 'How do I install the app?',
+  helpPh: 'Ask a question about the app…', helpSend: 'Send', helpThinking: 'Writing an answer…',
+  helpScope: 'Answers questions about using Shared Lists only.', helpTooMany: 'That’s a lot of questions at once. Please wait a minute and try again.',
 };
 
 const AR = {
@@ -301,6 +306,11 @@ const AR = {
   actCreated: 'إنشاء «{title}»', actEdited: 'تعديل «{title}»', actRestored: 'استعادة نسخة سابقة من «{title}»', actDeleted: 'حذف «{title}»',
   noActivity: 'لا شيء بعد. ستظهر هنا التعديلات على الملاحظات.', whoWhen: '{name} · {when}', viewOnlyNote: 'يمكنك قراءة هذه الملاحظة دون تعديلها.',
   setupNotFinished: 'الإعداد غير مكتمل.', notSyncing: 'غير متزامن',
+  // help chat
+  helpTitle: 'المساعدة', helpHello: 'أهلًا! اسألني أي شيء عن استخدام قوائم مشتركة: القوائم، الدفاتر، المشاركة، حسابك.',
+  helpQ1: 'كيف أشارك قائمة؟', helpQ2: 'كيف أحدد ما أنجزته؟', helpQ3: 'كيف أسترجع نسخة سابقة من ملاحظة؟', helpQ4: 'كيف أثبّت التطبيق؟',
+  helpPh: 'اكتب سؤالك عن التطبيق…', helpSend: 'إرسال', helpThinking: 'جارٍ كتابة الإجابة…',
+  helpScope: 'يجيب فقط عن الأسئلة المتعلقة باستخدام قوائم مشتركة.', helpTooMany: 'أسئلة كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.',
 };
 
 const DICT = { en: EN, ar: AR };
