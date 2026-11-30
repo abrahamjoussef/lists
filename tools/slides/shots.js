@@ -23,7 +23,16 @@ const shot = async (p, name) => { await sleep(700); await p.screenshot({ path: p
 await omar.goto(BASE + '/'); await register(omar, who.other, who.otherEmail);
 await sara.goto(BASE + '/'); await sleep(800);
 await shot(sara, 'welcome');
-await register(sara, who.me, who.meEmail);
+// the sign-up form, filled in with the terms ticked
+await sara.click('#heroCta'); await sleep(600);
+await sara.fill('#aName', who.me); await sara.fill('#aEmail', who.meEmail);
+await sara.fill('#aPass', 'secret123'); await sara.fill('#aPass2', 'secret123');
+await sara.locator('#aTerms').check();
+await sara.evaluate(() => document.activeElement.blur());
+await sara.locator('#authForm').evaluate(f => f.scrollIntoView({ block: 'center' }));
+await shot(sara, 'signup');
+await sara.click('#aGo');
+await sara.locator('#auth.hidden').waitFor({ state: 'attached' }); await sara.locator('#main').waitFor();
 await shot(sara, 'empty');
 
 // items

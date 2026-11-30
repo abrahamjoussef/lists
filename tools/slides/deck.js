@@ -84,19 +84,19 @@ export const SLIDES = [
 
   { kind: 'quality',
     en: { kicker: 'Quality', h: 'Tested on every change', labels: ['automated checks', 'passed in the latest run', 'failed'],
-      p: 'Every pull request runs the app-logic tests, the server tests, and browser tests that use the real app: signing up, adding and ticking items, the + New menu, notebooks, sharing, a note edited from two phones, restoring versions, and Arabic. Installing on a real phone is checked by hand.' },
+      p: 'Every pull request runs the app-logic tests, the server tests, and browser tests that use the real app: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, sharing, a note edited from two phones, restoring versions, and Arabic. Installing on a real phone is checked by hand.' },
     ar: { kicker: 'الجودة', h: 'يُختبر مع كل تغيير', labels: ['فحص تلقائي', 'نجح في آخر تشغيل', 'فشل'],
-      p: 'كل طلب دمج يشغّل اختبارات منطق التطبيق واختبارات الخادم واختبارات متصفح تستخدم التطبيق الحقيقي: التسجيل، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، المشاركة، ملاحظة تُعدّل من جوالين، استرجاع النسخ، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
+      p: 'كل طلب دمج يشغّل اختبارات منطق التطبيق واختبارات الخادم واختبارات متصفح تستخدم التطبيق الحقيقي: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، المشاركة، ملاحظة تُعدّل من جوالين، استرجاع النسخ، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
 
   { kind: 'part',
     en: { kicker: 'Part 2', h: 'User guide', p: 'Eleven steps, from signing up to notebooks with full history.' },
     ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'إحدى عشرة خطوة، من التسجيل إلى دفاتر الملاحظات بسجلها الكامل.' } },
 
-  { kind: 'step', shots: ['welcome', 'usermenu'],
-    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The welcome screen shows what the app can do — tap **Get started**.', 'Enter your name, email and a password (6+ characters) twice, then tap **Register**.'],
-      note: 'Already registered? Tap **Sign in**. Your name button at the top opens your profile, language, Install app and **Sign out**.' },
-    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **sharedlists.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب تعرض ما يستطيعه التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، ثم اضغط **تسجيل**.'],
-      note: 'مسجّل من قبل؟ اضغط **تسجيل الدخول**. زر اسمك في الأعلى يفتح ملفك الشخصي واللغة وتثبيت التطبيق و**تسجيل الخروج**.' } },
+  { kind: 'step', shots: ['welcome', 'signup'],
+    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The welcome screen shows what the app can do — tap **Get started**.', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
+      note: 'The two links open the short terms in a new tab, so the form stays filled in. Already registered? Tap **Sign in** — no box to tick.' },
+    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **sharedlists.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب تعرض ما يستطيعه التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
+      note: 'الرابطان يفتحان الشروط القصيرة في تبويب جديد، فيبقى النموذج كما هو. مسجّل من قبل؟ اضغط **تسجيل الدخول** — بدون مربع للتعليم.' } },
 
   { kind: 'step', shots: ['typing', 'items'],
     en: { kicker: 'Step 2 · Add items', h: 'Add what you need', ol: ['Type in the bar at the bottom and tap **Add**.', 'Put a number first or last for quantity: “2 milk” or “milk 2”.', 'Add a description after a dash: “2 milk - full fat”.', 'Tap an item to edit its name, description or section; use − and + for quantity.'],
@@ -124,9 +124,9 @@ export const SLIDES = [
 
   { kind: 'step', shots: ['notebook', 'note'],
     en: { kicker: 'Step 6 · Notebooks', h: 'Write notes in a notebook', ol: ['Tap **+ New**, then **Notebook**; name it and tap **Create**.', 'Tap **+ New note**, type a title, then the text.', 'It saves itself as you type — **Saved** shows at the top.', 'Each note in a notebook needs its own title, and your lists and notebooks each need their own name.'],
-      note: 'Anyone you give **Edit** can write in the notebook; **View** lets them read it.' },
+      note: 'Each note card shows who changed it last — their initials, name and when. Anyone you give **Edit** can write in the notebook; **View** lets them read it.' },
     ar: { kicker: 'الخطوة ٦ · دفاتر الملاحظات', h: 'اكتب ملاحظاتك في دفتر', ol: ['اضغط **«+ جديد»** ثم **دفتر ملاحظات**، وسمّه واضغط **إنشاء**.', 'اضغط **«+ ملاحظة جديدة»**، واكتب عنوانًا ثم النص.', 'تُحفظ وأنت تكتب — تظهر **تم الحفظ** في الأعلى.', 'لكل ملاحظة في الدفتر عنوان خاص بها، ولكل قائمة ودفتر لديك اسم خاص به.'],
-      note: 'من تعطيه **تعديل** يكتب في الدفتر، و**عرض** يتيح له القراءة.' } },
+      note: 'كل بطاقة ملاحظة تعرض آخر من عدّلها — الأحرف الأولى من اسمه واسمه ومتى. من تعطيه **تعديل** يكتب في الدفتر، و**عرض** يتيح له القراءة.' } },
 
   { kind: 'step', shots: ['versions', 'changes'],
     en: { kicker: 'Step 7 · Note history', h: 'See every version, bring any back', ol: ['Open a note and tap **History**.', 'Each version shows who saved it and when.', 'Tap one: **Changes** marks what was added or removed; **Full text** shows it whole.', 'Tap **Restore this version** to bring it back — the restore is saved as a new version, so nothing is lost.'],
@@ -136,9 +136,9 @@ export const SLIDES = [
 
   { kind: 'step', shots: ['share', 'share-access'],
     en: { kicker: 'Step 8 · Sharing', h: 'Share each list and notebook with the right people', ol: ['Tap **Sharing** and type their email under **Share with someone**.', 'Under **What can they open?**, tick the lists and notebooks — the one you have open is ticked already.', 'Under **What can they do?**, choose **Can edit** or **View only**, then tap **Share**.', 'Tap a person under **People** to set **None**, **View** or **Edit** for each list and notebook, or to **Email** them.'],
-      note: 'Not signed up yet? They get an invite that turns into access when they register with that email. **Remove** takes away all access at once.' },
+      note: 'Not signed up yet? They get an invite that turns into access when they register with that email. The red **Remove** button, with a person icon, takes away all their access at once.' },
     ar: { kicker: 'الخطوة ٨ · المشاركة', h: 'شارك كل قائمة وكل دفتر مع الأشخاص المناسبين', ol: ['اضغط **المشاركة** واكتب بريده تحت **المشاركة مع شخص**.', 'تحت **ماذا يمكنه أن يفتح؟** حدّد القوائم والدفاتر — المفتوح أمامك محدد مسبقًا.', 'تحت **ماذا يمكنه أن يفعل؟** اختر **يمكنه التعديل** أو **عرض فقط**، ثم اضغط **مشاركة**.', 'اضغط على الشخص تحت **الأشخاص** لتختار **لا شيء** أو **عرض** أو **تعديل** لكل قائمة ودفتر، أو لمراسلته.'],
-      note: 'لم يسجّل بعد؟ تصله دعوة تتحول إلى صلاحية عندما يسجّل بذلك البريد. **إزالة** تلغي كل الصلاحيات دفعة واحدة.' } },
+      note: 'لم يسجّل بعد؟ تصله دعوة تتحول إلى صلاحية عندما يسجّل بذلك البريد. زر **إزالة** الأحمر، بأيقونة الشخص، يلغي كل صلاحياته دفعة واحدة.' } },
 
   { kind: 'step', shots: ['omar-notebook', 'omar-viewonly'],
     en: { kicker: 'Step 9 · Shared with you', h: 'Open what others share with you', ol: ['The top row shows **Me** and each person who shared with you.', 'Tap a person to see only the lists and notebooks they shared.', 'With **Edit**, add items or write notes — their phone updates right away.', 'With view-only access, a yellow banner explains you can look but not change.'],
@@ -147,10 +147,10 @@ export const SLIDES = [
       note: 'تعديلاتك على الملاحظة المشتركة تُحفظ في سجلها باسمك.' } },
 
   { kind: 'step', shots: ['search', 'editnotebook'],
-    en: { kicker: 'Step 10 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or **Delete** it.', 'Under the tabs you see the description and when it was made.'],
-      note: 'Only the owner can create, edit or delete. A short message confirms what was deleted, then fades away. Delete everything and the app offers **+ Create a list or notebook**.' },
-    ar: { kicker: 'الخطوة ١٠ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو **حذف**.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
-      note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا»**.' } },
+    en: { kicker: 'Step 10 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or tap the red **Delete** button.', 'Under the tabs you see the description and when it was made.'],
+      note: 'Only the owner can create, edit or delete; every delete button is soft red with a bin icon. A short message confirms what was deleted, then fades away. Delete everything and the app offers **+ Create a list or notebook**.' },
+    ar: { kicker: 'الخطوة ١٠ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو اضغط زر **حذف** الأحمر.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
+      note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:items'], ar: ['en:items', 'ar:items'] },
     en: { kicker: 'Step 11 · Language', h: 'Use it in Arabic or English', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font.', 'Type items in Arabic too — Arabic digits work, and items are sorted into sections.', 'Each phone remembers its own language.'],
@@ -163,14 +163,14 @@ export const SLIDES = [
       ['Don’t see a change?', 'Close the app and open it again to load the latest version.'],
       ['No signal?', 'Keep going; changes sync when you are back online.'],
       ['Changed a note by mistake?', 'Open it, tap History and restore the version you want.'],
-      ['Where is “+ New list”?', 'Lists and notebooks share one **+ New** button at the end of the list row.'],
+      ['What do I agree to?', 'A short **Terms of use** and **Privacy note**: your lists stay yours, no ads, no selling data. Read them at **/terms**.'],
       ['Forgot your password?', 'Reset by email isn’t switched on yet — ask the person who runs Shared Lists.'],
       ['Can’t add items?', 'You have view-only access; ask its owner for Edit.'] ] },
     ar: { kicker: 'نصائح وأسئلة', h: 'إجابات سريعة', cards: [
       ['لا ترى تغييرًا؟', 'أغلق التطبيق وافتحه مرة أخرى لتحميل آخر نسخة.'],
       ['لا توجد شبكة؟', 'استمر، والتغييرات تتزامن عند عودة الاتصال.'],
       ['عدّلت ملاحظة بالخطأ؟', 'افتحها، واضغط السجل، واسترجع النسخة التي تريدها.'],
-      ['أين «+ قائمة جديدة»؟', 'القوائم والدفاتر يجمعها زر **«+ جديد»** واحد في آخر صف القوائم.'],
+      ['على ماذا أوافق؟', '**شروط استخدام** و**ملاحظة خصوصية** قصيرتان: قوائمك ملكك، بلا إعلانات ولا بيع للبيانات. اقرأهما على **‎/terms**.'],
       ['نسيت كلمة المرور؟', 'الاستعادة بالبريد غير مفعّلة بعد — اسأل المسؤول عن قوائم مشتركة.'],
       ['لا تستطيع الإضافة؟', 'لديك صلاحية عرض فقط؛ اطلب من صاحب القائمة صلاحية التعديل.'] ] } },
 

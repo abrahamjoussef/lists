@@ -132,6 +132,7 @@ await tap(app.locator('#heroCta'), { wait: 700 });
 await type(app.locator('#aName'), who.me, 45);
 await app.locator('#aEmail').fill(who.meEmail); await sleep(300);
 await app.locator('#aPass').fill('secret123'); await app.locator('#aPass2').fill('secret123'); await sleep(300);
+await tap(app.locator('#aTerms'), { wait: 400 });
 await tap(app.locator('#aGo'));
 await app.locator('#auth.hidden').waitFor({ state: 'attached' });
 await hold(said);
