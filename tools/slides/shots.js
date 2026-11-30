@@ -23,8 +23,20 @@ const shot = async (p, name) => { await sleep(700); await p.screenshot({ path: p
 await omar.goto(BASE + '/'); await register(omar, who.other, who.otherEmail);
 await sara.goto(BASE + '/'); await sleep(800);
 await shot(sara, 'welcome');
-await register(sara, who.me, who.meEmail);
+// the sign-up form, filled in with the terms ticked
+await sara.click('#heroCta'); await sleep(600);
+await sara.fill('#aName', who.me); await sara.fill('#aEmail', who.meEmail);
+await sara.fill('#aPass', 'secret123'); await sara.fill('#aPass2', 'secret123');
+await sara.locator('#aTerms').check();
+await sara.evaluate(() => document.activeElement.blur());
+await sara.locator('#authForm').evaluate(f => f.scrollIntoView({ block: 'center' }));
+await shot(sara, 'signup');
+await sara.click('#aGo');
+await sara.locator('#auth.hidden').waitFor({ state: 'attached' }); await sara.locator('#main').waitFor();
 await shot(sara, 'empty');
+// a new account starts empty: make the first list
+await sara.click('#createFirstList'); await sara.click('#newListBtn'); await sara.fill('#lName', C.list); await sara.click('#lSave');
+await sara.locator('.ltab.on', { hasText: C.list }).waitFor(); await sleep(500);
 
 // items
 for (const it of C.items){ await sara.fill('#addInput', it); await sara.press('#addInput', 'Enter'); await sleep(250); }
@@ -63,7 +75,7 @@ await shot(sara, 'notebook');
 // edit sheet of the notebook
 await sara.click('#editListBtn'); await shot(sara, 'editnotebook');
 await sara.keyboard.press('Escape'); await sara.locator('#listSheet').evaluate(e => e.remove()).catch(() => {});
-// share the notebook (edit) and the main list (view) with Omar
+// share the notebook (edit) and the first list (view) with Omar
 await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail);
 await shot(sara, 'share');
 await sara.click('#shareAddBtn'); await sleep(900);
@@ -80,7 +92,7 @@ await shot(omar, 'omar-notebook');
 await omar.locator('.note-card', { hasText: C.noteTitle }).click();
 await omar.locator('#nBody').click(); await omar.keyboard.press('Control+End'); await omar.keyboard.type(C.otherAdds); await sleep(2200);
 await omar.click('#nBack');
-await openShared(omar, who.me, lang === 'ar' ? 'القائمة الرئيسية' : 'Main list');
+await openShared(omar, who.me, C.list);
 await shot(omar, 'omar-viewonly');
 // Sara: version history
 await sleep(1200);

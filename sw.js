@@ -3,21 +3,21 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/version.test.js checks this.
-const VERSION = 'v56';
+const VERSION = 'v57';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=56',
-  'app.js?v=56',
-  'i18n.js?v=56',
-  'types.js?v=56',
-  'logic.js?v=56',
-  'store.js?v=56',
-  'account.js?v=56',
-  'help.js?v=56',
+  'styles.css?v=57',
+  'app.js?v=57',
+  'i18n.js?v=57',
+  'types.js?v=57',
+  'logic.js?v=57',
+  'store.js?v=57',
+  'account.js?v=57',
+  'help.js?v=57',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
