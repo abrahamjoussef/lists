@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./i18n.js?v=42";
-import { TYPES } from "./types.js?v=42";
+import { normDigits, AR_KEYWORDS } from "./i18n.js?v=43";
+import { TYPES } from "./types.js?v=43";
 
 // supermarket sections (shopping lists)
 export const CATS = [
