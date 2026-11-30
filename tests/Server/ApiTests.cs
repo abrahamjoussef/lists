@@ -34,7 +34,7 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     {
         email ??= NewEmail();
         var http = f.CreateClient();
-        var res = await http.PostAsJsonAsync("/api/auth/register", new { email, password = "secret1", name });
+        var res = await http.PostAsJsonAsync("/api/auth/register", new { email, password = "secret1", name, termsVersion = Terms.Version });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var body = (await res.Content.ReadFromJsonAsync<JsonObject>())!;
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (string)body["token"]!);
@@ -89,9 +89,31 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         var email = NewEmail();
         await Register(email);
         var anon = f.CreateClient();
-        Assert.Equal("auth/email-already-in-use", await Code(await anon.PostAsJsonAsync("/api/auth/register", new { email, password = "secret1", name = "X" })));
-        Assert.Equal("auth/weak-password", await Code(await anon.PostAsJsonAsync("/api/auth/register", new { email = NewEmail(), password = "123", name = "X" })));
-        Assert.Equal("auth/invalid-email", await Code(await anon.PostAsJsonAsync("/api/auth/register", new { email = "nope", password = "secret1", name = "X" })));
+        Assert.Equal("auth/email-already-in-use", await Code(await anon.PostAsJsonAsync("/api/auth/register", new { email, password = "secret1", name = "X", termsVersion = Terms.Version })));
+        Assert.Equal("auth/weak-password", await Code(await anon.PostAsJsonAsync("/api/auth/register", new { email = NewEmail(), password = "123", name = "X", termsVersion = Terms.Version })));
+        Assert.Equal("auth/invalid-email", await Code(await anon.PostAsJsonAsync("/api/auth/register", new { email = "nope", password = "secret1", name = "X", termsVersion = Terms.Version })));
+    }
+
+    [Fact]
+    public async Task Sign_up_needs_the_current_terms_and_records_them()
+    {
+        var anon = f.CreateClient();
+        var email = NewEmail();
+        // not ticked (or an old app that doesn't send it), and an older version of the terms: no account is made
+        Assert.Equal("auth/terms-required", await Code(await anon.PostAsJsonAsync("/api/auth/register", new { email, password = "secret1", name = "X" })));
+        Assert.Equal("auth/terms-required", await Code(await anon.PostAsJsonAsync("/api/auth/register", new { email, password = "secret1", name = "X", termsVersion = "2000-01-01" })));
+        var accounts = f.Services.GetRequiredService<IAccountStore>();
+        Assert.Null(await accounts.FindByEmailAsync(email));
+
+        var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var p = await Register(email);
+        var store = f.Services.GetRequiredService<SharedLists.Data.IDocumentStore>();
+        var rec = (await store.GetAsync(Terms.DocPath(p.Uid)))!;
+        Assert.Equal(Terms.Version, (string)rec["version"]!);
+        Assert.InRange((long)rec["acceptedAt"]!, before, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+
+        // only the server reads and writes the record
+        Assert.Equal(HttpStatusCode.Forbidden, (await p.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString(Terms.DocPath(p.Uid)))).StatusCode);
     }
 
     [Fact]

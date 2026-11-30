@@ -42,6 +42,8 @@ const EN = {
   errDisabled: 'Email sign-in is not available right now.',
   resetUnavailable: 'Password reset by email is not available yet. Please ask the person who runs Shared Lists for help.',
   errGeneric: 'Something went wrong. Please try again.',
+  agreeTerms: 'I agree to the {terms} and the {privacy}.', termsLink: 'Terms of use', privacyLink: 'Privacy note',
+  termsNeeded: 'Please tick the box to agree to the Terms of use and the Privacy note.',
   enterName: 'Please enter your name.', nameShort: 'Your name must have at least 3 letters.',
   confirmPass: 'Confirm password', confirmPassPh: 'Type your password again', confirmPassNeeded: 'Please type your password again to confirm it.', passMismatch: 'The two passwords don’t match.', enterEmailPass: 'Please enter your email and password.',
 
@@ -189,6 +191,8 @@ const AR = {
   errDisabled: 'تسجيل الدخول بالبريد الإلكتروني غير متاح حاليًا.',
   resetUnavailable: 'إعادة تعيين كلمة المرور عبر البريد الإلكتروني غير متاحة بعد. اطلب المساعدة من المسؤول عن تطبيق القوائم المشتركة.',
   errGeneric: 'حدث خطأ ما. حاول مرة أخرى.',
+  agreeTerms: 'أوافق على {terms} و{privacy}.', termsLink: 'شروط الاستخدام', privacyLink: 'ملاحظة الخصوصية',
+  termsNeeded: 'يرجى وضع علامة في المربع للموافقة على شروط الاستخدام وملاحظة الخصوصية.',
   enterName: 'يرجى إدخال اسمك.', nameShort: 'يجب أن يتكون الاسم من ٣ أحرف على الأقل.',
   confirmPass: 'تأكيد كلمة المرور', confirmPassPh: 'اكتب كلمة المرور مرة أخرى', confirmPassNeeded: 'يرجى كتابة كلمة المرور مرة أخرى لتأكيدها.', passMismatch: 'كلمتا المرور غير متطابقتين.', enterEmailPass: 'يرجى إدخال البريد الإلكتروني وكلمة المرور.',
 

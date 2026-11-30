@@ -21,8 +21,10 @@ public sealed partial class AuthService(IAccountStore accounts, ImportedPassword
 
     public static string Normalize(string? email) => (email ?? "").Trim().ToLowerInvariant();
 
-    public async Task<(Account, string Token)> RegisterAsync(string? email, string? password, string? name)
+    /// <param name="termsVersion">the version of the terms the person ticked "I agree" to; must be <see cref="Terms.Version"/></param>
+    public async Task<(Account, string Token)> RegisterAsync(string? email, string? password, string? name, string? termsVersion)
     {
+        if (termsVersion != Terms.Version) throw new AuthError("auth/terms-required");
         email = Normalize(email);
         if (email.Length > 254 || !EmailRx().IsMatch(email)) throw new AuthError("auth/invalid-email");
         if (string.IsNullOrEmpty(password) || password.Length < 6) throw new AuthError("auth/weak-password");

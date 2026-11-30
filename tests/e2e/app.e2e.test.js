@@ -77,6 +77,39 @@ test('AUTH-01 sign-up refuses a short name and mismatched passwords', async () =
   await close(p);
 });
 
+test('AUTH-03 sign-up needs the Terms ticked; the links open the terms page; sign-in has no box', async () => {
+  const p = await phone(browser); await p.goto(BASE + '/');
+  await p.click('#heroCta');
+  await p.fill('#aName', 'Tala'); await p.fill('#aEmail', email('tala')); await p.fill('#aPass', 'secret123'); await p.fill('#aPass2', 'secret123');
+  assert.equal(await p.isChecked('#aTerms'), false);
+  await p.click('#aGo'); assert.match(await text(p, '#aErr'), /tick the box/);
+  assert.equal(await p.locator('#auth').isVisible(), true);
+  // both links open the terms page in a new tab, so the form stays filled in
+  const [terms] = await Promise.all([p.context().waitForEvent('page'), p.click('#aTermsLbl a >> nth=0')]);
+  await terms.waitForLoadState();
+  assert.match(await terms.locator('#en h1').innerText(), /Terms of use/);
+  assert.equal(await terms.locator('#privacy').isVisible(), true);
+  await terms.close();
+  assert.equal(await p.inputValue('#aName'), 'Tala');
+  await p.click('#aSwitch .linkbtn');
+  assert.equal(await p.locator('#termsWrap').isVisible(), false);
+  await p.click('#aSwitch .linkbtn');
+  await p.check('#aTerms'); await p.click('#aGo');
+  await p.locator('#auth.hidden').waitFor({ state: 'attached' });
+  await close(p);
+});
+
+test('AUTH-04 the terms page and sign-up box in Arabic', async () => {
+  const p = await phone(browser, { lang: 'ar' }); await p.goto(BASE + '/');
+  assert.match(await text(p, '#aTermsLbl'), /أوافق على شروط الاستخدام/);
+  assert.match(await p.getAttribute('#aTermsLbl a >> nth=0', 'href'), /terms\/\?lang=ar/);
+  await p.goto(BASE + '/terms/?lang=ar');
+  assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
+  assert.equal(await p.locator('#ar h1').isVisible(), true);
+  assert.equal(await p.locator('#en').isVisible(), false);
+  await close(p);
+});
+
 test('AUTH-02 sign out, then sign in again; a wrong password is refused', async () => {
   const p = await person('Nora Saleh');
   await p.click('#userBtn'); await p.click('#uSignOut');
