@@ -37,6 +37,13 @@ public static class Api
                     ["version"] = Terms.Version,
                     ["acceptedAt"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 }));
+                // a new account starts with no lists or notebooks: the built-in main list is recorded as
+                // already gone, so the app shows "+ Create a list or notebook" instead of an empty "Main list".
+                // Accounts made before this have no such record and keep their main list.
+                await store.MutateAsync($"ulists/{a.Uid}/lists/main", _ => Task.FromResult<JsonObject?>(new JsonObject
+                {
+                    ["main"] = true, ["deleted"] = true,
+                }));
                 return Results.Ok(new { token, user = UserJson(a, admins) });
             }
             catch (AuthError e) { return Err(e.Code); }
