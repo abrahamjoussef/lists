@@ -241,7 +241,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
     <details><summary data-i="q3">Does it work on iPhone and Android?</summary><p data-i="a3">Yes — any modern phone browser, and on computers too.</p></details>
     <details><summary data-i="q4">Who can see my lists?</summary><p data-i="a4">Only you, and the people you share each list or notebook with. For each one you choose None, View or Edit for each person, and you can change it any time. The red Remove button on a person takes away all their access at once.</p></details>
     <details><summary data-i="q5">What if there’s no signal?</summary><p data-i="a5">Keep going. The app saves changes on your phone and syncs them when you are back online.</p></details>
-    <details><summary data-i="q6">Can I delete lists, even the main one?</summary><p data-i="a6">Yes. Tap ✎ on any list or notebook, then the red Delete button. Only its owner can do this. A short message at the bottom confirms what went (“List deleted.”, “Notebook deleted.” or “Note deleted.”) and fades away by itself. You can delete everything and start fresh with “+ Create a list or notebook”.</p></details>
+    <details><summary data-i="q6">Can I delete lists and notebooks?</summary><p data-i="a6">Yes. Tap ✎ on any list or notebook, then the red Delete button. Only its owner can do this. A short message at the bottom confirms what went (“List deleted.”, “Notebook deleted.” or “Note deleted.”) and fades away by itself. You can delete everything and start fresh with “+ Create a list or notebook”.</p></details>
     <details><summary data-i="q7">What kinds of lists can I make?</summary><p data-i="a7">Shopping, to-do, packing and event lists. Each type has its own sections and suggestions, and you can change a list’s type any time with ✎. For things you write rather than tick off, make a notebook: tap + New, then Notebook.</p></details>
     <details><summary data-i="q8">Can I get back an older version of a note?</summary><p data-i="a8">Yes. Open the note and tap History. You’ll see every saved version, who made it and what changed, and you can restore any of them. The notebook’s History tab shows who created, changed, restored or deleted each note.</p></details>
     <details><summary data-i="q9">Where is my data kept?</summary><p data-i="a9">On Microsoft Azure: the app runs on Azure App Service and your account, lists and notes are stored in an Azure SQL database in Sweden. Passwords are stored only as secure hashes.</p></details>
@@ -299,7 +299,7 @@ const AR = {
   q3:'هل يعمل على آيفون وأندرويد؟', a3:'نعم — على أي متصفح جوال حديث، وعلى الكمبيوتر أيضًا.',
   q4:'من يستطيع رؤية قوائمي؟', a4:'أنت ومن تشارك معهم كل قائمة أو دفتر فقط. لكل واحد تختار لكل شخص: لا شيء، عرض، أو تعديل، ويمكنك تغيير ذلك في أي وقت. وزر «إزالة» الأحمر عند الشخص يلغي كل صلاحياته دفعة واحدة.',
   q5:'ماذا لو لم توجد شبكة؟', a5:'استمر. التطبيق يحفظ التغييرات على جوالك ويزامنها عند عودة الاتصال.',
-  q6:'هل أستطيع حذف القوائم، حتى الرئيسية؟', a6:'نعم. اضغط ✎ على أي قائمة أو دفتر ثم زر «حذف» الأحمر. صاحبه فقط يستطيع ذلك. تظهر رسالة قصيرة في الأسفل تؤكد ما حُذف («تم حذف القائمة.» أو «تم حذف الدفتر.» أو «تم حذف الملاحظة.») ثم تختفي وحدها. ويمكنك حذف كل شيء والبدء من جديد بـ«+ أنشئ قائمة أو دفترًا».',
+  q6:'هل أستطيع حذف القوائم والدفاتر؟', a6:'نعم. اضغط ✎ على أي قائمة أو دفتر ثم زر «حذف» الأحمر. صاحبه فقط يستطيع ذلك. تظهر رسالة قصيرة في الأسفل تؤكد ما حُذف («تم حذف القائمة.» أو «تم حذف الدفتر.» أو «تم حذف الملاحظة.») ثم تختفي وحدها. ويمكنك حذف كل شيء والبدء من جديد بـ«+ أنشئ قائمة أو دفترًا».',
   q7:'ما أنواع القوائم التي أستطيع إنشاءها؟', a7:'قوائم تسوق، ومهام، وتجهيز سفر، ومناسبات. لكل نوع أقسامه واقتراحاته، ويمكنك تغيير نوع القائمة في أي وقت من ✎. ولما تكتبه بدل أن تعلّم عليه، أنشئ دفتر ملاحظات: اضغط «+ جديد» ثم «دفتر ملاحظات».',
   q8:'هل أستطيع استرجاع نسخة سابقة من ملاحظة؟', a8:'نعم. افتح الملاحظة واضغط «السجل». سترى كل نسخة محفوظة، ومن كتبها وماذا تغيّر، ويمكنك استرجاع أي منها. وتبويب «السجل» في الدفتر يعرض من أنشأ أو غيّر أو استرجع أو حذف كل ملاحظة.',
   q9:'أين تُحفظ بياناتي؟', a9:'على Microsoft Azure: التطبيق يعمل على Azure App Service، وحسابك وقوائمك وملاحظاتك محفوظة في قاعدة بيانات Azure SQL في السويد. وكلمات المرور تُحفظ بصيغة مشفّرة آمنة فقط.',
@@ -334,30 +334,30 @@ const CUE_SETS={
  en:[
   [0.3, "Meet Shared Lists. Lists and notebooks you share with the people you choose."],
   [7, "Everything it does is right there on the welcome screen. Tap Get started, and you’re in."],
-  [14.6, "Add things the way you’d say them. Two milk, full fat. It sorts out the rest."],
-  [22.2, "Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away."],
-  [30.6, "Everything you finish is saved in History, so nothing gets lost."],
-  [36.2, "One New button makes everything. A list to tick off, or a notebook to write in."],
-  [42.6, "Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type."],
-  [52.6, "Share each list or notebook with whoever you like, and decide who can edit, and who can just look."],
-  [61.4, "When Omar adds to the note on his phone, it updates on yours straight away."],
-  [69.2, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [81.3, "It speaks Arabic and English, too."],
-  [85.7, "It’s free. Give it a try!"]
+  [16.5, "Add things the way you’d say them. Two milk, full fat. It sorts out the rest."],
+  [24.1, "Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away."],
+  [32.5, "Everything you finish is saved in History, so nothing gets lost."],
+  [38.1, "One New button makes everything. A list to tick off, or a notebook to write in."],
+  [44.5, "Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type."],
+  [54.5, "Share each list or notebook with whoever you like, and decide who can edit, and who can just look."],
+  [63.3, "When Omar adds to the note on his phone, it updates on yours straight away."],
+  [71.1, "Every change is kept. See who changed what, and bring back any earlier version."],
+  [83.2, "It speaks Arabic and English, too."],
+  [87.6, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «قوائم مشتركة». قوائم ودفاتر ملاحظات تشاركها مع اللي تختارهم."],
   [6.5, "كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز."],
-  [13, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
-  [19.3, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
-  [26.2, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
-  [31.6, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه."],
-  [37.3, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
-  [47.3, "شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
-  [55.1, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
-  [62, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [74.2, "ويدعم العربي والإنجليزي."],
-  [78.4, "وهو مجاني. جرّبه الحين!"]
+  [16, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
+  [22.3, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
+  [29.2, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
+  [34.6, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه."],
+  [40.2, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
+  [50.3, "شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
+  [58.1, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
+  [65, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
+  [77.3, "ويدعم العربي والإنجليزي."],
+  [81.4, "وهو مجاني. جرّبه الحين!"]
  ]
 };
 let CUES=CUE_SETS[lang]||CUE_SETS.en;

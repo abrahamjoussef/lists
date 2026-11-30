@@ -98,10 +98,10 @@ export const SLIDES = [
     ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **sharedlists.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب تعرض ما يستطيعه التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
       note: 'الرابطان يفتحان الشروط القصيرة في تبويب جديد، فيبقى النموذج كما هو. مسجّل من قبل؟ اضغط **تسجيل الدخول** — بدون مربع للتعليم.' } },
 
-  { kind: 'step', shots: ['typing', 'items'],
-    en: { kicker: 'Step 2 · Add items', h: 'Add what you need', ol: ['Type in the bar at the bottom and tap **Add**.', 'Put a number first or last for quantity: “2 milk” or “milk 2”.', 'Add a description after a dash: “2 milk - full fat”.', 'Tap an item to edit its name, description or section; use − and + for quantity.'],
+  { kind: 'step', shots: ['empty', 'items'],
+    en: { kicker: 'Step 2 · Add items', h: 'Add what you need', ol: ['A new account starts empty: tap **+ Create a list or notebook**, then **List**, name it and tap **Create**.', 'Type in the bar at the bottom and tap **Add** — a number first or last is the quantity: “2 milk” or “milk 2”.', 'Add a description after a dash: “2 milk - full fat”.', 'Tap an item to edit its name, description or section; use − and + for quantity.'],
       note: 'Items sort into sections by themselves. Tap a suggestion to add it in one tap.' },
-    ar: { kicker: 'الخطوة ٢ · إضافة الأغراض', h: 'أضف ما تحتاجه', ol: ['اكتب في الشريط بالأسفل واضغط **إضافة**.', 'ضع رقمًا في البداية أو النهاية للكمية: «حليب ٢» أو «٢ حليب».', 'أضف وصفًا بعد شرطة: «حليب ٢ - كامل الدسم».', 'اضغط على الغرض لتعديل اسمه أو وصفه أو قسمه، واستخدم − و+ للكمية.'],
+    ar: { kicker: 'الخطوة ٢ · إضافة الأغراض', h: 'أضف ما تحتاجه', ol: ['الحساب الجديد يبدأ فارغًا: اضغط **«+ أنشئ قائمة أو دفترًا»** ثم **قائمة**، وسمّها واضغط **إنشاء**.', 'اكتب في الشريط بالأسفل واضغط **إضافة** — الرقم في البداية أو النهاية هو الكمية: «حليب ٢» أو «٢ حليب».', 'أضف وصفًا بعد شرطة: «حليب ٢ - كامل الدسم».', 'اضغط على الغرض لتعديل اسمه أو وصفه أو قسمه، واستخدم − و+ للكمية.'],
       note: 'الأغراض تترتب في أقسام تلقائيًا. اضغط على اقتراح لإضافته بلمسة.' } },
 
   { kind: 'step', shots: ['tick'],
