@@ -1,5 +1,5 @@
 // Browser tests: the real app in Chromium against a running server (in-memory data).
-//   cd server && Auth__AttemptsPerMinute=1000 dotnet run    # http://localhost:5080; the tests sign up ~35 people, more than the usual 20 a minute
+//   cd server && Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com dotnet run    # http://localhost:5080; the tests sign up ~40 people, more than the usual 20 a minute
 //   npm run test:e2e
 // Set APP_URL to test another server. Each test signs up its own people, so tests don't share data.
 // Case ids match the "Shared Lists — Test Cases" doc.

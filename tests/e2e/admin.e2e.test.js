@@ -1,0 +1,131 @@
+// Browser tests for the admin page (admin/index.html). Start the server with an admin:
+//   cd server && Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com dotnet run
+//   npm run test:e2e
+// ADMIN_EMAIL changes which account the tests use as the admin (it must be in Admin__Emails).
+// Case ids match the "Shared Lists — Test Cases" doc.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, BASE, phone, register, sleep } from '../../tools/demo/harness.js';
+
+const ADMIN = process.env.ADMIN_EMAIL || 'admin@example.com';
+let browser;
+before(async () => {
+  const ok = await fetch(BASE + '/').then(r => r.ok).catch(() => false);
+  if (!ok) throw new Error(`No app at ${BASE}. Start it first: cd server && Auth__AttemptsPerMinute=1000 Admin__Emails=${ADMIN} dotnet run`);
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); });
+
+const run = Date.now().toString(36);
+let n = 0;
+const email = who => `${who}.${run}.${++n}@example.com`;
+const close = async (...ps) => { for (const p of ps) await p.context().close(); };
+
+// the admin account is the same in every test: made once, signed in after that
+async function adminSession(){
+  const post = (path, body) => fetch(`${BASE}/api/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let r = await post('signin', { email: ADMIN, password: 'secret123' });
+  if (!r.ok) r = await post('register', { email: ADMIN, password: 'secret123', name: 'Admin Person', termsVersion: '2026-11-30' });
+  assert.ok(r.ok, 'could not sign in as ' + ADMIN);
+  return r.json();
+}
+async function adminPhone(opts){
+  const { token, user } = await adminSession();
+  const p = await phone(browser, opts);
+  await p.context().addInitScript(([t, u]) => { localStorage.setItem('sl.token', t); localStorage.setItem('sl.user', u); }, [token, JSON.stringify(user)]);
+  return p;
+}
+async function person(name){
+  const p = await phone(browser); const mail = email(name.split(' ')[0].toLowerCase());
+  await p.goto(BASE + '/'); await register(p, name, mail);
+  return Object.assign(p, { email: mail });
+}
+const row = (p, mail) => p.locator('#people .person', { hasText: mail });
+async function findPerson(p, mail){ await p.fill('#q', mail); await row(p, mail).waitFor(); }
+
+test('ADM-01 the Admin item shows in the user menu only for admins; others are turned away from the page', async () => {
+  const sam = await person('Sam Reed');
+  await sam.click('#userBtn');
+  assert.equal(await sam.locator('#uAdmin').count(), 0);
+  await sam.goto(BASE + '/admin/');
+  await sam.locator('#gate', { hasText: 'is not an admin' }).waitFor();
+  assert.equal(await sam.locator('#body').isVisible(), false);
+
+  const anon = await phone(browser); await anon.goto(BASE + '/admin/');
+  await anon.locator('#gate', { hasText: 'Sign in to the app first' }).waitFor();
+
+  const a = await adminPhone(); await a.goto(BASE + '/');
+  await a.click('#userBtn'); await a.click('#uAdmin');
+  await a.waitForURL(/\/admin\/$/);
+  await a.locator('#tiles .tile').first().waitFor();
+  assert.equal(await a.locator('#tiles .tile').count(), 8);
+  assert.equal(await a.locator('#chart .bars i').count(), 30);
+  await close(sam, anon, a);
+});
+
+test('ADM-02 numbers and the people list show a new person with their lists', async () => {
+  const p = await person('Lina Haddad');
+  await p.fill('#addInput', 'bread'); await p.press('#addInput', 'Enter'); await sleep(300);
+  const a = await adminPhone(); await a.goto(BASE + '/admin/');
+  await findPerson(a, p.email);
+  await row(a, p.email).locator('.prow').click();
+  const facts = await row(a, p.email).locator('.facts').innerText();
+  assert.match(facts, /Lists\s*1/); assert.match(facts, /Items\s*1/);
+  assert.match(await a.locator('#tiles').innerText(), /People/);
+  await close(p, a);
+});
+
+test('ADM-03 ban signs the person out and they see why at sign-in; unban lets them back', async () => {
+  const p = await person('Omar Nasser');
+  const a = await adminPhone(); await a.goto(BASE + '/admin/');
+  await findPerson(a, p.email);
+  await row(a, p.email).locator('.prow').click();
+  await row(a, p.email).getByRole('button', { name: 'Ban' }).click();
+  await a.fill('#shIn', 'spam'); await a.click('#shGo');
+  await a.locator('#toast', { hasText: 'is banned' }).waitFor();
+  await row(a, p.email).locator('.tag.ban').waitFor();
+  assert.match(await row(a, p.email).locator('.banbox').innerText(), /spam/);
+  assert.match(await a.locator('#log').innerText(), /banned/);
+
+  // their open app finds the session gone and goes back to the welcome screen
+  await p.reload(); await p.locator('#auth:not(.hidden)').waitFor();
+  await p.click('#heroCta');
+  if ((await p.locator('#aGo').innerText()).trim() !== 'Sign in') await p.click('#aSwitch .linkbtn');
+  await p.fill('#aEmail', p.email); await p.fill('#aPass', 'secret123'); await p.click('#aGo');
+  await p.locator('#aErr', { hasText: /suspended/ }).waitFor();
+
+  await row(a, p.email).getByRole('button', { name: 'Unban' }).click();
+  await a.locator('#toast', { hasText: 'can sign in again' }).waitFor();
+  await p.click('#aGo');
+  await p.locator('#auth.hidden').waitFor({ state: 'attached' });
+  await close(p, a);
+});
+
+test('ADM-04 delete asks for the email, then the account and its lists are gone', async () => {
+  const p = await person('Hana Aziz');
+  const a = await adminPhone(); await a.goto(BASE + '/admin/');
+  await findPerson(a, p.email);
+  await row(a, p.email).locator('.prow').click();
+  await row(a, p.email).getByRole('button', { name: 'Delete account' }).click();
+  assert.equal(await a.locator('#shGo').isDisabled(), true);
+  await a.fill('#shIn', 'not-their@email.com');
+  assert.equal(await a.locator('#shGo').isDisabled(), true);
+  await a.fill('#shIn', p.email.toUpperCase());
+  await a.click('#shGo');
+  await a.locator('#toast', { hasText: 'account was deleted' }).waitFor();
+  await a.locator('#people', { hasText: 'Nobody matches' }).waitFor();
+  assert.match(await a.locator('#log').innerText(), /deleted/);
+  await p.reload(); await p.locator('#auth:not(.hidden)').waitFor();
+  await close(p, a);
+});
+
+test('ADM-05 admins can’t ban or delete themselves; the page works in Arabic', async () => {
+  const a = await adminPhone({ lang: 'ar' }); await a.goto(BASE + '/admin/');
+  assert.equal(await a.getAttribute('html', 'dir'), 'rtl');
+  await a.locator('h1', { hasText: 'الإدارة' }).waitFor();
+  await findPerson(a, ADMIN);
+  await row(a, ADMIN).locator('.prow').click();
+  await row(a, ADMIN).locator('.note').waitFor();
+  assert.equal(await row(a, ADMIN).locator('.acts').count(), 0);
+  await close(a);
+});

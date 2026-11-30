@@ -1,12 +1,12 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=47";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=47";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=47";
-import { openHelp } from "./help.js?v=47";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=47";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=47";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=49";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=49";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=49";
+import { openHelp } from "./help.js?v=49";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=49";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=49";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -851,6 +851,7 @@ function authMsg(e){
   if(c.includes('email-already-in-use')) return t('errInUse');
   if(c.includes('invalid-email')) return t('errEmail');
   if(c.includes('weak-password')) return t('errWeak');
+  if(c.includes('user-disabled')) return t('errBanned');
   if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')) return t('errCred');
   if(c.includes('too-many-requests')) return t('errMany');
   if(c.includes('network')) return t('errNet');
@@ -1190,6 +1191,8 @@ function renderUserMenu(){
   reset.onclick=async()=>{ try{ await requestPasswordReset(myEmail); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); } renderUserMenu(); };
   const lang=el('button','u-item','🌐 '+t('langSwitch')); lang.type='button'; lang.onclick=()=>setLang(isAr?'en':'ar');
   const site=el('a','u-item',t('aboutApp')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
+  // only for accounts in the Admin:Emails setting (the server checks it again on every admin call)
+  const admin=el('a','u-item','🛡️ '+t('adminPage')); admin.href='admin/'; admin.id='uAdmin';
   const out=el('button','u-item danger','↩ '+t('signOut')); out.type='button'; out.id='uSignOut';
   out.onclick=async()=>{ try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -1201,7 +1204,7 @@ function renderUserMenu(){
     U.msg=t(ios?'installIos':'installOther'); U.err=''; renderUserMenu();
   };
   const help=el('button','u-item','💬 '+t('helpTitle')); help.type='button'; help.id='uHelp'; help.onclick=()=>{ closeUserMenu(); openHelp(); };
-  menu.append(help, reset, lang, ...(standalone?[]:[inst]), site, out); box.appendChild(menu);
+  menu.append(help, reset, lang, ...(standalone?[]:[inst]), site, ...(currentUser()?.admin?[admin]:[]), out); box.appendChild(menu);
   const close=el('button','btn u-close',t('close')); close.type='button'; close.onclick=closeUserMenu; box.appendChild(close);
   wrap.appendChild(box);
 }
