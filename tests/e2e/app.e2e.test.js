@@ -125,8 +125,14 @@ test('AUTH-02 sign out, then sign in again; a wrong password is refused', async 
   await p.click('#heroCta');
   if ((await text(p, '#aGo')).trim() !== 'Sign in') await p.click('#aSwitch .linkbtn');
   await p.fill('#aEmail', p.email); await p.fill('#aPass', 'wrong-pass'); await p.click('#aGo');
-  await p.locator('#aErr', { hasText: /incorrect/ }).waitFor();
-  await p.fill('#aPass', 'secret123'); await p.click('#aGo');
+  await p.locator('#aErr.auth-alert.err', { hasText: /incorrect/ }).waitFor();
+  // the message sits above the button, and both fields are marked until the person types again
+  assert.equal(await p.locator('#aErr + #aGo').count(), 1);
+  assert.equal(await p.locator('#aEmail.bad[aria-invalid="true"], #aPass.bad[aria-invalid="true"]').count(), 2);
+  await p.fill('#aPass', 'secret123');
+  assert.equal(await p.locator('#aErr').isHidden(), true);
+  assert.equal(await p.locator('.authcard input.bad').count(), 0);
+  await p.click('#aGo');
   await p.locator('#auth.hidden').waitFor({ state: 'attached' });
   assert.match(await text(p, '#userBtn'), /Nora/);
   await close(p);
