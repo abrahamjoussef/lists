@@ -35,6 +35,7 @@ else
     services.AddSingleton<IAccountStore, InMemoryAccountStore>();
 }
 services.AddSingleton<Rules>();
+services.AddSingleton<Admins>();   // Admin:Emails, see Admin.cs
 
 // ---- accounts ----
 // hash settings for passwords of accounts imported from the app's previous host (see Auth/Scrypt.cs).
@@ -113,6 +114,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 Api.Map(app);
+Admin.Map(app);
 app.MapHub<ChangesHub>("/hub");
 
 app.Run();

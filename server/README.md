@@ -30,6 +30,13 @@ Live: https://sharedlists.azurewebsites.net
   kept in `terms/{uid}` (server only).
 - **Contact email** shown on the terms page: `Contact:Email` in `appsettings.json`. On Azure it can be changed
   without a release by adding the app setting `Contact__Email` (App Service > Environment variables); that wins over the file.
+- **Admin page** (`Admin.cs`, page `admin/`): numbers (people, sign-ups per day, active people, lists, notebooks,
+  notes, shares) and account controls: ban/unban, sign out everywhere, delete an account with everything it owns
+  (the admin types the email to confirm). Admins are the emails in `Admin:Emails` (comma separated); it is empty in
+  `appsettings.json` and set on Azure as the app setting `Admin__Emails`. Admins can't ban or delete themselves or
+  another admin. A ban puts `banned:` in front of the password hash (so no database change was needed) and signs the
+  person out; their sign-in then says the account is suspended. Each admin action is kept in `adminlog/{id}` and ban
+  reasons in `bans/{uid}` (server only). "Active" comes from sign-in sessions, which are renewed about once a day.
 - **Live updates**: SignalR hub at `/hub`. The app watches documents/collections; on a change the server sends the
   path and the app fetches it. `store.js` also keeps the last data seen and a queue of unsent actions in
   localStorage, so lists open and can be edited offline.

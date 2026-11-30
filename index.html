@@ -19,7 +19,7 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=46">
+<link rel="stylesheet" href="styles.css?v=50">
 </head>
 <body>
 <header>
@@ -75,10 +75,10 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
     <div class="feature"><span aria-hidden="true">🤝</span><b data-i18n="f1t">Shared with anyone</b><small data-i18n="f1d">Everyone sees every change live on their phone.</small></div>
     <div class="feature"><span aria-hidden="true">🗂️</span><b data-i18n="f2t">Sorted for you</b><small data-i18n="f2d">Items group into sections by themselves — aisles, chores, bags and more.</small></div>
     <div class="feature"><span aria-hidden="true">✅</span><b data-i18n="f3t">Tick-off mode</b><small data-i18n="f3d">Big tick buttons and a progress bar — in the shop or on the go.</small></div>
-    <div class="feature"><span aria-hidden="true">📓</span><b data-i18n="f4t">Shared notebooks</b><small data-i18n="f4d">Write notes together. Each note shows who changed it last; every version is kept and can be brought back.</small></div>
+    <div class="feature"><span aria-hidden="true">📓</span><b data-i18n="f4t">Shared notebooks</b><small data-i18n="f4d">Write notes together. Every change is kept — see who changed what and bring back any version.</small></div>
     <div class="feature"><span aria-hidden="true">📋</span><b data-i18n="f5t">Lists of every kind</b><small data-i18n="f5d">Shopping, to-do, packing and events — each with its own sections and suggestions. Tap + New for a list or a notebook.</small></div>
     <div class="feature"><span aria-hidden="true">🧾</span><b data-i18n="f6t">Automatic history</b><small data-i18n="f6d">Everything you finish is saved — repeat it in one tap.</small></div>
-    <div class="feature"><span aria-hidden="true">🔐</span><b data-i18n="f7t">Choose who sees what</b><small data-i18n="f7d">Decide who can view or edit each list and notebook — change it or remove someone any time.</small></div>
+    <div class="feature"><span aria-hidden="true">🔐</span><b data-i18n="f7t">Choose who sees what</b><small data-i18n="f7d">Decide who can view or edit each list and notebook.</small></div>
     <div class="feature"><span aria-hidden="true">🌐</span><b data-i18n="f8t">Arabic & English</b><small data-i18n="f8d">Full right-to-left layout and Arabic typing.</small></div>
   </div>
   <div class="authcard">
@@ -94,11 +94,10 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
       <div class="err" id="aErr" role="alert"></div>
       <div class="switch" id="aSwitch"></div>
     </form>
-    <p class="legal" id="landLegal"><a href="terms/" target="_blank" rel="noopener" data-i18n="termsLink">Terms of use</a> · <a href="terms/#privacy" target="_blank" rel="noopener" data-i18n="privacyLink">Privacy note</a></p>
   </div>
 </div>
 
-<script type="module" src="app.js?v=46"></script>
+<script type="module" src="app.js?v=50"></script>
 <script>
 // install to home screen + open offline (see sw.js)
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

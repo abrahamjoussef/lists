@@ -8,8 +8,14 @@ namespace SharedLists.Auth;
 /// A person's account. PasswordHash is "pbkdf2:..." (ASP.NET Core Identity's format) for accounts
 /// made or signed into here, or "fbscrypt:{salt}:{hash}" for an account imported from the app's
 /// previous host that hasn't signed in since (see ImportedPasswordHash); it is upgraded to pbkdf2 on its first sign-in.
+/// An account an admin has banned has "banned:" in front of its hash, so it can't sign in until it is unbanned
+/// (the old hash is kept behind the prefix, so unbanning gives the same password back).
 /// </summary>
-public sealed record Account(string Uid, string Email, string DisplayName, string PasswordHash, DateTime CreatedAt);
+public sealed record Account(string Uid, string Email, string DisplayName, string PasswordHash, DateTime CreatedAt)
+{
+    public const string BannedPrefix = "banned:";
+    public bool Banned => PasswordHash.StartsWith(BannedPrefix, StringComparison.Ordinal);
+}
 
 public interface IAccountStore
 {
@@ -29,6 +35,13 @@ public interface IAccountStore
     Task CreateResetAsync(byte[] tokenHash, string uid, DateTime expires);
     /// <summary>Uses up a password reset code: returns its uid once, or null.</summary>
     Task<string?> TakeResetAsync(byte[] tokenHash);
+
+    // ---- for the admin page ----
+    Task<IReadOnlyList<Account>> ListAccountsAsync();
+    /// <summary>When each account last used the app: its most recent session use (sessions are renewed about once a day).</summary>
+    Task<IReadOnlyDictionary<string, DateTime>> LastSeenAsync();
+    /// <summary>Removes the account; its sessions and reset codes go with it.</summary>
+    Task DeleteAccountAsync(string uid);
 }
 
 public sealed class InMemoryAccountStore : IAccountStore
@@ -68,6 +81,21 @@ public sealed class InMemoryAccountStore : IAccountStore
         return Task.CompletedTask;
     }
     public Task CreateResetAsync(byte[] h, string uid, DateTime exp) { resets[Convert.ToHexString(h)] = (uid, exp); return Task.CompletedTask; }
+
+    public Task<IReadOnlyList<Account>> ListAccountsAsync() => Task.FromResult<IReadOnlyList<Account>>(byUid.Values.ToList());
+    public Task<IReadOnlyDictionary<string, DateTime>> LastSeenAsync()
+    {
+        IReadOnlyDictionary<string, DateTime> d = sessions.Values.GroupBy(s => s.Uid)
+            .ToDictionary(g => g.Key, g => g.Max(s => s.Exp) - AuthService.SessionLife);
+        return Task.FromResult(d);
+    }
+    public Task DeleteAccountAsync(string uid)
+    {
+        byUid.TryRemove(uid, out _);
+        foreach (var k in sessions.Where(kv => kv.Value.Uid == uid).Select(kv => kv.Key).ToList()) sessions.TryRemove(k, out _);
+        foreach (var k in resets.Where(kv => kv.Value.Uid == uid).Select(kv => kv.Key).ToList()) resets.TryRemove(k, out _);
+        return Task.CompletedTask;
+    }
     public Task<string?> TakeResetAsync(byte[] h) =>
         Task.FromResult(resets.TryRemove(Convert.ToHexString(h), out var r) && r.Exp > DateTime.UtcNow ? r.Uid : null);
 }
@@ -129,6 +157,28 @@ public sealed class SqlAccountStore(string connectionString) : IAccountStore
         await using var r = await cmd.ExecuteReaderAsync();
         return await r.ReadAsync() && r.GetDateTime(1) > DateTime.UtcNow ? r.GetString(0) : null;
     }
+
+    public async Task<IReadOnlyList<Account>> ListAccountsAsync()
+    {
+        await using var conn = await OpenAsync();
+        await using var cmd = new SqlCommand("SELECT Uid, Email, DisplayName, PasswordHash, CreatedAt FROM dbo.Users", conn);
+        await using var r = await cmd.ExecuteReaderAsync();
+        var list = new List<Account>();
+        while (await r.ReadAsync()) list.Add(new Account(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetDateTime(4)));
+        return list;
+    }
+
+    public async Task<IReadOnlyDictionary<string, DateTime>> LastSeenAsync()
+    {
+        await using var conn = await OpenAsync();
+        await using var cmd = new SqlCommand("SELECT Uid, MAX(ExpiresAt) FROM dbo.Sessions GROUP BY Uid", conn);
+        await using var r = await cmd.ExecuteReaderAsync();
+        var d = new Dictionary<string, DateTime>();
+        while (await r.ReadAsync()) d[r.GetString(0)] = r.GetDateTime(1) - AuthService.SessionLife;
+        return d;
+    }
+
+    public Task DeleteAccountAsync(string uid) => ExecAsync("DELETE FROM dbo.Users WHERE Uid = @u", ("@u", uid));   // sessions and resets cascade
 
     async Task ExecAsync(string sql, params (string Name, object Value)[] ps)
     {
