@@ -140,7 +140,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
   <h1 data-t="title">Admin</h1>
   <div class="sub" id="asof"></div>
 
-  <div class="card notice" id="gate" hidden></div>
+  <div class="card notice" id="gate"><p>Loading…</p></div>
 
   <div id="body" hidden>
     <h2 data-t="numbers">Numbers</h2>
@@ -261,7 +261,9 @@ async function api(path, body) {
   return data;
 }
 
-const S = { me: null, stats: null, users: null, total: 0, log: [], open: null, q: '', gate: null };
+// gate: what shows instead of the admin parts. It starts as 'loading', so nothing admin-related is drawn
+// until the server has said this account is an admin (null).
+const S = { me: null, stats: null, users: null, total: 0, log: [], open: null, q: '', gate: 'loading' };
 
 function toast(msg, bad) {
   const el = $('toast'); el.textContent = msg; el.className = 'toast on' + (bad ? ' bad' : '');
@@ -280,8 +282,10 @@ function renderStatic() {
 
 function renderGate() {
   const g = $('gate');
-  g.hidden = !S.gate; $('body').hidden = !!S.gate; $('refresh').hidden = S.gate === 'signin';
-  if (S.gate === 'signin') g.innerHTML = `<p>${esc(t('signIn'))}</p><a href="../">${esc(t('openApp'))}</a>`;
+  g.hidden = !S.gate; $('body').hidden = !!S.gate; $('refresh').hidden = !!S.gate && S.gate !== 'offline';
+  $('asof').hidden = !!S.gate;
+  if (S.gate === 'loading') g.innerHTML = `<p>${esc(t('loading'))}</p>`;
+  else if (S.gate === 'signin') g.innerHTML = `<p>${esc(t('signIn'))}</p><a href="../">${esc(t('openApp'))}</a>`;
   else if (S.gate === 'admin') g.innerHTML = `<p>${esc(t('notAdmin', { email: S.me?.email || '' }))}</p><a href="../">${esc(t('openApp'))}</a>`;
   else if (S.gate === 'offline') g.innerHTML = `<p>${esc(t('offline'))}</p>`;
 }
