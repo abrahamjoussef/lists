@@ -3,20 +3,20 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/version.test.js checks this.
-const VERSION = 'v48';
+const VERSION = 'v51';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=48',
-  'app.js?v=48',
-  'i18n.js?v=48',
-  'types.js?v=48',
-  'logic.js?v=48',
-  'store.js?v=48',
-  'account.js?v=48',
+  'styles.css?v=51',
+  'app.js?v=51',
+  'i18n.js?v=51',
+  'types.js?v=51',
+  'logic.js?v=51',
+  'store.js?v=51',
+  'account.js?v=51',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -24,6 +24,8 @@ const APP_SHELL = [
   'icons/favicon-32.png',
 ];
 const CDN = [SIGNALR];
+const ROOT = new URL('./', self.location).pathname;
+const APP_PAGES = [ROOT, ROOT + 'index.html'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -56,7 +58,8 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const res = await fetch(req);
-        if (res.ok && !url.pathname.includes('/about/')) (await caches.open(CACHE)).put('index.html', res.clone());
+        // only the app itself is kept as the offline page (not about/, terms/ or admin/)
+        if (res.ok && APP_PAGES.includes(url.pathname)) (await caches.open(CACHE)).put('index.html', res.clone());
         return res;
       } catch (e) {
         return (await caches.match(req, { ignoreSearch: true })) || (await caches.match('index.html')) || Response.error();
