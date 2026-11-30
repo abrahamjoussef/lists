@@ -58,8 +58,12 @@ export function onUserChanged(cb) {
     .catch(e => { if (e.status === 401) sessionEnded(); });
 })();
 
+/** The version of the terms (terms/index.html) shown at sign-up; the server's Terms.Version must match. */
+export const TERMS_VERSION = '2026-11-30';
+
+/** Makes an account; only after the person ticked "I agree" to the terms of version TERMS_VERSION. */
 export async function register(email, password) {
-  const r = await call('register', { email, password, name: window._pendingName || '' });
+  const r = await call('register', { email, password, name: window._pendingName || '', termsVersion: TERMS_VERSION });
   setUser(r.user, r.token);
   return { user: state.user };
 }

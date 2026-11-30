@@ -1,11 +1,11 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=42";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=42";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=42";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=42";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=42";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=44";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=44";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=44";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=44";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=44";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -825,6 +825,7 @@ function setAuthMode(m){
   $('aHint').textContent = reg ? t('takes30') : t('signInHint');
   $('nameWrap').classList.toggle('hidden', !reg);
   $('pass2Wrap').classList.toggle('hidden', !reg);
+  $('termsWrap').classList.toggle('hidden', !reg);
   $('aPass').autocomplete = reg ? 'new-password' : 'current-password';
   $('aGo').textContent = reg ? t('register') : t('signIn');
   $('aErr').textContent=''; $('aErr').className='err';
@@ -853,8 +854,14 @@ function authMsg(e){
   if(c.includes('too-many-requests')) return t('errMany');
   if(c.includes('network')) return t('errNet');
   if(c.includes('reset-unavailable')) return t('resetUnavailable');
+  if(c.includes('terms-required')) return t('termsNeeded');
   return t('errGeneric');
 }
+// "I agree to the Terms of use and the Privacy note": both open the terms page in a new tab, so the form stays filled in
+(function termsLabel(){
+  const link = (key, hash) => { const a=el('a','',t(key)); a.href='terms/?lang='+lang+hash; a.target='_blank'; a.rel='noopener'; return a.outerHTML; };
+  $('aTermsLbl').innerHTML = t('agreeTerms', { terms: link('termsLink',''), privacy: link('privacyLink','#privacy') });
+})();
 // invited: the email from an invite link (?invite=name@example.com), or '' when not invited
 function showLanding(invited){
   $('inviteNote').classList.toggle('hidden', !invited);
@@ -874,6 +881,7 @@ $('authForm').addEventListener('submit', async e=>{
   if(authMode==='register' && (name.match(/\p{L}/gu)||[]).length<3){ $('aErr').textContent=t('nameShort'); $('aName').focus(); return; }
   if(!email || !pass){ $('aErr').textContent=t('enterEmailPass'); return; }
   if(authMode==='register' && pass!==$('aPass2').value){ $('aErr').textContent=t($('aPass2').value?'passMismatch':'confirmPassNeeded'); $('aPass2').focus(); return; }
+  if(authMode==='register' && !$('aTerms').checked){ $('aErr').textContent=t('termsNeeded'); $('aTerms').focus(); return; }
   $('aGo').disabled=true;
   try{
     if(authMode==='register'){

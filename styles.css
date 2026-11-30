@@ -112,6 +112,11 @@ a.chip{text-decoration:none;display:inline-block}
 .authcard label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin:12px 0 4px}
 .authcard input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);outline:none}
 .authcard input:focus{border-color:var(--green)}
+.authcard .terms-row{display:flex;align-items:flex-start;gap:10px;margin-top:16px;font-size:14px;line-height:1.45}
+.authcard .terms-row input{width:20px;height:20px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--green);cursor:pointer}
+.authcard .terms-row label{display:block;margin:0;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.authcard .terms-row a{color:var(--green);font-weight:800}
+@media (prefers-color-scheme: dark){ .authcard .terms-row a{color:#8fe0b6} }
 .authcard .go{width:100%;margin-top:18px;border:0;background:var(--green);color:#fff;font:inherit;font-weight:800;font-size:17px;padding:14px;border-radius:14px;cursor:pointer}
 .authcard .go:disabled{opacity:.6}
 .authcard .err{color:var(--red);font-size:14px;margin-top:10px;min-height:1em}

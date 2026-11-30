@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared Lists terms</title>
+<meta name="description" content="The terms of use and privacy note of Shared Lists, in English and Arabic.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<!--
+  The terms people agree to when they create an account. When you change what they say (not just a typo),
+  give them a new version below AND in TERMS_VERSION in account.js and server/Auth/Terms.cs, so new sign-ups record it.
+-->
+<style>
+:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--green:#1f8a5b;--green-l:#e3f3ea}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:#3fb27f;--green-l:#1c3a2b} }
+:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:#3fb27f;--green-l:#1c3a2b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+html[lang=ar] body{font-family:Tajawal,Nunito,system-ui,sans-serif}
+a{color:var(--green)}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.logo{font-weight:800;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px}
+.grow{flex:1}
+.lang{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;line-height:1.25;margin:8px 0 4px}
+h2{font-size:20px;margin:32px 0 8px}
+.ver{color:var(--muted);font-size:14px;margin:0 0 16px}
+.note{background:var(--green-l);border-radius:14px;padding:12px 14px;font-size:15px}
+section p{margin:0 0 12px}
+section p b{display:block}
+section{scroll-margin-top:72px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="logo" href="../"><span aria-hidden="true">📋</span><span data-en="Shared Lists" data-ar="القوائم المشتركة">Shared Lists</span></a>
+  <span class="grow"></span>
+  <button class="lang" id="lang" type="button">عربي</button>
+</div></header>
+<main>
+
+<article lang="en" id="en">
+  <h1>Terms of use and privacy</h1>
+  <p class="ver" id="terms-version">Version of 30 November 2026</p>
+  <p class="note">The short version: Shared Lists is free, your lists stay yours, only the people you choose can see them, and we don't sell your data or show ads.</p>
+
+  <section id="terms">
+    <h2>Terms of use</h2>
+    <p><b>1. What Shared Lists is</b> Shared Lists is a free app for lists and notebooks that you share with people you choose. We may change, pause or stop it at any time.</p>
+    <p><b>2. Your account</b> Use your own email address and keep your password to yourself. You are responsible for what is done with your account. You must be at least 13 years old, and if you are under 18 you need a parent's or guardian's permission.</p>
+    <p><b>3. Your content stays yours</b> The lists, items and notes you add belong to you. You let us store them and show them to you and to the people you share them with, and nothing more.</p>
+    <p><b>4. Use it fairly</b> Do not use Shared Lists for anything illegal or harmful, to harass or spam people, or to store other people's private information without their permission. Do not try to break, overload or get around the app's security, or to see lists that were not shared with you.</p>
+    <p><b>5. Sharing</b> When you share a list or notebook, the people you choose can see it, and can change it if you give them edit access. They can also copy what they see. When you invite someone by email, we keep that email so the list is waiting for them when they sign up. Notes keep every earlier version and who made each change, so everyone with access can see the history.</p>
+    <p><b>6. No guarantees</b> We work to keep Shared Lists running and your data safe, but the app is provided free and "as is", without any promise that it will always be available or free of errors. Keep your own copy of anything important. As far as the law allows, we are not responsible for lost data or for indirect losses from using the app.</p>
+    <p><b>7. Ending</b> You can stop using Shared Lists at any time and ask us to delete your account. We may suspend or close an account that breaks these terms.</p>
+    <p><b>8. Changes</b> If we change these terms in a way that matters, the app will show you the new version and ask you to agree again.</p>
+    <p><b>9. Contact</b> Questions, or a request to delete your account: <span class="contact"></span>.</p>
+  </section>
+
+  <section id="privacy">
+    <h2>Privacy note</h2>
+    <p><b>What we store</b> Your name, your email address, your password (only as a scrambled code that cannot be turned back into the password), your lists, items, notebooks and notes with their history, who you share with and the invitations you send, and when you agreed to these terms.</p>
+    <p><b>Where</b> On Microsoft Azure, in a data centre in Sweden (European Union).</p>
+    <p><b>Who can see it</b> You, and the people you choose to share each list or notebook with. The person who runs Shared Lists can reach the database to fix problems and answer requests. We do not sell your data, show ads or use tracking or advertising cookies.</p>
+    <p><b>On your phone</b> The app keeps a copy of your lists on your device so it works offline, and remembers that you are signed in. Signing out removes the copy of your lists.</p>
+    <p><b>Other services</b> The app loads one helper file from a public code library (cdnjs) and our host keeps standard technical logs. Like any website visit, these can see your device's internet address.</p>
+    <p><b>How long</b> We keep your data until you delete it or ask us to delete your account.</p>
+    <p><b>Your choices</b> You can see and change your lists and name in the app at any time. To get a copy of your data or have your account deleted, write to <span class="contact"></span>.</p>
+  </section>
+</article>
+
+<article lang="ar" dir="rtl" id="ar" hidden>
+  <h1>شروط الاستخدام والخصوصية</h1>
+  <p class="ver">النسخة الصادرة في ٣٠ نوفمبر ٢٠٢٦</p>
+  <p class="note">باختصار: القوائم المشتركة مجانية، وقوائمك ملكك، ولا يراها إلا من تختارهم، ولا نبيع بياناتك ولا نعرض إعلانات.</p>
+
+  <section id="terms-ar">
+    <h2>شروط الاستخدام</h2>
+    <p><b>١. ما هو تطبيق القوائم المشتركة</b> القوائم المشتركة تطبيق مجاني للقوائم والدفاتر التي تشاركها مع من تختار. قد نغيّره أو نوقفه مؤقتًا أو نهائيًا في أي وقت.</p>
+    <p><b>٢. حسابك</b> استخدم بريدك الإلكتروني الخاص واحتفظ بكلمة المرور لنفسك. أنت مسؤول عما يُفعل بحسابك. يجب ألا يقل عمرك عن ١٣ سنة، وإذا كان عمرك أقل من ١٨ سنة فتحتاج إلى إذن أحد والديك أو وليّ أمرك.</p>
+    <p><b>٣. محتواك ملكك</b> القوائم والعناصر والملاحظات التي تضيفها ملك لك. أنت تسمح لنا بحفظها وعرضها لك وللأشخاص الذين تشاركها معهم فقط، لا أكثر.</p>
+    <p><b>٤. الاستخدام العادل</b> لا تستخدم التطبيق لأي شيء مخالف للقانون أو ضار، ولا لمضايقة الناس أو إرسال الرسائل المزعجة، ولا لحفظ معلومات خاصة بالآخرين دون إذنهم. لا تحاول تعطيل التطبيق أو إرهاقه أو تجاوز حمايته، ولا الاطلاع على قوائم لم تُشارك معك.</p>
+    <p><b>٥. المشاركة</b> عندما تشارك قائمة أو دفترًا، يستطيع من تختارهم رؤيته، وتعديله إن منحتهم صلاحية التعديل، ويمكنهم أيضًا نسخ ما يرونه. عندما تدعو شخصًا ببريده الإلكتروني نحتفظ بهذا البريد لتكون القائمة بانتظاره عند تسجيله. تحتفظ الملاحظات بكل نسخها السابقة ومن قام بكل تغيير، فيرى السجلّ كل من لديه صلاحية الوصول.</p>
+    <p><b>٦. بلا ضمانات</b> نحرص على استمرار عمل التطبيق وحماية بياناتك، لكنه يُقدَّم مجانًا "كما هو" دون أي وعد بأن يكون متاحًا دائمًا أو خاليًا من الأخطاء. احتفظ بنسخة خاصة بك من أي شيء مهم. وفي الحدود التي يسمح بها القانون، لسنا مسؤولين عن فقدان البيانات أو عن أي خسائر غير مباشرة ناتجة عن استخدام التطبيق.</p>
+    <p><b>٧. إنهاء الاستخدام</b> يمكنك التوقف عن استخدام التطبيق في أي وقت وطلب حذف حسابك. وقد نعلّق أو نغلق أي حساب يخالف هذه الشروط.</p>
+    <p><b>٨. التغييرات</b> إذا غيّرنا هذه الشروط تغييرًا مهمًا فسيعرض لك التطبيق النسخة الجديدة ويطلب موافقتك عليها من جديد.</p>
+    <p><b>٩. التواصل</b> للأسئلة أو لطلب حذف حسابك: <span class="contact"></span>.</p>
+  </section>
+
+  <section id="privacy-ar">
+    <h2>ملاحظة الخصوصية</h2>
+    <p><b>ما الذي نحفظه</b> اسمك، وبريدك الإلكتروني، وكلمة المرور (على شكل رمز مشفّر لا يمكن تحويله إلى كلمة المرور الأصلية)، وقوائمك وعناصرها ودفاترك وملاحظاتك مع سجلّها، ومن تشاركهم والدعوات التي ترسلها، وتاريخ موافقتك على هذه الشروط.</p>
+    <p><b>أين</b> على خدمة Microsoft Azure، في مركز بيانات في السويد (الاتحاد الأوروبي).</p>
+    <p><b>من يستطيع رؤيتها</b> أنت، والأشخاص الذين تختار مشاركة كل قائمة أو دفتر معهم. ويستطيع القائم على تشغيل التطبيق الوصول إلى قاعدة البيانات لإصلاح المشكلات والرد على الطلبات. لا نبيع بياناتك، ولا نعرض إعلانات، ولا نستخدم ملفات تتبّع أو إعلانات.</p>
+    <p><b>على هاتفك</b> يحتفظ التطبيق بنسخة من قوائمك على جهازك ليعمل دون اتصال، ويتذكّر أنك مسجّل الدخول. عند تسجيل الخروج تُحذف نسخة القوائم.</p>
+    <p><b>خدمات أخرى</b> يحمّل التطبيق ملفًا مساعدًا واحدًا من مكتبة برمجية عامة (cdnjs)، ويحتفظ مزوّد الاستضافة بسجلات تقنية معتادة. وكأي زيارة لموقع، يمكنها رؤية عنوان الإنترنت الخاص بجهازك.</p>
+    <p><b>المدة</b> نحتفظ ببياناتك حتى تحذفها أو تطلب منا حذف حسابك.</p>
+    <p><b>خياراتك</b> يمكنك رؤية قوائمك واسمك وتغييرها في التطبيق في أي وقت. للحصول على نسخة من بياناتك أو حذف حسابك، راسلنا على: <span class="contact"></span>.</p>
+  </section>
+</article>
+
+</main>
+<script>
+// Where people write for questions and account deletion: Contact:Email in server/appsettings.json
+// (on Azure it can also be changed without a release: App Service > Environment variables > Contact__Email).
+fetch('../api/config').then(r => r.json()).then(({ contactEmail }) => {
+  if (!contactEmail) return;
+  for (const s of document.querySelectorAll('.contact')) {
+    const a = document.createElement('a'); a.href = 'mailto:' + contactEmail; a.textContent = contactEmail; a.dir = 'ltr'; s.replaceChildren(a);
+  }
+}).catch(() => {});
+// language: ?lang=ar|en, else the app's choice, else the site's, else the phone's
+let lang = 'en';
+try {
+  const q = new URLSearchParams(location.search).get('lang');
+  lang = q === 'ar' || q === 'en' ? q : localStorage.getItem('listsLang') || localStorage.getItem('siteLang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en');
+} catch (e) {}
+function apply(l) {
+  lang = l === 'ar' ? 'ar' : 'en';
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('en').hidden = lang !== 'en';
+  document.getElementById('ar').hidden = lang !== 'ar';
+  document.getElementById('lang').textContent = lang === 'ar' ? 'English' : 'عربي';
+  for (const e of document.querySelectorAll('[data-en]')) e.textContent = e.dataset[lang];
+  document.title = lang === 'ar' ? 'شروط القوائم المشتركة' : 'Shared Lists terms';
+}
+document.getElementById('lang').onclick = () => apply(lang === 'ar' ? 'en' : 'ar');
+apply(lang);
+// #privacy (the link under the sign-up form) goes to the privacy note in the language shown
+if (location.hash === '#privacy' || location.hash === '#terms') {
+  const target = document.getElementById(location.hash.slice(1) + (lang === 'ar' ? '-ar' : ''));
+  if (target) addEventListener('load', () => target.scrollIntoView());
+}
+</script>
+</body>
+</html>
