@@ -1,11 +1,12 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=45";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=45";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=45";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=45";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=45";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=47";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=47";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=47";
+import { openHelp } from "./help.js?v=47";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=47";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=47";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -1136,7 +1137,10 @@ function addToolbar(){
   const lg=el('button','chip lang-chip',t('langSwitch')); lg.onclick=()=>setLang(isAr?'en':'ar');
   const sb=el('button','chip search-btn','🔍'); sb.type='button'; sb.id='searchBtn'; sb.setAttribute('aria-label',t('searchItems')); sb.setAttribute('aria-expanded','false');
   sb.onclick=()=>toggleItemSearch();
-  bar.append(ub, sb, lg);
+  // help chat (help.js): questions about using the app
+  const hb=el('button','chip help-btn','💬'); hb.type='button'; hb.id='helpBtn'; hb.setAttribute('aria-label',t('helpTitle')); hb.setAttribute('aria-haspopup','dialog'); hb.title=t('helpTitle');
+  hb.onclick=openHelp;
+  bar.append(ub, sb, hb, lg);
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
@@ -1196,7 +1200,8 @@ function renderUserMenu(){
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
     U.msg=t(ios?'installIos':'installOther'); U.err=''; renderUserMenu();
   };
-  menu.append(reset, lang, ...(standalone?[]:[inst]), site, out); box.appendChild(menu);
+  const help=el('button','u-item','💬 '+t('helpTitle')); help.type='button'; help.id='uHelp'; help.onclick=()=>{ closeUserMenu(); openHelp(); };
+  menu.append(help, reset, lang, ...(standalone?[]:[inst]), site, out); box.appendChild(menu);
   const close=el('button','btn u-close',t('close')); close.type='button'; close.onclick=closeUserMenu; box.appendChild(close);
   wrap.appendChild(box);
 }

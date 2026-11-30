@@ -6,6 +6,7 @@ using Microsoft.Net.Http.Headers;
 using SharedLists;
 using SharedLists.Auth;
 using SharedLists.Data;
+using SharedLists.Help;
 
 // The app's files are copied next to the binary (see SharedLists.csproj), so serve from there
 // both when running locally and on Azure.
@@ -53,10 +54,15 @@ services.AddSignalR();
 services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
-    o.OnRejected = (ctx, ct) => new ValueTask(ctx.HttpContext.Response.WriteAsJsonAsync(new { code = "auth/too-many-requests" }, ct));
+    o.OnRejected = (ctx, ct) => new ValueTask(ctx.HttpContext.Response.WriteAsJsonAsync(
+        new { code = ctx.HttpContext.Request.Path.StartsWithSegments("/api/help") ? "too-many-requests" : "auth/too-many-requests" }, ct));
     o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = config.GetValue("Auth:AttemptsPerMinute", 20), Window = TimeSpan.FromMinutes(1) }));
+    // help chat: at most Help:PerMinute (20) questions a minute from one account
+    o.AddPolicy("help", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirst("uid")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = config.GetValue("Help:PerMinute", 20), Window = TimeSpan.FromMinutes(1) }));
 });
 
 // App Service passes the visitor's address and https in X-Forwarded-* headers
@@ -109,8 +115,8 @@ app.UseStaticFiles(new StaticFileOptions
     },
 });
 
+app.UseAuthentication();   // before the rate limiter, so the help limit can count per account
 app.UseRateLimiter();
-app.UseAuthentication();
 app.UseAuthorization();
 Api.Map(app);
 app.MapHub<ChangesHub>("/hub");

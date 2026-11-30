@@ -30,6 +30,10 @@ Live: https://sharedlists.azurewebsites.net
   kept in `terms/{uid}` (server only).
 - **Contact email** shown on the terms page: `Contact:Email` in `appsettings.json`. On Azure it can be changed
   without a release by adding the app setting `Contact__Email` (App Service > Environment variables); that wins over the file.
+- **Help chat** (`Help/`, `POST /api/help`, 💬 in the app): answers questions about using Shared Lists only.
+  `Help/HelpTopics.cs` holds the questions, answers and keywords in English and Arabic; the closest topic by keywords
+  wins, and a question that matches none gets a polite "I can only help with Shared Lists" reply. No AI and no outside
+  service, so it costs nothing. `Help:PerMinute` (20) limits questions a minute per account. To change what it says, edit HelpTopics.cs.
 - **Live updates**: SignalR hub at `/hub`. The app watches documents/collections; on a change the server sends the
   path and the app fetches it. `store.js` also keeps the last data seen and a queue of unsent actions in
   localStorage, so lists open and can be edited offline.

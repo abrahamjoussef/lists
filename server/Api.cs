@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using SharedLists.Auth;
 using SharedLists.Data;
+using SharedLists.Help;
 
 namespace SharedLists;
 
@@ -13,11 +14,17 @@ public static class Api
     public record Profile(string? DisplayName);
     public record ResetStart(string? Email);
     public record ResetFinish(string? Code, string? Password);
+    public record HelpQuestion(string? Question, string? Lang, string? Topic = null);
 
     static object UserJson(Account a) => new
     {
         uid = a.Uid, email = a.Email, displayName = a.DisplayName,
         createdAt = new DateTimeOffset(DateTime.SpecifyKind(a.CreatedAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds(),
+    };
+    static object HelpJson(HelpAnswer a, bool ar) => new
+    {
+        answer = a.Answer, topic = a.Topic,
+        related = a.Related.Select(HelpService.Topic).OfType<HelpTopic>().Select(t => new { id = t.Id, question = ar ? t.QAr : t.QEn }),
     };
     static IResult Err(string code, int status = 400) => Results.Json(new { code }, statusCode: status);
     static Caller Me(ClaimsPrincipal u) => new(u.FindFirstValue("uid")!, u.FindFirstValue("email") ?? "");
@@ -106,6 +113,21 @@ public static class Api
             var list = await store.ListAsync(collection);
             return Results.Ok(new { docs = list.Select(x => new { id = x.Id, data = x.Data }) });
         });
+
+        // the in-app help chat (Help/HelpService.cs): questions about using the app only
+        // send a question, or a topic id (a tapped suggestion); answers in the person's language
+        data.MapPost("/help", (HelpQuestion q) =>
+        {
+            bool ar = q.Lang == "ar";
+            if (!string.IsNullOrEmpty(q.Topic))
+            {
+                if (HelpService.Topic(q.Topic) is not { } t) return Err("invalid-argument");
+                return Results.Ok(HelpJson(new HelpAnswer(ar ? t.AAr : t.AEn, t.Id, []), ar));
+            }
+            var question = (q.Question ?? "").Trim();
+            if (question.Length == 0 || question.Length > HelpService.MaxQuestion) return Err("invalid-argument");
+            return Results.Ok(HelpJson(HelpService.Ask(question, q.Lang), HelpService.UseArabic(question, q.Lang)));
+        }).RequireRateLimiting("help");
 
         // changes go through named actions (Actions.cs); records can only be read here
         Actions.Map(app);
