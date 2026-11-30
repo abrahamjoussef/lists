@@ -209,7 +209,10 @@ a.chip{text-decoration:none;display:inline-block}
 .btn-primary{background:var(--green);border-color:var(--green);color:#fff;padding:0 18px;font-size:15px}
 .btn-primary:disabled{opacity:.7;cursor:default}
 .btn-soft{background:var(--green-l);border-color:transparent;color:var(--green-d)}
-.btn-danger{background:none;border-color:transparent;color:var(--red);padding:10px 8px}
+.btn-danger{background:var(--red-l);border-color:var(--red-line);color:var(--red);border-radius:999px;padding:10px 18px}
+.btn-danger::before{content:'';width:1.1em;height:1.1em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M2 21c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5M16 11h6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M2 21c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5M16 11h6'/%3E%3C/svg%3E") center/contain no-repeat}
+.btn-danger:active{transform:scale(.98)}
+@media (prefers-color-scheme: dark){ .btn-danger{color:#ff8a85} }
 .btn-danger-solid{background:var(--red);border-color:var(--red);color:#fff}
 @media (prefers-color-scheme: dark){ .btn-soft{color:#8fe0b6} }
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spin .7s linear infinite}
