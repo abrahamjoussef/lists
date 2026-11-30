@@ -160,14 +160,14 @@ export const SLIDES = [
 
   { kind: 'faq',
     en: { kicker: 'Tips & questions', h: 'Quick answers', cards: [
-      ['Don’t see a change?', 'Close the app and open it again to load the latest version.'],
+      ['Have a question?', 'Tap **💬** at the top, or **Help** in your menu, and ask the help chat — in English or Arabic.'],
       ['No signal?', 'Keep going; changes sync when you are back online.'],
       ['Changed a note by mistake?', 'Open it, tap History and restore the version you want.'],
       ['What do I agree to?', 'A short **Terms of use** and **Privacy note**: your lists stay yours, no ads, no selling data. Read them at **/terms**.'],
       ['Forgot your password?', 'Reset by email isn’t switched on yet — ask the person who runs Shared Lists.'],
       ['Can’t add items?', 'You have view-only access; ask its owner for Edit.'] ] },
     ar: { kicker: 'نصائح وأسئلة', h: 'إجابات سريعة', cards: [
-      ['لا ترى تغييرًا؟', 'أغلق التطبيق وافتحه مرة أخرى لتحميل آخر نسخة.'],
+      ['عندك سؤال؟', 'اضغط **💬** في الأعلى، أو **المساعدة** من قائمتك، واسأل محادثة المساعدة — بالعربي أو بالإنجليزي.'],
       ['لا توجد شبكة؟', 'استمر، والتغييرات تتزامن عند عودة الاتصال.'],
       ['عدّلت ملاحظة بالخطأ؟', 'افتحها، واضغط السجل، واسترجع النسخة التي تريدها.'],
       ['على ماذا أوافق؟', '**شروط استخدام** و**ملاحظة خصوصية** قصيرتان: قوائمك ملكك، بلا إعلانات ولا بيع للبيانات. اقرأهما على **‎/terms**.'],

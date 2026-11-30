@@ -456,3 +456,25 @@ html[lang=ar] h1{font-size:22px}
 .new-opt .chev{color:var(--muted)}
 [dir=rtl] .new-opt .chev{transform:scaleX(-1)}
 .new-cancel{display:block;width:100%;margin-top:14px;padding:13px;border-radius:12px;font-weight:800}
+
+/* help chat (help.js) */
+.help-btn{padding:7px 10px}
+.help-sheet .box{max-width:640px;margin:0 auto;display:flex;flex-direction:column;max-height:86vh;padding-top:12px}
+@supports (height:100dvh){ .help-sheet .box{max-height:86dvh} }
+.help-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.help-head h3{margin:0}
+.help-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px 2px;min-height:180px}
+.help-msg{max-width:86%;padding:9px 13px;border-radius:16px;line-height:1.45;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.help-msg.bot{align-self:flex-start;background:var(--green-l);color:var(--ink);border-end-start-radius:5px}
+.help-msg.me{align-self:flex-end;background:var(--green);color:#fff;border-end-end-radius:5px}
+.help-msg.err{background:var(--red-l);border:1px solid var(--red-line)}
+.help-msg.typing{display:flex;gap:4px;padding:13px 14px}
+.help-msg.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:helpDot 1s infinite ease-in-out}
+.help-msg.typing i:nth-child(2){animation-delay:.15s}.help-msg.typing i:nth-child(3){animation-delay:.3s}
+@keyframes helpDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.help-sug{display:flex;flex-wrap:wrap;gap:6px}
+.help-sug .chip{font-size:13px;white-space:normal;text-align:start}
+.help-form{display:flex;gap:8px;margin-top:4px}
+.help-form input{flex:1;min-width:0}
+.help-form .btn-primary{min-height:44px}
+.help-foot{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}

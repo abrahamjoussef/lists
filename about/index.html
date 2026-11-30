@@ -246,6 +246,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
     <details><summary data-i="q8">Can I get back an older version of a note?</summary><p data-i="a8">Yes. Open the note and tap History. You’ll see every saved version, who made it and what changed, and you can restore any of them. The notebook’s History tab shows who created, changed, restored or deleted each note.</p></details>
     <details><summary data-i="q9">Where is my data kept?</summary><p data-i="a9">On Microsoft Azure: the app runs on Azure App Service and your account, lists and notes are stored in an Azure SQL database in Sweden. Passwords are stored only as secure hashes.</p></details>
     <details><summary data-i="q10">Do I have to agree to anything?</summary><p data-i-html="a10">Yes, once, when you create an account: you tick “I agree” to the short <a href="../terms/">Terms of use</a> and <a href="../terms/#privacy">Privacy note</a>. They say your lists stay yours, only the people you choose can see them, and there are no ads or selling of data. You need to be 13 or older.</p></details>
+    <details><summary data-i="q11">Where can I get help inside the app?</summary><p data-i="a11">Tap 💬 at the top of the app, or Help in your name menu. The help chat answers questions about using Shared Lists — lists, notebooks, sharing and your account — in English or Arabic, and suggests common questions to tap.</p></details>
   </div>
 </div></section>
 
@@ -303,6 +304,7 @@ const AR = {
   q8:'هل أستطيع استرجاع نسخة سابقة من ملاحظة؟', a8:'نعم. افتح الملاحظة واضغط «السجل». سترى كل نسخة محفوظة، ومن كتبها وماذا تغيّر، ويمكنك استرجاع أي منها. وتبويب «السجل» في الدفتر يعرض من أنشأ أو غيّر أو استرجع أو حذف كل ملاحظة.',
   q9:'أين تُحفظ بياناتي؟', a9:'على Microsoft Azure: التطبيق يعمل على Azure App Service، وحسابك وقوائمك وملاحظاتك محفوظة في قاعدة بيانات Azure SQL في السويد. وكلمات المرور تُحفظ بصيغة مشفّرة آمنة فقط.',
   q10:'هل عليّ الموافقة على شيء؟', a10:'نعم، مرة واحدة عند إنشاء الحساب: تعلّم «أوافق» على <a href="../terms/">شروط الاستخدام</a> و<a href="../terms/#privacy">ملاحظة الخصوصية</a> القصيرتين. وتنصّان على أن قوائمك ملكك، ولا يراها إلا من تختارهم، ولا إعلانات ولا بيع للبيانات. ويجب ألا يقل عمرك عن ١٣ سنة.',
+  q11:'أين أجد المساعدة داخل التطبيق؟', a11:'اضغط 💬 في أعلى التطبيق، أو «المساعدة» من قائمة اسمك. محادثة المساعدة تجيب عن أسئلة استخدام قوائم مشتركة — القوائم والدفاتر والمشاركة وحسابك — بالعربي أو بالإنجليزي، وتقترح أسئلة شائعة تضغط عليها.',
   finalH:'أنشئ أول قائمة مشتركة هذا الأسبوع', finalP:'سجّل في ٣٠ ثانية، أنشئ قائمة أو دفترًا، وشاركه مع من يحتاجه.',
   share:'شارك هذه الصفحة مع صديق', foot:'قوائم مشتركة · صُنعت بعناية · <a href="../terms/">شروط الاستخدام</a> · <a href="../terms/#privacy">ملاحظة الخصوصية</a>', copied:'تم نسخ الرابط ✓'
 };
@@ -340,22 +342,22 @@ const CUE_SETS={
   [52.6, "Share each list or notebook with whoever you like, and decide who can edit, and who can just look."],
   [61.4, "When Omar adds to the note on his phone, it updates on yours straight away."],
   [69.2, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [81.5, "It speaks Arabic and English, too."],
-  [85.9, "It’s free. Give it a try!"]
+  [81.3, "It speaks Arabic and English, too."],
+  [85.7, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «قوائم مشتركة». قوائم ودفاتر ملاحظات تشاركها مع اللي تختارهم."],
   [6.5, "كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز."],
-  [12.9, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
+  [13, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
   [19.3, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
-  [26.1, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
+  [26.2, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
   [31.6, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه."],
-  [37.2, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
-  [47.2, "شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
-  [55, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
+  [37.3, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
+  [47.3, "شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
+  [55.1, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
   [62, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
   [74.2, "ويدعم العربي والإنجليزي."],
-  [78.3, "وهو مجاني. جرّبه الحين!"]
+  [78.4, "وهو مجاني. جرّبه الحين!"]
  ]
 };
 let CUES=CUE_SETS[lang]||CUE_SETS.en;
