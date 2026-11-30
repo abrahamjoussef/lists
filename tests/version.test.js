@@ -1,0 +1,18 @@
+// The server marks styles.css and the .js files as immutable for a year (keyed by ?v=), so a release that
+// changes them but keeps the old ?v= is never seen by browsers that already have the file. This happened
+// with v40: the new delete buttons were in styles.css but browsers kept the v38 copy.
+// These checks make every ?v= the same and equal to the service worker's VERSION.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const FILES = ['index.html', 'sw.js', 'app.js', 'store.js', 'logic.js', 'account.js', 'i18n.js', 'types.js'];
+
+test('every ?v= on app files matches the service worker VERSION', () => {
+  const version = read('sw.js').match(/const VERSION = 'v(\d+)'/)[1];
+  for (const f of FILES){
+    for (const m of read(f).matchAll(/\b[\w-]+\.(?:css|js)\?v=(\d+)/g))
+      assert.equal(m[1], version, `${f}: ${m[0]} should be ?v=${version}`);
+  }
+});

@@ -148,6 +148,8 @@ test('NEW-02 a to-do list gets its own sections, tick tab name and suggestions',
   await p.click('#newBtn'); await p.click('#newListBtn');
   await p.click('.type-pick .chip[data-type="todo"]'); await p.fill('#lName', 'Weekend jobs'); await p.click('#lSave');
   await p.locator('.ltab.on', { hasText: 'Weekend jobs' }).waitFor();
+  // the tab can show before the mode buttons are relabelled for the new list type, so wait for the label
+  await p.locator('#mTick', { hasText: /^\s*Do\s*$/ }).waitFor({ timeout: 5000 }).catch(() => {});
   assert.equal((await text(p, '#mTick')).trim(), 'Do');
   await close(p);
 });

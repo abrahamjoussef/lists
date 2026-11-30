@@ -1,21 +1,22 @@
 // Service worker: lets Shared Lists install to the home screen and open offline.
 // List data itself is kept offline by store.js (last data seen + unsent changes, in localStorage);
 // this file only caches the app's files so the page can load without a connection.
-// When you bump ?v= in index.html, bump VERSION here too so old files are cleared.
-const VERSION = 'v40';
+// Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
+// reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/version.test.js checks this.
+const VERSION = 'v41';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=38',
-  'app.js?v=38',
-  'i18n.js?v=38',
-  'types.js?v=38',
-  'logic.js?v=38',
-  'store.js?v=38',
-  'account.js?v=38',
+  'styles.css?v=41',
+  'app.js?v=41',
+  'i18n.js?v=41',
+  'types.js?v=41',
+  'logic.js?v=41',
+  'store.js?v=41',
+  'account.js?v=41',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
