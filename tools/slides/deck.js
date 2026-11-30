@@ -94,9 +94,9 @@ export const SLIDES = [
 
   { kind: 'step', shots: ['welcome', 'signup'],
     en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The welcome screen shows what the app can do — tap **Get started**.', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
-      note: 'The two links open the short terms in a new tab, so the form stays filled in. Already registered? Tap **Sign in** — no box to tick.' },
+      note: 'The links open the short terms in a new tab, so the form stays filled in. If something is missing, a red box above the button says what and marks the field. Already registered? Tap **Sign in**.' },
     ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **sharedlists.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب تعرض ما يستطيعه التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
-      note: 'الرابطان يفتحان الشروط القصيرة في تبويب جديد، فيبقى النموذج كما هو. مسجّل من قبل؟ اضغط **تسجيل الدخول** — بدون مربع للتعليم.' } },
+      note: 'الرابطان يفتحان الشروط القصيرة في تبويب جديد، فيبقى النموذج كما هو. وإذا نقص شيء، يوضح مربع أحمر فوق الزر ما المطلوب ويحدد الحقل. مسجّل من قبل؟ اضغط **تسجيل الدخول**.' } },
 
   { kind: 'step', shots: ['empty', 'items'],
     en: { kicker: 'Step 2 · Add items', h: 'Add what you need', ol: ['A new account starts empty: tap **+ Create a list or notebook**, then **List**, name it and tap **Create**.', 'Type in the bar at the bottom and tap **Add** — a number first or last is the quantity: “2 milk” or “milk 2”.', 'Add a description after a dash: “2 milk - full fat”.', 'Tap an item to edit its name, description or section; use − and + for quantity.'],

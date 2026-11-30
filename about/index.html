@@ -216,6 +216,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
     <div class="feat"><div class="ic">🔍</div><h3 data-i="f8h">Search</h3><p data-i="f8p">Find any list or notebook, or anything inside it.</p></div>
     <div class="feat"><div class="ic">📶</div><h3 data-i="f11h">Works offline</h3><p data-i="f11p">Keep adding with no signal — it syncs when you’re back online.</p></div>
     <div class="feat"><div class="ic">📲</div><h3 data-i="f12h">Install as an app</h3><p data-i="f12p">Add it to your home screen for one-tap access, full screen.</p></div>
+    <div class="feat"><div class="ic">💬</div><h3 data-i="f13h">Help when you need it</h3><p data-i="f13p">Tap 💬 and ask how to do anything — in English or Arabic.</p></div>
     <div class="feat"><div class="ic">🌐</div><h3 data-i="f7h">Arabic &amp; English</h3><p data-i="f7p">Full right-to-left layout and Arabic input.</p></div>
   </div>
 </div></section>
@@ -289,6 +290,7 @@ const AR = {
   f10h:'كل نسخة محفوظة', f10p:'اعرف من غيّر الملاحظة وماذا غيّر، واسترجع أي نسخة سابقة.',
   f11h:'يعمل بدون إنترنت', f11p:'استمر في الإضافة بلا شبكة — ويتزامن عند عودة الاتصال.',
   f12h:'ثبّته كتطبيق', f12p:'أضفه إلى الشاشة الرئيسية ليفتح بلمسة وبملء الشاشة.',
+  f13h:'مساعدة متى احتجتها', f13p:'اضغط 💬 واسأل كيف تفعل أي شيء — بالعربي أو بالإنجليزي.',
   f7h:'عربي وإنجليزي', f7p:'واجهة كاملة من اليمين لليسار وكتابة بالعربي.',
   privH:'خصوصية من الأساس', privP:'كل قائمة وكل دفتر لا يراه إلا من شاركته معهم — الخادم يتحقق من كل طلب، فلا أحد غيرهم يستطيع فتحه.',
   pv1:'بدون إعلانات أو تتبّع', pv2:'غيّر الصلاحيات أو ألغها في أي وقت', pv3:'تسجيل دخول آمن بالبريد', pv4:'يعمل على Microsoft Azure، وبياناتك في قاعدة Azure SQL في السويد', pv5:'<a href="../terms/">شروط استخدام</a> و<a href="../terms/#privacy">ملاحظة خصوصية</a> قصيرة وواضحة',
@@ -342,22 +344,22 @@ const CUE_SETS={
   [54.5, "Share each list or notebook with whoever you like, and decide who can edit, and who can just look."],
   [63.3, "When Omar adds to the note on his phone, it updates on yours straight away."],
   [71.1, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [83.2, "It speaks Arabic and English, too."],
-  [87.6, "It’s free. Give it a try!"]
+  [83.3, "It speaks Arabic and English, too."],
+  [87.7, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «قوائم مشتركة». قوائم ودفاتر ملاحظات تشاركها مع اللي تختارهم."],
   [6.5, "كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز."],
-  [16, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
+  [15.9, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
   [22.3, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
-  [29.2, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
+  [29.1, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
   [34.6, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه."],
   [40.2, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
-  [50.3, "شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
-  [58.1, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
+  [50.2, "شارك كل قائمة أو دفتر مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
+  [58, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
   [65, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [77.3, "ويدعم العربي والإنجليزي."],
-  [81.4, "وهو مجاني. جرّبه الحين!"]
+  [77.2, "ويدعم العربي والإنجليزي."],
+  [81.3, "وهو مجاني. جرّبه الحين!"]
  ]
 };
 let CUES=CUE_SETS[lang]||CUE_SETS.en;
