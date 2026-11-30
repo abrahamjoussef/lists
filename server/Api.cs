@@ -14,9 +14,9 @@ public static class Api
     public record ResetStart(string? Email);
     public record ResetFinish(string? Code, string? Password);
 
-    static object UserJson(Account a) => new
+    static object UserJson(Account a, Admins admins) => new
     {
-        uid = a.Uid, email = a.Email, displayName = a.DisplayName,
+        uid = a.Uid, email = a.Email, displayName = a.DisplayName, admin = admins.Is(a.Email),
         createdAt = new DateTimeOffset(DateTime.SpecifyKind(a.CreatedAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds(),
     };
     static IResult Err(string code, int status = 400) => Results.Json(new { code }, statusCode: status);
@@ -26,7 +26,7 @@ public static class Api
     {
         var auth = app.MapGroup("/api/auth");
 
-        auth.MapPost("/register", async (Creds c, AuthService svc, IDocumentStore store) =>
+        auth.MapPost("/register", async (Creds c, AuthService svc, IDocumentStore store, Admins admins) =>
         {
             try
             {
@@ -37,26 +37,26 @@ public static class Api
                     ["version"] = Terms.Version,
                     ["acceptedAt"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 }));
-                return Results.Ok(new { token, user = UserJson(a) });
+                return Results.Ok(new { token, user = UserJson(a, admins) });
             }
             catch (AuthError e) { return Err(e.Code); }
         }).RequireRateLimiting("auth");
 
-        auth.MapPost("/signin", async (Creds c, AuthService svc) =>
+        auth.MapPost("/signin", async (Creds c, AuthService svc, Admins admins) =>
         {
-            try { var (a, token) = await svc.SignInAsync(c.Email, c.Password); return Results.Ok(new { token, user = UserJson(a) }); }
+            try { var (a, token) = await svc.SignInAsync(c.Email, c.Password); return Results.Ok(new { token, user = UserJson(a, admins) }); }
             catch (AuthError e) { return Err(e.Code); }
         }).RequireRateLimiting("auth");
 
-        auth.MapGet("/me", [Authorize] async (ClaimsPrincipal u, IAccountStore accounts) =>
-            await accounts.FindByUidAsync(Me(u).Uid) is { } a ? Results.Ok(UserJson(a)) : Results.Unauthorized());
+        auth.MapGet("/me", [Authorize] async (ClaimsPrincipal u, IAccountStore accounts, Admins admins) =>
+            await accounts.FindByUidAsync(Me(u).Uid) is { } a ? Results.Ok(UserJson(a, admins)) : Results.Unauthorized());
 
-        auth.MapPost("/profile", [Authorize] async (Profile p, ClaimsPrincipal u, IAccountStore accounts) =>
+        auth.MapPost("/profile", [Authorize] async (Profile p, ClaimsPrincipal u, IAccountStore accounts, Admins admins) =>
         {
             var name = (p.DisplayName ?? "").Trim();
             if (name.Length > 100) name = name[..100];
             await accounts.SetDisplayNameAsync(Me(u).Uid, name);
-            return Results.Ok(UserJson((await accounts.FindByUidAsync(Me(u).Uid))!));
+            return Results.Ok(UserJson((await accounts.FindByUidAsync(Me(u).Uid))!, admins));
         });
 //        auth.MapPost("/profile", [Authorize] async (Profile p, ClaimsPrincipal u, IAccountStore accounts) =>
         auth.MapPost("/signout", [Authorize] async (ClaimsPrincipal u, AuthService svc) =>

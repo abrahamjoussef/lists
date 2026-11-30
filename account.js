@@ -10,7 +10,7 @@ const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStor
 export const token = () => get(TOKEN);
 
 function toUser(u) {
-  return { uid: u.uid, email: u.email, displayName: u.displayName || '',
+  return { uid: u.uid, email: u.email, displayName: u.displayName || '', admin: !!u.admin,
            metadata: { creationTime: new Date(u.createdAt || Date.now()).toUTCString() } };
 }
 function setUser(u, tok) {
