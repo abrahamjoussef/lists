@@ -1,12 +1,12 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=57";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=57";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=57";
-import { openHelp } from "./help.js?v=57";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=57";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=57";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=58";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=58";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=58";
+import { openHelp } from "./help.js?v=58";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=58";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=58";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -831,7 +831,7 @@ function setAuthMode(m){
   $('termsWrap').classList.toggle('hidden', !reg);
   $('aPass').autocomplete = reg ? 'new-password' : 'current-password';
   $('aGo').textContent = reg ? t('register') : t('signIn');
-  $('aErr').textContent=''; $('aErr').className='err';
+  clearAuthAlert();
   const sw=$('aSwitch'); sw.innerHTML='';
   sw.append(reg ? t('alreadyReg') : t('newHere'));
   const b=el('button','linkbtn', reg ? t('signIn') : t('createAnAccount')); b.type='button';
@@ -841,12 +841,42 @@ function setAuthMode(m){
     const f=el('button','linkbtn',t('forgot')); f.type='button'; f.style.marginTop='8px';
     f.onclick=async()=>{
       const email=$('aEmail').value.trim();
-      if(!email){ $('aErr').textContent=t('typeEmailFirst'); return; }
-      try{ await requestPasswordReset(email); $('aErr').className='ok'; $('aErr').textContent=t('resetSent'); }
-      catch(e){ $('aErr').className='err'; $('aErr').textContent=authMsg(e); }
+      if(!email){ authAlert(t('typeEmailFirst'), {fields:['aEmail']}); return; }
+      try{ await requestPasswordReset(email); authAlert(t('resetSent'), {kind:'ok'}); }
+      catch(e){ authError(e); }
     };
     sw.appendChild(f);
   }
+}
+// The message box above the main button: a soft-coloured card with an icon (red for errors, green when done,
+// a lock when the account is suspended). The fields it is about get a red outline; typing in any field clears it all.
+const AUTH_FIELDS=['aName','aEmail','aPass','aPass2','aTerms'];
+function clearAuthAlert(){
+  const box=$('aErr'); box.className='auth-alert hidden'; box.textContent='';
+  for(const id of AUTH_FIELDS){ $(id).classList.remove('bad'); $(id).removeAttribute('aria-invalid'); }
+}
+function authAlert(msg, {kind='err', fields=[], focus=true}={}){
+  clearAuthAlert();
+  const box=$('aErr');
+  box.className='auth-alert '+kind;
+  const icon=el('span','ic'); icon.setAttribute('aria-hidden','true');
+  box.append(icon, el('span','msg',msg));
+  void box.offsetWidth; box.classList.add('pop');   // replay the nudge when the same message shows again
+  for(const id of fields){ $(id).classList.add('bad'); $(id).setAttribute('aria-invalid','true'); }
+  if(focus && fields.length) try{ $(fields[0]).focus({preventScroll:true}); }catch(_){}
+}
+for(const id of AUTH_FIELDS) $(id).addEventListener(id==='aTerms'?'change':'input', ()=>{ if(!$('aErr').classList.contains('hidden')) clearAuthAlert(); });
+// which fields a server error is about
+function authFields(c){
+  if(c.includes('email-already-in-use')||c.includes('invalid-email')||c.includes('user-not-found')) return ['aEmail'];
+  if(c.includes('weak-password')) return ['aPass'];
+  if(c.includes('invalid-credential')||c.includes('wrong-password')) return ['aEmail','aPass'];
+  if(c.includes('terms-required')) return ['aTerms'];
+  return [];
+}
+function authError(e){
+  const c=(e&&e.code)||'';
+  authAlert(authMsg(e), {kind: c.includes('user-disabled') ? 'err lock' : 'err', fields: authFields(c), focus:false});
 }
 function authMsg(e){
   const c=(e&&e.code)||'';
@@ -880,12 +910,12 @@ $('heroCta').onclick=e=>{ e.preventDefault(); $('authForm').scrollIntoView({beha
 $('authForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const name=$('aName').value.trim(), email=$('aEmail').value.trim(), pass=$('aPass').value;
-  $('aErr').className='err'; $('aErr').textContent='';
-  if(authMode==='register' && !name){ $('aErr').textContent=t('enterName'); $('aName').focus(); return; }
-  if(authMode==='register' && (name.match(/\p{L}/gu)||[]).length<3){ $('aErr').textContent=t('nameShort'); $('aName').focus(); return; }
-  if(!email || !pass){ $('aErr').textContent=t('enterEmailPass'); return; }
-  if(authMode==='register' && pass!==$('aPass2').value){ $('aErr').textContent=t($('aPass2').value?'passMismatch':'confirmPassNeeded'); $('aPass2').focus(); return; }
-  if(authMode==='register' && !$('aTerms').checked){ $('aErr').textContent=t('termsNeeded'); $('aTerms').focus(); return; }
+  clearAuthAlert();
+  if(authMode==='register' && !name){ authAlert(t('enterName'), {fields:['aName']}); return; }
+  if(authMode==='register' && (name.match(/\p{L}/gu)||[]).length<3){ authAlert(t('nameShort'), {fields:['aName']}); return; }
+  if(!email || !pass){ authAlert(t('enterEmailPass'), {fields:[!email&&'aEmail', !pass&&'aPass'].filter(Boolean)}); return; }
+  if(authMode==='register' && pass!==$('aPass2').value){ authAlert(t($('aPass2').value?'passMismatch':'confirmPassNeeded'), {fields:['aPass2']}); return; }
+  if(authMode==='register' && !$('aTerms').checked){ authAlert(t('termsNeeded'), {fields:['aTerms']}); return; }
   $('aGo').disabled=true;
   try{
     if(authMode==='register'){
@@ -895,7 +925,7 @@ $('authForm').addEventListener('submit', async e=>{
       await signIn(email, pass);
     }
     store('listsRegistered','1');
-  }catch(err){ window._pendingName = null; $('aErr').textContent=authMsg(err); }
+  }catch(err){ window._pendingName = null; authError(err); }
   $('aGo').disabled=false;
 });
 
