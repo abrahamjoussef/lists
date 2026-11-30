@@ -195,6 +195,22 @@ test('NEW-02 a to-do list gets its own sections, tick tab name and suggestions',
   await close(p);
 });
 
+test('NEW-04 a new notebook stays open when a list read made before it arrives late', async () => {
+  // On a slow phone network the list of lists can be read just before the new notebook is saved and
+  // answered just after. That old answer used to make the app jump back to another list and say
+  // "That list was deleted." Here the server sees the read first (the create waits 150 ms) and the
+  // read's answer comes 600 ms late, after the create is done.
+  const p = await person('Hala Nasser', { list: 'Groceries' });
+  await p.context().route(/\/api\/act\/list\.create/, async r => { await sleep(150); await r.continue(); });
+  await p.context().route(/\/api\/docs\?/, async r => { const res = await r.fetch(); await sleep(600); await r.fulfill({ response: res }); });
+  await newNotebook(p, 'Ideas');
+  await sleep(2500);
+  assert.match(await text(p, '.ltab.on'), /Ideas/, 'the new notebook is still the open one');
+  assert.equal(await p.locator('.ltab[data-list]', { hasText: 'Ideas' }).count(), 1, 'its tab shows once');
+  assert.doesNotMatch(await text(p, '#status'), /deleted/);
+  await close(p);
+});
+
 test('NEW-03 a second list or notebook with the same name is refused', async () => {
   const p = await person('Dana Fares');
   await newNotebook(p, 'Ideas');

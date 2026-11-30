@@ -1,12 +1,12 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=55";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=55";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=55";
-import { openHelp } from "./help.js?v=55";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=55";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=55";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=57";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=57";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=57";
+import { openHelp } from "./help.js?v=57";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=57";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=57";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -1114,7 +1114,8 @@ function saveList(){
   const data={name, emoji:S.emoji, description, type:S.type, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
   serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
-  lists=[...lists,{id:ref.id,...data}];
+  // the list's own listener may have shown it already (the change shows at once): don't add it twice
+  lists=[...lists.filter(l=>l.id!==ref.id),{id:ref.id,...data}];
   closeListSheet();
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   openList(o, ref.id);
@@ -1244,8 +1245,11 @@ function openList(o, lid){
   curBase = hasList() ? listBase(o, listId) : '';
   db = hasList() ? mkDb(curBase) : null;
   renderSwitcher(); renderLists(); render();
-  const afterLists = ()=>{
-    for (const l of lists) pendingLists.delete(l.id);
+  // fromServer: the server's own copy, with none of this phone's changes still on their way.
+  // Only that can say a new list really exists; until then it stays pending, so a list read that
+  // left before it was created can't make it look deleted.
+  const afterLists = (fromServer=true)=>{
+    if (fromServer) for (const l of lists) pendingLists.delete(l.id);
     if (listsLoaded && !pendingLists.has(listId)){
       const gone = listId==='none' ? allLists().length>0 : !allLists().some(l=>l.id===listId);
       if (gone){
@@ -1270,8 +1274,9 @@ function openList(o, lid){
         serverAct('list.dateMain', {}, [{path:'ulists/'+o+'/lists/main', op:'merge', data:{createdAt:ts, main:true}}]).catch(()=>{});
       }
       lists = sortLists(snap.docs.filter(d=>d.id!=='main').map(d=>parseList(d.id, d.data()||{})), lang);
+      const fromServer = !snap.metadata || (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites);
       if (!snap.metadata || !snap.metadata.fromCache) listsLoaded=true;
-      afterLists();
+      afterLists(fromServer);
     }, ()=>{}));
   } else {
     // someone else's lists: watch only the lists they shared with me, one by one
