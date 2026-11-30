@@ -9,6 +9,7 @@ export const PEOPLE = {
 
 export const CONTENT = {
   en: {
+    list: 'Groceries',
     items: ['2 milk - full fat', 'eggs - free range', 'bread', 'tomatoes', 'chicken'],
     tick: ['Bread', 'Tomatoes'],
     notebook: 'Trip ideas', notebookDesc: 'Our summer holiday',
@@ -16,6 +17,7 @@ export const CONTENT = {
     otherAdds: '\nSwimsuits\nCamera',
   },
   ar: {
+    list: 'المقاضي',
     items: ['حليب ٢ - كامل الدسم', 'بيض', 'خبز', 'طماطم', 'دجاج'],
     tick: ['خبز', 'طماطم'],
     notebook: 'أفكار الرحلة', notebookDesc: 'إجازة الصيف',

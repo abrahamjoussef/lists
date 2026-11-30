@@ -184,7 +184,23 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
 
     // ---- actions ----
 
+    // an account made before new accounts started with no lists: its main list has no record until it is renamed
+    Task OldAccount(Person p) => f.Services.GetRequiredService<SharedLists.Data.IDocumentStore>()
+        .MutateAsync($"ulists/{p.Uid}/lists/main", _ => Task.FromResult<JsonObject?>(null));
+
     static object L(Person owner, string list = "main") => new { owner = owner.Uid, list };
+
+    [Fact]
+    public async Task A_new_account_starts_with_no_lists()
+    {
+        var p = await Register();
+        // the main list is recorded as gone, so the app opens on "+ Create a list or notebook"
+        var main = (await Read(p, $"ulists/{p.Uid}/lists/main"))!;
+        Assert.True((bool)main["deleted"]!);
+        Assert.True((bool)main["main"]!);
+        // and "Main list" is free to use as a name
+        await Ok(Act(p, "list.create", new { id = "l1", name = "Main list", type = "shopping" }));
+    }
 
     [Fact]
     public async Task Raw_record_writes_are_gone()
@@ -462,6 +478,7 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     public async Task List_names_are_unique_per_person_ignoring_case_and_spaces()
     {
         var a = await Register(); var b = await Register();
+        await OldAccount(a);   // the main-list name rules are for accounts made before new ones started empty
         await Ok(Act(a, "list.create", new { id = "l1", name = "Groceries", type = "shopping" }));
         Assert.Equal("duplicate-name", await Code(await Act(a, "list.create", new { id = "l2", name = "  groceries ", type = "todo" })));
         // lists and notebooks share one set of names: they sit side by side in the list bar

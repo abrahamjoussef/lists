@@ -134,6 +134,11 @@ await app.locator('#aEmail').fill(who.meEmail); await sleep(300);
 await app.locator('#aPass').fill('secret123'); await app.locator('#aPass2').fill('secret123'); await sleep(300);
 await tap(app.locator('#aGo'));
 await app.locator('#auth.hidden').waitFor({ state: 'attached' });
+// a new account starts empty: make the first list from the empty screen
+await tap(app.locator('#createFirstList'), { wait: 500 });
+await tap(app.locator('#newListBtn'), { wait: 400 });
+await type(app.locator('#lName'), C.list, 55);
+await tap(app.locator('#lSave'), { wait: 700 });
 await hold(said);
 
 // 3 add items
