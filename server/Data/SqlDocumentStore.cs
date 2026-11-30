@@ -68,6 +68,32 @@ public sealed class SqlDocumentStore(string connectionString) : IDocumentStore
         await tx.CommitAsync(ct);
     }
 
+    public async Task<IReadOnlyList<DocInfo>> ScanAsync(string prefix, CancellationToken ct = default)
+    {
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = new SqlCommand(@"SELECT Path, UpdatedAt FROM dbo.Documents WHERE Path LIKE @p ESCAPE '\' ORDER BY Path", conn);
+        cmd.Parameters.Add("@p", SqlDbType.NVarChar, 800).Value = Like(prefix) + "%";
+        var list = new List<DocInfo>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) list.Add(new DocInfo(r.GetString(0), r.GetDateTime(1)));
+        return list;
+    }
+
+    public async Task<IReadOnlyList<(string Path, JsonObject Data)>> FindAsync(string collectionPattern, CancellationToken ct = default)
+    {
+        await using var conn = await OpenAsync(ct);
+        // LIKE's % can span several segments, so the exact match is checked again below
+        await using var cmd = new SqlCommand(@"SELECT Path, Parent, Data FROM dbo.Documents WHERE Parent LIKE @p ESCAPE '\' ORDER BY Path", conn);
+        cmd.Parameters.Add("@p", SqlDbType.NVarChar, 800).Value = string.Join("/", DocPath.Split(collectionPattern).Select(s => s == "*" ? "%" : Like(s)));
+        var list = new List<(string, JsonObject)>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+            if (DocPath.Matches(r.GetString(1), collectionPattern)) list.Add((r.GetString(0), JsonNode.Parse(r.GetString(2))!.AsObject()));
+        return list;
+    }
+
+    static string Like(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[");
+
     async Task<SqlConnection> OpenAsync(CancellationToken ct)
     {
         var conn = new SqlConnection(connectionString) { RetryLogicProvider = SqlRetry.Provider };

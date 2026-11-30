@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared Lists admin</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f8a5b">
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<!--
+  Admin page: numbers about how the app is used, and looking after accounts (ban, sign out everywhere, delete).
+  Only accounts whose email is in the Admin:Emails setting can use it (server/Admin.cs); everyone else gets "not an admin".
+  It uses the sign-in of the app on the same phone or computer (the token in localStorage), so sign in to the app first.
+  Everything is in this one file so it never waits on the app's cached files (no ?v= to bump).
+-->
+<style>
+:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--green:#1f8a5b;--green-l:#e3f3ea;--red:#d9534f;--red-l:#fbeceb;--red-line:#f1c9c7;--red-ink:#c0392b;--amber:#9a6a12;--amber-l:#fbf0d9}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:#3fb27f;--green-l:#1c3a2b;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17} }
+:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:#3fb27f;--green-l:#1c3a2b;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+html[lang=ar] body,html[lang=ar] button,html[lang=ar] input{font-family:Tajawal,Nunito,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header .in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo{font-weight:800;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px;min-width:0}
+.logo small{color:var(--muted);font-weight:700}
+.grow{flex:1}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:16px 16px calc(48px + env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:6px 0 2px;letter-spacing:-.3px}
+h2{font-size:18px;margin:28px 0 10px}
+.sub{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.notice{padding:20px;text-align:center;line-height:1.5}
+.notice a{color:var(--green);font-weight:800}
+
+/* numbers */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:640px){ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))} }
+.tile{padding:12px 14px;min-width:0}
+.tile .k{color:var(--muted);font-size:13px;font-weight:700}
+.tile .v{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .d{color:var(--muted);font-size:13px;margin-top:2px}
+.tile .d b{color:var(--green)}
+.chart{padding:14px 14px 10px;margin-top:10px}
+.chart .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.chart .head b{font-size:15px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:12px;border-bottom:1px solid var(--line)}
+.bars i{flex:1;min-width:0;background:var(--green);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars i.zero{background:var(--line)}
+.bars i:hover{opacity:.8}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+
+/* people */
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;font-size:16px}
+.search input:focus{outline:2px solid var(--green);outline-offset:-1px}
+.people{overflow:hidden}
+.person{border-top:1px solid var(--line)}
+.person:first-child{border-top:0}
+.prow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;cursor:pointer;text-align:start}
+.prow:hover{background:color-mix(in srgb,var(--green-l) 45%,transparent)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font-size:14px;font-weight:800;flex:none}
+.person.banned .av{background:var(--muted)}
+.who{flex:1;min-width:0}
+.who b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px}
+.who .em{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start;unicode-bidi:plaintext}
+.who .meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+.tag{font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;background:var(--green-l);color:var(--green)}
+.tag.ban{background:var(--red-l);color:var(--red-ink)}
+.tag.me{background:var(--line);color:var(--muted)}
+.chev{color:var(--muted);transition:transform .15s;flex:none}
+.person.open .chev{transform:rotate(90deg)}
+html[dir=rtl] .chev{transform:scaleX(-1)}
+html[dir=rtl] .person.open .chev{transform:rotate(90deg)}
+.detail{padding:0 14px 14px 64px}
+html[dir=rtl] .detail{padding:0 64px 14px 14px}
+@media (max-width:480px){ .detail,html[dir=rtl] .detail{padding:0 14px 14px} }
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px 14px;font-size:13.5px;margin-bottom:12px}
+.facts span{color:var(--muted);display:block;font-size:12px}
+.banbox{background:var(--red-l);border:1px solid var(--red-line);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;font-weight:800;font-size:14px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap}
+.btn:disabled{opacity:.6;cursor:default}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.warn{background:var(--amber-l);border-color:transparent;color:var(--amber)}
+/* destructive: the app's soft-red pill with a bin icon */
+.btn.danger{background:var(--red-l);border-color:var(--red-line);color:var(--red-ink)}
+.btn.danger.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn .ic{width:1.05em;height:1.05em;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.ic.bin{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'/%3E%3C/svg%3E")}
+.ic.ban{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M5.6 5.6l12.8 12.8'/%3E%3C/svg%3E")}
+.ic.out{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11'/%3E%3C/svg%3E")}
+html[dir=rtl] .ic.out{transform:scaleX(-1)}
+.ic.ok{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E")}
+.note{color:var(--muted);font-size:13px;margin-top:10px}
+.more{padding:12px 14px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+
+/* log */
+.log{padding:4px 14px}
+.entry{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.entry:first-child{border-top:0}
+.entry .when{color:var(--muted);font-size:12.5px;white-space:nowrap;margin-inline-start:auto;padding-inline-start:8px}
+.entry .bdi{unicode-bidi:isolate}
+
+/* confirm sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:640px){ .sheet{align-items:center} }
+.sheet .box{background:var(--card);width:100%;max-width:460px;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+@media (min-width:640px){ .sheet .box{border-radius:20px} }
+.sheet h3{margin:0 0 6px;font-size:19px}
+.sheet p{margin:0 0 12px;color:var(--muted);font-size:14.5px;line-height:1.5}
+.sheet label{display:block;font-size:13px;font-weight:800;color:var(--muted);margin:10px 0 6px}
+.sheet input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 14px;font-size:16px}
+.sheet input.ltr{direction:ltr;text-align:left}
+.sheet .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.sheet .err{color:var(--red-ink);font-size:13.5px;margin-top:8px;min-height:1em}
+
+/* toast, like the app's */
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:40;transform:translate(-50%,14px);opacity:0;pointer-events:none;transition:.2s;
+  background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 18px;font-weight:700;font-size:14px;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast.bad{background:var(--red);color:#fff}
+.skeleton{color:var(--muted);padding:16px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="logo" href="../"><span aria-hidden="true">📋</span><span data-t="app">Shared Lists</span></a>
+  <span class="grow"></span>
+  <button class="pill" id="refresh" type="button" data-t="refresh" hidden>Refresh</button>
+  <button class="pill" id="lang" type="button">عربي</button>
+</div></header>
+<main>
+  <h1 data-t="title">Admin</h1>
+  <div class="sub" id="asof"></div>
+
+  <div class="card notice" id="gate" hidden></div>
+
+  <div id="body" hidden>
+    <h2 data-t="numbers">Numbers</h2>
+    <div class="tiles" id="tiles"></div>
+    <div class="card chart" id="chart"></div>
+
+    <h2 data-t="people">People</h2>
+    <form class="search" id="searchForm" role="search">
+      <input id="q" type="search" autocomplete="off" data-ph="searchPh" placeholder="Search by name or email">
+    </form>
+    <div class="card people" id="people"><div class="skeleton" data-t="loading">Loading…</div></div>
+
+    <h2 data-t="log">Admin log</h2>
+    <div class="card log" id="log"></div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+const T = {
+  en: {
+    app: 'Shared Lists', title: 'Admin', refresh: 'Refresh', numbers: 'Numbers', people: 'People', log: 'Admin log', loading: 'Loading…',
+    pageTitle: 'Shared Lists admin', langBtn: 'عربي',
+    searchPh: 'Search by name or email',
+    asof: 'Updated {time}',
+    signIn: 'Sign in to the app first, then open this page again.', openApp: 'Open Shared Lists',
+    notAdmin: 'This account ({email}) is not an admin.', offline: 'Couldn’t reach the server. Check your connection and tap Refresh.',
+    tUsers: 'People', tUsersD: '<b>+{n}</b> in 7 days', tActive: 'Active this week', tActiveD: '{d} today · {m} this month',
+    tLists: 'Lists', tListsD: '{n} items on them', tListsD1: '1 item on them', tNotebooks: 'Notebooks', tNotebooksD: '{n} notes', tNotebooksD1: '1 note',
+    tShares: 'Shares', tSharesD: 'by {n} people', tSharesD1: 'by 1 person', tInvites: 'Invites waiting', tInvitesD: 'not signed up yet',
+    tBanned: 'Banned', tBannedD: 'can’t sign in', tChanges: 'Changes this week', tChangesD: '{n} today',
+    signups: 'Sign-ups, last 30 days', signupsTotal: '{n} in 30 days', today: 'Today',
+    you: 'You', admin: 'Admin', banned: 'Banned',
+    joined: 'Joined', lastSeen: 'Last seen', never: 'Not signed in', lists: 'Lists', notebooks: 'Notebooks', notes: 'Notes', items: 'Items', sharesWith: 'Shares with',
+    metaLine: 'Joined {joined} · {seen}', seenAgo: 'seen {ago}', notSeen: 'no sign-in kept',
+    nPeople: '{n} people', nPeople1: '1 person', shownOf: 'Showing {shown} of {total}. Search to narrow it down.', none: 'Nobody matches.',
+    bannedOn: 'Banned {date}', reason: 'Reason: {r}',
+    signOutAll: 'Sign out everywhere', ban: 'Ban', unban: 'Unban', del: 'Delete account',
+    protectedNote: 'Admins can’t be banned or deleted here. Remove them from the Admin__Emails setting first.',
+    banTitle: 'Ban {name}?', banText: 'They are signed out at once and can’t sign in again until you unban them. Their lists stay as they are.',
+    reasonLbl: 'Reason (only admins see it)', reasonPh: 'e.g. spam',
+    delTitle: 'Delete {name}’s account?', delText: 'This removes the account and everything it owns: its lists, notebooks and notes, and its shares with other people. It can’t be undone.',
+    delLbl: 'Type their email to confirm', cancel: 'Cancel', delGo: 'Delete for good', banGo: 'Ban',
+    mismatch: 'That isn’t their email.',
+    doneBan: '{name} is banned', doneUnban: '{name} can sign in again', doneOut: '{name} is signed out everywhere', doneDel: '{name}’s account was deleted',
+    failed: 'That didn’t work. Try again.',
+    acts: { ban: 'banned', unban: 'unbanned', signout: 'signed out', delete: 'deleted' },
+    logLine: '{by} {act} {who}', noLog: 'Nothing yet. Bans, sign-outs and deletions show up here.',
+    ago: { now: 'just now', m: '{n} min ago', h: '{n} h ago', d: '{n} days ago', d1: 'yesterday' },
+  },
+  ar: {
+    app: 'القوائم المشتركة', title: 'الإدارة', refresh: 'تحديث', numbers: 'الأرقام', people: 'الأشخاص', log: 'سجل الإدارة', loading: 'جارٍ التحميل…',
+    pageTitle: 'إدارة القوائم المشتركة', langBtn: 'English',
+    searchPh: 'ابحث بالاسم أو البريد',
+    asof: 'آخر تحديث {time}',
+    signIn: 'سجّل الدخول إلى التطبيق أولًا، ثم افتح هذه الصفحة مرة أخرى.', openApp: 'افتح القوائم المشتركة',
+    notAdmin: 'هذا الحساب ({email}) ليس مديرًا.', offline: 'تعذّر الوصول إلى الخادم. تحقّق من الاتصال واضغط تحديث.',
+    tUsers: 'الأشخاص', tUsersD: '<b>+{n}</b> خلال 7 أيام', tActive: 'نشطون هذا الأسبوع', tActiveD: '{d} اليوم · {m} هذا الشهر',
+    tLists: 'القوائم', tListsD: 'فيها {n} عنصر', tNotebooks: 'دفاتر الملاحظات', tNotebooksD: '{n} ملاحظة',
+    tShares: 'المشاركات', tSharesD: 'من {n} أشخاص', tInvites: 'دعوات بانتظار التسجيل', tInvitesD: 'لم يسجّلوا بعد',
+    tBanned: 'محظورون', tBannedD: 'لا يمكنهم الدخول', tChanges: 'تغييرات هذا الأسبوع', tChangesD: '{n} اليوم',
+    signups: 'التسجيلات في آخر 30 يومًا', signupsTotal: '{n} خلال 30 يومًا', today: 'اليوم',
+    you: 'أنت', admin: 'مدير', banned: 'محظور',
+    joined: 'انضم', lastSeen: 'آخر ظهور', never: 'لم يسجّل الدخول', lists: 'القوائم', notebooks: 'الدفاتر', notes: 'الملاحظات', items: 'العناصر', sharesWith: 'يشارك مع',
+    metaLine: 'انضم {joined} · {seen}', seenAgo: 'آخر ظهور {ago}', notSeen: 'لا جلسة محفوظة',
+    nPeople: '{n} أشخاص', shownOf: 'يظهر {shown} من {total}. ابحث لتضييق النتائج.', none: 'لا أحد يطابق البحث.',
+    bannedOn: 'حُظر {date}', reason: 'السبب: {r}',
+    signOutAll: 'تسجيل الخروج من كل الأجهزة', ban: 'حظر', unban: 'إلغاء الحظر', del: 'حذف الحساب',
+    protectedNote: 'لا يمكن حظر المديرين أو حذفهم من هنا. أزلهم من إعداد Admin__Emails أولًا.',
+    banTitle: 'حظر {name}؟', banText: 'يُسجَّل خروجه فورًا ولا يمكنه الدخول حتى تلغي الحظر. تبقى قوائمه كما هي.',
+    reasonLbl: 'السبب (يراه المديرون فقط)', reasonPh: 'مثلًا: رسائل مزعجة',
+    delTitle: 'حذف حساب {name}؟', delText: 'يُحذف الحساب وكل ما يملكه: قوائمه ودفاتره وملاحظاته ومشاركاته مع الآخرين. لا يمكن التراجع عن ذلك.',
+    delLbl: 'اكتب بريده الإلكتروني للتأكيد', cancel: 'إلغاء', delGo: 'احذف نهائيًا', banGo: 'حظر',
+    mismatch: 'هذا ليس بريده الإلكتروني.',
+    doneBan: 'تم حظر {name}', doneUnban: 'يمكن لـ{name} الدخول مجددًا', doneOut: 'تم تسجيل خروج {name} من كل الأجهزة', doneDel: 'تم حذف حساب {name}',
+    failed: 'لم ينجح ذلك. حاول مرة أخرى.',
+    acts: { ban: 'حظر', unban: 'ألغى حظر', signout: 'سجّل خروج', delete: 'حذف' },
+    logLine: '{by} {act} {who}', noLog: 'لا شيء بعد. يظهر هنا الحظر وتسجيل الخروج والحذف.',
+    ago: { now: 'الآن', m: 'قبل {n} دقيقة', h: 'قبل {n} ساعة', d: 'قبل {n} أيام', d1: 'أمس' },
+  },
+};
+
+let lang = 'en';
+try {
+  const q = new URLSearchParams(location.search).get('lang');
+  lang = q === 'ar' || q === 'en' ? q : localStorage.getItem('listsLang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en');
+} catch (e) {}
+if (lang !== 'ar') lang = 'en';
+// t1: the singular text when n is 1 and the language has one (key + '1')
+const t1 = (k, n) => n === 1 && T[lang][k + '1'] ? T[lang][k + '1'] : t(k, { n: num(n) });
+const t = (k, p = {}) => String(k.split('.').reduce((o, x) => o?.[x], T[lang]) ?? k).replace(/\{(\w+)\}/g, (_, n) => p[n] ?? '');
+const locale = () => lang === 'ar' ? 'ar-u-ca-gregory-nu-latn' : undefined;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const num = n => (n ?? 0).toLocaleString(locale());
+const date = ms => new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const dateTime = ms => new Date(ms).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 2) return t('ago.now');
+  if (m < 60) return t('ago.m', { n: num(m) });
+  if (m < 60 * 24) return t('ago.h', { n: num(Math.round(m / 60)) });
+  const d = Math.round(m / 1440);
+  return d === 1 ? t('ago.d1') : d < 45 ? t('ago.d', { n: num(d) }) : date(ms);
+}
+const initials = (name, email) => ((name || email || '?').trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join('') || '?').toUpperCase();
+
+// the app's sign-in on this phone or computer (account.js keeps it here)
+const token = (() => { try { return localStorage.getItem('sl.token'); } catch (e) { return null; } })();
+async function api(path, body) {
+  const res = await fetch('../api/' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.code || res.status), { code: data.code, status: res.status });
+  return data;
+}
+
+const S = { me: null, stats: null, users: null, total: 0, log: [], open: null, q: '', gate: null };
+
+function toast(msg, bad) {
+  const el = $('toast'); el.textContent = msg; el.className = 'toast on' + (bad ? ' bad' : '');
+  clearTimeout(toast.h); toast.h = setTimeout(() => el.className = 'toast', bad ? 7000 : 4000);
+  el.onclick = () => el.className = 'toast';
+}
+
+function renderStatic() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = t('pageTitle');
+  $('lang').textContent = t('langBtn');
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const e of document.querySelectorAll('[data-ph]')) e.placeholder = t(e.dataset.ph);
+}
+
+function renderGate() {
+  const g = $('gate');
+  g.hidden = !S.gate; $('body').hidden = !!S.gate; $('refresh').hidden = S.gate === 'signin';
+  if (S.gate === 'signin') g.innerHTML = `<p>${esc(t('signIn'))}</p><a href="../">${esc(t('openApp'))}</a>`;
+  else if (S.gate === 'admin') g.innerHTML = `<p>${esc(t('notAdmin', { email: S.me?.email || '' }))}</p><a href="../">${esc(t('openApp'))}</a>`;
+  else if (S.gate === 'offline') g.innerHTML = `<p>${esc(t('offline'))}</p>`;
+}
+
+function renderStats() {
+  const s = S.stats; if (!s) return;
+  $('asof').textContent = t('asof', { time: dateTime(s.at) });
+  const tile = (k, v, d) => `<div class="card tile"><div class="k">${esc(t(k))}</div><div class="v">${num(v)}</div><div class="d">${d}</div></div>`;
+  $('tiles').innerHTML = [
+    tile('tUsers', s.users.total, t('tUsersD', { n: num(s.users.new7) })),
+    tile('tActive', s.active.week, esc(t('tActiveD', { d: num(s.active.day), m: num(s.active.month) }))),
+    tile('tLists', s.content.lists, esc(t1('tListsD', s.content.items))),
+    tile('tNotebooks', s.content.notebooks, esc(t1('tNotebooksD', s.content.notes))),
+    tile('tShares', s.sharing.shares, esc(t1('tSharesD', s.sharing.sharers))),
+    tile('tInvites', s.sharing.invites, esc(t('tInvitesD'))),
+    tile('tChanges', s.changes.week, esc(t('tChangesD', { n: num(s.changes.day) }))),
+    tile('tBanned', s.users.banned, esc(t('tBannedD'))),
+  ].join('');
+  const max = Math.max(1, ...s.signups.map(d => d.count));
+  const total = s.signups.reduce((a, d) => a + d.count, 0);
+  const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString(locale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  $('chart').innerHTML = `<div class="head"><b>${esc(t('signups'))}</b><span class="sub">${esc(t('signupsTotal', { n: num(total) }))}</span></div>
+    <div class="bars" role="img" aria-label="${esc(t('signups'))}: ${esc(t('signupsTotal', { n: num(total) }))}">${s.signups.map(d =>
+      `<i class="${d.count ? '' : 'zero'}" style="height:${d.count ? Math.max(4, d.count / max * 100) : 2}%" title="${esc(day(d.day))}: ${num(d.count)}"></i>`).join('')}</div>
+    <div class="axis"><span>${esc(day(s.signups[0].day))}</span><span>${esc(t('today'))}</span></div>`;
+}
+
+function renderPeople() {
+  const box = $('people');
+  if (!S.users) return;
+  if (!S.users.length) { box.innerHTML = `<div class="more">${esc(t('none'))}</div>`; return; }
+  box.innerHTML = '';
+  for (const u of S.users) {
+    const open = S.open === u.uid;
+    const row = document.createElement('div');
+    row.className = 'person' + (open ? ' open' : '') + (u.banned ? ' banned' : '');
+    const tags = (u.me ? `<span class="tag me">${esc(t('you'))}</span>` : '') + (u.admin ? `<span class="tag">${esc(t('admin'))}</span>` : '')
+      + (u.banned ? `<span class="tag ban">${esc(t('banned'))}</span>` : '');
+    const seen = u.lastSeen ? t('seenAgo', { ago: ago(u.lastSeen) }) : t('notSeen');
+    row.innerHTML = `<button type="button" class="prow" aria-expanded="${open}">
+        <span class="av" aria-hidden="true">${esc(initials(u.name, u.email))}</span>
+        <span class="who"><b><span class="bdi">${esc(u.name || u.email.split('@')[0])}</span>${tags}</b>
+          <div class="em">${esc(u.email)}</div>
+          <div class="meta">${esc(t('metaLine', { joined: date(u.createdAt), seen }))}</div></span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>`;
+    row.querySelector('.prow').onclick = () => { S.open = open ? null : u.uid; renderPeople(); };
+    if (open) row.appendChild(detail(u));
+    box.appendChild(row);
+  }
+  if (S.total > S.users.length) box.insertAdjacentHTML('beforeend', `<div class="more">${esc(t('shownOf', { shown: num(S.users.length), total: num(S.total) }))}</div>`);
+}
+
+function detail(u) {
+  const d = document.createElement('div'); d.className = 'detail';
+  const fact = (k, v) => `<div><span>${esc(t(k))}</span>${esc(v)}</div>`;
+  d.innerHTML = `<div class="facts">
+      ${fact('joined', date(u.createdAt))}${fact('lastSeen', u.lastSeen ? ago(u.lastSeen) : t('never'))}
+      ${fact('lists', num(u.lists))}${fact('notebooks', num(u.notebooks))}${fact('notes', num(u.notes))}${fact('items', num(u.items))}
+      ${fact('sharesWith', t1('nPeople', u.people))}
+    </div>` + (u.banned ? `<div class="banbox"><b>${esc(t('bannedOn', { date: u.bannedAt ? date(u.bannedAt) : '' }))}</b>${u.banReason ? `<div>${esc(t('reason', { r: u.banReason }))}</div>` : ''}</div>` : '');
+  if (u.admin || u.me) { d.insertAdjacentHTML('beforeend', `<div class="note">${esc(t('protectedNote'))}</div>`); return d; }
+  const acts = document.createElement('div'); acts.className = 'acts';
+  const btn = (cls, ic, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = `<i class="ic ${ic}"></i>${esc(label)}`; b.onclick = fn; acts.appendChild(b); return b; };
+  if (!u.banned) btn('', 'out', t('signOutAll'), e => act(e.currentTarget, u, 'signout', {}, 'doneOut'));
+  if (u.banned) btn('primary', 'ok', t('unban'), e => act(e.currentTarget, u, 'unban', {}, 'doneUnban'));
+  else btn('warn', 'ban', t('ban'), () => confirmBan(u));
+  btn('danger', 'bin', t('del'), () => confirmDelete(u));
+  d.appendChild(acts);
+  return d;
+}
+
+const nameOf = u => u.name || u.email.split('@')[0];
+
+async function act(button, u, what, body, done) {
+  if (button) button.disabled = true;
+  try {
+    await api(`admin/users/${encodeURIComponent(u.uid)}/${what}`, body);
+    toast(t(done, { name: nameOf(u) }));
+    if (what === 'delete') S.open = null;
+    await load();
+    return true;
+  } catch (e) {
+    if (e.code === 'confirm-mismatch') throw e;
+    toast(t('failed'), true);
+    if (button) button.disabled = false;
+    return false;
+  }
+}
+
+function sheet({ title, text, label, placeholder, ltr, goLabel, goClass, check, run }) {
+  const wrap = document.createElement('div'); wrap.className = 'sheet';
+  wrap.innerHTML = `<form class="box" role="dialog" aria-modal="true" aria-labelledby="shT">
+      <h3 id="shT">${esc(title)}</h3><p>${esc(text)}</p>
+      <label for="shIn">${esc(label)}</label><input id="shIn" autocomplete="off" ${ltr ? 'class="ltr" dir="ltr" inputmode="email"' : ''} placeholder="${esc(placeholder || '')}" maxlength="200">
+      <div class="err" id="shErr" role="alert"></div>
+      <div class="row"><button type="button" class="btn" id="shNo">${esc(t('cancel'))}</button>
+        <button type="submit" class="btn ${goClass}" id="shGo"></button></div>
+    </form>`;
+  const go = wrap.querySelector('#shGo'); go.innerHTML = goLabel;
+  const close = () => { wrap.remove(); removeEventListener('keydown', keys); };
+  const keys = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', keys);
+  wrap.onclick = e => { if (e.target === wrap) close(); };
+  wrap.querySelector('#shNo').onclick = close;
+  const input = wrap.querySelector('#shIn');
+  if (check) { go.disabled = true; input.oninput = () => { go.disabled = !check(input.value); wrap.querySelector('#shErr').textContent = ''; }; }
+  wrap.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); if (go.disabled) return;
+    go.disabled = true;
+    try { if (await run(input.value)) close(); else go.disabled = false; }
+    catch (err) { wrap.querySelector('#shErr').textContent = t('mismatch'); go.disabled = false; }
+  };
+  document.body.appendChild(wrap);
+  input.focus();
+}
+
+function confirmBan(u) {
+  sheet({ title: t('banTitle', { name: nameOf(u) }), text: t('banText'), label: t('reasonLbl'), placeholder: t('reasonPh'),
+    goLabel: `<i class="ic ban"></i>${esc(t('banGo'))}`, goClass: 'warn',
+    run: reason => act(null, u, 'ban', { reason }, 'doneBan') });
+}
+
+function confirmDelete(u) {
+  const norm = s => s.trim().toLowerCase();
+  sheet({ title: t('delTitle', { name: nameOf(u) }), text: t('delText'), label: t('delLbl'), placeholder: u.email, ltr: true,
+    goLabel: `<i class="ic bin"></i>${esc(t('delGo'))}`, goClass: 'danger solid',
+    check: v => norm(v) === u.email, run: v => act(null, u, 'delete', { confirm: v }, 'doneDel') });
+}
+
+function renderLog() {
+  const box = $('log');
+  if (!S.log.length) { box.innerHTML = `<div class="entry sub">${esc(t('noLog'))}</div>`; return; }
+  box.innerHTML = S.log.map(e => {
+    const who = `<b class="bdi">${esc(e.name || e.email)}</b>`;
+    const line = t('logLine', { by: '\u0001', act: t('acts.' + e.action) || e.action, who: '\u0002' });
+    const html = esc(line).replace('\u0001', `<span class="bdi" dir="ltr">${esc(e.by)}</span>`).replace('\u0002', who)
+      + (e.detail && e.action === 'ban' ? ` <span class="sub">(${esc(e.detail)})</span>` : '');
+    return `<div class="entry"><div>${html}</div><div class="when">${esc(dateTime(e.at))}</div></div>`;
+  }).join('');
+}
+
+function render() { renderStatic(); renderGate(); if (!S.gate) { renderStats(); renderPeople(); renderLog(); } }
+
+async function loadPeople() {
+  const r = await api('admin/users?q=' + encodeURIComponent(S.q));
+  S.users = r.users; S.total = r.total;
+  renderPeople();
+}
+
+async function load() {
+  if (!token) { S.gate = 'signin'; return render(); }
+  try {
+    S.me = S.me || await api('auth/me');
+    if (!S.me.admin) { S.gate = 'admin'; return render(); }
+    const [stats, log] = await Promise.all([api('admin/stats'), api('admin/log')]);
+    S.stats = stats; S.log = log.entries; S.gate = null;
+    render();
+    await loadPeople();
+  } catch (e) {
+    S.gate = e.status === 401 ? 'signin' : e.status === 403 ? 'admin' : 'offline';
+    render();
+  }
+}
+
+$('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('listsLang', lang); } catch (e) {} render(); };
+$('refresh').onclick = () => load();
+let qTimer;
+$('q').oninput = e => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value.trim(); loadPeople().catch(() => toast(t('failed'), true)); }, 250); };
+$('searchForm').onsubmit = e => { e.preventDefault(); S.q = $('q').value.trim(); loadPeople().catch(() => toast(t('failed'), true)); };
+render();
+load();
+</script>
+</body>
+</html>

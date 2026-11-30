@@ -21,6 +21,7 @@ public sealed class AppFactory : WebApplicationFactory<Program>
         b.UseSetting("ImportedPasswordHash:Rounds", "8");
         b.UseSetting("ImportedPasswordHash:MemCost", "14");
         b.UseSetting("Auth:AttemptsPerMinute", "100000");
+        b.UseSetting("Admin:Emails", AdminTests.Boss + ", second-admin@example.com");
     }
 }
 

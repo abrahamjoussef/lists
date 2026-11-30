@@ -42,12 +42,20 @@ public sealed partial class AuthService(IAccountStore accounts, ImportedPassword
         var acct = await accounts.FindByEmailAsync(email);
         if (acct is null || string.IsNullOrEmpty(password) || !await CheckPasswordAsync(acct, password))
             throw new AuthError("auth/invalid-credential");
+        // only someone who knows the password learns that the account is banned
+        if (acct.Banned) throw new AuthError("auth/user-disabled");
         return (acct, await NewSessionAsync(acct.Uid));
     }
 
     async Task<bool> CheckPasswordAsync(Account acct, string password)
     {
         var h = acct.PasswordHash;
+        if (acct.Banned)   // check the kept hash, without upgrading it
+        {
+            h = h[Account.BannedPrefix.Length..];
+            return h.StartsWith("pbkdf2:") && Hasher.VerifyHashedPassword("", h[7..], password) != PasswordVerificationResult.Failed
+                || h.StartsWith(ImportedPasswordHash.Prefix) && importedHash is not null && h.Split(':') is [_, var salt, var hash] && Try(() => importedHash.Verify(password, salt, hash));
+        }
         if (h.StartsWith("pbkdf2:"))
         {
             var r = Hasher.VerifyHashedPassword("", h[7..], password);
@@ -69,6 +77,8 @@ public sealed partial class AuthService(IAccountStore accounts, ImportedPassword
         }
         return false;   // e.g. "none:" for an account that only ever signed in some other way
     }
+
+    static bool Try(Func<bool> f) { try { return f(); } catch (FormatException) { return false; } }
 
     public async Task<string> NewSessionAsync(string uid)
     {
@@ -94,7 +104,8 @@ public sealed partial class AuthService(IAccountStore accounts, ImportedPassword
         if (string.IsNullOrEmpty(password) || password.Length < 6) throw new AuthError("auth/weak-password");
         var uid = string.IsNullOrEmpty(code) ? null : await accounts.TakeResetAsync(Hash(code));
         if (uid is null) throw new AuthError("auth/invalid-action-code");
-        await accounts.SetPasswordHashAsync(uid, "pbkdf2:" + Hasher.HashPassword("", password));
+        var banned = (await accounts.FindByUidAsync(uid))?.Banned == true;   // a new password doesn't lift a ban
+        await accounts.SetPasswordHashAsync(uid, (banned ? Account.BannedPrefix : "") + "pbkdf2:" + Hasher.HashPassword("", password));
         await accounts.DeleteSessionsAsync(uid);   // sign out everywhere else
     }
 
@@ -128,6 +139,7 @@ public sealed class SessionAuthHandler(IOptionsMonitor<AuthenticationSchemeOptio
         if (uid is null) return AuthenticateResult.Fail("expired");
         var acct = await accounts.FindByUidAsync(uid);
         if (acct is null) return AuthenticateResult.Fail("no account");
+        if (acct.Banned) return AuthenticateResult.Fail("banned");
 
         var id = new ClaimsIdentity([new Claim("uid", acct.Uid), new Claim("email", acct.Email), new Claim("token", token)], SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(id), SchemeName));
