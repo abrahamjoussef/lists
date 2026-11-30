@@ -1,12 +1,12 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=53";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=53";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=53";
-import { openHelp } from "./help.js?v=53";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=53";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=53";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=56";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=56";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=56";
+import { openHelp } from "./help.js?v=56";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=56";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=56";
 applyStatic();
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 // ---- list types: each type has its own sections and suggestions ----
@@ -299,7 +299,9 @@ function render(){
   if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
   if (hasList()) shownType=curType();
   renderSearchBar();
-  if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.remove('hidden'); return renderNoLists(); }
+  // no lists or notebooks yet: no List/Shop/History tabs or progress bar, just the way to make the first one
+  $('mPlan').parentElement.classList.toggle('hidden', !hasList());
+  if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
   const nl = isNotes();
   $('mPlan').textContent = t(nl ? 'tabNotes' : 'tabList');
@@ -902,7 +904,8 @@ let sharedLoaded=false, uid=null, myEmail='', owner=null, unsubs=[], sharedWithM
 // what others share with me = their sharedWithMe docs + invites sent to my email before I had an account
 let swDocs=[], invDocs=[], swLoaded=false, invLoaded=false, swCache=false, invCache=false, openInvite=false;
 // several lists per person: 'main' lives at ulists/{owner}/, the rest at ulists/{owner}/lists/{id}/
-let listId='main', lists=[], tripIds=[], curBase='', listsLoaded=false, mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}, mainDateFixed=false;
+// newAccount: signed up just now, so there is no main list (new accounts start with no lists or notebooks)
+let reachTimer=0, newAccount=false, listId='main', lists=[], tripIds=[], curBase='', listsLoaded=false, mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}, mainDateFixed=false;
 const pendingLists = new Set();
 const mainCustom = () => !!(mainInfo.name || mainInfo.emoji!=='🛒' || (mainInfo.type && mainInfo.type!=='shopping'));
 const mainEntry = () => ({id:'main', name:mainInfo.name||t('mainList'), emoji:mainInfo.emoji||'🛒', description:mainInfo.description||'', type:mainInfo.type||'shopping', createdAt:mainInfo.createdAt||0});
@@ -1111,7 +1114,8 @@ function saveList(){
   const data={name, emoji:S.emoji, description, type:S.type, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
   serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
-  lists=[...lists,{id:ref.id,...data}];
+  // the list's own listener may have shown it already (the change shows at once): don't add it twice
+  lists=[...lists.filter(l=>l.id!==ref.id),{id:ref.id,...data}];
   closeListSheet();
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   openList(o, ref.id);
@@ -1228,9 +1232,11 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) close
 function openList(o, lid){
   if (noteEd) closeNote(true);   // sends what was typed to the list it belongs to
   unsubs.forEach(f=>{ try{f()}catch(e){} }); unsubs=[];
-  if (o!==owner){ lists=[]; listsLoaded=false; mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}; }
+  clearTimeout(reachTimer);   // the "can't reach" warning was for the list we're leaving
+  const fresh = o===uid && newAccount;
+  if (o!==owner){ lists=[]; listsLoaded=false; mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:fresh}; }
   owner=o; store('listsOwner', o);
-  listId = lid || store('lastList:'+o) || 'main';
+  listId = lid || store('lastList:'+o) || (fresh ? 'none' : 'main');
   if (listsLoaded && (listId==='none' ? allLists().length : !allLists().some(l=>l.id===listId)) && !pendingLists.has(listId)) listId=firstListId();
   store('lastList:'+o, listId);
   items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus(''); readyHint=false;
@@ -1239,8 +1245,11 @@ function openList(o, lid){
   curBase = hasList() ? listBase(o, listId) : '';
   db = hasList() ? mkDb(curBase) : null;
   renderSwitcher(); renderLists(); render();
-  const afterLists = ()=>{
-    for (const l of lists) pendingLists.delete(l.id);
+  // fromServer: the server's own copy, with none of this phone's changes still on their way.
+  // Only that can say a new list really exists; until then it stays pending, so a list read that
+  // left before it was created can't make it look deleted.
+  const afterLists = (fromServer=true)=>{
+    if (fromServer) for (const l of lists) pendingLists.delete(l.id);
     if (listsLoaded && !pendingLists.has(listId)){
       const gone = listId==='none' ? allLists().length>0 : !allLists().some(l=>l.id===listId);
       if (gone){
@@ -1256,7 +1265,7 @@ function openList(o, lid){
     unsubs.push(listen(collection('ulists/'+o+'/lists'), snap=>{
       if (o!==owner) return;
       const md = snap.docs.find(d=>d.id==='main');
-      mainInfo = parseMain(md ? (md.data()||{}) : {});
+      mainInfo = parseMain(md ? (md.data()||{}) : (newAccount ? {deleted:true} : {}));
       // the main list existed before dates were recorded: date it from when the account was created
       if (!mainInfo.createdAt && !mainInfo.deleted && !mainDateFixed && (!snap.metadata || !snap.metadata.fromCache)){
         mainDateFixed=true;
@@ -1265,8 +1274,9 @@ function openList(o, lid){
         serverAct('list.dateMain', {}, [{path:'ulists/'+o+'/lists/main', op:'merge', data:{createdAt:ts, main:true}}]).catch(()=>{});
       }
       lists = sortLists(snap.docs.filter(d=>d.id!=='main').map(d=>parseList(d.id, d.data()||{})), lang);
+      const fromServer = !snap.metadata || (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites);
       if (!snap.metadata || !snap.metadata.fromCache) listsLoaded=true;
-      afterLists();
+      afterLists(fromServer);
     }, ()=>{}));
   } else {
     // someone else's lists: watch only the lists they shared with me, one by one
@@ -1289,7 +1299,7 @@ function openList(o, lid){
   if (!hasList()) return;   // no lists: only the list of lists is watched
   const curListAt = listId;
   let reachWarn=false;
-  let timer = setTimeout(()=>{ reachWarn=true; setStatus(t('cantReach'), true, true); }, 10000);
+  const timer = reachTimer = setTimeout(()=>{ reachWarn=true; setStatus(t('cantReach'), true, true); }, 10000);
   unsubs.push(db.collection('items').listen(snap=>{
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
@@ -1697,6 +1707,7 @@ renderCatPick(); render();
     if (started) return; started = true;
     $('auth').classList.add('hidden');
     uid = user.uid; myEmail = (user.email||'').toLowerCase();
+    newAccount = !!window._pendingName;
     me = window._pendingName || user.displayName || myEmail.split('@')[0] || 'Me';
     names[me] = me;
     // make sure my profile + email lookup exist

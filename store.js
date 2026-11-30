@@ -6,7 +6,7 @@
 //    (unsent actions are kept in localStorage and sent when the connection is back);
 //  - the last data seen is kept, so lists open offline; snapshots say fromCache until the server answers;
 //  - other people's changes arrive live (the server says which document changed; we fetch it).
-import { token, currentUser, sessionEnded } from './account.js?v=53';
+import { token, currentUser, sessionEnded } from './account.js?v=56';
 
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
@@ -67,10 +67,6 @@ const docCache = p => ls.get(ckey(p));
 const colCache = p => ls.get(ckey(p));
 
 function saveServerDoc(path, data) { ls.set(ckey(path), { exists: data != null, data }); }
-function saveServerCol(path, docs) {
-  ls.set(ckey(path), docs.map(d => ({ id: d.id, data: d.data })));
-  for (const d of docs) ls.set(ckey(path + '/' + d.id), { exists: true, data: d.data });
-}
 // what this phone should show: the server's data with unsent changes on top
 const pendingOps = () => outbox.flatMap(a => a.ops || []);
 function pendingFor(path) { return pendingOps().filter(o => o.path === path); }
@@ -113,8 +109,28 @@ async function api(path, body) {
   return data;
 }
 
-async function fetchDoc(path) { const r = await api('doc?path=' + encodeURIComponent(path)); saveServerDoc(path, r.exists ? r.data : null); }
-async function fetchCol(path) { const r = await api('docs?collection=' + encodeURIComponent(path)); saveServerCol(path, r.docs); }
+// A read can be overtaken: it leaves before a change is done and arrives after it (or after a newer read).
+// Each read and each confirmed change gets a number; a read's answer is kept only if nothing newer
+// has been saved for that path since it left, so an old answer never hides a change. (A newer read is
+// always on its way in that case, because a confirmed change asks for one.)
+let tick = 0;
+const newest = new Map();   // path -> number of the newest data saved for it
+const isNewer = (path, n) => n > (newest.get(path) || 0);
+const mark = (path, n) => { if (isNewer(path, n)) newest.set(path, n); };
+async function fetchDoc(path) {
+  const n = ++tick;
+  const r = await api('doc?path=' + encodeURIComponent(path));
+  if (!isNewer(path, n)) return;
+  mark(path, n); saveServerDoc(path, r.exists ? r.data : null);
+}
+async function fetchCol(path) {
+  const n = ++tick;
+  const r = await api('docs?collection=' + encodeURIComponent(path));
+  if (!isNewer(path, n)) return;
+  mark(path, n);
+  ls.set(ckey(path), r.docs.map(d => ({ id: d.id, data: d.data })));
+  for (const d of r.docs) { const p = path + '/' + d.id; if (isNewer(p, n)) { mark(p, n); saveServerDoc(p, d.data); } }
+}
 
 // ---------- snapshots ----------
 function docSnap(path, v, fromCache) {
@@ -227,6 +243,7 @@ async function flush() {
       }
       const w = waiting.get(a.n); waiting.delete(a.n);
       const touched = new Set([...a.ops.map(o => o.path), ...((res && res.changed) || [])]);
+      if (!failure) { const n = ++tick; for (const p of touched) { mark(p, n); mark(parentOf(p), n); } }
       for (const p of touched) changed(p);
       if (failure) { if (w) w.reject(failure); } else if (w) w.resolve(res && res.result);
     }

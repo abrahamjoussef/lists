@@ -18,12 +18,20 @@ after(async () => { await browser?.close(); });
 const run = Date.now().toString(36);
 let n = 0;
 const email = who => `${who}.${run}.${++n}@example.com`;
-async function person(name, { lang = 'en' } = {}){
+// a new account starts with no lists or notebooks; pass list: 'Name' to make a shopping list first
+async function person(name, { lang = 'en', list = null } = {}){
   const p = await phone(browser, { lang });
   const mail = email(name.split(' ')[0].toLowerCase());
   await p.goto(BASE + '/');
   await register(p, name, mail);
+  if (list) await newList(p, list);
   return Object.assign(p, { email: mail, who: name });
+}
+async function newList(p, name, type = 'shopping'){
+  await p.click('#newBtn'); await p.click('#newListBtn');
+  await p.click(`.type-pick .chip[data-type="${type}"]`); await p.fill('#lName', name); await p.click('#lSave');
+  await p.locator('.ltab.on', { hasText: name }).waitFor();
+  await p.locator('#addInput').waitFor();
 }
 const close = async (...ps) => { for (const p of ps) await p.context().close(); };
 const text = (p, sel) => p.locator(sel).innerText();
@@ -126,7 +134,7 @@ test('AUTH-02 sign out, then sign in again; a wrong password is refused', async 
 
 // ---- lists ----
 test('ITEM-01 quantity and description are read from what you type, and items get sections', async () => {
-  const p = await person('Sami Odeh');
+  const p = await person('Sami Odeh', { list: 'Groceries' });
   await addItems(p, ['2 milk - full fat', 'tomatoes']);
   const milk = item(p, 'milk');
   assert.match(await milk.innerText(), /full fat/);
@@ -138,7 +146,7 @@ test('ITEM-01 quantity and description are read from what you type, and items ge
 });
 
 test('ITEM-02 tap an item to edit its name and description', async () => {
-  const p = await person('Rana Aziz');
+  const p = await person('Rana Aziz', { list: 'Groceries' });
   await addItems(p, ['bread']);
   await item(p, 'bread').locator('.body').click();
   await p.fill('#eName', 'Brown bread'); await p.fill('#eNote', 'sliced'); await p.click('#eSave');
@@ -147,7 +155,7 @@ test('ITEM-02 tap an item to edit its name and description', async () => {
 });
 
 test('TICK-01 ticking in Shop mode moves items to the cart and fills the bar', async () => {
-  const p = await person('Laila Haddad');
+  const p = await person('Laila Haddad', { list: 'Groceries' });
   await addItems(p, ['eggs', 'rice']);
   await p.click('#mTick');
   await item(p, 'eggs').locator('.check').click();
@@ -157,7 +165,7 @@ test('TICK-01 ticking in Shop mode moves items to the cart and fills the bar', a
 });
 
 test('HIST-01 ticked items show in History and can be added again', async () => {
-  const p = await person('Hadi Nasser');
+  const p = await person('Hadi Nasser', { list: 'Groceries' });
   await addItems(p, ['coffee']);
   await p.click('#mTick'); await item(p, 'coffee').locator('.check').click(); await sleep(400);
   await p.click('#mHist');
@@ -184,6 +192,22 @@ test('NEW-02 a to-do list gets its own sections, tick tab name and suggestions',
   // the tab can show before the mode buttons are relabelled for the new list type, so wait for the label
   await p.locator('#mTick', { hasText: /^\s*Do\s*$/ }).waitFor({ timeout: 5000 }).catch(() => {});
   assert.equal((await text(p, '#mTick')).trim(), 'Do');
+  await close(p);
+});
+
+test('NEW-04 a new notebook stays open when a list read made before it arrives late', async () => {
+  // On a slow phone network the list of lists can be read just before the new notebook is saved and
+  // answered just after. That old answer used to make the app jump back to another list and say
+  // "That list was deleted." Here the server sees the read first (the create waits 150 ms) and the
+  // read's answer comes 600 ms late, after the create is done.
+  const p = await person('Hala Nasser', { list: 'Groceries' });
+  await p.context().route(/\/api\/act\/list\.create/, async r => { await sleep(150); await r.continue(); });
+  await p.context().route(/\/api\/docs\?/, async r => { const res = await r.fetch(); await sleep(600); await r.fulfill({ response: res }); });
+  await newNotebook(p, 'Ideas');
+  await sleep(2500);
+  assert.match(await text(p, '.ltab.on'), /Ideas/, 'the new notebook is still the open one');
+  assert.equal(await p.locator('.ltab[data-list]', { hasText: 'Ideas' }).count(), 1, 'its tab shows once');
+  assert.doesNotMatch(await text(p, '#status'), /deleted/);
   await close(p);
 });
 
@@ -308,16 +332,16 @@ test('VER-02 the notebook History tab lists created and edited notes', async () 
 });
 
 test('SHARE-02 the share box ticks the open list, and lists and notebooks are grouped', async () => {
-  const p = await person('Reem Jaber');
+  const p = await person('Reem Jaber', { list: 'Groceries' });
   await newNotebook(p, 'Garden');
   await p.click('#shareBtn');
-  assert.match(await text(p, '#sharePick'), /Lists[\s\S]*Main list[\s\S]*Notebooks[\s\S]*Garden/);
+  assert.match(await text(p, '#sharePick'), /Lists[\s\S]*Groceries[\s\S]*Notebooks[\s\S]*Garden/);
   assert.match(await p.locator('#sharePick .pick', { hasText: 'Garden' }).getAttribute('class'), /\bon\b/);
   await close(p);
 });
 
 test('SHARE-03 view-only access shows a banner and hides the add bar', async () => {
-  const sara = await person('Maha Yousef'), omar = await person('Bilal Saad');
+  const sara = await person('Maha Yousef', { list: 'Groceries' }), omar = await person('Bilal Saad');
   await addItems(sara, ['milk']);
   await share(sara, omar.email, { role: 'view' }); await closeShare(sara);
   await omar.reload(); await omar.locator('#main').waitFor();
@@ -342,7 +366,7 @@ test('SHARE-04 an invite for someone without an account turns into access when t
 });
 
 test('SHARE-05 per-person None / View / Edit changes and Remove take effect', async () => {
-  const sara = await person('Lina Bakr'), omar = await person('Tariq Wael');
+  const sara = await person('Lina Bakr', { list: 'Groceries' }), omar = await person('Tariq Wael');
   await share(sara, omar.email);
   const m = sara.locator('#shareSheet .member', { hasText: 'Tariq Wael' });
   if (!(await m.getAttribute('class')).includes('open')) await m.locator('.top').click();
@@ -355,7 +379,7 @@ test('SHARE-05 per-person None / View / Edit changes and Remove take effect', as
 });
 
 test('SRCH-01 search finds items in the open list and lists by name', async () => {
-  const p = await person('Jana Qasem');
+  const p = await person('Jana Qasem', { list: 'Groceries' });
   await addItems(p, ['2 milk', 'bread']);
   await p.click('#searchBtn'); await p.fill('#itemSearch', 'mil');
   await p.locator('#main', { hasText: /1 found/ }).waitFor();
@@ -367,7 +391,7 @@ test('SRCH-01 search finds items in the open list and lists by name', async () =
 });
 
 test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu', async () => {
-  const p = await person('سارة علي', { lang: 'ar' });
+  const p = await person('سارة علي', { lang: 'ar', list: 'بقالة' });
   assert.equal(await p.evaluate(() => document.documentElement.dir), 'rtl');
   await addItems(p, ['حليب ٢ - كامل الدسم']);
   const milk = item(p, 'حليب');
@@ -378,9 +402,45 @@ test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu'
 });
 
 test('LIST-01 the owner can delete their only list, and an empty account offers + Create a list or notebook', async () => {
-  const p = await person('Adam Hijazi');
+  const p = await person('Adam Hijazi', { list: 'Groceries' });
   await p.click('#editListBtn'); await p.click('#lDel'); await p.click('#lDelYes');
   await p.locator('#createFirstList').waitFor();
   assert.match(await text(p, '#createFirstList'), /Create a list or notebook/);
+  assert.equal(await p.locator('.ltab[data-list]').count(), 0);
+  await p.reload(); await p.locator('#createFirstList').waitFor();
+  await close(p);
+});
+
+test('LIST-02 a new account starts with no lists or notebooks, even after a reload', async () => {
+  const p = await person('Nadia Karam');
+  await p.locator('#createFirstList').waitFor();
+  assert.match(await text(p, '#main'), /You don’t have any lists or notebooks yet/);
+  assert.equal(await p.locator('.ltab[data-list]').count(), 0, 'no Main list tab');
+  assert.equal(await p.locator('#addbar').isVisible(), false, 'nothing to add items to');
+  assert.equal(await p.locator('#searchBtn').isVisible(), false);
+  assert.equal(await p.locator('.mode').isVisible(), false, 'no List / Shop / History tabs');
+  assert.equal(await p.locator('.progress').isVisible(), false);
+  assert.doesNotMatch(await text(p, '#title'), /Main list/);
+  await p.reload(); await p.locator('#createFirstList').waitFor();
+  assert.equal(await p.locator('.ltab[data-list]').count(), 0);
+  // the first list can be called "Main list" if they like, and items go straight in
+  await p.click('#createFirstList'); await p.click('#newListBtn');
+  await p.fill('#lName', 'Main list'); await p.click('#lSave');
+  await p.locator('.ltab.on', { hasText: 'Main list' }).waitFor();
+  await addItems(p, ['milk']);
+  await item(p, 'milk').waitFor();
+  assert.equal(await p.locator('.ltab[data-list]').count(), 1);
+  await close(p);
+});
+
+test('LIST-03 in Arabic, a new account starts empty and can begin with a notebook', async () => {
+  const p = await person('ليلى حسن', { lang: 'ar' });
+  await p.locator('#createFirstList').waitFor();
+  assert.match(await text(p, '#main'), /ليس لديك أي قوائم أو دفاتر بعد/);
+  assert.equal(await p.locator('.ltab[data-list]').count(), 0);
+  await p.click('#createFirstList'); await p.click('#newNotebookBtn');
+  await p.fill('#lName', 'أفكار'); await p.click('#lSave');
+  await p.locator('#newNoteBtn').waitFor();
+  assert.equal(await p.locator('.ltab[data-list]').count(), 1);
   await close(p);
 });

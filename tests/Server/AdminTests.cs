@@ -64,8 +64,8 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         var before = await Ok(boss.Http.GetAsync("/api/admin/stats"));
 
         var ann = await Register(name: "Ann"); var bob = await Register(name: "Bob");
-        await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "main", id = "i1", name = "Milk", qty = 1 }));
         await Ok(Act(ann, "list.create", new { id = "trip", name = "Trip", type = "packing" }));
+        await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "trip", id = "i1", name = "Socks", qty = 1 }));
         await Ok(Act(ann, "list.create", new { id = "nb", name = "Recipes", type = "notes" }));
         await Ok(Act(ann, "note.create", new { owner = ann.Uid, list = "nb", id = "n1", title = "Soup", body = "x" }));
         await Ok(Act(bob, "profile.ensure", new { }));
@@ -77,7 +77,7 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal(2, D("users", "total"));
         Assert.Equal(2, D("users", "new7"));
         Assert.Equal(2, D("active", "day"));
-        Assert.Equal(2, D("content", "lists"));       // main (it has an item) + Trip
+        Assert.Equal(1, D("content", "lists"));       // Trip: new accounts have no main list
         Assert.Equal(1, D("content", "notebooks"));
         Assert.Equal(1, D("content", "notes"));
         Assert.Equal(1, D("content", "items"));
@@ -88,7 +88,7 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
 
         var row = await UserRow(boss, ann.Email);
         Assert.Equal("Ann", (string)row["name"]!);
-        Assert.Equal(2, (int)row["lists"]!); Assert.Equal(1, (int)row["notebooks"]!); Assert.Equal(1, (int)row["people"]!);
+        Assert.Equal(1, (int)row["lists"]!); Assert.Equal(1, (int)row["notebooks"]!); Assert.Equal(1, (int)row["people"]!);
         Assert.False((bool)row["banned"]!); Assert.NotNull(row["lastSeen"]);
     }
 
