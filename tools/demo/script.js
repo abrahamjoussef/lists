@@ -15,6 +15,7 @@ export const CONTENT = {
     notebook: 'Trip ideas', notebookDesc: 'Our summer holiday',
     noteTitle: 'Packing list', noteBody: 'Passports\nSun cream\nPhone chargers',
     otherAdds: '\nSwimsuits\nCamera',
+    otherNote: 'Beach day', otherNoteBody: 'Towels\nSnacks\nUmbrella',
   },
   ar: {
     list: 'المقاضي',
@@ -23,6 +24,7 @@ export const CONTENT = {
     notebook: 'أفكار الرحلة', notebookDesc: 'إجازة الصيف',
     noteTitle: 'أغراض السفر', noteBody: 'جوازات السفر\nواقي الشمس\nشواحن الجوالات',
     otherAdds: '\nملابس السباحة\nالكاميرا',
+    otherNote: 'يوم البحر', otherNoteBody: 'مناشف\nوجبات خفيفة\nمظلة',
   },
 };
 
@@ -58,6 +60,9 @@ export const STEPS = [
   { id: 'live',
     en: ['Changes arrive live', 'Omar adds to the note on his phone — it updates on yours straight away.', 'When Omar adds to the note on his phone, it updates on yours straight away.'],
     ar: ['التغييرات تصل فورًا', 'عمر يضيف على الملاحظة من جواله — وتتحدّث عندك على طول.', 'ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول.'] },
+  { id: 'bell',
+    en: ['Never miss a change', 'The bell shows what others added, ticked off or wrote. Tap one to open it.', 'And the bell tells you what others changed. Tap one to go straight to it.'],
+    ar: ['لا يفوتك أي تغيير', 'الجرس يعرض ما أضافه الآخرون أو شطبوه أو كتبوه. اضغط على أي واحد لتفتحه.', 'والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول.'] },
   { id: 'versions',
     en: ['Every version is kept', 'Open History on a note to see who changed what — and bring back any earlier version.', 'Every change is kept. See who changed what, and bring back any earlier version.'],
     ar: ['كل نسخة محفوظة', 'افتح «السجل» في الملاحظة لترى من غيّر ماذا — واسترجع أي نسخة سابقة.', 'كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة.'] },

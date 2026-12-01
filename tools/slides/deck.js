@@ -7,8 +7,8 @@ export const TESTS = { total: 0, passed: 0, failed: 0 }; // filled in by render.
 
 export const SLIDES = [
   { kind: 'title', shots: ['welcome'],
-    en: { kicker: 'November 2026', h: 'Shared Lists', p: 'Lists and notebooks you share with the people you choose — what it is, why it matters, and how to use it.', pills: ['Business overview', 'User guide'] },
-    ar: { kicker: 'نوفمبر ٢٠٢٦', h: 'قوائم مشتركة', p: 'قوائم ودفاتر ملاحظات تشاركها مع من تختار — ما هي، ولماذا تهم، وكيف تستخدمها.', pills: ['نظرة عامة', 'دليل الاستخدام'] } },
+    en: { kicker: 'December 2026', h: 'Shared Lists', p: 'Lists and notebooks you share with the people you choose — what it is, why it matters, and how to use it.', pills: ['Business overview', 'User guide'] },
+    ar: { kicker: 'ديسمبر ٢٠٢٦', h: 'قوائم مشتركة', p: 'قوائم ودفاتر ملاحظات تشاركها مع من تختار — ما هي، ولماذا تهم، وكيف تستخدمها.', pills: ['نظرة عامة', 'دليل الاستخدام'] } },
 
   { kind: 'cards', cols: 4,
     en: { kicker: 'The problem', h: 'Shared lists and notes today are scattered', cards: [
@@ -24,9 +24,9 @@ export const SLIDES = [
 
   { kind: 'solution', shots: ['notebook'],
     en: { kicker: 'The solution', h: 'Live lists and notebooks, shared one by one', p: 'Make a list for anything — shopping, to-dos, packing or an event — or a notebook for what you write. Share each one with the people who need it. Everyone sees each change on their phone right away.',
-      bullets: ['Opens in any phone browser — nothing to install from a store', 'One **+ New** button: a list to tick off, or a notebook to write in', 'Every note keeps its history: who changed what, and every earlier version', 'You choose who can view or edit each list and notebook', 'Arabic and English, on any phone'] },
+      bullets: ['Opens in any phone browser — nothing to install from a store', 'One **+ New** button: a list to tick off, or a notebook to write in', 'Every note keeps its history: who changed what, and every earlier version', 'You choose who can view or edit each list and notebook', 'A 🔔 bell shows what others added, ticked off or wrote', 'Arabic and English, on any phone'] },
     ar: { kicker: 'الحل', h: 'قوائم ودفاتر حيّة، تشاركها واحدة واحدة', p: 'أنشئ قائمة لأي شيء — تسوق أو مهام أو تجهيز سفر أو مناسبة — أو دفترًا لما تكتبه. شارك كل واحدة مع من يحتاجها، والجميع يرى كل تغيير على جواله فورًا.',
-      bullets: ['يفتح في متصفح أي جوال — بدون تثبيت من متجر', 'زر **«+ جديد»** واحد: قائمة تعلّم عليها أو دفتر تكتب فيه', 'كل ملاحظة تحتفظ بسجلها: من غيّر ماذا، وكل نسخة سابقة', 'تختار من يرى أو يعدّل كل قائمة وكل دفتر', 'عربي وإنجليزي، على أي جوال'] } },
+      bullets: ['يفتح في متصفح أي جوال — بدون تثبيت من متجر', 'زر **«+ جديد»** واحد: قائمة تعلّم عليها أو دفتر تكتب فيه', 'كل ملاحظة تحتفظ بسجلها: من غيّر ماذا، وكل نسخة سابقة', 'تختار من يرى أو يعدّل كل قائمة وكل دفتر', 'جرس 🔔 يعرض ما أضافه الآخرون أو شطبوه أو كتبوه', 'عربي وإنجليزي، على أي جوال'] } },
 
   { kind: 'cards', cols: 2,
     en: { kicker: 'What you gain', h: 'Less forgetting, less repeating, nothing lost', cards: [
@@ -42,7 +42,7 @@ export const SLIDES = [
 
   { kind: 'features',
     en: { kicker: 'Features at a glance', h: 'Ten things the app does for you', cards: [
-      ['bolt', 'Live sync', 'Changes appear on every phone in seconds.'],
+      ['bell', 'Live sync & alerts', 'Changes reach every phone in seconds; the bell shows what others did.'],
       ['list', 'Lists of every kind', 'Shopping, to-do, packing and events, each with its own sections.'],
       ['book', 'Shared notebooks', 'Notes you write together: plans, recipes, minutes.'],
       ['clock', 'Version history', 'Who changed a note, what changed, and restore any version.'],
@@ -51,9 +51,9 @@ export const SLIDES = [
       ['lock', 'Share each one', 'None, View or Edit for each person, on each list and notebook.'],
       ['search', 'Search', 'Find any list or notebook, or anything inside it.'],
       ['globe', 'Arabic & English', 'Full right-to-left layout and Arabic input.'],
-      ['cloud', 'Works offline', 'Keeps working with no signal, syncs later.'] ] },
+      ['cloud', 'Opens instantly', 'Opens at once from your phone, works with no signal, syncs later.'] ] },
     ar: { kicker: 'الميزات باختصار', h: 'عشرة أشياء يقوم بها التطبيق لك', cards: [
-      ['bolt', 'مزامنة فورية', 'التغييرات تظهر على كل الجوالات خلال ثوانٍ.'],
+      ['bell', 'مزامنة فورية وتنبيهات', 'التغييرات تصل كل الجوالات خلال ثوانٍ، والجرس يعرض ما فعله الآخرون.'],
       ['list', 'قوائم لكل شيء', 'تسوق، مهام، تجهيز سفر ومناسبات، لكل نوع أقسامه.'],
       ['book', 'دفاتر ملاحظات مشتركة', 'ملاحظات تكتبونها معًا: خطط، وصفات، محاضر.'],
       ['clock', 'سجل النسخ', 'من غيّر الملاحظة وماذا تغيّر، واسترجع أي نسخة.'],
@@ -62,7 +62,7 @@ export const SLIDES = [
       ['lock', 'شارك كل واحدة', 'لا شيء أو عرض أو تعديل لكل شخص، على كل قائمة ودفتر.'],
       ['search', 'البحث', 'اعثر على أي قائمة أو دفتر، أو أي شيء داخلها.'],
       ['globe', 'عربي وإنجليزي', 'واجهة كاملة من اليمين لليسار وكتابة بالعربي.'],
-      ['cloud', 'يعمل بدون إنترنت', 'يستمر بلا شبكة، ويتزامن لاحقًا.'] ] } },
+      ['cloud', 'يفتح فورًا', 'يفتح فورًا من جوالك، ويعمل بلا شبكة، ويتزامن لاحقًا.'] ] } },
 
   { kind: 'built',
     en: { kicker: 'How it is built', h: 'A simple, low-cost web app on Azure', boxes: [
@@ -71,26 +71,26 @@ export const SLIDES = [
       ['db', 'Azure SQL Database', 'Accounts, lists, notes and every note version, kept in Sweden Central.'] ],
       notes: [
       ['lock', 'Private by design.', 'The server checks every read and every change: only the owner and the people it is shared with can open a list or notebook.'],
-      ['cloud', 'Offline first.', 'A copy of each list stays on the phone; changes wait and sync when back online.'],
-      ['star', 'Low running cost.', 'The free App Service plan and the Azure SQL free offer cover everyday use.'] ] },
+      ['cloud', 'Opens instantly, works offline.', 'The app and each list stay on the phone, so it opens at once while the server wakes; changes wait and sync when back online.'],
+      ['star', 'Low running cost.', 'The free App Service plan and the Azure SQL free offer cover everyday use; a small scheduled ping keeps the server awake.'] ] },
     ar: { kicker: 'كيف بُني', h: 'تطبيق ويب بسيط وقليل التكلفة على Azure', boxes: [
       ['people', 'جوالات الجميع', 'أي متصفح على آيفون أو أندرويد، مضاف إلى الشاشة الرئيسية.'],
       ['globe', 'Azure App Service', 'خادم ASP.NET Core (‏.NET 10) يقدّم التطبيق ويتحقق من كل تغيير، مع تحديثات فورية عبر SignalR.'],
       ['db', 'Azure SQL Database', 'الحسابات والقوائم والملاحظات وكل نسخة منها، محفوظة في منطقة السويد.'] ],
       notes: [
       ['lock', 'الخصوصية من الأساس.', 'الخادم يتحقق من كل قراءة وكل تغيير: لا يفتح القائمة أو الدفتر إلا صاحبه ومن شاركه معهم.'],
-      ['cloud', 'يعمل أولًا بدون إنترنت.', 'نسخة من كل قائمة تبقى على الجوال، والتغييرات تنتظر وتتزامن عند عودة الاتصال.'],
-      ['star', 'تكلفة تشغيل منخفضة.', 'خطة App Service المجانية وعرض Azure SQL المجاني يكفيان للاستخدام اليومي.'] ] } },
+      ['cloud', 'يفتح فورًا ويعمل بدون إنترنت.', 'التطبيق وكل قائمة يبقيان على الجوال، فيفتح فورًا بينما يستيقظ الخادم، والتغييرات تنتظر وتتزامن عند عودة الاتصال.'],
+      ['star', 'تكلفة تشغيل منخفضة.', 'خطة App Service المجانية وعرض Azure SQL المجاني يكفيان للاستخدام اليومي، وتنبيه صغير مجدول يبقي الخادم مستيقظًا.'] ] } },
 
   { kind: 'quality',
     en: { kicker: 'Quality', h: 'Tested on every change', labels: ['automated checks', 'passed in the latest run', 'failed'],
-      p: 'Every pull request runs the app-logic tests, the server tests, and browser tests that use the real app: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, sharing, a note edited from two phones, restoring versions, and Arabic. Installing on a real phone is checked by hand.' },
+      p: 'Every pull request runs the app-logic tests, the server tests, and browser tests that use the real app: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, sharing, a note edited from two phones, notifications, restoring versions, and Arabic. Installing on a real phone is checked by hand.' },
     ar: { kicker: 'الجودة', h: 'يُختبر مع كل تغيير', labels: ['فحص تلقائي', 'نجح في آخر تشغيل', 'فشل'],
-      p: 'كل طلب دمج يشغّل اختبارات منطق التطبيق واختبارات الخادم واختبارات متصفح تستخدم التطبيق الحقيقي: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، المشاركة، ملاحظة تُعدّل من جوالين، استرجاع النسخ، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
+      p: 'كل طلب دمج يشغّل اختبارات منطق التطبيق واختبارات الخادم واختبارات متصفح تستخدم التطبيق الحقيقي: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
 
   { kind: 'part',
-    en: { kicker: 'Part 2', h: 'User guide', p: 'Eleven steps, from signing up to notebooks with full history.' },
-    ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'إحدى عشرة خطوة، من التسجيل إلى دفاتر الملاحظات بسجلها الكامل.' } },
+    en: { kicker: 'Part 2', h: 'User guide', p: 'Twelve steps, from signing up to notifications and notebooks with full history.' },
+    ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'اثنتا عشرة خطوة، من التسجيل إلى الإشعارات ودفاتر الملاحظات بسجلها الكامل.' } },
 
   { kind: 'step', shots: ['welcome', 'signup'],
     en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The welcome screen shows what the app can do — tap **Get started**.', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
@@ -146,29 +146,35 @@ export const SLIDES = [
     ar: { kicker: 'الخطوة ٩ · المشارَك معك', h: 'افتح ما يشاركه الآخرون معك', ol: ['الصف العلوي يعرض **أنا** وكل شخص شارك معك.', 'اضغط على الشخص لترى القوائم والدفاتر التي شاركها فقط.', 'مع **تعديل** أضف الأغراض أو اكتب الملاحظات — وجواله يتحدّث فورًا.', 'مع صلاحية العرض فقط، يوضح شريط أصفر أنك ترى ولا تعدّل.'],
       note: 'تعديلاتك على الملاحظة المشتركة تُحفظ في سجلها باسمك.' } },
 
+  { kind: 'step', shots: ['bell', 'inbox'],
+    en: { kicker: 'Step 10 · Notifications', h: 'See what others changed', ol: ['When someone else changes something you share, the bell 🔔 at the top shows a red number.', 'Tap it to see who shared with you, added or ticked off items, or wrote, edited or deleted a note.', 'Tap an entry to open that list, notebook or note.', 'Tap **Mark all as read** or **Clear all** to tidy up.'],
+      note: 'Only other people’s changes show here, never your own. Anything new that arrives while the app is open also shows in a short message.' },
+    ar: { kicker: 'الخطوة ١٠ · الإشعارات', h: 'اعرف ما غيّره الآخرون', ol: ['عندما يغيّر غيرك شيئًا تشاركونه، يظهر رقم أحمر على الجرس 🔔 في الأعلى.', 'اضغط عليه لترى من شاركك، ومن أضاف أو شطب أغراضًا، ومن كتب أو عدّل أو حذف ملاحظة.', 'اضغط على أي إشعار لتفتح القائمة أو الدفتر أو الملاحظة.', 'اضغط **تعليم الكل كمقروء** أو **مسح الكل** للترتيب.'],
+      note: 'تظهر هنا تغييرات الآخرين فقط، لا تغييراتك. وما يصل والتطبيق مفتوح يظهر أيضًا في رسالة قصيرة.' } },
+
   { kind: 'step', shots: ['search', 'editnotebook'],
-    en: { kicker: 'Step 10 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or tap the red **Delete** button.', 'Under the tabs you see the description and when it was made.'],
+    en: { kicker: 'Step 11 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or tap the red **Delete** button.', 'Under the tabs you see the description and when it was made.'],
       note: 'Only the owner can create, edit or delete; every delete button is soft red with a bin icon. A short message confirms what was deleted, then fades away. Delete everything and the app offers **+ Create a list or notebook**.' },
-    ar: { kicker: 'الخطوة ١٠ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو اضغط زر **حذف** الأحمر.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
+    ar: { kicker: 'الخطوة ١١ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو اضغط زر **حذف** الأحمر.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
       note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:items'], ar: ['en:items', 'ar:items'] },
-    en: { kicker: 'Step 11 · Language', h: 'Use it in Arabic or English', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font.', 'Type items in Arabic too — Arabic digits work, and items are sorted into sections.', 'Each phone remembers its own language.'],
+    en: { kicker: 'Step 12 · Language', h: 'Use it in Arabic or English', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font.', 'Type items in Arabic too — Arabic digits work, and items are sorted into sections.', 'Each phone remembers its own language.'],
       note: 'Two people can use different languages on the same shared list.' },
-    ar: { kicker: 'الخطوة ١١ · اللغة', h: 'استخدمه بالعربي أو بالإنجليزي', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو في الأعلى أو من قائمتك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي.', 'اكتب الأغراض بالعربي أيضًا — الأرقام العربية تعمل، والأغراض تترتب في أقسام.', 'كل جوال يتذكر لغته.'],
+    ar: { kicker: 'الخطوة ١٢ · اللغة', h: 'استخدمه بالعربي أو بالإنجليزي', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو في الأعلى أو من قائمتك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي.', 'اكتب الأغراض بالعربي أيضًا — الأرقام العربية تعمل، والأغراض تترتب في أقسام.', 'كل جوال يتذكر لغته.'],
       note: 'شخصان يمكنهما استخدام لغتين مختلفتين على القائمة المشتركة نفسها.' } },
 
   { kind: 'faq',
     en: { kicker: 'Tips & questions', h: 'Quick answers', cards: [
       ['Have a question?', 'Tap **💬** at the top, or **Help** in your menu, and ask the help chat — in English or Arabic.'],
-      ['No signal?', 'Keep going; changes sync when you are back online.'],
+      ['Slow, or no signal?', 'It opens at once from your phone. A small **Loading…** pill means the server is waking up — up to 30 seconds. Changes sync when you’re back online.'],
       ['Changed a note by mistake?', 'Open it, tap History and restore the version you want.'],
       ['What do I agree to?', 'A short **Terms of use** and **Privacy note**: your lists stay yours, no ads, no selling data. Read them at **/terms**.'],
       ['Forgot your password?', 'Reset by email isn’t switched on yet — ask the person who runs Shared Lists.'],
       ['Can’t add items?', 'You have view-only access; ask its owner for Edit.'] ] },
     ar: { kicker: 'نصائح وأسئلة', h: 'إجابات سريعة', cards: [
       ['عندك سؤال؟', 'اضغط **💬** في الأعلى، أو **المساعدة** من قائمتك، واسأل محادثة المساعدة — بالعربي أو بالإنجليزي.'],
-      ['لا توجد شبكة؟', 'استمر، والتغييرات تتزامن عند عودة الاتصال.'],
+      ['بطيء أو بلا شبكة؟', 'يفتح فورًا من جوالك. علامة **جارٍ التحميل…** الصغيرة تعني أن الخادم يستيقظ — حتى ٣٠ ثانية. والتغييرات تتزامن عند عودة الاتصال.'],
       ['عدّلت ملاحظة بالخطأ؟', 'افتحها، واضغط السجل، واسترجع النسخة التي تريدها.'],
       ['على ماذا أوافق؟', '**شروط استخدام** و**ملاحظة خصوصية** قصيرتان: قوائمك ملكك، بلا إعلانات ولا بيع للبيانات. اقرأهما على **‎/terms**.'],
       ['نسيت كلمة المرور؟', 'الاستعادة بالبريد غير مفعّلة بعد — اسأل المسؤول عن قوائم مشتركة.'],

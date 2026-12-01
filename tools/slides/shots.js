@@ -91,9 +91,18 @@ await openShared(omar, who.me, C.notebook);
 await shot(omar, 'omar-notebook');
 await omar.locator('.note-card', { hasText: C.noteTitle }).click();
 await omar.locator('#nBody').click(); await omar.keyboard.press('Control+End'); await omar.keyboard.type(C.otherAdds); await sleep(2200);
+await omar.click('#nBack'); await sleep(400);
+// and writes a new note, so Sara has two notifications
+await omar.click('#newNoteBtn'); await omar.fill('#nTitle', C.otherNote); await omar.fill('#nBody', C.otherNoteBody); await sleep(2200);
 await omar.click('#nBack');
 await openShared(omar, who.me, C.list);
 await shot(omar, 'omar-viewonly');
+// Sara: the bell shows what Omar did; the panel lists it
+await sara.locator('#bellBtn .bell-n').filter({ hasText: '2' }).waitFor({ timeout: 15000 }); await sleep(4500);
+await shot(sara, 'bell');
+await sara.click('#bellBtn'); await sara.locator('#inboxSheet .n-row').nth(1).waitFor();
+await shot(sara, 'inbox');
+await sara.click('#inboxClose'); await sleep(300);
 // Sara: version history
 await sleep(1200);
 await sara.locator('.note-card', { hasText: C.noteTitle }).click();
