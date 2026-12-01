@@ -1,0 +1,23 @@
+name: Keep the server awake
+
+# The app runs on Azure's free plan (F1), which puts it to sleep after about 20 minutes without visitors;
+# the next visitor then waits 10-30 seconds. A tiny request every 10 minutes keeps it awake. It only asks
+# /healthz, which doesn't touch the database, so it uses none of the free Azure SQL allowance.
+# Public repositories don't pay for Actions minutes. GitHub may run it a few minutes late at busy times, and
+# turns schedules off after 60 days without commits (turn it back on under Actions).
+# Not needed on a paid plan with "Always on" (Basic B1 or higher): delete this file then.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ask the server if it is up
+        run: curl -fsS --retry 3 --retry-delay 10 --max-time 60 -o /dev/null -w "%{http_code} in %{time_total}s\n" https://sharedlists.azurewebsites.net/healthz
