@@ -208,9 +208,18 @@ await omar.locator('#nBack').click();
 await app.locator('.note-card', { hasText: C.otherAdds.trim().split('\n').pop() }).waitFor({ timeout: 15000 });
 await hold(said, 600);
 
-// 10 version history
+// 10 the bell: Omar also writes a new note; Sara opens the edited one from her notifications
+said = await step('bell');
+await omar.locator('#newNoteBtn').click(); await omar.locator('#nTitle').fill(C.otherNote); await omar.locator('#nBody').fill(C.otherNoteBody);
+await sleep(2200); await omar.locator('#nBack').click();
+await app.locator('#bellBtn .bell-n').filter({ hasText: '2' }).waitFor({ timeout: 15000 });
+await sleep(4600); // the short message about the new note shows first, then fades
+await tap(app.locator('#bellBtn'), { wait: 2200 });
+await tap(app.locator('#inboxSheet .n-row[data-kind="noteEdited"]'), { wait: 1200 });
+await hold(said, -600);
+
+// 11 version history (the note is open from the bell)
 said = await step('versions');
-await tap(app.locator('.note-card').first(), { wait: 700 });
 await tap(app.locator('#nHist'), { wait: 1100 });
 await tap(app.locator('.ver-row').first(), { wait: 2200 });
 await tap(app.locator('#nBack'), { wait: 600 });
@@ -221,14 +230,14 @@ await tap(app.locator('#nBack'), { wait: 600 });
 await tap(app.locator('#mHist'), { wait: 1500 });
 await hold(said);
 
-// 11 the other language
+// 12 the other language
 said = await step('lang');
 await tap(app.locator('.lang-chip'), { wait: 300 });
 await sleep(1500); await app.locator('#mPlan').waitFor({ timeout: 15000 }); await sleep(800);
 await tap(app.locator('#mPlan'), { wait: 800 });
 await hold(said, 800);
 
-// 12 outro
+// 13 outro
 said = await step('outro');
 await hold(said, 1200);
 

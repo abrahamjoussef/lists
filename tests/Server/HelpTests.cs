@@ -47,6 +47,12 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     [InlineData("كيف أغير اللغة إلى الإنجليزي", "ar", "language")]
     [InlineData("كيف أثبت التطبيق على الآيفون", "ar", "install")]
     [InlineData("How do I share a list?", null, "share")]
+    [InlineData("Where do I see notifications?", "en", "notifications")]
+    [InlineData("what does the red number on the bell mean", "en", "notifications")]
+    [InlineData("Why is the app so slow to load?", "en", "slow")]
+    [InlineData("it says the server is waking up", "en", "slow")]
+    [InlineData("أين أجد الإشعارات؟", "ar", "notifications")]
+    [InlineData("لماذا التطبيق بطيء؟", "ar", "slow")]
     public async Task Answers_app_questions_in_the_right_language(string question, string? lang, string topic)
     {
         var a = await Ask(await SignedIn(), new { question, lang });
