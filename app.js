@@ -1,13 +1,14 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=61";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=61";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=61";
-import { openHelp } from "./help.js?v=61";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./busy.js?v=61";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=61";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=61";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=62";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=62";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=62";
+import { openHelp } from "./help.js?v=62";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./busy.js?v=62";
+import { startInbox, bellButton } from "./inbox.js?v=62";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=62";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=62";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -509,6 +510,7 @@ function ensureNotes(){
     if (!snap.metadata.fromCache) notesLoaded=true;
     noteArrived();
     render();
+    if (pendingNote && pendingNote.owner===o && pendingNote.list===lid && notes.has(pendingNote.id) && !noteEd){ const id=pendingNote.id; pendingNote=null; openNote(id); }
   }, ()=>{ notesSeen=true; if (o===owner && lid===listId) render(); }));
   unsubs.push(db.doc('meta/activity').listen(snap=>{
     if (o!==owner || lid!==listId) return;
@@ -1193,7 +1195,8 @@ function addToolbar(){
   // help chat (help.js): questions about using the app
   const hb=el('button','chip help-btn','💬'); hb.type='button'; hb.id='helpBtn'; hb.setAttribute('aria-label',t('helpTitle')); hb.setAttribute('aria-haspopup','dialog'); hb.title=t('helpTitle');
   hb.onclick=openHelp;
-  bar.append(ub, sb, hb, lg);
+  // notifications (inbox.js): what other people did on lists and notebooks shared with me
+  bar.append(ub, bellButton(), sb, hb, lg);
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
@@ -1769,6 +1772,19 @@ function applyShared(){
   renderSwitcher(); renderLists(); if(shareOpen) renderSharing(); if(owner && owner!==uid && !editing) render();
 }
 
+// ---- notifications: tapping one opens the list, notebook or note it is about ----
+let pendingNote=null;   // {owner, list, id}: a note to open once its notebook has arrived
+function openFromInbox(e){
+  if (!e || !e.owner || !e.list || ['unshared','listDeleted','removed'].includes(e.kind)) return;
+  pendingNote = e.note && e.kind!=='noteDeleted' ? {owner:e.owner, list:e.list, id:e.note} : null;
+  if (noteEd) closeNote(true);
+  if (e.owner===owner && e.list===listId){
+    if (pendingNote && notes.has(pendingNote.id)){ const id=pendingNote.id; pendingNote=null; openNote(id); }
+    return;
+  }
+  openList(e.owner, e.list);
+}
+
 // ---- boot ----
 // the opening screen in index.html stays until we know whether someone is signed in
 function hideSplash(){ const s=$('splash'); if(!s) return; s.classList.add('gone'); setTimeout(()=>s.remove(),250); }
@@ -1791,6 +1807,7 @@ renderCatPick(); render();
     // make sure my profile + email lookup exist
     serverAct('profile.ensure', {}).catch(()=>{});
     addToolbar();
+    startInbox({ uid, open: openFromInbox, toast: msg=>{ if (msg) setStatus(msg); }, showing: (o, l)=>o===owner && l===listId });
     listen(doc('users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); settleInvites(); }, ()=>{});
     const parseShare = d => { const v=d.data()||{}; const ls={}; for (const [k,r] of Object.entries(v.lists||{})) if(r==='edit'||r==='view') ls[k]=r;
       return {uid:d.id, name:String(v.name||t('someone')), email:String(v.email||''), lists:ls}; };

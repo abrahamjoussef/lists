@@ -92,14 +92,16 @@ public static partial class Actions
         {
             var b = await a.ListBase(edit: true);
             var id = a.Id("id");
+            var name = a.Text("name", 120, required: true);
             var item = new JsonObject
             {
-                ["name"] = a.Text("name", 120, required: true), ["qty"] = a.Qty(), ["cat"] = a.Text("cat", 30),
+                ["name"] = name, ["qty"] = a.Qty(), ["cat"] = a.Text("cat", 30),
                 ["note"] = a.Text("note", 120), ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null,
                 ["createdAt"] = Now(),
             };
             if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
             await a.Set(b + "items/" + id, item);
+            await TellItem(a, "added", id, name);
             return null;
         },
         ["item.update"] = async a =>
@@ -134,6 +136,9 @@ public static partial class Actions
                                    ["note"] = (string?)it["note"] ?? "", ["by"] = a.MyName, ["at"] = now }
                 : Del();
             await a.Merge(b + "trips/d-" + day, new JsonObject { ["day"] = day, ["at"] = now, ["items"] = new JsonObject { [id] = entry } });
+            bool wasDone = it["done"] is JsonValue wd && wd.TryGetValue<bool>(out var wdv) && wdv;
+            if (done && !wasDone) await TellItem(a, "ticked", id, (string?)it["name"] ?? "");
+            else if (!done && wasDone) await UntellTick(a, id);
             return new { at = done ? now : (long?)null };
         },
         // removing items (one, the ticked ones, or yesterday's ticked ones) keeps their names as suggestions
@@ -198,6 +203,8 @@ public static partial class Actions
             var id = a.Id("id");
             var me = a.Me.Uid;
             var b = $"ulists/{me}/" + (id == "main" ? "" : $"lists/{id}/");
+            var told = await ListAudience(a, me, id);
+            var info = await ListInfo(a, me, id);
             await DropListAccess(a, id);
             // the main list's record is kept, marked deleted, so it doesn't come back on the next visit
             if (id == "main") await a.Merge($"ulists/{me}/lists/main", new JsonObject { ["deleted"] = true, ["deletedAt"] = Now(), ["main"] = true });
@@ -208,6 +215,7 @@ public static partial class Actions
                     if (coll == "notes") await DeleteVersions(a, $"{b}notes/{docId}");
                     await a.Delete($"{b}{coll}/{docId}");
                 }
+            await TellListDeleted(a, id, told, info);
             return null;
         },
 
@@ -230,6 +238,7 @@ public static partial class Actions
             });
             await a.Set(path + "/versions/" + VersionId(1), Version(a, title, body, now, 1, null));
             await LogActivity(a, b, id, title, "created", now);
+            await TellNote(a, "noteCreated", id, title);
             return new { rev = 1 };
         },
         // "base" is the rev the person started editing from: if someone else saved since, it's still saved
@@ -270,6 +279,7 @@ public static partial class Actions
             await DeleteVersions(a, path);
             await a.Delete(path);
             await LogActivity(a, b, id, (string?)cur["title"] ?? "", "deleted", Now());
+            await TellNote(a, "noteDeleted", id, (string?)cur["title"] ?? "");
             return null;
         },
 
@@ -312,6 +322,7 @@ public static partial class Actions
             var sw = new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["at"] = Now() };
             if (lid is not null) sw["lists"] = new JsonObject { [lid] = role };
             await a.Merge($"users/{fid}/sharedWithMe/{a.Me.Uid}", sw);
+            if (lid is not null && (string?)prof?["access"]?[fid]?[lid] != role) await TellShare(a, fid, lid, role);
             return new { kind = "shared", uid = fid, name = fname, email };
         },
         // what one person may do on one of my lists: "edit", "view", or null for nothing
@@ -319,8 +330,10 @@ public static partial class Actions
         {
             var fid = a.Id("uid"); var lid = a.Id("list"); var role = a.Role(required: false);
             JsonNode v = role is null ? Del() : JsonValue.Create(role)!;
+            var before = (string?)(await a.Get($"users/{a.Me.Uid}"))?["access"]?[fid]?[lid];
             await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["access"] = new JsonObject { [fid] = new JsonObject { [lid] = v } } });
             await a.Merge($"users/{fid}/sharedWithMe/{a.Me.Uid}", new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["lists"] = new JsonObject { [lid] = v.DeepClone() } });
+            if (before != role && IdRx().IsMatch(fid)) await TellShare(a, fid, lid, role);
             return null;
         },
         ["invite.setAccess"] = async a =>
@@ -358,13 +371,19 @@ public static partial class Actions
                 });
                 await a.Merge($"users/{fid}/sharedWithMe/{a.Me.Uid}", new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["lists"] = lists.DeepClone(), ["at"] = Now() });
                 await a.Delete($"invites/{em}/from/{a.Me.Uid}");
+                foreach (var (lid, r) in lists) if ((string?)r is "edit" or "view" && IdRx().IsMatch(lid)) await TellShare(a, fid, lid, (string?)r);
                 n++;
             }
             return new { settled = n };
         },
+        // ---- my notifications (Inbox.cs) ----
+        ["inbox.read"] = InboxRead,
+        ["inbox.clear"] = InboxClear,
+
         ["member.remove"] = async a =>
         {
             var fid = a.Id("uid");
+            var hadLists = (await a.Get($"users/{a.Me.Uid}"))?["access"]?[fid] is JsonObject acc && acc.Count > 0;
             await a.Merge($"users/{a.Me.Uid}", new JsonObject
             {
                 ["members"] = new JsonObject { [fid] = Del() }, ["memberEmails"] = new JsonObject { [fid] = Del() },
@@ -372,6 +391,7 @@ public static partial class Actions
                 ["access"] = new JsonObject { [fid] = Del() },
             });
             await a.Delete($"users/{fid}/sharedWithMe/{a.Me.Uid}");
+            if (hadLists && fid != a.Me.Uid) await TellRemoved(a, fid);
             return null;
         },
     };
@@ -449,6 +469,7 @@ public static partial class Actions
             ["rev"] = rev, ["versions"] = n,
         });
         await LogActivity(a, b, DocPath.Id(path), title, restored is null ? "edited" : "restored", now);
+        await TellNote(a, restored is null ? "noteEdited" : "noteRestored", DocPath.Id(path), title);
         return rev;
     }
 
@@ -559,6 +580,7 @@ public static partial class Actions
         public Task<JsonObject?> Get(string path) => store.GetAsync(path);
         public async Task Set(string path, JsonObject data) { await store.MutateAsync(path, _ => Task.FromResult<JsonObject?>(DocMerge.Set(data))); Changed.Add(path); }
         public async Task Merge(string path, JsonObject data) { await store.MutateAsync(path, cur => Task.FromResult<JsonObject?>(DocMerge.Merge(cur, data))); Changed.Add(path); }
+        public async Task Mutate(string path, Func<JsonObject?, JsonObject?> change) { await store.MutateAsync(path, cur => Task.FromResult(change(cur))); Changed.Add(path); }
         public async Task Delete(string path) { await store.MutateAsync(path, _ => Task.FromResult<JsonObject?>(null)); Changed.Add(path); }
     }
 }

@@ -6,8 +6,8 @@
 //    (unsent actions are kept in localStorage and sent when the connection is back);
 //  - the last data seen is kept, so lists open offline; snapshots say fromCache until the server answers;
 //  - other people's changes arrive live (the server says which document changed; we fetch it).
-import { token, currentUser, sessionEnded } from './account.js?v=61';
-import { track } from './busy.js?v=61';
+import { token, currentUser, sessionEnded } from './account.js?v=62';
+import { track } from './busy.js?v=62';
 
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
