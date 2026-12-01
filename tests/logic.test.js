@@ -6,6 +6,7 @@ import {
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
+  inboxEvents, inboxUnread, inboxWhat, inboxFresh,
 } from '../logic.js';
 import { TYPES } from '../types.js';
 
@@ -280,5 +281,28 @@ describe('nameKey: when two names count as the same', () => {
     assert.notEqual(nameKey('Trip 1'), nameKey('Trip 2'));
     assert.equal(nameKey('رحلة  الصيف'), 'رحلة الصيف');
     assert.equal(nameKey(null), '');
+  });
+});
+
+describe('in-app notifications', () => {
+  const w = { more: '{names} and {n} more', and: ' and ', sep: ', ' };
+  test('inboxWhat names up to three things, then counts the rest', () => {
+    assert.equal(inboxWhat(['Milk'], 1, w), 'Milk');
+    assert.equal(inboxWhat(['Milk', 'Eggs'], 2, w), 'Milk and Eggs');
+    assert.equal(inboxWhat(['Milk', 'Eggs', 'Bread'], 3, w), 'Milk, Eggs and Bread');
+    assert.equal(inboxWhat(['Milk', 'Eggs', 'Bread', 'Tea', 'Rice'], 7, w), 'Milk, Eggs, Bread and 4 more');
+    assert.equal(inboxWhat([], 0, w), '');
+    assert.equal(inboxWhat(['حليب', 'بيض'], 2, { more: '{names} و{n} غيرها', and: ' و', sep: '، ' }), 'حليب وبيض');
+  });
+  test('inboxEvents drops broken entries and sorts newest first; inboxUnread counts', () => {
+    const ev = inboxEvents({ events: [{ id: 'a', kind: 'added', at: 1 }, null, { kind: 'x' }, { id: 'b', kind: 'ticked', at: 5, read: true }] });
+    assert.deepEqual(ev.map(e => e.id), ['b', 'a']);
+    assert.equal(inboxUnread(ev), 1);
+    assert.deepEqual(inboxEvents(null), []);
+  });
+  test('inboxFresh: unread events not seen yet, or grown since', () => {
+    const seen = new Map([['a', 1], ['b', 2]]);
+    const ev = [{ id: 'a', at: 1 }, { id: 'b', at: 3 }, { id: 'c', at: 4 }, { id: 'd', at: 4, read: true }];
+    assert.deepEqual(inboxFresh(ev, seen).map(e => e.id), ['b', 'c']);
   });
 });

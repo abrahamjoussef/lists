@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AppFile Include="../index.html;../styles.css;../app.js;../i18n.js;../types.js;../logic.js;../store.js;../account.js;../help.js;../busy.js;../sw.js;../manifest.webmanifest" />
+    <AppFile Include="../index.html;../styles.css;../app.js;../i18n.js;../types.js;../logic.js;../store.js;../account.js;../help.js;../busy.js;../inbox.js;../sw.js;../manifest.webmanifest" />
     <AppFile Include="../icons/**/*;../about/**/*;../terms/**/*;../admin/**/*" Exclude="../**/.DS_Store" />
     <Content Include="@(AppFile)"
              Link="wwwroot/$([MSBuild]::MakeRelative($([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..')), $([System.IO.Path]::GetFullPath('%(FullPath)'))))"

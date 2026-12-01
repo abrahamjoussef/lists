@@ -450,3 +450,77 @@ test('LIST-03 in Arabic, a new account starts empty and can begin with a noteboo
   assert.equal(await p.locator('.ltab[data-list]').count(), 1);
   await close(p);
 });
+
+// ---- in-app notifications (inbox.js, server/Inbox.cs) ----
+const bellCount = async p => { const b = p.locator('#bellBtn .bell-n'); return (await b.count()) ? (await b.innerText()) : ''; };
+
+test('NOTIF-01 sharing a list tells the other person: the bell shows 1, the panel says who and what', async () => {
+  const sara = await person('Dana Fares', { list: 'Groceries' }), omar = await person('Karim Nasser');
+  assert.equal(await bellCount(omar), '');
+  await share(sara, omar.email, { role: 'edit' }); await closeShare(sara);
+  await omar.locator('#bellBtn .bell-n', { hasText: '1' }).waitFor({ timeout: 15000 });
+  assert.equal(await bellCount(sara), '');   // not told about her own share
+  await omar.click('#bellBtn');
+  const row = omar.locator('#inboxSheet .n-row.unread');
+  assert.match(await row.innerText(), /Dana Fares shared the list 🛒 Groceries with you\. You can add and change things\./);
+  // tapping it opens the list and marks it read
+  await row.click();
+  await omar.locator('.ltab.on', { hasText: 'Groceries' }).waitFor({ timeout: 10000 });
+  await omar.locator('#bellBtn:not(.has-new)').waitFor();
+  await close(sara, omar);
+});
+
+test('NOTIF-02 sharing a notebook says notebook, and view-only says so', async () => {
+  const sara = await person('Rana Odeh'), omar = await person('Sami Zaid');
+  await newNotebook(sara, 'Recipes');
+  await share(sara, omar.email, { role: 'view' }); await closeShare(sara);
+  await omar.locator('#bellBtn .bell-n').waitFor({ timeout: 15000 });
+  await omar.click('#bellBtn');
+  assert.match(await text(omar, '#inboxSheet .n-row'), /Rana Odeh shared the notebook 📝 Recipes with you\. You can view it\./);
+  await close(sara, omar);
+});
+
+test('NOTIF-03 items added in a row are one notification for the owner; mark all as read clears the badge', async () => {
+  const sara = await person('Hala Saleh', { list: 'Groceries' }), omar = await person('Yousef Amin');
+  await share(sara, omar.email, { role: 'edit' }); await closeShare(sara);
+  await omar.reload(); await omar.locator('#main').waitFor();
+  await openShared(omar, 'Hala Saleh', 'Groceries');
+  await addItems(omar, ['milk', 'eggs', 'bread', 'tea']);
+  await sara.locator('#bellBtn .bell-n', { hasText: '1' }).waitFor({ timeout: 15000 });
+  await sara.click('#bellBtn');
+  assert.match(await text(sara, '#inboxSheet .n-row'), /Yousef Amin added Milk, Eggs, Bread and 1 more to 🛒 Groceries/i);
+  await sara.click('#inboxMarkAll');
+  await sara.locator('#inboxSheet .n-row.unread').waitFor({ state: 'detached' });
+  assert.equal(await bellCount(sara), '');
+  await sara.click('#inboxClose');
+  await close(sara, omar);
+});
+
+test('NOTIF-04 a new note opens from its notification', async () => {
+  const sara = await person('Mona Aziz'), omar = await person('Adel Fawzi');
+  await newNotebook(sara, 'Trip');
+  await share(sara, omar.email, { role: 'edit' }); await closeShare(sara);
+  await omar.reload(); await omar.locator('#main').waitFor();
+  await openShared(omar, 'Mona Aziz', 'Trip');
+  await writeNote(omar, 'Hotels', 'Book by Friday');
+  await sara.locator('#bellBtn .bell-n').waitFor({ timeout: 15000 });
+  // leave the notebook first, so the tap has to open it
+  await newList(sara, 'Groceries');
+  await sara.click('#bellBtn');
+  const row = sara.locator('#inboxSheet .n-row', { hasText: 'Hotels' });
+  assert.match(await row.innerText(), /Adel Fawzi wrote a new note “Hotels” in 📝 Trip/);
+  await row.click();
+  await sara.locator('#nTitle').waitFor({ timeout: 10000 });
+  assert.equal(await sara.locator('#nTitle').inputValue(), 'Hotels');
+  await close(sara, omar);
+});
+
+test('NOTIF-05 Arabic: the panel reads right to left in Arabic', async () => {
+  const sara = await person('Dana Fares', { list: 'Groceries' }), omar = await person('Karim Nasser', { lang: 'ar' });
+  await share(sara, omar.email, { role: 'edit' }); await closeShare(sara);
+  await omar.locator('#bellBtn .bell-n').waitFor({ timeout: 15000 });
+  await omar.click('#bellBtn');
+  assert.equal(await text(omar, '#inboxTitle'), 'الإشعارات');
+  assert.match(await text(omar, '#inboxSheet .n-row'), /Dana Fares شارك معك القائمة 🛒 Groceries/);
+  await close(sara, omar);
+});

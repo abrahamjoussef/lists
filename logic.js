@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./i18n.js?v=61";
-import { TYPES } from "./types.js?v=61";
+import { normDigits, AR_KEYWORDS } from "./i18n.js?v=62";
+import { TYPES } from "./types.js?v=62";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -152,3 +152,20 @@ export function lineDiff(before, after){
 
 // names compared the way the server does (Actions.NameKey): ignoring case and extra spaces
 export const nameKey = s => String(s||'').trim().split(/\s+/).join(' ').toLowerCase();
+
+// ---- in-app notifications (inbox.js; the server writes them in server/Inbox.cs) ----
+// the events worth showing, newest first
+export const inboxEvents = d => (d && Array.isArray(d.events) ? d.events : [])
+  .filter(e => e && typeof e.id === 'string' && typeof e.kind === 'string').sort((a, b) => (+b.at||0) - (+a.at||0));
+export const inboxUnread = events => events.filter(e => !e.read).length;
+// "Milk", "Milk and Eggs", "Milk, Eggs and Bread", "Milk, Eggs, Bread and 4 more" (n = how many in all)
+export function inboxWhat(names, n, w){
+  const ns = (names||[]).map(String).filter(Boolean).slice(0, 3), total = Math.max(+n||0, ns.length);
+  if (!ns.length) return '';
+  if (total > ns.length) return w.more.replace('{names}', ns.join(w.sep)).replace('{n}', total - ns.length);
+  return ns.length === 1 ? ns[0] : ns.slice(0, -1).join(w.sep) + w.and + ns[ns.length-1];
+}
+// which events are new since the last look: unread, and either never seen or changed since (folded into)
+export function inboxFresh(events, seen){
+  return events.filter(e => !e.read && seen.get(e.id) !== (+e.at||0));
+}

@@ -51,6 +51,9 @@ public sealed class Rules(IDocumentStore store)
         // users/{uid}: your own profile only
         if (s is ["users", var u]) return op != Op.List && me == u;
 
+        // users/{uid}/inbox/feed: your own notifications, read only (the server writes them)
+        if (s is ["users", var u3, "inbox", _]) return read && me == u3;
+
         // users/{uid}/sharedWithMe/{fromUid}
         if (s is ["users", var u2, "sharedWithMe", var from])
             return read ? me == u2 : me == from || me == u2;
