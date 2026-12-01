@@ -3,22 +3,22 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/version.test.js checks this.
-const VERSION = 'v60';
+const VERSION = 'v61';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=60',
-  'app.js?v=60',
-  'i18n.js?v=60',
-  'types.js?v=60',
-  'logic.js?v=60',
-  'store.js?v=60',
-  'account.js?v=60',
-  'help.js?v=60',
-  'busy.js?v=60',
+  'styles.css?v=61',
+  'app.js?v=61',
+  'i18n.js?v=61',
+  'types.js?v=61',
+  'logic.js?v=61',
+  'store.js?v=61',
+  'account.js?v=61',
+  'help.js?v=61',
+  'busy.js?v=61',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -55,17 +55,31 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
 
-  // Pages: try the network first so updates show up, fall back to the cached app when offline
+  // The app itself (/ and /index.html, with any ?invite= or ?reset=): open the copy kept on this phone AT ONCE
+  // and fetch a fresh one in the background for next time. The server runs on Azure's free plan and sleeps when
+  // idle, so waiting for it first meant a blank white page for 10+ seconds. The app then shows what this phone
+  // kept and its "server is waking up" pill (busy.js) while the server wakes. A new release still arrives:
+  // the browser checks sw.js on every open, installs the new version and the page reloads into it (index.html).
+  if (req.mode === 'navigate' && sameOrigin && APP_PAGES.includes(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const fresh = fetch(req).then(res => {
+        if (res.ok && !res.redirected) return cache.put('index.html', res.clone()).then(() => res);
+        return res;
+      });
+      const hit = await cache.match('index.html');
+      if (hit) { event.waitUntil(fresh.catch(() => {})); return hit; }
+      try { return await fresh; } catch (e) { return Response.error(); }
+    })());
+    return;
+  }
+
+  // Other pages (about/, terms/, admin/): network first, as before. Only the app itself is kept as the
+  // offline page, so admin/ is never served from the cache (see PR 27).
   if (req.mode === 'navigate' && sameOrigin) {
     event.respondWith((async () => {
-      try {
-        const res = await fetch(req);
-        // only the app itself is kept as the offline page (not about/, terms/ or admin/)
-        if (res.ok && APP_PAGES.includes(url.pathname)) (await caches.open(CACHE)).put('index.html', res.clone());
-        return res;
-      } catch (e) {
-        return (await caches.match(req, { ignoreSearch: true })) || (await caches.match('index.html')) || Response.error();
-      }
+      try { return await fetch(req); }
+      catch (e) { return (await caches.match('index.html')) || Response.error(); }
     })());
     return;
   }

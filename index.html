@@ -19,9 +19,45 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=60">
+<style>
+/* Opening screen: drawn by the browser before styles.css, fonts or app.js arrive, and removed by app.js
+   once it knows whether someone is signed in. So the page is never blank while the server wakes up. */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:#f6f4ee;color:#6c7a71;font:600 16px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px;transition:opacity .2s}
+#splash .sp-logo{width:84px;height:84px;border-radius:22px;background:#1f8a5b;display:grid;place-items:center;font-size:44px;box-shadow:0 8px 24px rgba(31,138,91,.25)}
+#splash .sp-name{font-size:22px;font-weight:800;color:#1f2a24}
+#splash .sp-dots{display:flex;gap:7px}
+#splash .sp-dots i{width:8px;height:8px;border-radius:50%;background:#1f8a5b;opacity:.3;animation:spd 1s infinite}
+#splash .sp-dots i:nth-child(2){animation-delay:.15s}#splash .sp-dots i:nth-child(3){animation-delay:.3s}
+#splash .sp-slow{max-width:280px;font-size:14px;visibility:hidden}
+#splash.slow .sp-slow{visibility:visible}
+#splash.gone{opacity:0;pointer-events:none}
+@keyframes spd{50%{opacity:1}}
+@media (prefers-color-scheme: dark){#splash{background:#121714;color:#97a69c}#splash .sp-name{color:#eef3ef}}
+@media (prefers-reduced-motion: reduce){#splash .sp-dots i{animation:none;opacity:.7}}
+</style>
+<link rel="stylesheet" href="styles.css?v=61">
 </head>
 <body>
+<div id="splash" role="status" aria-live="polite">
+  <div class="sp-logo" aria-hidden="true">📋</div>
+  <div class="sp-name">Shared Lists</div>
+  <div class="sp-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="sp-slow" id="spSlow">The server is waking up. This can take up to 30 seconds.</div>
+</div>
+<script>
+(function(){
+  var ar; try { ar = localStorage.getItem('listsLang'); } catch (e) {}
+  if (!ar) ar = (navigator.language || '').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en';
+  var el = document.getElementById('splash');
+  if (ar === 'ar') {
+    el.dir = 'rtl';
+    el.querySelector('.sp-name').textContent = 'قوائم مشتركة';
+    document.getElementById('spSlow').textContent = 'الخادم يستيقظ الآن. قد يستغرق ذلك حتى 30 ثانية.';
+  }
+  setTimeout(function(){ if (el.isConnected) el.classList.add('slow'); }, 4500);
+})();
+</script>
 <header>
   <div class="top">
     <div>
@@ -98,10 +134,23 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
   </div>
 </div>
 
-<script type="module" src="app.js?v=60"></script>
+<script type="module" src="app.js?v=61"></script>
 <script>
 // install to home screen + open offline (see sw.js)
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // The app opens from this phone's copy at once (see sw.js). When a new release has just been installed in the
+  // background, switch to it the next time the app is out of sight, so nobody loses what they are typing.
+  // (Not while someone is in the middle of typing: then the new version simply shows on the next open.)
+  const hadWorker = !!navigator.serviceWorker.controller;
+  const typing = () => { const a = document.activeElement; return !!a && (a.matches('input, textarea') || a.isContentEditable); };
+  const reloadIfHidden = () => { if (document.visibilityState === 'hidden' && !typing()) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadWorker) return;
+    if (document.visibilityState === 'hidden') reloadIfHidden();
+    else document.addEventListener('visibilitychange', reloadIfHidden);
+  });
+}
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installPrompt = e; });
 addEventListener('appinstalled', () => { window._installPrompt = null; });
 </script>

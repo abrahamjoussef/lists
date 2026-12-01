@@ -1,13 +1,13 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=60";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=60";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=60";
-import { openHelp } from "./help.js?v=60";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./busy.js?v=60";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=60";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=60";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=61";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=61";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=61";
+import { openHelp } from "./help.js?v=61";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./busy.js?v=61";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=61";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=61";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -1770,6 +1770,8 @@ function applyShared(){
 }
 
 // ---- boot ----
+// the opening screen in index.html stays until we know whether someone is signed in
+function hideSplash(){ const s=$('splash'); if(!s) return; s.classList.add('gone'); setTimeout(()=>s.remove(),250); }
 renderCatPick(); render();
 (async ()=>{
   const invitedEmail = (new URLSearchParams(location.search).get('invite')||'').trim().toLowerCase();
@@ -1778,6 +1780,7 @@ renderCatPick(); render();
   let started = false;
 
   onUserChanged(async user=>{
+    hideSplash();
     if (!user){ if(!started) showLanding(invitedEmail); return; }
     if (started) return; started = true;
     $('auth').classList.add('hidden');
