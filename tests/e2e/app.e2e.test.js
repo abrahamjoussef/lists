@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-indigo\.svg\?v=72$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=73$/);
   await close(p);
 });
 
@@ -404,6 +404,9 @@ test('SHARE-05 per-person None / View / Edit changes and Remove take effect', as
 test('SRCH-01 search finds items in the open list and lists by name', async () => {
   const p = await person('Jana Qasem', { list: 'Groceries' });
   await addItems(p, ['2 milk', 'bread']);
+  // search sits beside the open list's tabs, not in the top bar
+  assert.equal(await p.locator('header .top-acts #searchBtn').count(), 1);
+  assert.equal(await p.locator('.toolbar #searchBtn').count(), 0);
   await p.click('#searchBtn'); await p.fill('#itemSearch', 'mil');
   await p.locator('#main', { hasText: /1 found/ }).waitFor();
   await p.click('#searchBtn');
@@ -434,11 +437,11 @@ test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu'
 test('THEME-01 the account menu offers five colours; the choice changes the app and stays after a reload', async () => {
   const p = await person('Lina Haddad', { list: 'Groceries' });
   const accent = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
-  assert.equal(await accent(), '#4f46e5');                          // Indigo is the default
+  assert.equal(await accent(), '#0284c7');                          // Ocean is the default
   await p.click('#userBtn');
   const names = await p.locator('#userSheet .theme-swatch').allInnerTexts();
-  assert.deepEqual(names.map(s => s.trim()), ['Indigo', 'Ocean', 'Sunset', 'Plum', 'Green']);
-  assert.equal(await p.getAttribute('#userSheet .theme-swatch[data-theme="indigo"]', 'aria-checked'), 'true');
+  assert.deepEqual(names.map(s => s.trim()), ['Ocean', 'Indigo', 'Sunset', 'Plum', 'Green']);
+  assert.equal(await p.getAttribute('#userSheet .theme-swatch[data-theme="ocean"]', 'aria-checked'), 'true');
   await p.click('#userSheet .theme-swatch[data-theme="green"]');
   assert.equal(await accent(), '#1f8a5b');
   assert.match(await text(p, '#userSheet'), /Green colour is on/);
@@ -469,7 +472,7 @@ test('MENU-01 the account menu: edit the name in place, pick a language; Sharing
 test('THEME-02 in Arabic the colours have Arabic names', async () => {
   const p = await person('ليلى حداد', { lang: 'ar', list: 'بقالة' });
   await p.click('#userBtn');
-  assert.match(await text(p, '#userSheet'), /لون التطبيق[\s\S]*نيلي[\s\S]*أزرق[\s\S]*مرجاني[\s\S]*بنفسجي[\s\S]*أخضر/);
+  assert.match(await text(p, '#userSheet'), /لون التطبيق[\s\S]*أزرق[\s\S]*نيلي[\s\S]*مرجاني[\s\S]*بنفسجي[\s\S]*أخضر/);
   await p.click('#userSheet .theme-swatch[data-theme="plum"]');
   assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim()), '#8b3fd9');
   await close(p);
