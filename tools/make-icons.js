@@ -1,7 +1,7 @@
 // Makes the Tickwise logo files from the colour themes in scripts/themes.js:  node tools/make-icons.js
 // Writes icons/theme-<name>.svg (one per theme; the pages show the one for the chosen theme),
 // icons/icon.svg + icons/icon-maskable.svg (the default theme, used by the home-screen icon and favicons)
-// and the PNGs made from them. The logo: a sheet of lined paper behind a white box with a tick (a shared list).
+// and the PNGs made from them. The logo: a sheet of lined paper behind a white lined sheet with a tick (a shared list).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -22,6 +22,7 @@ const mark = t => `  <g transform="rotate(-9 196 220)">
   </g>
   <rect x="186" y="176" width="236" height="236" rx="56" fill="#000" fill-opacity=".2" transform="translate(0 10)"/>
   <rect x="186" y="176" width="236" height="236" rx="56" fill="#fff"/>
+  <path d="M218 236 H390 M218 278 H390 M218 320 H390 M218 362 H390" stroke="${t.paper}" stroke-width="10" stroke-linecap="round"/>
   <path d="M240 296 L286 340 L370 246" fill="none" stroke="${t.a}" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>`;
 const defs = t => `  <defs><linearGradient id="tw-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.g1}"/><stop offset="1" stop-color="${t.h2}"/></linearGradient></defs>`;
 const rounded = t => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
