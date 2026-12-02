@@ -10,98 +10,187 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <!--
-  Admin page: numbers about how the app is used, and looking after accounts (ban, sign out everywhere, delete).
+  Admin dashboard: numbers about how the app is used (Overview), looking after accounts (People: search, filter, sort,
+  and a panel with sign out everywhere, ban and delete), and what admins did (Admin log).
   Only accounts whose email is in the Admin:Emails setting can use it (server/Admin.cs); everyone else gets "not an admin".
   It uses the sign-in of the app on the same phone or computer (the token in localStorage), so sign in to the app first.
-  Everything is in this one file so it never waits on the app's cached files (no ?v= to bump).
+  Every number is worked out by GET /api/admin/stats; what each one counts is written under it on the page
+  (the T.*X strings below), and activity comes from server/Activity.cs.
+  Everything but ../scripts/loading-feedback.js is in this one file.
 -->
 <style>
-:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--green:#1f8a5b;--green-l:#e3f3ea;--red:#d9534f;--red-l:#fbeceb;--red-line:#f1c9c7;--red-ink:#c0392b;--amber:#9a6a12;--amber-l:#fbf0d9}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:#3fb27f;--green-l:#1c3a2b;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17} }
-:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:#3fb27f;--green-l:#1c3a2b;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17}
+:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--soft:#f1eee6;--green:#1f8a5b;--green-l:#e3f3ea;--red:#d9534f;--red-l:#fbeceb;--red-line:#f1c9c7;--red-ink:#c0392b;--amber:#9a6a12;--amber-l:#fbf0d9;--blue:#2f6fb3;--blue-l:#e5eef8;--shadow:0 1px 2px rgba(20,30,25,.05)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:#3fb27f;--green-l:#1c3a2b;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none} }
+:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:#3fb27f;--green-l:#1c3a2b;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-html[lang=ar] body,html[lang=ar] button,html[lang=ar] input{font-family:Tajawal,Nunito,system-ui,sans-serif}
-button,input{font:inherit;color:inherit}
+html[lang=ar] body,html[lang=ar] button,html[lang=ar] input,html[lang=ar] select{font-family:Tajawal,Nunito,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
 [hidden]{display:none!important}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
-header .in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:10px}
-.logo{font-weight:800;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px;min-width:0}
-.logo small{color:var(--muted);font-weight:700}
+.bdi{unicode-bidi:isolate}
+.ltr{direction:ltr;unicode-bidi:plaintext}
+
+/* top bar and tabs */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+header .in{max-width:1120px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:10px}
+.logo{font-weight:800;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
+.badge{font-size:12px;font-weight:800;color:var(--green);background:var(--green-l);border-radius:6px;padding:2px 7px}
 .grow{flex:1}
-.pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
-main{max-width:860px;margin:0 auto;padding:16px 16px calc(48px + env(safe-area-inset-bottom))}
-h1{font-size:24px;margin:6px 0 2px;letter-spacing:-.3px}
-h2{font-size:18px;margin:28px 0 10px}
+.asof{color:var(--muted);font-size:13px;white-space:nowrap}
+@media (max-width:560px){ .asof{display:none} }
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 13px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+.pill svg{width:15px;height:15px}
+.tabs{display:flex;gap:4px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:10px 12px 11px;font-weight:800;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--green)}
+.tab .n{font-size:12px;background:var(--soft);color:var(--muted);border-radius:999px;padding:1px 7px}
+main{max-width:1120px;margin:0 auto;padding:18px 16px calc(56px + env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:2px 0 4px;letter-spacing:-.3px}
+.lead{color:var(--muted);font-size:14.5px;margin:0 0 6px;line-height:1.5}
 .sub{color:var(--muted);font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .notice{padding:20px;text-align:center;line-height:1.5}
 .notice a{color:var(--green);font-weight:800}
 
-/* numbers */
+/* overview */
+.sec{margin-top:24px}
+.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.sec-h h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+html[lang=ar] .sec-h h2{letter-spacing:0;font-size:15px}
+.sec-h span{color:var(--muted);font-size:13px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media (min-width:640px){ .tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
-/* an odd tile out at the end takes the whole row on a phone */
-@media (max-width:639px){ .tile:last-child:nth-child(odd){grid-column:1/-1} }
-.tile{padding:12px 14px;min-width:0}
-.tile .k{color:var(--muted);font-size:13px;font-weight:700}
-.tile .v{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
-.tile .d{color:var(--muted);font-size:13px;margin-top:2px}
-.tile .d b{color:var(--green)}
-.chart{padding:14px 14px 10px;margin-top:10px}
-.chart .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
-.chart .head b{font-size:15px}
-.bars{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:12px;border-bottom:1px solid var(--line)}
-.bars i{flex:1;min-width:0;background:var(--green);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+@media (min-width:900px){ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))} .tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:899px){ .tiles .tile:last-child:nth-child(odd){grid-column:1/-1} }
+.tile{padding:14px 15px 13px;min-width:0;display:flex;flex-direction:column}
+.tile .k{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13.5px;font-weight:800}
+.tile .k svg{width:16px;height:16px;flex:none;color:var(--green)}
+.tile.warn .k svg{color:var(--red-ink)}
+.tile .v{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.tile .d{font-size:13px;margin-top:2px;font-weight:700}
+.tile .d.up{color:var(--green)}
+.tile .x{color:var(--muted);font-size:12.5px;line-height:1.45;margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line)}
+.two{display:grid;gap:10px;grid-template-columns:1fr}
+@media (min-width:900px){ .two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)} }
+.panel{padding:14px 15px}
+.stack{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stack .panel{flex:1}
+#chart{display:flex;flex-direction:column}
+#chart .plot{flex:1;display:flex;flex-direction:column;min-height:130px}
+#chart .bars{flex:1;height:auto;min-height:130px}
+.panel-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.panel-h b{font-size:15px}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:800;color:var(--muted);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.chart-sum{font-size:13px;color:var(--muted);margin-top:8px}
+.chart-sum b{color:var(--ink);font-size:20px;margin-inline-end:6px}
+.plot{position:relative;margin-top:10px;padding-inline-start:28px}
+.ymax,.yzero{position:absolute;inset-inline-start:0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.ymax{top:-2px}.yzero{bottom:-6px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:130px;border-bottom:1px solid var(--line);background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat}
+.bars i{flex:1;min-width:0;background:var(--green);border-radius:3px 3px 0 0;min-height:2px;position:relative;cursor:default}
 .bars i.zero{background:var(--line)}
-.bars i:hover{opacity:.8}
-.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+.bars i.none{background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px);height:100%!important;opacity:.6;border-radius:0}
+.bars i:hover,.bars i:focus{outline:2px solid var(--ink);outline-offset:1px}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px;padding-inline-start:28px}
+.tip{min-height:18px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+.brk{list-style:none;margin:10px 0 0;padding:0}
+.brk li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.brk li:first-child{border-top:0}
+.brk .meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.brk .meter i{display:block;height:100%;background:var(--green);border-radius:3px}
+.brk b{font-variant-numeric:tabular-nums}
+.foot{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:18px}
+.info{display:flex;gap:10px;align-items:flex-start;background:var(--blue-l);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin-top:14px}
+.info svg{width:18px;height:18px;flex:none;color:var(--blue);margin-top:1px}
 
 /* people */
-.search{display:flex;gap:8px;margin-bottom:10px}
-.search input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;font-size:16px}
-.search input:focus{outline:2px solid var(--green);outline-offset:-1px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
+.search{position:relative;flex:1 1 260px;min-width:0}
+.search svg{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}
+.search input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:10px 12px;padding-inline-start:38px;font-size:16px}
+.search input:focus,.sort select:focus{outline:2px solid var(--green);outline-offset:-1px}
+.sort{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:800}
+.sort select{border:1px solid var(--line);background:var(--card);border-radius:11px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;color:var(--ink);display:flex;gap:6px;align-items:center}
+.chip .n{color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip[aria-pressed=true] .n{color:inherit;opacity:.75}
 .people{overflow:hidden}
+.thead,.prow{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr) 18px;gap:12px;align-items:center}
+.thead{padding:9px 16px;background:var(--soft);color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+html[lang=ar] .thead{letter-spacing:0;font-size:13px}
+.thead .num,.prow .num{text-align:end}
 .person{border-top:1px solid var(--line)}
 .person:first-child{border-top:0}
-.prow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;cursor:pointer;text-align:start}
-.prow:hover{background:color-mix(in srgb,var(--green-l) 45%,transparent)}
-.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font-size:14px;font-weight:800;flex:none}
-.person.banned .av{background:var(--muted)}
-.who{flex:1;min-width:0}
+.prow{width:100%;padding:11px 16px;background:none;border:0;cursor:pointer;text-align:start;font-size:14px}
+.prow:hover,.person.sel .prow{background:color-mix(in srgb,var(--green-l) 55%,transparent)}
+.prow:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.c-who{display:flex;align-items:center;gap:11px;min-width:0}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font-size:13.5px;font-weight:800;flex:none}
+.av.big{width:52px;height:52px;font-size:19px}
+.banned .av{background:var(--muted)}
+.who{min-width:0}
 .who b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px}
 .who .em{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start;unicode-bidi:plaintext}
-.who .meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+.who .meta{display:none;color:var(--muted);font-size:12.5px;margin-top:2px}
+.cell{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell small{display:block;color:var(--muted);font-size:12px}
+.cell.dim{color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-inline-end:6px;vertical-align:1px}
+.dot.on{background:var(--green)}
+.chev{color:var(--muted);flex:none}
+html[dir=rtl] .chev{transform:scaleX(-1)}
+@media (max-width:760px){
+  .thead{display:none}
+  .prow{grid-template-columns:minmax(0,1fr) 18px}
+  .prow .cell{display:none}
+  .who .meta{display:block}
+}
 .tag{font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;background:var(--green-l);color:var(--green)}
 .tag.ban{background:var(--red-l);color:var(--red-ink)}
-.tag.me{background:var(--line);color:var(--muted)}
-.chev{color:var(--muted);transition:transform .15s;flex:none}
-.person.open .chev{transform:rotate(90deg)}
-html[dir=rtl] .chev{transform:scaleX(-1)}
-html[dir=rtl] .person.open .chev{transform:rotate(90deg)}
-.detail{padding:0 14px 14px 64px}
-html[dir=rtl] .detail{padding:0 64px 14px 14px}
-@media (max-width:480px){ .detail,html[dir=rtl] .detail{padding:0 14px 14px} }
-/* what they have: one strip of five numbers */
-.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:12px}
-.counts div{padding:8px 4px;text-align:center;min-width:0}
-.counts div+div{border-inline-start:1px solid var(--line)}
-/* three a row on a phone, all six in one row on a wider screen */
-.counts div:nth-child(3n+1){border-inline-start:0}
-.counts div:nth-child(n+4){border-top:1px solid var(--line)}
-@media (min-width:640px){ .counts{grid-template-columns:repeat(6,minmax(0,1fr))} .counts div:nth-child(3n+1){border-inline-start:1px solid var(--line)} .counts div:first-child{border-inline-start:0} .counts div:nth-child(n+4){border-top:0} }
+.tag.me{background:var(--soft);color:var(--muted)}
+.more{padding:12px 16px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+
+/* person panel: from the side on a wide screen, from the bottom on a phone */
+.scrim{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.32)}
+.drawer{position:fixed;z-index:16;background:var(--card);display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.25);
+  inset:auto 0 0 0;max-height:88vh;border-radius:20px 20px 0 0}
+@media (min-width:761px){ .drawer{inset:0 0 0 auto;width:420px;max-height:none;border-radius:0} html[dir=rtl] .drawer{inset:0 auto 0 0} }
+.dr-h{display:flex;gap:12px;align-items:center;padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+.dr-h .who b{font-size:17px}
+.x-btn{margin-inline-start:auto;align-self:flex-start;border:0;background:var(--soft);width:34px;height:34px;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--muted);flex:none}
+.x-btn svg{width:16px;height:16px}
+.dr-b{overflow:auto;padding:4px 18px calc(22px + env(safe-area-inset-bottom))}
+.dr-b h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 8px}
+html[lang=ar] .dr-b h3{letter-spacing:0;font-size:14px}
+.facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:700;text-align:end}
+.facts dd small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.counts div{padding:9px 4px;text-align:center;min-width:0;border-inline-start:1px solid var(--line)}
+.counts div:nth-child(4n+1){border-inline-start:0}
+.counts div:nth-child(n+5){border-top:1px solid var(--line)}
 .counts b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}
 .counts span{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.banbox{background:var(--red-l);border:1px solid var(--red-line);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
-/* everyday actions side by side, the same width */
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.acts .btn{width:100%;padding:10px 12px}
-.acts .btn.wide{grid-column:1/-1}
-/* delete stands apart, under a line, with what it does */
-.danger-zone{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--red-line)}
-.danger-zone .what{flex:1;min-width:0;font-size:13px;color:var(--muted);line-height:1.4}
-.danger-zone .what b{display:block;color:var(--red-ink);font-size:14px}
-@media (max-width:380px){ .danger-zone{flex-wrap:wrap} .danger-zone .btn{width:100%} }
+.banbox{background:var(--red-l);border:1px solid var(--red-line);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:14px}
+.act-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.act-row:first-of-type{border-top:0}
+.act-row .what{flex:1;min-width:0;font-size:13px;color:var(--muted);line-height:1.4}
+.act-row .what b{display:block;color:var(--ink);font-size:14px}
+.act-row.danger .what b{color:var(--red-ink)}
+.act-row .btn{flex:none;min-width:116px}
+@media (max-width:380px){ .act-row{flex-wrap:wrap} .act-row .btn{width:100%} }
+.note{color:var(--muted);font-size:13px;margin-top:14px;line-height:1.45}
+
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;font-weight:800;font-size:14px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap}
 .btn:disabled{opacity:.6;cursor:default}
 .btn:active:not(:disabled){transform:scale(.98)}
@@ -116,15 +205,19 @@ html[dir=rtl] .detail{padding:0 64px 14px 14px}
 .ic.out{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11'/%3E%3C/svg%3E")}
 html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .ic.ok{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E")}
-.note{color:var(--muted);font-size:13px;margin-top:10px}
-.more{padding:12px 14px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
 
 /* log */
-.log{padding:4px 14px}
-.entry{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.log{overflow:hidden}
+.entry{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
 .entry:first-child{border-top:0}
-.entry .when{color:var(--muted);font-size:12.5px;white-space:nowrap;margin-inline-start:auto;padding-inline-start:8px}
-.entry .bdi{unicode-bidi:isolate}
+.entry .lic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--muted)}
+.entry .lic svg{width:15px;height:15px}
+.entry .lic.ban{background:var(--amber-l);color:var(--amber)}
+.entry .lic.delete{background:var(--red-l);color:var(--red-ink)}
+.entry .lic.unban{background:var(--green-l);color:var(--green)}
+.entry .body{flex:1;min-width:0}
+.entry .by{color:var(--muted);font-size:12.5px}
+.entry .when{color:var(--muted);font-size:12.5px;white-space:nowrap;padding-inline-start:8px}
 
 /* confirm sheet */
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
@@ -168,57 +261,114 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 </head>
 <body>
 <header><div class="in">
-  <a class="logo" href="../"><span aria-hidden="true">📋</span><span data-t="app">Shared Lists</span></a>
-  <span class="grow"></span>
-  <button class="pill" id="refresh" type="button" data-t="refresh" hidden>Refresh</button>
-  <button class="pill" id="lang" type="button">عربي</button>
+  <div class="bar">
+    <a class="logo" href="../"><span aria-hidden="true">📋</span><span data-t="app">Shared Lists</span><span class="badge" data-t="badge">Admin</span></a>
+    <span class="grow"></span>
+    <span class="asof" id="asof"></span>
+    <button class="pill" id="refresh" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-t="refresh">Refresh</span></button>
+    <button class="pill" id="lang" type="button">عربي</button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" hidden>
+    <button class="tab" role="tab" id="tab-overview" data-tab="overview" aria-controls="overview"><span data-t="tOverview">Overview</span></button>
+    <button class="tab" role="tab" id="tab-people" data-tab="people" aria-controls="peopleTab"><span data-t="tPeople">People</span><span class="n" id="peopleN"></span></button>
+    <button class="tab" role="tab" id="tab-log" data-tab="log" aria-controls="logTab"><span data-t="tLog">Admin log</span></button>
+  </nav>
 </div></header>
 <main>
-  <h1 data-t="title">Admin</h1>
-  <div class="sub" id="asof"></div>
-
   <div class="card notice" id="gate"><p class="loading-state"><span class="spin" aria-hidden="true"></span>Loading…</p></div>
 
   <div id="body" hidden>
-    <h2 data-t="numbers">Numbers</h2>
-    <div class="tiles" id="tiles"></div>
-    <div class="card chart" id="chart"></div>
+    <section id="overview" role="tabpanel" aria-labelledby="tab-overview">
+      <h1 data-t="title">Admin dashboard</h1>
+      <p class="lead" data-t="lead">How the app is used, worked out when you open or refresh this page. Under each number is what it counts.</p>
+      <div id="trackInfo"></div>
+      <div id="tiles"></div>
+      <div class="foot" data-t="foot"></div>
+    </section>
 
-    <h2 data-t="people">People</h2>
-    <form class="search" id="searchForm" role="search">
-      <input id="q" type="search" autocomplete="off" data-ph="searchPh" placeholder="Search by name or email">
-    </form>
-    <div class="card people" id="people"><div class="skeleton loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading">Loading…</span></div></div>
+    <section id="peopleTab" role="tabpanel" aria-labelledby="tab-people" hidden>
+      <h1 data-t="pTitle">People</h1>
+      <p class="lead" data-t="pLead">Everyone with an account. Open a person to see what they have and to sign them out, ban or delete them.</p>
+      <div class="toolbar">
+        <form class="search" id="searchForm" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" type="search" autocomplete="off" data-ph="searchPh" placeholder="Search by name or email" data-al="searchPh">
+        </form>
+        <label class="sort"><span data-t="sortLbl">Sort</span>
+          <select id="sort">
+            <option value="joined" data-t="sJoined">Newest</option>
+            <option value="seen" data-t="sSeen">Last active</option>
+            <option value="changes" data-t="sChanges">Most changes</option>
+            <option value="content" data-t="sContent">Most lists</option>
+            <option value="name" data-t="sName">Name</option>
+          </select>
+        </label>
+      </div>
+      <div class="chips" id="chips" role="group"></div>
+      <div class="card people" id="people"><div class="skeleton loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading">Loading…</span></div></div>
+    </section>
 
-    <h2 data-t="log">Admin log</h2>
-    <div class="card log" id="log"></div>
+    <section id="logTab" role="tabpanel" aria-labelledby="tab-log" hidden>
+      <h1 data-t="lTitle">Admin log</h1>
+      <p class="lead" data-t="lLead">Every ban, unban, sign-out and deletion an admin made, newest first (the last 100).</p>
+      <div class="card log" id="log"></div>
+    </section>
   </div>
 </main>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drName" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
 <script type="module">
-import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=66';
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=67';
 const T = {
   en: {
-    app: 'Shared Lists', title: 'Admin', refresh: 'Refresh', numbers: 'Numbers', people: 'People', log: 'Admin log', loading: 'Loading…',
+    app: 'Shared Lists', badge: 'Admin', refresh: 'Refresh', loading: 'Loading…', pageTitle: 'Shared Lists admin', langBtn: 'عربي',
     busySave: 'Saving…', busyLoad: 'Loading…', busyWork: 'Still working…', busySlow: 'The server is waking up. This can take up to 30 seconds.',
     refreshing: 'Refreshing…', signingOut: 'Signing out…', banning: 'Banning…', unbanning: 'Unbanning…', deleting: 'Deleting…',
-    pageTitle: 'Shared Lists admin', langBtn: 'عربي',
-    searchPh: 'Search by name or email',
     asof: 'Updated {time}',
     signIn: 'Sign in to the app first, then open this page again.', openApp: 'Open Shared Lists',
     notAdmin: 'This account ({email}) is not an admin.', offline: 'Couldn’t reach the server. Check your connection and tap Refresh.',
-    tUsers: 'People', tUsersD: '<b>+{n}</b> in 7 days', tActive: 'Active this week', tActiveD: '{d} today · {m} this month',
-    tLists: 'Lists', tListsD: '{n} items on them', tListsD1: '1 item on them', tNotebooks: 'Notebooks', tNotebooksD: '{n} notes', tNotebooksD1: '1 note', tBudgets: 'Budgets', tBudgetsD: '{n} amounts in them', tBudgetsD1: '1 amount in them',
-    tShares: 'Shares', tSharesD: 'by {n} people', tSharesD1: 'by 1 person', tInvites: 'Invites waiting', tInvitesD: 'not signed up yet',
-    tBanned: 'Banned', tBannedD: 'can’t sign in', tChanges: 'Changes this week', tChangesD: '{n} today',
-    signups: 'Sign-ups, last 30 days', signupsTotal: '{n} in 30 days', today: 'Today',
-    you: 'You', admin: 'Admin', banned: 'Banned',
-    joined: 'Joined', lastSeen: 'Last seen', never: 'Not signed in', lists: 'Lists', notebooks: 'Notebooks', budgets: 'Budgets', notes: 'Notes', items: 'Items', sharesWith: 'Shares with',
-    metaLine: 'Joined {joined} · {seen}', seenAgo: 'seen {ago}', notSeen: 'no sign-in kept',
-    nPeople: '{n} people', nPeople1: '1 person', shownOf: 'Showing {shown} of {total}. Search to narrow it down.', none: 'Nobody matches.',
+    tOverview: 'Overview', tPeople: 'People', tLog: 'Admin log',
+    title: 'Admin dashboard', lead: 'How the app is used, worked out when you open or refresh this page. Under each number is what it counts.',
+    foot: '“Last 24 hours”, “7 days” and “30 days” count back from now. “Today” and the bars in the chart are calendar days in UTC.',
+    trackNew: 'Visits and changes are counted from {date}. Before that, “active” comes from sign-ins and can be up to a day behind, and there are no change numbers.',
+    trackNone: 'Visits and changes start being counted once this version is live. Until then “active” comes from sign-ins and can be up to a day behind.',
+    secPeople: 'People', secPeopleS: 'Accounts and who uses the app',
+    secActivity: 'Activity', secActivityS: 'What people saved',
+    secContent: 'Content', secContentS: 'What exists now. Deleted things aren’t counted.',
+    secSharing: 'Sharing', secSharingS: 'Who shares with whom',
+    tAccounts: 'Accounts', tAccountsX: 'Everyone with an account, banned accounts included.', tAccountsD: '+{n} in the last 7 days',
+    tActive: 'Active, last 7 days', tActiveX: 'People who opened the app at least once in the last 7 days.', tActiveD: '{d} in the last 24 hours · {m} in 30 days',
+    tNew: 'New, last 30 days', tNewX: 'Accounts made in the last 30 days.', tNewD: '{n} in the last 7 days',
+    tBanned: 'Banned', tBannedX: 'Accounts that can’t sign in until an admin unbans them.', tBannedD: '{n} admins (can’t be banned)', tBannedD1: '1 admin (can’t be banned)',
+    tChanges: 'Changes, last 7 days', tChangesX: 'Things people saved: items added, ticked, edited or removed, notes, budget amounts, lists and sharing. Opening the app isn’t a change.',
+    tChangesD: '{d} today · by {p} people', tChangesD1: '{d} today · by 1 person',
+    tLists: 'Lists', tListsX: 'Shopping, to-do, packing and event lists.', tListsD: '{n} items on them, {d} ticked',
+    tNotebooks: 'Notebooks', tNotebooksX: 'Notebooks, and the notes in them.', tNotebooksD: '{n} notes', tNotebooksD1: '1 note',
+    tBudgets: 'Budgets', tBudgetsX: 'Budgets, and the amounts added to them this month.', tBudgetsD: '{n} amounts', tBudgetsD1: '1 amount',
+    tShared: 'Shared', tSharedX: 'Lists, notebooks and budgets that at least one other person can open.', tSharedD: '{n} shares, by {p} owners', tSharedD1: '{n} shares, by 1 owner',
+    tInvites: 'Invites waiting', tInvitesX: 'People invited by email who haven’t made an account yet.', tInvitesD: '{n} invites in all',
+    brk: 'What changed, last 7 days', brkNone: 'No changes saved in the last 7 days.',
+    groups: { items: 'Items', notes: 'Notes', budgets: 'Budget amounts', lists: 'Lists, notebooks and budgets', sharing: 'Sharing', other: 'Profile' },
+    ch: 'Last 30 days', chSignups: 'Sign-ups', chActive: 'Active people', chChanges: 'Changes',
+    chSumSignups: 'sign-ups in 30 days', chSumActive: 'people on an average day', chSumChanges: 'changes in 30 days',
+    chX: { signups: 'New accounts made each day.', active: 'Different people who opened the app each day.', changes: 'Things saved each day.' },
+    chNone: 'Not counted yet', chTip: '{day}: {n}', chTipNone: '{day}: not counted yet', today: 'Today', chHint: 'Point at or tap a bar to see its day.',
+    pTitle: 'People', pLead: 'Everyone with an account. Open a person to see what they have and to sign them out, ban or delete them.',
+    searchPh: 'Search by name or email', sortLbl: 'Sort',
+    sJoined: 'Newest', sSeen: 'Last active', sChanges: 'Most changes', sContent: 'Most lists', sName: 'Name',
+    fAll: 'All', fActive: 'Active (7 days)', fNew: 'New (30 days)', fBanned: 'Banned', fAdmins: 'Admins',
+    colPerson: 'Person', colJoined: 'Joined', colSeen: 'Last active', colOwns: 'Lists · Notebooks · Budgets', colChanges: 'Changes (7 d)',
+    you: 'You', admin: 'Admin', banned: 'Banned', notSeen: 'No visit kept',
+    metaLine: 'Joined {joined} · active {seen}', metaLineNo: 'Joined {joined} · no visit kept', metaChanges: ' · {n} changes this week', metaChanges1: ' · 1 change this week',
+    shownOf: 'Showing {shown} of {total}. Search or filter to narrow it down.', none: 'Nobody matches.',
+    close: 'Close', dActivity: 'Activity', dJoined: 'Joined', dSeen: 'Last active', dChanges: 'Changes, last 7 days', dHas: 'What they have',
+    dActions: 'Actions', lists: 'Lists', items: 'Items', notebooks: 'Notebooks', notes: 'Notes', budgets: 'Budgets', amounts: 'Amounts', sharesWith: 'Shares with', sharedL: 'Shared',
     bannedOn: 'Banned {date}', reason: 'Reason: {r}',
-    signOutAll: 'Sign out everywhere', ban: 'Ban', unban: 'Unban', del: 'Delete account', delShort: 'Delete', delHint: 'Removes their lists, notebooks, budgets, notes and shares. Can’t be undone.', sharedWith: 'People',
+    signOutAll: 'Sign out everywhere', signOutBtn: 'Sign out', signOutHint: 'Ends their sessions on every phone and computer. They can sign in again.',
+    ban: 'Ban', banHint: 'Signs them out and stops them signing in. Their lists stay as they are.',
+    unban: 'Unban', unbanHint: 'Lets them sign in again with the same password.',
+    del: 'Delete account', delShort: 'Delete', delHint: 'Removes their lists, notebooks, budgets, notes and shares. Can’t be undone.',
     protectedNote: 'Admins can’t be banned or deleted here. Remove them from the Admin__Emails setting first.',
     banTitle: 'Ban {name}?', banText: 'They are signed out at once and can’t sign in again until you unban them. Their lists stay as they are.',
     reasonLbl: 'Reason (only admins see it)', reasonPh: 'e.g. spam',
@@ -227,30 +377,59 @@ const T = {
     mismatch: 'That isn’t their email.',
     doneBan: '{name} is banned', doneUnban: '{name} can sign in again', doneOut: '{name} is signed out everywhere', doneDel: '{name}’s account was deleted',
     failed: 'That didn’t work. Try again.',
-    acts: { ban: 'banned', unban: 'unbanned', signout: 'signed out', delete: 'deleted' },
-    logLine: '{by} {act} {who}', noLog: 'Nothing yet. Bans, sign-outs and deletions show up here.',
+    lTitle: 'Admin log', lLead: 'Every ban, unban, sign-out and deletion an admin made, newest first (the last 100).',
+    acts: { ban: 'Banned', unban: 'Unbanned', signout: 'Signed out everywhere', delete: 'Deleted the account of' },
+    logBy: 'by {by}', noLog: 'Nothing yet. Bans, sign-outs and deletions show up here.',
     ago: { now: 'just now', m: '{n} min ago', h: '{n} h ago', d: '{n} days ago', d1: 'yesterday' },
   },
   ar: {
-    app: 'القوائم المشتركة', title: 'الإدارة', refresh: 'تحديث', numbers: 'الأرقام', people: 'الأشخاص', log: 'سجل الإدارة', loading: 'جارٍ التحميل…',
+    app: 'القوائم المشتركة', badge: 'الإدارة', refresh: 'تحديث', loading: 'جارٍ التحميل…', pageTitle: 'إدارة القوائم المشتركة', langBtn: 'English',
     busySave: 'جارٍ الحفظ…', busyLoad: 'جارٍ التحميل…', busyWork: 'ما زال العمل جاريًا…', busySlow: 'الخادم يستيقظ الآن، وقد يستغرق ذلك حتى 30 ثانية.',
     refreshing: 'جارٍ التحديث…', signingOut: 'جارٍ تسجيل الخروج…', banning: 'جارٍ الحظر…', unbanning: 'جارٍ إلغاء الحظر…', deleting: 'جارٍ الحذف…',
-    pageTitle: 'إدارة القوائم المشتركة', langBtn: 'English',
-    searchPh: 'ابحث بالاسم أو البريد',
     asof: 'آخر تحديث {time}',
     signIn: 'سجّل الدخول إلى التطبيق أولًا، ثم افتح هذه الصفحة مرة أخرى.', openApp: 'افتح القوائم المشتركة',
     notAdmin: 'هذا الحساب ({email}) ليس مديرًا.', offline: 'تعذّر الوصول إلى الخادم. تحقّق من الاتصال واضغط تحديث.',
-    tUsers: 'الأشخاص', tUsersD: '<b>+{n}</b> خلال 7 أيام', tActive: 'نشطون هذا الأسبوع', tActiveD: '{d} اليوم · {m} هذا الشهر',
-    tLists: 'القوائم', tListsD: 'فيها {n} عنصر', tNotebooks: 'دفاتر الملاحظات', tNotebooksD: '{n} ملاحظة', tBudgets: 'الميزانيات', tBudgetsD: 'فيها {n} مبلغ',
-    tShares: 'المشاركات', tSharesD: 'من {n} أشخاص', tInvites: 'دعوات بانتظار التسجيل', tInvitesD: 'لم يسجّلوا بعد',
-    tBanned: 'محظورون', tBannedD: 'لا يمكنهم الدخول', tChanges: 'تغييرات هذا الأسبوع', tChangesD: '{n} اليوم',
-    signups: 'التسجيلات في آخر 30 يومًا', signupsTotal: '{n} خلال 30 يومًا', today: 'اليوم',
-    you: 'أنت', admin: 'مدير', banned: 'محظور',
-    joined: 'انضم', lastSeen: 'آخر ظهور', never: 'لم يسجّل الدخول', lists: 'القوائم', notebooks: 'الدفاتر', budgets: 'الميزانيات', notes: 'الملاحظات', items: 'العناصر', sharesWith: 'يشارك مع',
-    metaLine: 'انضم {joined} · {seen}', seenAgo: 'آخر ظهور {ago}', notSeen: 'لا جلسة محفوظة',
-    nPeople: '{n} أشخاص', shownOf: 'يظهر {shown} من {total}. ابحث لتضييق النتائج.', none: 'لا أحد يطابق البحث.',
+    tOverview: 'نظرة عامة', tPeople: 'الأشخاص', tLog: 'سجل الإدارة',
+    title: 'لوحة الإدارة', lead: 'كيف يُستخدم التطبيق، محسوبًا عند فتح هذه الصفحة أو تحديثها. تحت كل رقم شرح لما يعدّه.',
+    foot: '«آخر 24 ساعة» و«7 أيام» و«30 يومًا» تُحسب رجوعًا من الآن. «اليوم» وأعمدة الرسم أيام تقويمية بتوقيت UTC.',
+    trackNew: 'تُعدّ الزيارات والتغييرات منذ {date}. قبل ذلك يُحسب «النشطون» من جلسات الدخول وقد يتأخر حتى يوم، ولا توجد أرقام للتغييرات.',
+    trackNone: 'يبدأ عدّ الزيارات والتغييرات بعد نشر هذا الإصدار. حتى ذلك الحين يُحسب «النشطون» من جلسات الدخول وقد يتأخر حتى يوم.',
+    secPeople: 'الأشخاص', secPeopleS: 'الحسابات ومن يستخدم التطبيق',
+    secActivity: 'النشاط', secActivityS: 'ما حفظه الناس',
+    secContent: 'المحتوى', secContentS: 'الموجود الآن. لا يُعدّ المحذوف.',
+    secSharing: 'المشاركة', secSharingS: 'من يشارك مع من',
+    tAccounts: 'الحسابات', tAccountsX: 'كل من لديه حساب، ومنهم المحظورون.', tAccountsD: '+{n} في آخر 7 أيام',
+    tActive: 'النشطون، آخر 7 أيام', tActiveX: 'من فتح التطبيق مرة واحدة على الأقل في آخر 7 أيام.', tActiveD: '{d} في آخر 24 ساعة · {m} في 30 يومًا',
+    tNew: 'الجدد، آخر 30 يومًا', tNewX: 'الحسابات التي أُنشئت في آخر 30 يومًا.', tNewD: '{n} في آخر 7 أيام',
+    tBanned: 'المحظورون', tBannedX: 'حسابات لا يمكنها الدخول حتى يلغي مدير الحظر.', tBannedD: 'المديرون: {n} (لا يمكن حظرهم)',
+    tChanges: 'التغييرات، آخر 7 أيام', tChangesX: 'ما حفظه الناس: إضافة العناصر أو شطبها أو تعديلها أو حذفها، والملاحظات، ومبالغ الميزانيات، والقوائم، والمشاركة. فتح التطبيق ليس تغييرًا.',
+    tChangesD: 'اليوم: {d} · عدد الأشخاص: {p}',
+    tLists: 'القوائم', tListsX: 'قوائم التسوّق والمهام والسفر والمناسبات.', tListsD: 'العناصر: {n}، المشطوب منها: {d}',
+    tNotebooks: 'دفاتر الملاحظات', tNotebooksX: 'الدفاتر والملاحظات التي فيها.', tNotebooksD: 'الملاحظات: {n}',
+    tBudgets: 'الميزانيات', tBudgetsX: 'الميزانيات والمبالغ المضافة إليها هذا الشهر.', tBudgetsD: 'المبالغ: {n}',
+    tShared: 'المُشارَك', tSharedX: 'قوائم ودفاتر وميزانيات يستطيع شخص آخر واحد على الأقل فتحها.', tSharedD: 'المشاركات: {n}، المالكون: {p}',
+    tInvites: 'دعوات بانتظار التسجيل', tInvitesX: 'أشخاص دُعوا بالبريد ولم ينشئوا حسابًا بعد.', tInvitesD: 'مجموع الدعوات: {n}',
+    brk: 'ما الذي تغيّر في آخر 7 أيام', brkNone: 'لم يُحفظ أي تغيير في آخر 7 أيام.',
+    groups: { items: 'العناصر', notes: 'الملاحظات', budgets: 'مبالغ الميزانيات', lists: 'القوائم والدفاتر والميزانيات', sharing: 'المشاركة', other: 'الملف الشخصي' },
+    ch: 'آخر 30 يومًا', chSignups: 'التسجيلات', chActive: 'النشطون', chChanges: 'التغييرات',
+    chSumSignups: 'تسجيلًا في 30 يومًا', chSumActive: 'شخصًا في اليوم في المتوسط', chSumChanges: 'تغييرًا في 30 يومًا',
+    chX: { signups: 'الحسابات الجديدة كل يوم.', active: 'عدد الأشخاص المختلفين الذين فتحوا التطبيق كل يوم.', changes: 'ما حُفظ كل يوم.' },
+    chNone: 'لم يُعدّ بعد', chTip: '{day}: {n}', chTipNone: '{day}: لم يُعدّ بعد', today: 'اليوم', chHint: 'أشر إلى عمود أو اضغطه لترى يومه.',
+    pTitle: 'الأشخاص', pLead: 'كل من لديه حساب. افتح أي شخص لترى ما لديه ولتسجيل خروجه أو حظره أو حذفه.',
+    searchPh: 'ابحث بالاسم أو البريد', sortLbl: 'الترتيب',
+    sJoined: 'الأحدث', sSeen: 'آخر نشاط', sChanges: 'الأكثر تغييرًا', sContent: 'الأكثر قوائم', sName: 'الاسم',
+    fAll: 'الكل', fActive: 'نشطون (7 أيام)', fNew: 'جدد (30 يومًا)', fBanned: 'محظورون', fAdmins: 'مديرون',
+    colPerson: 'الشخص', colJoined: 'انضم', colSeen: 'آخر نشاط', colOwns: 'قوائم · دفاتر · ميزانيات', colChanges: 'تغييرات (7 أيام)',
+    you: 'أنت', admin: 'مدير', banned: 'محظور', notSeen: 'لا زيارة محفوظة',
+    metaLine: 'انضم {joined} · نشِط {seen}', metaLineNo: 'انضم {joined} · لا زيارة محفوظة', metaChanges: ' · تغييرات هذا الأسبوع: {n}',
+    shownOf: 'يظهر {shown} من {total}. ابحث أو اختر تصفية لتضييق النتائج.', none: 'لا أحد يطابق البحث.',
+    close: 'إغلاق', dActivity: 'النشاط', dJoined: 'انضم', dSeen: 'آخر نشاط', dChanges: 'التغييرات، آخر 7 أيام', dHas: 'ما لديه',
+    dActions: 'الإجراءات', lists: 'القوائم', items: 'العناصر', notebooks: 'الدفاتر', notes: 'الملاحظات', budgets: 'الميزانيات', amounts: 'المبالغ', sharesWith: 'يشارك مع', sharedL: 'مُشارَك',
     bannedOn: 'حُظر {date}', reason: 'السبب: {r}',
-    signOutAll: 'خروج من كل الأجهزة', ban: 'حظر', unban: 'إلغاء الحظر', del: 'حذف الحساب', delShort: 'حذف', delHint: 'تُحذف قوائمه ودفاتره وميزانياته وملاحظاته ومشاركاته. لا يمكن التراجع.', sharedWith: 'يشارك مع',
+    signOutAll: 'خروج من كل الأجهزة', signOutBtn: 'تسجيل خروج', signOutHint: 'تنتهي جلساته على كل هاتف وحاسوب. يمكنه الدخول مجددًا.',
+    ban: 'حظر', banHint: 'يُسجَّل خروجه ولا يستطيع الدخول. تبقى قوائمه كما هي.',
+    unban: 'إلغاء الحظر', unbanHint: 'يستطيع الدخول مجددًا بكلمة المرور نفسها.',
+    del: 'حذف الحساب', delShort: 'حذف', delHint: 'تُحذف قوائمه ودفاتره وميزانياته وملاحظاته ومشاركاته. لا يمكن التراجع.',
     protectedNote: 'لا يمكن حظر المديرين أو حذفهم من هنا. أزلهم من إعداد Admin__Emails أولًا.',
     banTitle: 'حظر {name}؟', banText: 'يُسجَّل خروجه فورًا ولا يمكنه الدخول حتى تلغي الحظر. تبقى قوائمه كما هي.',
     reasonLbl: 'السبب (يراه المديرون فقط)', reasonPh: 'مثلًا: رسائل مزعجة',
@@ -259,8 +438,9 @@ const T = {
     mismatch: 'هذا ليس بريده الإلكتروني.',
     doneBan: 'تم حظر {name}', doneUnban: 'يمكن لـ{name} الدخول مجددًا', doneOut: 'تم تسجيل خروج {name} من كل الأجهزة', doneDel: 'تم حذف حساب {name}',
     failed: 'لم ينجح ذلك. حاول مرة أخرى.',
-    acts: { ban: 'حظر', unban: 'ألغى حظر', signout: 'سجّل خروج', delete: 'حذف' },
-    logLine: '{by} {act} {who}', noLog: 'لا شيء بعد. يظهر هنا الحظر وتسجيل الخروج والحذف.',
+    lTitle: 'سجل الإدارة', lLead: 'كل حظر وإلغاء حظر وتسجيل خروج وحذف قام به مدير، الأحدث أولًا (آخر 100).',
+    acts: { ban: 'حظر', unban: 'إلغاء حظر', signout: 'تسجيل خروج من كل الأجهزة لـ', delete: 'حذف حساب' },
+    logBy: 'بواسطة {by}', noLog: 'لا شيء بعد. يظهر هنا الحظر وتسجيل الخروج والحذف.',
     ago: { now: 'الآن', m: 'قبل {n} دقيقة', h: 'قبل {n} ساعة', d: 'قبل {n} أيام', d1: 'أمس' },
   },
 };
@@ -271,15 +451,16 @@ try {
   lang = q === 'ar' || q === 'en' ? q : localStorage.getItem('listsLang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en');
 } catch (e) {}
 if (lang !== 'ar') lang = 'en';
-// t1: the singular text when n is 1 and the language has one (key + '1')
-const t1 = (k, n) => n === 1 && T[lang][k + '1'] ? T[lang][k + '1'] : t(k, { n: num(n) });
 const t = (k, p = {}) => String(k.split('.').reduce((o, x) => o?.[x], T[lang]) ?? k).replace(/\{(\w+)\}/g, (_, n) => p[n] ?? '');
+// the singular text when a count is 1 and the language has one (key + '1'); `one` is the count that decides
+const tn = (k, one, p) => t(one === 1 && T[lang][k + '1'] ? k + '1' : k, p);
 const locale = () => lang === 'ar' ? 'ar-u-ca-gregory-nu-latn' : undefined;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n ?? 0).toLocaleString(locale());
 const date = ms => new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const dateTime = ms => new Date(ms).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const utcDay = (d, opts = { day: 'numeric', month: 'short' }) => new Date(d + 'T00:00:00Z').toLocaleDateString(locale(), { ...opts, timeZone: 'UTC' });
 function ago(ms) {
   const m = Math.round((Date.now() - ms) / 60000);
   if (m < 2) return t('ago.now');
@@ -289,6 +470,28 @@ function ago(ms) {
   return d === 1 ? t('ago.d1') : d < 45 ? t('ago.d', { n: num(d) }) : date(ms);
 }
 const initials = (name, email) => ((name || email || '?').trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join('') || '?').toUpperCase();
+const nameOf = u => u.name || u.email.split('@')[0];
+
+// small line icons (24×24, stroke)
+const P = {
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-6 6.5-6s5.9 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c1.9.8 3.2 2.9 3.5 5.7"/>',
+  pulse: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  plus: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.3-6 6.5-6 1.4 0 2.7.4 3.8 1.2M18 14v6M15 17h6"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/>',
+  share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
+  bin: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
+  ok: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+};
+const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
 
 // the app's sign-in on this phone or computer (account.js keeps it here)
 const token = (() => { try { return localStorage.getItem('sl.token'); } catch (e) { return null; } })();
@@ -306,7 +509,11 @@ async function send(path, body) {
 
 // gate: what shows instead of the admin parts. It starts as 'loading', so nothing admin-related is drawn
 // until the server has said this account is an admin (null).
-const S = { me: null, stats: null, users: null, total: 0, log: [], open: null, q: '', gate: 'loading' };
+const TABS = ['overview', 'people', 'log'];
+const S = {
+  me: null, stats: null, users: null, total: 0, counts: null, log: [], sel: null, q: '', filter: 'all', sort: 'joined', gate: 'loading',
+  tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', metric: 'signups',
+};
 
 function toast(msg, bad) {
   const el = $('toast'); el.textContent = msg; el.className = 'toast on' + (bad ? ' bad' : '');
@@ -321,11 +528,13 @@ function renderStatic() {
   $('lang').textContent = t('langBtn');
   for (const e of document.querySelectorAll('[data-t]')) if (!e.classList.contains('is-busy')) e.textContent = t(e.dataset.t);
   for (const e of document.querySelectorAll('[data-ph]')) e.placeholder = t(e.dataset.ph);
+  for (const e of document.querySelectorAll('[data-al]')) e.setAttribute('aria-label', t(e.dataset.al));
 }
 
 function renderGate() {
   const g = $('gate');
-  g.hidden = !S.gate; $('body').hidden = !!S.gate; $('refresh').hidden = !!S.gate && S.gate !== 'offline';
+  g.hidden = !S.gate; $('body').hidden = !!S.gate; $('tabs').hidden = !!S.gate;
+  $('refresh').hidden = !!S.gate && S.gate !== 'offline';
   $('asof').hidden = !!S.gate;
   if (S.gate === 'loading') g.innerHTML = `<p class="loading-state"><span class="spin" aria-hidden="true"></span>${esc(t('loading'))}</p>`;
   else if (S.gate === 'signin') g.innerHTML = `<p>${esc(t('signIn'))}</p><a href="../">${esc(t('openApp'))}</a>`;
@@ -333,78 +542,182 @@ function renderGate() {
   else if (S.gate === 'offline') g.innerHTML = `<p>${esc(t('offline'))}</p>`;
 }
 
+function renderTabs() {
+  for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === S.tab));
+  $('overview').hidden = S.tab !== 'overview'; $('peopleTab').hidden = S.tab !== 'people'; $('logTab').hidden = S.tab !== 'log';
+  $('peopleN').textContent = S.stats ? num(S.stats.people.total) : '';
+}
+
+// ---- overview ----
+function tile(icon, k, v, d, x, cls = '') {
+  return `<div class="card tile ${cls}" data-k="${k}"><div class="k">${svg(icon)}<span>${esc(t(k))}</span></div>
+    <div class="v">${num(v)}</div><div class="d ${d.up ? 'up' : ''}">${esc(d.text ?? d)}</div><p class="x">${esc(t(k + 'X'))}</p></div>`;
+}
+const sec = (k, body) => `<section class="sec"><div class="sec-h"><h2>${esc(t(k))}</h2><span>${esc(t(k + 'S'))}</span></div>${body}</section>`;
+
 function renderStats() {
   const s = S.stats; if (!s) return;
   $('asof').textContent = t('asof', { time: dateTime(s.at) });
-  const tile = (k, v, d) => `<div class="card tile"><div class="k">${esc(t(k))}</div><div class="v">${num(v)}</div><div class="d">${d}</div></div>`;
-  $('tiles').innerHTML = [
-    tile('tUsers', s.users.total, t('tUsersD', { n: num(s.users.new7) })),
-    tile('tActive', s.active.week, esc(t('tActiveD', { d: num(s.active.day), m: num(s.active.month) }))),
-    tile('tLists', s.content.lists, esc(t1('tListsD', s.content.items))),
-    tile('tNotebooks', s.content.notebooks, esc(t1('tNotebooksD', s.content.notes))),
-    tile('tBudgets', s.content.budgets ?? 0, esc(t1('tBudgetsD', s.content.amounts ?? 0))),
-    tile('tShares', s.sharing.shares, esc(t1('tSharesD', s.sharing.sharers))),
-    tile('tInvites', s.sharing.invites, esc(t('tInvitesD'))),
-    tile('tChanges', s.changes.week, esc(t('tChangesD', { n: num(s.changes.day) }))),
-    tile('tBanned', s.users.banned, esc(t('tBannedD'))),
-  ].join('');
-  const max = Math.max(1, ...s.signups.map(d => d.count));
-  const total = s.signups.reduce((a, d) => a + d.count, 0);
-  const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString(locale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  $('chart').innerHTML = `<div class="head"><b>${esc(t('signups'))}</b><span class="sub">${esc(t('signupsTotal', { n: num(total) }))}</span></div>
-    <div class="bars" role="img" aria-label="${esc(t('signups'))}: ${esc(t('signupsTotal', { n: num(total) }))}">${s.signups.map(d =>
-      `<i class="${d.count ? '' : 'zero'}" style="height:${d.count ? Math.max(4, d.count / max * 100) : 2}%" title="${esc(day(d.day))}: ${num(d.count)}"></i>`).join('')}</div>
-    <div class="axis"><span>${esc(day(s.signups[0].day))}</span><span>${esc(t('today'))}</span></div>`;
+  const p = s.people, c = s.content, sh = s.sharing, ch = s.changes;
+  const tracked = s.trackedSince;
+  const firstDay = s.daily[0].day;
+  $('trackInfo').innerHTML = !tracked || tracked > firstDay
+    ? `<div class="info">${svg('info')}<span>${esc(tracked ? t('trackNew', { date: utcDay(tracked, { day: 'numeric', month: 'long', year: 'numeric' }) }) : t('trackNone'))}</span></div>` : '';
+
+  const people = `<div class="tiles">${[
+    tile('users', 'tAccounts', p.total, { text: t('tAccountsD', { n: num(p.new7) }), up: p.new7 > 0 }),
+    tile('pulse', 'tActive', p.active7, t('tActiveD', { d: num(p.active1), m: num(p.active30) })),
+    tile('plus', 'tNew', p.new30, t('tNewD', { n: num(p.new7) })),
+    tile('ban', 'tBanned', p.banned, tn('tBannedD', p.admins, { n: num(p.admins) }), p.banned ? 'warn' : ''),
+  ].join('')}</div>`;
+
+  const groups = Object.entries(ch.groups || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const gmax = Math.max(1, ...groups.map(g => g[1]));
+  const brk = `<div class="card panel"><div class="panel-h"><b>${esc(t('brk'))}</b></div>${groups.length
+    ? `<ul class="brk">${groups.map(([g, n]) => `<li><span>${esc(t('groups.' + g))}</span><b>${num(n)}</b><span class="meter"><i style="width:${Math.max(2, n / gmax * 100)}%"></i></span></li>`).join('')}</ul>`
+    : `<p class="sub">${esc(t('brkNone'))}</p>`}</div>`;
+  // the chart on the left; the total and what it is made of on the right (under each other on a phone)
+  const activity = `<div class="two"><div class="card panel" id="chart">${chart()}</div>
+    <div class="stack">${tile('edit', 'tChanges', ch.week, tn('tChangesD', ch.people, { d: num(ch.today), p: num(ch.people) }))}${brk}</div></div>`;
+
+  const content = `<div class="tiles three">${[
+    tile('list', 'tLists', c.lists, t('tListsD', { n: num(c.items), d: num(c.itemsDone) })),
+    tile('book', 'tNotebooks', c.notebooks, tn('tNotebooksD', c.notes, { n: num(c.notes) })),
+    tile('wallet', 'tBudgets', c.budgets, tn('tBudgetsD', c.amounts, { n: num(c.amounts) })),
+  ].join('')}</div>`;
+  const sharing = `<div class="tiles">${[
+    tile('share', 'tShared', sh.shared, tn('tSharedD', sh.sharers, { n: num(sh.links), p: num(sh.sharers) })),
+    tile('mail', 'tInvites', sh.invited, t('tInvitesD', { n: num(sh.invites) })),
+  ].join('')}</div>`;
+
+  // on a wide screen the content and sharing groups sit side by side
+  $('tiles').innerHTML = sec('secPeople', people) + sec('secActivity', activity) + sec('secContent', content) + sec('secSharing', sharing);
+  wireChart();
 }
 
+function chart() {
+  const s = S.stats, m = S.metric;
+  const vals = s.daily.map(d => d[m]);
+  const counted = vals.filter(v => v !== null);
+  const max = Math.max(1, ...counted);
+  const sum = counted.reduce((a, v) => a + v, 0);
+  const big = m === 'active' ? (counted.length ? Math.round(sum / counted.length * 10) / 10 : 0) : sum;
+  const sumKey = { signups: 'chSumSignups', active: 'chSumActive', changes: 'chSumChanges' }[m];
+  const seg = ['signups', 'active', 'changes'].map(k =>
+    `<button type="button" data-m="${k}" aria-pressed="${k === m}">${esc(t({ signups: 'chSignups', active: 'chActive', changes: 'chChanges' }[k]))}</button>`).join('');
+  const label = d => d.v === null ? t('chTipNone', { day: utcDay(d.day) }) : t('chTip', { day: utcDay(d.day), n: num(d.v) });
+  const bars = s.daily.map(d => ({ day: d.day, v: d[m] })).map(d =>
+    `<i tabindex="0" class="${d.v === null ? 'none' : d.v ? '' : 'zero'}" style="height:${d.v ? Math.max(4, d.v / max * 100) : 2}%" data-tip="${esc(label(d))}" aria-label="${esc(label(d))}"></i>`).join('');
+  const hasNone = vals.some(v => v === null);
+  return `<div class="panel-h"><b>${esc(t('ch'))}</b><span class="seg" role="group">${seg}</span></div>
+    <div class="chart-sum"><b>${num(big)}</b>${esc(t(sumKey))}</div>
+    <div class="plot"><span class="ymax">${num(max)}</span><span class="yzero">0</span><div class="bars">${bars}</div></div>
+    <div class="axis"><span>${esc(utcDay(s.daily[0].day))}</span><span>${esc(utcDay(s.daily[14].day))}</span><span>${esc(t('today'))}</span></div>
+    <div class="tip" id="tip">${esc(t('chX.' + m))} ${esc(t('chHint'))}</div>
+    ${hasNone ? `<div class="legend"><span><i style="background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 4px)"></i>${esc(t('chNone'))}</span></div>` : ''}`;
+}
+function wireChart() {
+  const box = $('chart'); if (!box) return;
+  for (const b of box.querySelectorAll('.seg button')) b.onclick = () => { S.metric = b.dataset.m; box.innerHTML = chart(); wireChart(); };
+  const tip = box.querySelector('#tip');
+  for (const i of box.querySelectorAll('.bars i')) {
+    const show = () => { tip.textContent = i.dataset.tip; };
+    i.onmouseenter = show; i.onfocus = show; i.onclick = show;
+  }
+}
+
+// ---- people ----
+const FILTERS = [['all', 'fAll'], ['active', 'fActive'], ['new', 'fNew'], ['banned', 'fBanned'], ['admins', 'fAdmins']];
+function renderChips() {
+  const c = S.counts || {};
+  $('chips').innerHTML = FILTERS.map(([k, l]) =>
+    `<button type="button" class="chip" data-f="${k}" aria-pressed="${S.filter === k}">${esc(t(l))}<span class="n">${c[k] === undefined ? '' : num(c[k])}</span></button>`).join('');
+  for (const b of $('chips').querySelectorAll('.chip')) b.onclick = () => { S.filter = b.dataset.f; renderChips(); reloadPeople(); };
+  $('sort').value = S.sort;
+}
+
+function tags(u) {
+  return (u.me ? `<span class="tag me">${esc(t('you'))}</span>` : '') + (u.admin ? `<span class="tag">${esc(t('admin'))}</span>` : '')
+    + (u.banned ? `<span class="tag ban">${esc(t('banned'))}</span>` : '');
+}
+const recent = u => u.lastSeen && Date.now() - u.lastSeen < 7 * 864e5;
+
 function renderPeople() {
+  renderChips();
   const box = $('people');
   if (!S.users) return;
-  if (!S.users.length) { box.innerHTML = `<div class="more">${esc(t('none'))}</div>`; return; }
-  box.innerHTML = '';
-  for (const u of S.users) {
-    const open = S.open === u.uid;
-    const row = document.createElement('div');
-    row.className = 'person' + (open ? ' open' : '') + (u.banned ? ' banned' : '');
-    const tags = (u.me ? `<span class="tag me">${esc(t('you'))}</span>` : '') + (u.admin ? `<span class="tag">${esc(t('admin'))}</span>` : '')
-      + (u.banned ? `<span class="tag ban">${esc(t('banned'))}</span>` : '');
-    const seen = u.lastSeen ? t('seenAgo', { ago: ago(u.lastSeen) }) : t('notSeen');
-    row.innerHTML = `<button type="button" class="prow" aria-expanded="${open}">
-        <span class="av" aria-hidden="true">${esc(initials(u.name, u.email))}</span>
-        <span class="who"><b><span class="bdi">${esc(u.name || u.email.split('@')[0])}</span>${tags}</b>
-          <div class="em">${esc(u.email)}</div>
-          <div class="meta">${esc(t('metaLine', { joined: date(u.createdAt), seen }))}</div></span>
-        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>`;
-    row.querySelector('.prow').onclick = () => { S.open = open ? null : u.uid; renderPeople(); };
-    if (open) row.appendChild(detail(u));
-    box.appendChild(row);
-  }
+  if (!S.users.length) { box.innerHTML = `<div class="empty">${esc(t('none'))}</div>`; return; }
+  const head = `<div class="thead" aria-hidden="true"><span>${esc(t('colPerson'))}</span><span>${esc(t('colJoined'))}</span><span>${esc(t('colSeen'))}</span>
+    <span>${esc(t('colOwns'))}</span><span class="num">${esc(t('colChanges'))}</span><span></span></div>`;
+  box.innerHTML = head + S.users.map(u => {
+    const meta = (u.lastSeen ? t('metaLine', { joined: date(u.createdAt), seen: ago(u.lastSeen) }) : t('metaLineNo', { joined: date(u.createdAt) }))
+      + (u.changes7 ? tn('metaChanges', u.changes7, { n: num(u.changes7) }) : '');
+    return `<div class="person${u.banned ? ' banned' : ''}${S.sel === u.uid ? ' sel' : ''}" data-uid="${esc(u.uid)}">
+      <button type="button" class="prow" aria-haspopup="dialog">
+        <span class="c-who"><span class="av" aria-hidden="true">${esc(initials(u.name, u.email))}</span>
+          <span class="who"><b><span class="bdi">${esc(nameOf(u))}</span>${tags(u)}</b><div class="em">${esc(u.email)}</div><div class="meta">${esc(meta)}</div></span></span>
+        <span class="cell">${esc(date(u.createdAt))}</span>
+        <span class="cell ${u.lastSeen ? '' : 'dim'}"><span class="dot ${recent(u) ? 'on' : ''}"></span>${esc(u.lastSeen ? ago(u.lastSeen) : t('notSeen'))}</span>
+        <span class="cell">${num(u.lists)} · ${num(u.notebooks)} · ${num(u.budgets)}</span>
+        <span class="cell num ${u.changes7 ? '' : 'dim'}">${num(u.changes7)}</span>
+        <span class="chev">${svg('chev')}</span>
+      </button></div>`;
+  }).join('');
+  for (const row of box.querySelectorAll('.person')) row.querySelector('.prow').onclick = () => openPerson(row.dataset.uid);
   if (S.total > S.users.length) box.insertAdjacentHTML('beforeend', `<div class="more">${esc(t('shownOf', { shown: num(S.users.length), total: num(S.total) }))}</div>`);
 }
 
-function detail(u) {
-  const d = document.createElement('div'); d.className = 'detail';
-  // joined and last seen are already in the row above, so only what they have is shown here
-  const count = (k, v) => `<div><b>${num(v)}</b><span>${esc(t(k))}</span></div>`;
-  d.innerHTML = `<div class="counts">${count('lists', u.lists)}${count('notebooks', u.notebooks)}${count('budgets', u.budgets ?? 0)}${count('notes', u.notes)}${count('items', u.items)}${count('sharedWith', u.people)}</div>`
-    + (u.banned ? `<div class="banbox"><b>${esc(t('bannedOn', { date: u.bannedAt ? date(u.bannedAt) : '' }))}</b>${u.banReason ? `<div>${esc(t('reason', { r: u.banReason }))}</div>` : ''}</div>` : '');
-  if (u.admin || u.me) { d.insertAdjacentHTML('beforeend', `<div class="note">${esc(t('protectedNote'))}</div>`); return d; }
-  const btn = (box, cls, ic, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = `<i class="ic ${ic}"></i>${esc(label)}`; b.onclick = fn; box.appendChild(b); return b; };
-  const acts = document.createElement('div'); acts.className = 'acts';
-  if (u.banned) btn(acts, 'primary wide', 'ok', t('unban'), e => act(e.currentTarget, u, 'unban', {}, 'doneUnban', 'unbanning'));
-  else {
-    btn(acts, '', 'out', t('signOutAll'), e => act(e.currentTarget, u, 'signout', {}, 'doneOut', 'signingOut'));
-    btn(acts, 'warn', 'ban', t('ban'), () => confirmBan(u));
-  }
-  const zone = document.createElement('div'); zone.className = 'danger-zone';
-  zone.innerHTML = `<div class="what"><b>${esc(t('del'))}</b>${esc(t('delHint'))}</div>`;
-  btn(zone, 'danger', 'bin', t('delShort'), () => confirmDelete(u));
-  d.append(acts, zone);
-  return d;
+// ---- the person panel ----
+let lastFocus = null;
+function openPerson(uid) {
+  if (!S.sel) lastFocus = document.activeElement;
+  S.sel = uid; renderDrawer(); renderPeople();
+  $('drawer').querySelector('.x-btn')?.focus();
 }
-
-const nameOf = u => u.name || u.email.split('@')[0];
+function closePerson() {
+  S.sel = null; $('drawer').hidden = true; $('scrim').hidden = true; renderPeople();
+  const back = lastFocus && document.contains(lastFocus) ? lastFocus : null; back?.focus?.(); lastFocus = null;
+}
+function renderDrawer() {
+  const u = S.users?.find(x => x.uid === S.sel);
+  const dr = $('drawer');
+  if (!u) { dr.hidden = true; $('scrim').hidden = true; S.sel = null; return; }
+  dr.hidden = false; $('scrim').hidden = false;
+  dr.className = 'drawer' + (u.banned ? ' banned' : '');
+  const count = (k, v) => `<div><b>${num(v)}</b><span>${esc(t(k))}</span></div>`;
+  dr.innerHTML = `<div class="dr-h"><span class="av big" aria-hidden="true">${esc(initials(u.name, u.email))}</span>
+      <span class="who"><b id="drName"><span class="bdi">${esc(nameOf(u))}</span>${tags(u)}</b><div class="em">${esc(u.email)}</div></span>
+      <button type="button" class="x-btn" aria-label="${esc(t('close'))}">${svg('x')}</button></div>
+    <div class="dr-b">
+      ${u.banned ? `<div class="banbox"><b>${esc(t('bannedOn', { date: u.bannedAt ? date(u.bannedAt) : '' }))}</b>${u.banReason ? `<div>${esc(t('reason', { r: u.banReason }))}</div>` : ''}</div>` : ''}
+      <h3>${esc(t('dActivity'))}</h3>
+      <dl class="facts">
+        <dt>${esc(t('dJoined'))}</dt><dd>${esc(date(u.createdAt))}</dd>
+        <dt>${esc(t('dSeen'))}</dt><dd>${u.lastSeen ? `${esc(ago(u.lastSeen))}<small>${esc(dateTime(u.lastSeen))}</small>` : esc(t('notSeen'))}</dd>
+        <dt>${esc(t('dChanges'))}</dt><dd>${num(u.changes7)}</dd>
+      </dl>
+      <h3>${esc(t('dHas'))}</h3>
+      <div class="counts">${count('lists', u.lists)}${count('items', u.items)}${count('notebooks', u.notebooks)}${count('notes', u.notes)}${count('budgets', u.budgets)}${count('amounts', u.amounts)}${count('sharesWith', u.people)}${count('sharedL', u.shared)}</div>
+      <div id="drActs"></div>
+    </div>`;
+  dr.querySelector('.x-btn').onclick = closePerson;
+  const box = dr.querySelector('#drActs');
+  if (u.admin || u.me) { box.innerHTML = `<p class="note">${esc(t('protectedNote'))}</p>`; return; }
+  box.innerHTML = `<h3>${esc(t('dActions'))}</h3><div class="acts"></div>`;
+  const acts = box.querySelector('.acts');
+  const row = (cls, title, hint, btnCls, ic, label, fn) => {
+    const r = document.createElement('div'); r.className = 'act-row ' + cls;
+    r.innerHTML = `<div class="what"><b>${esc(title)}</b>${esc(hint)}</div>`;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + btnCls;
+    b.innerHTML = `<i class="ic ${ic}"></i>${esc(label)}`; b.onclick = fn; r.appendChild(b); acts.appendChild(r);
+  };
+  if (u.banned) row('', t('unban'), t('unbanHint'), 'primary', 'ok', t('unban'), e => act(e.currentTarget, u, 'unban', {}, 'doneUnban', 'unbanning'));
+  else {
+    row('', t('signOutAll'), t('signOutHint'), '', 'out', t('signOutBtn'), e => act(e.currentTarget, u, 'signout', {}, 'doneOut', 'signingOut'));
+    row('', t('ban'), t('banHint'), 'warn', 'ban', t('ban'), () => confirmBan(u));
+  }
+  row('danger', t('del'), t('delHint'), 'danger', 'bin', t('delShort'), () => confirmDelete(u));
+}
 
 // button: shows a spinner and `busy` ("Banning…") until the server has done it
 async function act(button, u, what, body, done, busy) {
@@ -412,7 +725,6 @@ async function act(button, u, what, body, done, busy) {
   try {
     await api(`admin/users/${encodeURIComponent(u.uid)}/${what}`, body);
     toast(t(done, { name: nameOf(u) }));
-    if (what === 'delete') S.open = null;
     await load();
     idle();
     return true;
@@ -434,9 +746,9 @@ function sheet({ title, text, label, placeholder, ltr, goLabel, goClass, busyLab
         <button type="submit" class="btn ${goClass}" id="shGo"></button></div>
     </form>`;
   const go = wrap.querySelector('#shGo'); go.innerHTML = goLabel;
-  const close = () => { wrap.remove(); removeEventListener('keydown', keys); };
-  const keys = e => { if (e.key === 'Escape') close(); };
-  addEventListener('keydown', keys);
+  const close = () => { wrap.remove(); removeEventListener('keydown', keys, true); };
+  const keys = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  addEventListener('keydown', keys, true);
   wrap.onclick = e => { if (e.target === wrap) close(); };
   wrap.querySelector('#shNo').onclick = close;
   const input = wrap.querySelector('#shIn');
@@ -464,26 +776,33 @@ function confirmDelete(u) {
     check: v => norm(v) === u.email, run: v => act(null, u, 'delete', { confirm: v }, 'doneDel') });
 }
 
+// ---- admin log ----
+const LOG_IC = { ban: 'ban', unban: 'ok', signout: 'out', delete: 'bin' };
 function renderLog() {
   const box = $('log');
-  if (!S.log.length) { box.innerHTML = `<div class="entry sub">${esc(t('noLog'))}</div>`; return; }
+  if (!S.log.length) { box.innerHTML = `<div class="empty">${esc(t('noLog'))}</div>`; return; }
   box.innerHTML = S.log.map(e => {
-    const who = `<b class="bdi">${esc(e.name || e.email)}</b>`;
-    const line = t('logLine', { by: '\u0001', act: t('acts.' + e.action) || e.action, who: '\u0002' });
-    const html = esc(line).replace('\u0001', `<span class="bdi" dir="ltr">${esc(e.by)}</span>`).replace('\u0002', who)
+    const what = `${esc(t('acts.' + e.action) || e.action)} <b class="bdi">${esc(e.name || e.email)}</b>`
       + (e.detail && e.action === 'ban' ? ` <span class="sub">(${esc(e.detail)})</span>` : '');
-    return `<div class="entry"><div>${html}</div><div class="when">${esc(dateTime(e.at))}</div></div>`;
+    return `<div class="entry"><span class="lic ${esc(e.action)}">${svg(LOG_IC[e.action] || 'info')}</span>
+      <div class="body"><div>${what}</div><div class="by">${esc(t('logBy', { by: '\u0001' })).replace('\u0001', `<span class="ltr">${esc(e.by)}</span>`)}</div></div>
+      <div class="when">${esc(dateTime(e.at))}</div></div>`;
   }).join('');
 }
 
 setBusyText(k => t({ save: 'busySave', load: 'busyLoad', work: 'busyWork', slow: 'busySlow' }[k]));
-function render() { renderStatic(); renderGate(); if (!S.gate) { renderStats(); renderPeople(); renderLog(); } }
+function render() {
+  renderStatic(); renderGate();
+  if (!S.gate) { renderTabs(); renderStats(); renderPeople(); renderLog(); if (S.sel) renderDrawer(); }
+}
 
 async function loadPeople() {
-  const r = await api('admin/users?q=' + encodeURIComponent(S.q));
-  S.users = r.users; S.total = r.total;
+  const r = await api(`admin/users?q=${encodeURIComponent(S.q)}&filter=${S.filter}&sort=${S.sort}`);
+  S.users = r.users; S.total = r.total; S.counts = r.counts;
   renderPeople();
+  if (S.sel) renderDrawer();
 }
+const reloadPeople = () => loadPeople().catch(() => toast(t('failed'), true));
 
 async function load() {
   if (!token) { S.gate = 'signin'; return render(); }
@@ -495,16 +814,32 @@ async function load() {
     render();
     await loadPeople();
   } catch (e) {
+    if (!e.status) console.warn('admin page:', e);
     S.gate = e.status === 401 ? 'signin' : e.status === 403 ? 'admin' : 'offline';
     render();
   }
 }
 
+function setTab(tab, push = true) {
+  S.tab = tab; renderTabs();
+  if (push) history.replaceState(null, '', tab === 'overview' ? location.pathname + location.search : '#' + tab);
+}
+for (const b of document.querySelectorAll('.tab')) b.onclick = () => setTab(b.dataset.tab);
+$('tabs').onkeydown = e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const step = (e.key === 'ArrowRight') === (lang !== 'ar') ? 1 : -1;
+  const next = TABS[(TABS.indexOf(S.tab) + step + TABS.length) % TABS.length];
+  setTab(next); document.getElementById('tab-' + next).focus();
+};
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h)) setTab(h, false); });
 $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('listsLang', lang); } catch (e) {} render(); };
 $('refresh').onclick = async e => { const idle = busyButton(e.currentTarget, t('refreshing')); await load(); idle(); };
+$('scrim').onclick = closePerson;
+addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel) closePerson(); });
 let qTimer;
-$('q').oninput = e => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value.trim(); loadPeople().catch(() => toast(t('failed'), true)); }, 250); };
-$('searchForm').onsubmit = e => { e.preventDefault(); S.q = $('q').value.trim(); loadPeople().catch(() => toast(t('failed'), true)); };
+$('q').oninput = e => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value.trim(); reloadPeople(); }, 250); };
+$('searchForm').onsubmit = e => { e.preventDefault(); S.q = $('q').value.trim(); reloadPeople(); };
+$('sort').onchange = e => { S.sort = e.target.value; reloadPeople(); };
 render();
 load();
 </script>

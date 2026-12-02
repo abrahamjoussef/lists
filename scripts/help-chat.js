@@ -1,9 +1,9 @@
 // In-app help chat: questions about using Shared Lists, answered by the server from built-in English and
 // Arabic topics (server/Help/HelpTopics.cs). No AI.
 // The conversation lives only in this page while it is open; nothing is saved.
-import { askHelp } from "./data-store.js?v=66";
-import { t, lang } from "./translations.js?v=66";
-import { buttonWork, busyLook } from "./loading-feedback.js?v=66";
+import { askHelp } from "./data-store.js?v=67";
+import { t, lang } from "./translations.js?v=67";
+import { buttonWork, busyLook } from "./loading-feedback.js?v=67";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }

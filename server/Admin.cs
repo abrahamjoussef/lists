@@ -30,7 +30,7 @@ public sealed class Admins(IConfiguration config)
 /// </summary>
 public static class Admin
 {
-    public const int LogShown = 100, UsersShown = 200;
+    public const int LogShown = 100, UsersShown = 200, Days = 30;
 
     public record BanArgs(string? Reason);
     public record DeleteArgs(string? Confirm);
@@ -46,61 +46,116 @@ public static class Admin
             return ctx.HttpContext.RequestServices.GetRequiredService<Admins>().Is(email) ? await next(ctx) : Err("permission-denied", 403);
         });
 
-        g.MapGet("/stats", async (IAccountStore accounts, IDocumentStore store) =>
+        g.MapGet("/stats", async (IAccountStore accounts, IDocumentStore store, Admins admins) =>
         {
             var s = await Snapshot.TakeAsync(accounts, store);
             var now = DateTime.UtcNow;
-            int Seen(int days) => s.LastSeen.Values.Count(t => t > now.AddDays(-days));
-            int Joined(int days) => s.Accounts.Count(a => a.CreatedAt > now.AddDays(-days));
-            // sign-ups per day for the last 30 days (UTC days), oldest first
             var today = now.Date;
-            var signups = Enumerable.Range(0, 30).Select(i => today.AddDays(i - 29))
-                .Select(d => new { day = d.ToString("yyyy-MM-dd"), count = s.Accounts.Count(a => a.CreatedAt.Date == d) }).ToList();
+            int SeenWithin(TimeSpan span) => s.LastSeen.Values.Count(t => t > now - span);
+            int Joined(int days) => s.Accounts.Count(a => a.CreatedAt > now.AddDays(-days));
+            // the last 30 UTC days, oldest first. Days before activity was first recorded have no active/changes number (null).
+            var daily = Enumerable.Range(0, Days).Select(i => today.AddDays(i - (Days - 1))).Select(d =>
+            {
+                var rec = s.Activity.GetValueOrDefault(Activity.Day(d));
+                bool tracked = s.TrackedSince is not null && string.CompareOrdinal(Activity.Day(d), s.TrackedSince) >= 0;
+                return new
+                {
+                    day = Activity.Day(d),
+                    signups = s.Accounts.Count(a => a.CreatedAt.Date == d),
+                    active = tracked ? (int?)(rec?.Seen.Count ?? 0) : null,
+                    changes = tracked ? (int?)(rec?.Edits.Values.Sum() ?? 0) : null,
+                };
+            }).ToList();
+            var week = s.LastDays(7, today);
+            var kinds = new Dictionary<string, int>();
+            foreach (var d in week) foreach (var (k, n) in d.Kinds) kinds[k] = kinds.GetValueOrDefault(k) + n;
+            var groups = kinds.GroupBy(kv => GroupOf(kv.Key)).ToDictionary(g => g.Key, g => g.Sum(kv => kv.Value));
+            var o = s.Owners.Values;
             return Results.Ok(new
             {
-                users = new { total = s.Accounts.Count, banned = s.Accounts.Count(a => a.Banned), new7 = Joined(7), new30 = Joined(30) },
-                active = new { day = Seen(1), week = Seen(7), month = Seen(30) },
-                signups,
+                at = Ms(now), days = Days, trackedSince = s.TrackedSince,
+                people = new
+                {
+                    total = s.Accounts.Count, new7 = Joined(7), new30 = Joined(30),
+                    banned = s.Accounts.Count(a => a.Banned), admins = s.Accounts.Count(a => admins.Is(a.Email)),
+                    active1 = SeenWithin(TimeSpan.FromDays(1)), active7 = SeenWithin(TimeSpan.FromDays(7)), active30 = SeenWithin(TimeSpan.FromDays(30)),
+                },
                 content = new
                 {
-                    lists = s.Owners.Values.Sum(o => o.Lists), notebooks = s.Owners.Values.Sum(o => o.Notebooks),
-                    notes = s.Owners.Values.Sum(o => o.Notes), items = s.Owners.Values.Sum(o => o.Items),
-                    budgets = s.Owners.Values.Sum(o => o.Budgets), amounts = s.Owners.Values.Sum(o => o.Amounts),
+                    lists = o.Sum(x => x.Lists), items = o.Sum(x => x.Items), itemsDone = o.Sum(x => x.ItemsDone),
+                    notebooks = o.Sum(x => x.Notebooks), notes = o.Sum(x => x.Notes),
+                    budgets = o.Sum(x => x.Budgets), amounts = o.Sum(x => x.Amounts),
                 },
                 sharing = new
                 {
-                    shares = s.Owners.Values.Sum(o => o.Shares), sharers = s.Owners.Values.Count(o => o.Shares > 0),
-                    people = s.Owners.Values.Sum(o => o.People), invites = s.Owners.Values.Sum(o => o.Invites),
+                    shared = o.Sum(x => x.Shared), links = o.Sum(x => x.Shares), sharers = o.Count(x => x.Shares > 0),
+                    invites = o.Sum(x => x.Invites), invited = s.InvitedEmails.Count,
                 },
-                changes = new { day = s.Docs.Count(d => d.UpdatedAt > now.AddDays(-1)), week = s.Docs.Count(d => d.UpdatedAt > now.AddDays(-7)) },
-                at = Ms(now),
+                changes = new
+                {
+                    today = s.Activity.GetValueOrDefault(Activity.Day(today))?.Edits.Values.Sum() ?? 0,
+                    week = week.Sum(d => d.Edits.Values.Sum()),
+                    people = week.SelectMany(d => d.Edits.Keys).Distinct().Count(),
+                    groups,
+                },
+                daily,
             });
         });
 
-        g.MapGet("/users", async (string? q, ClaimsPrincipal u, IAccountStore accounts, IDocumentStore store, Admins admins) =>
+        // q: name, email or uid; filter: all | active (used the app in the last 7 days) | new (joined in the last 30 days)
+        // | banned | admins; sort: joined | seen | name | changes (in the last 7 days) | content (lists, notebooks and budgets)
+        g.MapGet("/users", async (string? q, string? filter, string? sort, ClaimsPrincipal u, IAccountStore accounts, IDocumentStore store, Admins admins) =>
         {
             var s = await Snapshot.TakeAsync(accounts, store);
             var bans = (await store.ListAsync("bans")).ToDictionary(b => b.Id, b => b.Data);
+            var now = DateTime.UtcNow;
+            var week = s.LastDays(7, now.Date);
+            int Changes(string uid) => week.Sum(d => d.Edits.GetValueOrDefault(uid));
+            DateTime? Seen(string uid) => s.LastSeen.TryGetValue(uid, out var t) ? t : null;
+            Owner Of(string uid) => s.Owners.GetValueOrDefault(uid) ?? new Owner();
             q = (q ?? "").Trim().ToLowerInvariant();
-            var match = s.Accounts
-                .Where(a => q == "" || a.Email.Contains(q) || a.DisplayName.ToLowerInvariant().Contains(q) || a.Uid == q)
-                .OrderByDescending(a => a.CreatedAt).ToList();
+            var found = s.Accounts
+                .Where(a => q == "" || a.Email.Contains(q) || a.DisplayName.ToLowerInvariant().Contains(q) || a.Uid == q).ToList();
+            bool Active(Account a) => Seen(a.Uid) > now.AddDays(-7);
+            bool New(Account a) => a.CreatedAt > now.AddDays(-30);
+            var counts = new
+            {
+                all = found.Count, active = found.Count(Active), @new = found.Count(New),
+                banned = found.Count(a => a.Banned), admins = found.Count(a => admins.Is(a.Email)),
+            };
+            IEnumerable<Account> match = (filter ?? "all") switch
+            {
+                "active" => found.Where(Active),
+                "new" => found.Where(New),
+                "banned" => found.Where(a => a.Banned),
+                "admins" => found.Where(a => admins.Is(a.Email)),
+                _ => found,
+            };
+            match = (sort ?? "joined") switch
+            {
+                "seen" => match.OrderByDescending(a => Seen(a.Uid) ?? DateTime.MinValue),
+                "name" => match.OrderBy(a => a.DisplayName == "" ? a.Email : a.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+                "changes" => match.OrderByDescending(a => Changes(a.Uid)).ThenByDescending(a => Seen(a.Uid) ?? DateTime.MinValue),
+                "content" => match.OrderByDescending(a => Of(a.Uid).Lists + Of(a.Uid).Notebooks + Of(a.Uid).Budgets).ThenByDescending(a => a.CreatedAt),
+                _ => match.OrderByDescending(a => a.CreatedAt),
+            };
+            var list = match.ToList();
             var me = u.FindFirstValue("uid");
             return Results.Ok(new
             {
-                total = match.Count,
-                users = match.Take(UsersShown).Select(a =>
+                total = list.Count, counts,
+                users = list.Take(UsersShown).Select(a =>
                 {
-                    var o = s.Owners.GetValueOrDefault(a.Uid) ?? new Owner();
+                    var o = Of(a.Uid);
                     var ban = bans.GetValueOrDefault(a.Uid);
                     return new
                     {
                         uid = a.Uid, email = a.Email, name = a.DisplayName, createdAt = Ms(a.CreatedAt),
-                        lastSeen = s.LastSeen.TryGetValue(a.Uid, out var t) ? Ms(t) : (long?)null,
+                        lastSeen = Seen(a.Uid) is DateTime t ? Ms(t) : (long?)null, changes7 = Changes(a.Uid),
                         banned = a.Banned, banReason = a.Banned ? (string?)ban?["reason"] : null, bannedAt = a.Banned ? (long?)ban?["at"] : null,
                         admin = admins.Is(a.Email), me = a.Uid == me,
                         lists = o.Lists, notebooks = o.Notebooks, budgets = o.Budgets, notes = o.Notes, items = o.Items, amounts = o.Amounts,
-                        people = o.People, shares = o.Shares,
+                        people = o.People, shares = o.Shares, shared = o.Shared, invites = o.Invites,
                     };
                 }),
             });
@@ -203,6 +258,7 @@ public static class Admin
             });
             changed.Add(path);
         }
+        await SharedLists.Activity.ForgetAsync(store, a.Uid);
         await accounts.DeleteAccountAsync(a.Uid);
         foreach (var p in changed) await ChangesHub.NotifyAsync(hub, p);
         return changed.Count;
@@ -219,63 +275,125 @@ public static class Admin
         }));
     }
 
+    /// <summary>Which group of the admin page's "Changes" an action belongs to.</summary>
+    public static string GroupOf(string action) => action.Split('.')[0] switch
+    {
+        "item" or "items" => "items",
+        "entry" or "budget" => "budgets",
+        "note" => "notes",
+        "list" => "lists",
+        "share" or "invite" or "member" => "sharing",
+        _ => "other",
+    };
+
     sealed class Owner
     {
-        public int Lists, Notebooks, Budgets, Notes, Items, Amounts, People, Shares, Invites;
+        public int Lists, Notebooks, Budgets, Notes, Items, ItemsDone, Amounts, People, Shares, Shared, Invites;
     }
+
+    sealed record Day(Dictionary<string, long> Seen, Dictionary<string, int> Edits, Dictionary<string, int> Kinds);
 
     /// <summary>Everything the numbers are worked out from, read once per request (the app is small enough for that).</summary>
     sealed record Snapshot(IReadOnlyList<Account> Accounts, IReadOnlyDictionary<string, DateTime> LastSeen,
-        IReadOnlyList<DocInfo> Docs, Dictionary<string, Owner> Owners)
+        Dictionary<string, Owner> Owners, IReadOnlyDictionary<string, Day> Activity, string? TrackedSince, IReadOnlySet<string> InvitedEmails)
     {
+        /// <summary>The activity records of the last n UTC days, today included.</summary>
+        public List<Day> LastDays(int n, DateTime today) =>
+            Enumerable.Range(0, n).Select(i => Activity.GetValueOrDefault(SharedLists.Activity.Day(today.AddDays(-i)))).OfType<Day>().ToList();
+
         public static async Task<Snapshot> TakeAsync(IAccountStore accounts, IDocumentStore store)
         {
             var accts = await accounts.ListAccountsAsync();
-            var seen = await accounts.LastSeenAsync();
-            var docs = await store.ScanAsync("");
+            var uids = accts.Select(a => a.Uid).ToHashSet();
+            var emails = accts.Select(a => a.Email).ToHashSet();
             var owners = new Dictionary<string, Owner>();
             Owner O(string uid) => owners.TryGetValue(uid, out var o) ? o : owners[uid] = new Owner();
+            static bool True(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var b) && b;
 
-            // lists, notebooks and budgets: ulists/{owner}/lists/{id}; the main list counts when it has a record or items
+            // activity/{day}: who used the app and what they changed (see Activity.cs)
+            var activity = new Dictionary<string, Day>();
+            foreach (var (id, d) in await store.ListAsync(SharedLists.Activity.Root))
+                activity[id] = new Day(
+                    (d["seen"] as JsonObject ?? []).Where(kv => uids.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => (long?)kv.Value ?? 0),
+                    (d["edits"] as JsonObject ?? []).Where(kv => uids.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => (int?)kv.Value ?? 0),
+                    (d["kinds"] as JsonObject ?? []).ToDictionary(kv => kv.Key, kv => (int?)kv.Value ?? 0));
+            var trackedSince = activity.Keys.Order(StringComparer.Ordinal).FirstOrDefault();
+
+            // last time each person used the app: the activity records, and for the time before they were kept,
+            // the sign-in sessions (a session's expiry is pushed back at most once a day, so that is up to a day behind)
+            var seen = new Dictionary<string, DateTime>();
+            foreach (var (uid, t) in await accounts.LastSeenAsync()) if (uids.Contains(uid)) seen[uid] = t;
+            foreach (var day in activity.Values)
+                foreach (var (uid, ms) in day.Seen)
+                {
+                    var t = DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime;
+                    if (!seen.TryGetValue(uid, out var cur) || t > cur) seen[uid] = t;
+                }
+
+            // lists, notebooks and budgets that exist: ulists/{owner}/lists/{id} without deleted:true.
+            // The old main list (ulists/{owner}/items) counts as a list when it has no record but has items.
+            var kinds = new Dictionary<string, string>();   // "{owner}/{id}" -> list | notes | budget
             var mainRecord = new HashSet<string>();
-            var budgets = new HashSet<string>();   // "{owner}/{id}" of each budget, so its amounts aren't counted as items
             foreach (var (path, data) in await store.FindAsync("ulists/*/lists"))
             {
-                var owner = DocPath.Split(path)[1];
-                if (DocPath.Id(path) == "main") mainRecord.Add(owner);
-                if (data["deleted"] is JsonValue dv && dv.TryGetValue<bool>(out var del) && del) continue;
-                switch ((string?)data["type"])
-                {
-                    case "notes": O(owner).Notebooks++; break;
-                    case "budget": O(owner).Budgets++; budgets.Add(owner + "/" + DocPath.Id(path)); break;
-                    default: O(owner).Lists++; break;
-                }
+                var owner = DocPath.Split(path)[1]; var id = DocPath.Id(path);
+                if (id == "main") mainRecord.Add(owner);
+                if (!uids.Contains(owner) || True(data["deleted"])) continue;
+                kinds[owner + "/" + id] = (string?)data["type"] switch { "notes" => "notes", "budget" => "budget", _ => "list" };
             }
-            // what each person owns: ulists/{owner}/... items, budget amounts and notes (main list and extra lists alike)
-            var hasMainItems = new HashSet<string>();
-            foreach (var d in docs)
+            var mainItems = await store.FindAsync("ulists/*/items");
+            foreach (var (path, _) in mainItems)
             {
-                var s = DocPath.Split(d.Path);
-                if (s.Length < 4 || s[0] != "ulists") continue;
-                var coll = s[^2];
-                if (coll == "items")
-                {
-                    if (s.Length == 4) hasMainItems.Add(s[1]);
-                    if (s.Length == 6 && s[2] == "lists" && budgets.Contains(s[1] + "/" + s[3])) O(s[1]).Amounts++;
-                    else O(s[1]).Items++;
-                }
-                else if (coll == "notes") O(s[1]).Notes++;
+                var owner = DocPath.Split(path)[1];
+                if (uids.Contains(owner) && !mainRecord.Contains(owner)) kinds.TryAdd(owner + "/main", "list");
             }
-            foreach (var owner in hasMainItems.Except(mainRecord)) O(owner).Lists++;
-            // sharing: users/{owner}.members (people), .access[person][list] (one share each), .invites (not signed up yet)
+            foreach (var (key, kind) in kinds)
+            {
+                var o = O(key[..key.IndexOf('/')]);
+                if (kind == "notes") o.Notebooks++; else if (kind == "budget") o.Budgets++; else o.Lists++;
+            }
+
+            // items, budget amounts and notes, only on lists that still exist (leftovers of deleted lists aren't counted)
+            string? KindOf(string path)
+            {
+                var s = DocPath.Split(path);   // ulists/{owner}/items/{id} or ulists/{owner}/lists/{list}/{items|notes}/{id}
+                var key = s.Length == 4 ? s[1] + "/main" : s[1] + "/" + s[3];
+                return kinds.GetValueOrDefault(key);
+            }
+            foreach (var (path, data) in mainItems.Concat(await store.FindAsync("ulists/*/lists/*/items")))
+            {
+                var kind = KindOf(path); if (kind is null) continue;
+                var o = O(DocPath.Split(path)[1]);
+                if (kind == "budget") o.Amounts++;
+                else { o.Items++; if (True(data["done"])) o.ItemsDone++; }
+            }
+            foreach (var (path, _) in await store.FindAsync("ulists/*/lists/*/notes"))
+                if (KindOf(path) == "notes") O(DocPath.Split(path)[1]).Notes++;
+
+            // sharing, from each owner's profile users/{owner}:
+            //   members: the people on their People page (accounts that still exist)
+            //   access[person][list] = edit | view: one share per person per list, notebook or budget that still exists
+            //   invites[email]: people invited before they had an account. Someone who has since signed up but whose
+            //   invite the inviter's app hasn't turned into a share yet (invites.settle) isn't waiting any more.
+            var invited = new HashSet<string>();
             foreach (var (path, prof) in await store.FindAsync("users"))
             {
-                var o = O(DocPath.Id(path));
-                o.People = (prof["members"] as JsonObject)?.Count ?? 0;
-                o.Shares = (prof["access"] as JsonObject)?.Sum(kv => (kv.Value as JsonObject)?.Count ?? 0) ?? 0;
-                o.Invites = (prof["invites"] as JsonObject)?.Count ?? 0;
+                var owner = DocPath.Id(path);
+                if (!uids.Contains(owner)) continue;
+                var o = O(owner);
+                o.People = (prof["members"] as JsonObject)?.Count(kv => uids.Contains(kv.Key) && kv.Key != owner) ?? 0;
+                var shared = new HashSet<string>();
+                foreach (var (fid, acc) in prof["access"] as JsonObject ?? [])
+                {
+                    if (!uids.Contains(fid) || fid == owner || acc is not JsonObject lists) continue;
+                    foreach (var (lid, role) in lists)
+                        if ((string?)role is "edit" or "view" && kinds.ContainsKey(owner + "/" + lid)) { o.Shares++; shared.Add(lid); }
+                }
+                o.Shared = shared.Count;
+                foreach (var (email, _) in prof["invites"] as JsonObject ?? [])
+                    if (!emails.Contains(email)) { o.Invites++; invited.Add(email); }
             }
-            return new Snapshot(accts, seen, docs, owners);
+            return new Snapshot(accts, seen, owners, activity, trackedSince, invited);
         }
     }
 }

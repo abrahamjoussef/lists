@@ -42,7 +42,7 @@ public static partial class Actions
     public static void Map(WebApplication app)
     {
         app.MapPost("/api/act/{name}", async (string name, JsonObject? args, ClaimsPrincipal u, HttpContext http,
-            Rules rules, IDocumentStore store, IAccountStore accounts, IHubContext<ChangesHub> hub) =>
+            Rules rules, IDocumentStore store, IAccountStore accounts, IHubContext<ChangesHub> hub, Activity activity) =>
         {
             var acct = await accounts.FindByUidAsync(u.FindFirstValue("uid")!);
             if (acct is null) return Results.Unauthorized();
@@ -51,6 +51,7 @@ public static partial class Actions
             {
                 if (!Handlers.TryGetValue(name, out var handler)) throw new ActionError("invalid-argument");
                 var result = await handler(a);
+                await activity.ChangedAsync(acct.Uid, name);   // counted on the admin page
                 return Results.Ok(new { result, changed = a.Changed });
             }
             catch (ActionError e) { return Results.Json(new { code = e.Code }, statusCode: e.Status); }

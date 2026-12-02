@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using SharedLists.Auth;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace SharedLists.Tests;
@@ -77,25 +78,109 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
 
         var after = await Ok(boss.Http.GetAsync("/api/admin/stats"));
         int D(string a, string b) => (int)after[a]![b]! - (int)before[a]![b]!;
-        Assert.Equal(2, D("users", "total"));
-        Assert.Equal(2, D("users", "new7"));
-        Assert.Equal(2, D("active", "day"));
+        Assert.Equal(2, D("people", "total"));
+        Assert.Equal(2, D("people", "new7"));
+        Assert.Equal(2, D("people", "active1"));
         Assert.Equal(1, D("content", "lists"));       // Trip: new accounts have no main list
         Assert.Equal(1, D("content", "notebooks"));
         Assert.Equal(1, D("content", "notes"));
         Assert.Equal(1, D("content", "items"));       // budget amounts are counted on their own, not as items
         Assert.Equal(1, D("content", "budgets"));
         Assert.Equal(2, D("content", "amounts"));
-        Assert.Equal(1, D("sharing", "shares"));
+        Assert.Equal(1, D("sharing", "links"));
+        Assert.Equal(1, D("sharing", "shared"));
         Assert.Equal(1, D("sharing", "invites"));
-        Assert.Equal(30, ((JsonArray)after["signups"]!).Count);
-        Assert.True((int)after["signups"]![29]!["count"]! >= 2);
+        Assert.Equal(1, D("sharing", "invited"));
+        // nine changes saved by Ann; Bob's profile.ensure is the app's housekeeping, not a change
+        Assert.Equal(9, D("changes", "week"));
+        Assert.Equal(9, D("changes", "today"));
+        var daily = (JsonArray)after["daily"]!;
+        Assert.Equal(30, daily.Count);
+        Assert.True((int)daily[29]!["signups"]! >= 2);
+        Assert.True((int)daily[29]!["changes"]! >= 9);
+        Assert.NotNull(after["trackedSince"]);
 
         var row = await UserRow(boss, ann.Email);
         Assert.Equal("Ann", (string)row["name"]!);
         Assert.Equal(1, (int)row["lists"]!); Assert.Equal(1, (int)row["notebooks"]!); Assert.Equal(1, (int)row["people"]!);
         Assert.Equal(1, (int)row["budgets"]!); Assert.Equal(2, (int)row["amounts"]!); Assert.Equal(1, (int)row["items"]!);
+        Assert.Equal(9, (int)row["changes7"]!);
         Assert.False((bool)row["banned"]!); Assert.NotNull(row["lastSeen"]);
+    }
+
+    [Fact]
+    public async Task Changes_count_saved_actions_not_records_touched()
+    {
+        var boss = await Register(Boss, "Boss");
+        var ann = await Register(name: "Ann");
+        var before = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        // opening the app (profile.ensure) and reading notifications touch records but aren't changes
+        for (int i = 0; i < 3; i++) await Ok(Act(ann, "profile.ensure", new { }));
+        await Ok(Act(ann, "inbox.read", new { all = true }));
+        // the same item edited three times is three changes
+        await Ok(Act(ann, "list.create", new { id = "shop", name = "Shop", type = "shopping" }));
+        await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "shop", id = "i1", name = "Milk", qty = 1 }));
+        await Ok(Act(ann, "item.update", new { owner = ann.Uid, list = "shop", id = "i1", name = "Oat milk" }));
+        await Ok(Act(ann, "item.update", new { owner = ann.Uid, list = "shop", id = "i1", name = "Soy milk" }));
+        // a refused action isn't counted
+        Assert.False((await Act(ann, "item.update", new { owner = ann.Uid, list = "shop", id = "nope", name = "x" })).IsSuccessStatusCode);
+
+        var after = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        Assert.Equal(4, (int)after["changes"]!["week"]! - (int)before["changes"]!["week"]!);
+        Assert.Equal(3, (int)after["changes"]!["groups"]!["items"]! - ((int?)before["changes"]!["groups"]!["items"] ?? 0));
+        Assert.Equal(4, (int)(await UserRow(boss, ann.Email))["changes7"]!);
+    }
+
+    [Fact]
+    public async Task Leftovers_and_settled_invites_are_not_counted()
+    {
+        var boss = await Register(Boss, "Boss");
+        var ann = await Register(name: "Ann");
+        await Ok(Act(ann, "profile.ensure", new { }));
+        var before = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        await Ok(Act(ann, "list.create", new { id = "gone", name = "Gone", type = "todo" }));
+        await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "gone", id = "i1", name = "A", qty = 1 }));
+        await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "gone", id = "i2", name = "B", qty = 1 }));
+        await Ok(Act(ann, "item.tick", new { owner = ann.Uid, list = "gone", id = "i2", done = true, day = "2026-12-02" }));
+        var mid = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        Assert.Equal(2, (int)mid["content"]!["items"]! - (int)before["content"]!["items"]!);
+        Assert.Equal(1, (int)mid["content"]!["itemsDone"]! - (int)before["content"]!["itemsDone"]!);
+        await Ok(Act(ann, "list.delete", new { id = "gone" }));
+
+        // an invite whose person has signed up since, before Ann's app turned it into a share
+        var later = NewEmail();
+        await Ok(Act(ann, "list.create", new { id = "trip", name = "Trip", type = "packing" }));
+        await Ok(Act(ann, "share.add", new { email = later, role = "view", list = "trip" }));
+        Assert.Equal(1, (int)(await Ok(boss.Http.GetAsync("/api/admin/stats")))["sharing"]!["invited"]! - (int)before["sharing"]!["invited"]!);
+        await Register(later, "Later");
+
+        var after = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        Assert.Equal((int)before["content"]!["items"]!, (int)after["content"]!["items"]!);
+        Assert.Equal((int)before["content"]!["lists"]! + 1, (int)after["content"]!["lists"]!);
+        Assert.Equal((int)before["sharing"]!["invited"]!, (int)after["sharing"]!["invited"]!);
+    }
+
+    [Fact]
+    public async Task People_can_be_filtered_and_sorted()
+    {
+        var boss = await Register(Boss, "Boss");
+        var zed = await Register(name: "Zed Busy");
+        var amy = await Register(name: "Amy Quiet");
+        await Ok(Act(zed, "list.create", new { id = "a", name = "A", type = "todo" }));
+        await Ok(Act(zed, "item.add", new { owner = zed.Uid, list = "a", id = "i1", name = "x", qty = 1 }));
+        await Ok(boss.Http.PostAsJsonAsync($"/api/admin/users/{amy.Uid}/ban", new { reason = "" }));
+
+        var banned = await Ok(boss.Http.GetAsync("/api/admin/users?filter=banned"));
+        Assert.Contains(((JsonArray)banned["users"]!), r => (string)r!["uid"]! == amy.Uid);
+        Assert.All((JsonArray)banned["users"]!, r => Assert.True((bool)r!["banned"]!));
+        Assert.True((int)banned["counts"]!["banned"]! >= 1);
+        var admins = await Ok(boss.Http.GetAsync("/api/admin/users?filter=admins"));
+        Assert.All((JsonArray)admins["users"]!, r => Assert.True((bool)r!["admin"]!));
+        var busy = await Ok(boss.Http.GetAsync("/api/admin/users?sort=changes"));
+        var first = ((JsonArray)busy["users"]!)[0]!;
+        Assert.True((int)first["changes7"]! >= 2);
+        var byName = ((JsonArray)(await Ok(boss.Http.GetAsync("/api/admin/users?sort=name&q=quiet")))["users"]!);
+        Assert.Equal(amy.Uid, (string)byName.Single()!["uid"]!);
     }
 
     [Fact]
@@ -175,6 +260,10 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         var bobProfile = (JsonObject)(await Ok(bob.Http.GetAsync($"/api/doc?path=users/{bob.Uid}")))["data"]!;
         Assert.False((bobProfile["members"] as JsonObject)?.ContainsKey(ann.Uid) ?? false);
         Assert.Empty(((JsonArray)(await Ok(boss.Http.GetAsync("/api/admin/users?q=" + ann.Email)))["users"]!));
+        // and nothing of hers is left in the activity records
+        var store = f.Services.GetRequiredService<SharedLists.Data.IDocumentStore>();
+        foreach (var (_, day) in await store.ListAsync("activity"))
+            Assert.DoesNotContain(ann.Uid, day.ToJsonString());
         // the email can be used for a new account
         res = await f.CreateClient().PostAsJsonAsync("/api/auth/register", new { email = ann.Email, password = "secret2", name = "Ann", termsVersion = Terms.Version });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
