@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#14231B;--paper:#F7F5EF;--paper2:#ECE8DD;--card:#FFFDF8;--line:#DDD7C8;--green:#4f46e5;--green-d:#3730a3;--green-l:#e0e7ff;--amber:#E8A33D;--muted:#4B5A51;--cream:#F4F1E8}
+:root{--ink:#14231B;--paper:#F7F5EF;--paper2:#ECE8DD;--card:#FFFDF8;--line:#DDD7C8;--green:#0284c7;--green-d:#075985;--green-l:#e0f2fe;--amber:#E8A33D;--muted:#4B5A51;--cream:#F4F1E8}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -149,7 +149,7 @@ footer{padding:28px 0 40px;text-align:center;color:var(--muted);font-size:14px}
 @media (max-width:420px){ .panel{padding:28px} .final .box{padding:48px 22px} }
 video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 </style>
-<script src="../scripts/themes.js?v=72"></script>
+<script src="../scripts/themes.js?v=73"></script>
 </head>
 <body>
 <nav><div class="wrap">
@@ -257,7 +257,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
     <details><summary data-i="q10">Do I have to agree to anything?</summary><p data-i-html="a10">Yes, once, when you create an account: you tick “I agree” to the short <a href="../terms/">Terms of use</a> and <a href="../terms/#privacy">Privacy note</a>. They say your lists stay yours, only the people you choose can see them, and there are no ads or selling of data. You need to be 13 or older.</p></details>
     <details><summary data-i="q11">Where can I get help inside the app?</summary><p data-i="a11">Tap 💬 at the top of the app, or Help in your name menu. The help chat answers questions about using Tickwise — lists, notebooks, budgets, sharing and your account — in English or Arabic, and suggests common questions to tap.</p></details>
     <details><summary data-i="q12">How do I know what others changed?</summary><p data-i="a12">Tap the bell 🔔 at the top of the app. A red number shows how many are new. It lists when someone shares a list or notebook with you, adds or ticks off items, writes, edits, restores or deletes a note, or stops sharing. Tap one to open that list, notebook or note, or use Mark all as read and Clear all. Your own changes never show there. Something new that arrives while the app is open also shows in a short message at the bottom.</p></details>
-    <details><summary data-i="q16">Can I change the app’s colour?</summary><p data-i="a16">Yes. Tap your name at the top of the app and pick a colour under “App colour”: Indigo, Ocean, Sunset, Plum or Green. The app, its logo and this site change to match, in light and dark mode. The choice is kept on that phone or computer.</p></details>
+    <details><summary data-i="q16">Can I change the app’s colour?</summary><p data-i="a16">Yes. Tap your name at the top of the app and pick a colour under “App colour”: Ocean (the default), Indigo, Sunset, Plum or Green. The app, its logo and this site change to match, in light and dark mode. The choice is kept on that phone or computer.</p></details>
   </div>
 </div></section>
 
@@ -316,7 +316,7 @@ const AR = {
   q6:'هل أستطيع حذف القوائم والدفاتر؟', a6:'نعم. اضغط ✎ على أي قائمة أو دفتر ثم زر «حذف» الأحمر. صاحبه فقط يستطيع ذلك. تظهر رسالة قصيرة في الأسفل تؤكد ما حُذف («تم حذف القائمة.» أو «تم حذف الدفتر.» أو «تم حذف الملاحظة.») ثم تختفي وحدها. وتُحذف الميزانيات بالطريقة نفسها. ويمكنك حذف كل شيء والبدء من جديد بـ«+ أنشئ قائمة أو دفترًا أو ميزانية».',
   q7:'ما أنواع القوائم التي أستطيع إنشاءها؟', a7:'قوائم تسوق، ومهام، وتجهيز سفر، ومناسبات. لكل نوع أقسامه واقتراحاته، ويمكنك تغيير نوع القائمة في أي وقت من ✎. ولما تكتبه بدل أن تعلّم عليه، أنشئ دفتر ملاحظات: اضغط «+ جديد» ثم «دفتر ملاحظات». ولجمع المبالغ أنشئ ميزانية: اضغط «+ جديد» ثم «ميزانية».',
   q14:'هل أستطيع متابعة ما نصرفه؟', a14:'نعم، بالميزانية. اضغط «+ جديد» ثم «ميزانية»، وسمِّها، ويمكنك وضع حد وعملة. أضف كل مبلغ مع ما صُرف عليه، مثل «قهوة ١٢٫٥». يظهر في الأعلى المجموع والمتبقي من الحد وشريط يصبح أحمر إذا تجاوزت الحد. اضغط على أي مبلغ لتعديله أو حذفه. شارك الميزانية مثل أي قائمة، والجرس يخبرك عندما يضيف أحد مبلغًا.',
-  q16:'هل أستطيع تغيير لون التطبيق؟', a16:'نعم. اضغط اسمك في أعلى التطبيق واختر لونًا تحت «لون التطبيق»: نيلي، أزرق، مرجاني، بنفسجي أو أخضر. يتغيّر التطبيق وشعاره وهذا الموقع ليتناسب معه، في الوضع الفاتح والداكن. يُحفظ اختيارك على ذلك الجوال أو الكمبيوتر.',
+  q16:'هل أستطيع تغيير لون التطبيق؟', a16:'نعم. اضغط اسمك في أعلى التطبيق واختر لونًا تحت «لون التطبيق»: أزرق (الافتراضي)، نيلي، مرجاني، بنفسجي أو أخضر. يتغيّر التطبيق وشعاره وهذا الموقع ليتناسب معه، في الوضع الفاتح والداكن. يُحفظ اختيارك على ذلك الجوال أو الكمبيوتر.',
   q15:'ماذا يحدث للميزانية في نهاية الشهر؟', a15:'اضغط «ابدأ شهرًا جديدًا». تُحفظ المبالغ حتى الآن في سجل الميزانية مع مجموعها وحدّها، وتبدأ الميزانية من صفر. صاحب الميزانية فقط يستطيع ذلك.',
   q8:'هل أستطيع استرجاع نسخة سابقة من ملاحظة؟', a8:'نعم. افتح الملاحظة واضغط «السجل». سترى كل نسخة محفوظة، ومن كتبها وماذا تغيّر، ويمكنك استرجاع أي منها. وتبويب «السجل» في الدفتر يعرض من أنشأ أو غيّر أو استرجع أو حذف كل ملاحظة.',
   q9:'أين تُحفظ بياناتي؟', a9:'على Microsoft Azure: التطبيق يعمل على Azure App Service، وحسابك وقوائمك وملاحظاتك محفوظة في قاعدة بيانات Azure SQL في السويد. وكلمات المرور تُحفظ بصيغة مشفّرة آمنة فقط.',
@@ -353,35 +353,35 @@ const CUE_SETS={
  en:[
   [0.3, "Meet Tickwise. Lists, notebooks and budgets you share with the people you choose."],
   [7, "Everything it does is right there on the welcome screen. Tap Get started, and you’re in."],
-  [16.5, "Add things the way you’d say them. Two milk, full fat. It sorts out the rest."],
-  [24.1, "Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away."],
-  [32.5, "Everything you finish is saved in History, so nothing gets lost."],
-  [38.1, "One New button makes everything. A list to tick off, a notebook to write in, or a budget."],
-  [45.3, "Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type."],
-  [55.3, "Budgets add up what you spend. Set a limit, and it shows how much is left."],
-  [63.8, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
-  [73, "When Omar adds to the note on his phone, it updates on yours straight away."],
-  [80.8, "And the bell tells you what others changed. Tap one to go straight to it."],
-  [91.7, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [102.8, "It speaks Arabic and English, too."],
-  [107.8, "And pick the colour you like. Indigo, ocean, sunset, plum or green."],
-  [115, "It’s free. Give it a try!"]
+  [16.4, "Add things the way you’d say them. Two milk, full fat. It sorts out the rest."],
+  [24, "Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away."],
+  [32.4, "Everything you finish is saved in History, so nothing gets lost."],
+  [38, "One New button makes everything. A list to tick off, a notebook to write in, or a budget."],
+  [45.2, "Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type."],
+  [55.2, "Budgets add up what you spend. Set a limit, and it shows how much is left."],
+  [63.6, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
+  [72.8, "When Omar adds to the note on his phone, it updates on yours straight away."],
+  [80.7, "And the bell tells you what others changed. Tap one to go straight to it."],
+  [91.6, "Every change is kept. See who changed what, and bring back any earlier version."],
+  [102.6, "It speaks Arabic and English, too."],
+  [107.6, "And pick the colour you like. Ocean, indigo, sunset, plum or green."],
+  [114.8, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «تيكوايز». قوائم ودفاتر ملاحظات وميزانيات تشاركها مع اللي تختارهم."],
   [6.5, "كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز."],
-  [15.8, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
+  [15.9, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
   [22.2, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
-  [29, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
+  [29.1, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
   [34.5, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية."],
-  [41, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
+  [41.1, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
   [51, "والميزانية تجمع لك مصاريفك. حط لها حد، وتقول لك كم باقي."],
   [58.9, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
   [67.6, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
   [74.6, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
   [85.5, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [96.5, "ويدعم العربي والإنجليزي."],
-  [101.5, "واختر اللون اللي يعجبك: نيلي، أزرق، مرجاني، بنفسجي أو أخضر."],
+  [96.6, "ويدعم العربي والإنجليزي."],
+  [101.6, "واختر اللون اللي يعجبك: أزرق، نيلي، مرجاني، بنفسجي أو أخضر."],
   [108.8, "وهو مجاني. جرّبه الحين!"]
  ]
 };

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tickwise admin</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#0284c7">
 <link rel="icon" href="../icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -19,9 +19,9 @@
   Everything but ../scripts/loading-feedback.js is in this one file.
 -->
 <style>
-:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--soft:#f1eee6;--green:#4f46e5;--green-l:#e0e7ff;--red:#d9534f;--red-l:#fbeceb;--red-line:#f1c9c7;--red-ink:#c0392b;--amber:#9a6a12;--amber-l:#fbf0d9;--blue:#2f6fb3;--blue-l:#e5eef8;--shadow:0 1px 2px rgba(20,30,25,.05)}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:var(--accent-dark,#818cf8);--green-l:#262a52;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none} }
-:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:var(--accent-dark,#818cf8);--green-l:#262a52;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none}
+:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--soft:#f1eee6;--green:#0284c7;--green-l:#e0f2fe;--red:#d9534f;--red-l:#fbeceb;--red-line:#f1c9c7;--red-ink:#c0392b;--amber:#9a6a12;--amber-l:#fbf0d9;--blue:#2f6fb3;--blue-l:#e5eef8;--shadow:0 1px 2px rgba(20,30,25,.05)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:var(--accent-dark,#38bdf8);--green-l:#0f3047;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none} }
+:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:var(--accent-dark,#38bdf8);--green-l:#0f3047;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 html[lang=ar] body,html[lang=ar] button,html[lang=ar] input,html[lang=ar] select{font-family:Tajawal,Nunito,system-ui,sans-serif}
@@ -259,7 +259,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .loading-state{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:700}
 .loading-state .spin{width:20px;height:20px;border-width:2.5px;color:var(--green)}
 </style>
-<script src="../scripts/themes.js?v=72"></script>
+<script src="../scripts/themes.js?v=73"></script>
 </head>
 <body>
 <header><div class="in">
@@ -321,7 +321,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drName" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=72';
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=73';
 const T = {
   en: {
     app: 'Tickwise', badge: 'Admin', refresh: 'Refresh', loading: 'Loading…', pageTitle: 'Tickwise admin', langBtn: 'عربي',

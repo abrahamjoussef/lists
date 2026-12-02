@@ -12,14 +12,14 @@
     plum:   { a:'#8b3fd9', d:'#6423a8', l:'#f1e7fd', dl:'#35214d', hi:'#d8b4fe', h2:'#5b21b6', ad:'#b57bf0', paper:'#e9d5ff', fold:'#d8b4fe', g1:'#a855f7' },
     green:  { a:'#1f8a5b', d:'#166b46', l:'#e3f3ea', dl:'#1c3a2b', hi:'#8fe0b6', h2:'#14603f', ad:'#3fb27f', paper:'#bbf7d0', fold:'#86efac', g1:'#2bb57a' }
   };
-  var ORDER = ['indigo', 'ocean', 'sunset', 'plum', 'green'];
-  var DEFAULT = 'indigo';
+  var ORDER = ['ocean', 'indigo', 'sunset', 'plum', 'green'];
+  var DEFAULT = 'ocean';
 
   function saved(){ try { var s = localStorage.getItem('listsTheme'); if (THEMES[s]) return s; } catch (e) {} return DEFAULT; }
 
   // where the pages live relative to this script, so icons resolve from /, /about/, /admin/ and /terms/
   var base = (function(){ var s = document.currentScript && document.currentScript.src; return s ? s.replace(/scripts\/themes\.js.*$/, '') : '/'; })();
-  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=72'; }
+  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=73'; }
 
   function apply(name){
     if (!THEMES[name]) name = DEFAULT;

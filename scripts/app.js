@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=72";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=72";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=72";
-import { openHelp } from "./help-chat.js?v=72";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=72";
-import { startInbox, bellButton } from "./notifications.js?v=72";
-import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=72";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=72";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=73";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=73";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=73";
+import { openHelp } from "./help-chat.js?v=73";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=73";
+import { startInbox, bellButton } from "./notifications.js?v=73";
+import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=73";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=73";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'indigo')+'.svg?v=72'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=73'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1175,7 +1175,7 @@ function renderSwitcher(){
   }
   box.classList.toggle('hidden', all.length<2);
   const sb=$('shareBtn');
-  if (sb){ sb.innerHTML=ICON.people; const n=sharePeople().length; if(n) sb.appendChild(el('span','count',String(n))); }
+  if (sb){ sb.innerHTML=ICON.people; }   // no number on it: a badge there read like an unread notification (the bell has those)
   updateTitle();
 }
 function updateTitle(){
@@ -1460,7 +1460,7 @@ function addToolbar(){
   // Sharing sits in the top bar; the people row below only appears when someone shares with me
   const share=el('button','chip share-btn'); share.type='button'; share.id='shareBtn'; share.setAttribute('aria-haspopup','dialog');
   share.setAttribute('aria-label', t('sharingBtn')); share.title=t('sharingBtn'); share.onclick=openSharing;
-  bar.append(ub, bellButton(), share, sb, hb);
+  bar.append(ub, bellButton(), share, hb);
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
@@ -1475,8 +1475,10 @@ function addToolbar(){
   bar.classList.add('topbar'); const hdr=document.querySelector('header'); hdr.before(bar);
   // the people row and the list tabs come first; the open list's title, description and tabs follow under them
   hdr.before(nav); hdr.querySelector('.top').after(ld); $('status').before(sr);
+  // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
+  const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'indigo')+'.svg?v=72'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=73'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){

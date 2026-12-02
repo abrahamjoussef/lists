@@ -256,8 +256,8 @@ await hold(said, 800);
 said = await step('theme');
 await tap(app.locator('#userBtn'), { wait: 700 });
 await app.locator('#userSheet .theme-pick').scrollIntoViewIfNeeded();
-for (const n of ['ocean', 'sunset', 'plum']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
-await tap(app.locator('#userSheet .theme-swatch[data-theme="indigo"]'), { wait: 900 });
+for (const n of ['indigo', 'sunset', 'plum']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
+await tap(app.locator('#userSheet .theme-swatch[data-theme="ocean"]'), { wait: 900 });
 await tap(app.locator('#userSheet .u-close'), { wait: 400 });
 await hold(said, 600);
 

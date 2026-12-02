@@ -165,9 +165,9 @@ export const SLIDES = [
       note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا أو ميزانية»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:theme'], ar: ['en:items', 'ar:theme'] },
-    en: { kicker: 'Step 13 · Language & colour', h: 'Your language, your colour', ol: ['Tap **عربي** or **English** — on the welcome screen, or in your name menu.', 'The whole layout switches to right-to-left with an Arabic font, and Arabic digits work.', 'Tap your name › **App colour**: Indigo, Ocean, Sunset, Plum or Green.', 'Each phone remembers its own language and colour.'],
+    en: { kicker: 'Step 13 · Language & colour', h: 'Your language, your colour', ol: ['Tap **عربي** or **English** — on the welcome screen, or in your name menu.', 'The whole layout switches to right-to-left with an Arabic font, and Arabic digits work.', 'Tap your name › **App colour**: Ocean, Indigo, Sunset, Plum or Green.', 'Each phone remembers its own language and colour.'],
       note: 'Two people can use different languages and colours on the same shared list.' },
-    ar: { kicker: 'الخطوة ١٣ · اللغة واللون', h: 'لغتك ولونك', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو من قائمة اسمك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي، والأرقام العربية تعمل.', 'اضغط اسمك › **لون التطبيق**: نيلي، أزرق، مرجاني، بنفسجي أو أخضر.', 'كل جوال يتذكر لغته ولونه.'],
+    ar: { kicker: 'الخطوة ١٣ · اللغة واللون', h: 'لغتك ولونك', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو من قائمة اسمك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي، والأرقام العربية تعمل.', 'اضغط اسمك › **لون التطبيق**: أزرق، نيلي، مرجاني، بنفسجي أو أخضر.', 'كل جوال يتذكر لغته ولونه.'],
       note: 'شخصان يمكنهما استخدام لغتين ولونين مختلفين على القائمة المشتركة نفسها.' } },
 
   { kind: 'faq',
