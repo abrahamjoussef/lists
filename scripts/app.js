@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=69";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=69";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=69";
-import { openHelp } from "./help-chat.js?v=69";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=69";
-import { startInbox, bellButton } from "./notifications.js?v=69";
-import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=69";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=69";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=70";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=70";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=70";
+import { openHelp } from "./help-chat.js?v=70";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=70";
+import { startInbox, bellButton } from "./notifications.js?v=70";
+import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=70";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=70";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -207,7 +207,7 @@ function itemRow(it){
   body.appendChild(nm);
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta = el('div','meta');
-  if (mode==='plan' && it.addedBy && names[it.addedBy]) { const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
+  if (mode==='plan' && showWho() && it.addedBy && names[it.addedBy]) { const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
   if (it.done && it.doneBy && names[it.doneBy]) meta.appendChild(el('span',null,'✓ '+(it.doneBy===me?t('you'):names[it.doneBy].split(' ')[0])));
   if (meta.childNodes.length) body.appendChild(meta);
   if (!ro) body.onclick = ()=> mode==='tick' ? toggle(it.id) : openEdit(it.id);
@@ -312,6 +312,8 @@ function toggleItemSearch(on){
 let readyHint=false;
 // the type of the list or notebook on screen, so a "was deleted" message can name the right thing
 let shownType='';
+// who added an item is shown only when more than one person writes on the list
+const showWho = () => owner!==uid || new Set([...items.values()].map(i=>i.addedBy).filter(Boolean)).size>1;
 function render(){
   if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
   if (hasList()) shownType=curType();
@@ -374,7 +376,7 @@ function render(){
     // suggested items for this kind of list (hidden once the list is well under way)
     const shown = new Set([...inList, ...quick.map(r=>r.name.toLowerCase())]);
     const sug = typeSuggestions().filter(([n])=>!shown.has(n.toLowerCase())).slice(0,10);
-    if (sug.length && todo.length<8){
+    if (!quick.length && sug.length && todo.length<8){
       main.appendChild(el('div','label',tl('suggestions')));
       const chips = el('div','chips sug');
       for (const [n,c] of sug){
@@ -493,6 +495,12 @@ function renderCatPick(){
   }
 }
 
+// the section chips under the add box show only while adding (box focused, something typed or a section picked)
+function syncAdding(){ const bar=$('addbar'), ins=bar.contains(document.activeElement);
+  bar.classList.toggle('adding', ins || !!$('addInput').value || pickedCat!==null); }
+$('addbar').addEventListener('focusin', syncAdding);
+$('addbar').addEventListener('focusout', ()=>setTimeout(syncAdding, 300));
+$('addInput').addEventListener('input', syncAdding);
 $('addForm').addEventListener('submit', e=>{ e.preventDefault();
   if (isBudget()) return submitEntry();
   const v=$('addInput').value; $('addInput').value=''; addItem(v); pickedCat=null; renderCatPick(); $('addInput').focus(); });
@@ -1106,7 +1114,10 @@ function showLanding(invited){
 $('landLang').onclick=()=>setLang(isAr?'en':'ar');
 function syncSiteLang(){ try{ localStorage.setItem('siteLang', isAr?'ar':'en'); }catch(e){} }
 $('heroSite').onclick=syncSiteLang;
-$('heroCta').onclick=e=>{ e.preventDefault(); $('authForm').scrollIntoView({behavior:'smooth', block:'start'}); setTimeout(()=>{ const f=$('nameWrap').classList.contains('hidden')?$('aEmail'):$('aName'); try{ f.focus({preventScroll:true}); }catch(_){} },450); };
+// "Get started" opens the sign-up form, "I already have an account" the sign-in form
+function openAuthForm(mode){ setAuthMode(mode); $('authForm').scrollIntoView({behavior:'smooth', block:'start'}); setTimeout(()=>{ const f=mode==='signin'?$('aEmail'):$('aName'); try{ f.focus({preventScroll:true}); }catch(_){} },450); }
+$('heroCta').onclick=e=>{ e.preventDefault(); openAuthForm('register'); };
+$('heroSignin').onclick=()=>openAuthForm('signin');
 $('authForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const name=$('aName').value.trim(), email=$('aEmail').value.trim(), pass=$('aPass').value;
@@ -1159,11 +1170,9 @@ function renderSwitcher(){
     b.onclick=()=>{ if(!on) openList(p.uid); };
     box.appendChild(b);
   }
-  box.appendChild(el('span','grow'));
-  const share=el('button','person share'); share.type='button'; share.id='shareBtn'; share.setAttribute('aria-haspopup','dialog'); share.setAttribute('aria-label', t('sharingBtn'));
-  const ic=el('span','av'); ic.innerHTML=ICON.people; share.append(ic, el('span','pn',t('sharingBtn')));
-  const n=sharePeople().length; if(n) share.appendChild(el('span','count',String(n)));
-  share.onclick=openSharing; box.appendChild(share);
+  box.classList.toggle('hidden', all.length<2);
+  const sb=$('shareBtn');
+  if (sb){ sb.innerHTML=ICON.people; const n=sharePeople().length; if(n) sb.appendChild(el('span','count',String(n))); }
   updateTitle();
 }
 function updateTitle(){
@@ -1175,11 +1184,10 @@ function updateTitle(){
 function renderListDesc(){
   const d=$('listDesc'); if(!d) return;
   const l = allLists().find(x=>x.id===listId);
-  const txt = l && l.description ? l.description : '', when = l ? fmtCreated(l.createdAt) : '';
+  const txt = l && l.description ? l.description : '';
   d.innerHTML='';
   if (txt) d.appendChild(el('div','ld-text',txt));
-  if (when) d.appendChild(el('div','ld-date',when));
-  d.classList.toggle('hidden', !txt && !when);
+  d.classList.toggle('hidden', !txt);
 }
 function closeListSearch(){ listSearchOpen=false; listQuery=''; renderLists(); }
 function filterListTabs(){
@@ -1196,7 +1204,7 @@ function renderLists(){
   const box=$('listbar'); if(!box) return; box.innerHTML='';
   const ed = owner===uid;   // only the owner creates, edits or deletes lists
   const all = allLists();
-  if (!ed && !all.length){ box.classList.add('hidden'); return; }
+  if (!all.length){ box.classList.add('hidden'); return; }   // nothing yet: the big "Create" button is the way in
   box.classList.remove('hidden');
   // search the lists
   const hadFocus = document.activeElement && document.activeElement.id==='listSearch';
@@ -1391,14 +1399,16 @@ function addToolbar(){
   // the user button opens the user menu (profile, language, about, sign out)
   const ub=el('button','chip user-btn'); ub.type='button'; ub.id='userBtn'; ub.setAttribute('aria-haspopup','dialog');
   ub.onclick=openUserMenu;
-  const lg=el('button','chip lang-chip',t('langSwitch')); lg.onclick=()=>setLang(isAr?'en':'ar');
   const sb=el('button','chip search-btn','🔍'); sb.type='button'; sb.id='searchBtn'; sb.setAttribute('aria-label',t('searchItems')); sb.setAttribute('aria-expanded','false');
   sb.onclick=()=>toggleItemSearch();
   // help chat (help-chat.js): questions about using the app
   const hb=el('button','chip help-btn','💬'); hb.type='button'; hb.id='helpBtn'; hb.setAttribute('aria-label',t('helpTitle')); hb.setAttribute('aria-haspopup','dialog'); hb.title=t('helpTitle');
   hb.onclick=openHelp;
   // notifications (notifications.js): what other people did on lists and notebooks shared with me
-  bar.append(ub, bellButton(), sb, hb, lg);
+  // Sharing sits in the top bar; the people row below only appears when someone shares with me
+  const share=el('button','chip share-btn'); share.type='button'; share.id='shareBtn'; share.setAttribute('aria-haspopup','dialog');
+  share.setAttribute('aria-label', t('sharingBtn')); share.title=t('sharingBtn'); share.onclick=openSharing;
+  bar.append(ub, bellButton(), share, sb, hb);
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
@@ -1454,7 +1464,7 @@ function renderUserMenu(){
     try{ await buttonWork(requestPasswordReset(myEmail)); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); }
     U.resetting=false; renderUserMenu();
   };
-  const lang=el('button','u-item','🌐 '+t('langSwitch')); lang.type='button'; lang.onclick=()=>setLang(isAr?'en':'ar');
+  const lang=el('button','u-item','🌐 '+t('langSwitch')); lang.type='button'; lang.id='uLang'; lang.onclick=()=>setLang(isAr?'en':'ar');
   const site=el('a','u-item',t('aboutApp')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
   // only for accounts in the Admin:Emails setting (the server checks it again on every admin call)
   const admin=el('a','u-item','🛡️ '+t('adminPage')); admin.href='admin/'; admin.id='uAdmin';

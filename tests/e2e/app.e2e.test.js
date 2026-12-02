@@ -28,17 +28,19 @@ async function person(name, { lang = 'en', list = null } = {}){
   return Object.assign(p, { email: mail, who: name });
 }
 async function newList(p, name, type = 'shopping'){
-  await p.click('#newBtn'); await p.click('#newListBtn');
+  await openNew(p); await p.click('#newListBtn');
   await p.click(`.type-pick .chip[data-type="${type}"]`); await p.fill('#lName', name); await p.click('#lSave');
   await p.locator('.ltab.on', { hasText: name }).waitFor();
   await p.locator('#addInput').waitFor();
 }
 const close = async (...ps) => { for (const p of ps) await p.context().close(); };
+// the + New menu: the tab-row button, or the big Create button when there is nothing yet
+const openNew = p => p.locator('#newBtn:visible, #createFirstList:visible').first().click();
 const text = (p, sel) => p.locator(sel).innerText();
 async function addItems(p, list){ for (const it of list){ await p.fill('#addInput', it); await p.press('#addInput', 'Enter'); await sleep(150); } }
 const item = (p, name) => p.locator('#main .item').filter({ hasText: new RegExp(name, 'i') }).first();
 async function newNotebook(p, name){
-  await p.click('#newBtn'); await p.click('#newNotebookBtn');
+  await openNew(p); await p.click('#newNotebookBtn');
   await p.fill('#lName', name); await p.click('#lSave');
   await p.locator('#newNoteBtn').waitFor();
 }
@@ -58,13 +60,13 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareSheet .icon-btn');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen lists eight features, notebooks and budgets among them', async () => {
+test('WEL-01 welcome screen is short: four features, notebooks and budgets among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
-  assert.equal(await p.locator('#auth .feature').count(), 8);
-  assert.match(await text(p, '#auth .features'), /Shared notebooks/);
-  assert.match(await text(p, '#auth .features'), /Budgets/);
-  assert.match(await text(p, '#auth .hero'), /Lists, notebooks and budgets you share/);
+  assert.equal(await p.locator('#auth .feature').count(), 4);
+  assert.match(await text(p, '#auth .features'), /Lists, notebooks and budgets/);
+  assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-indigo\.svg\?v=70$/);
   await close(p);
 });
 
@@ -72,7 +74,20 @@ test('WEL-02 welcome screen switches to Arabic, right to left', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.click('#landLang'); await p.locator('#auth:not(.hidden)').waitFor();
   assert.equal(await p.evaluate(() => document.documentElement.dir), 'rtl');
-  assert.match(await text(p, '#auth .features'), /دفاتر ملاحظات مشتركة/);
+  assert.match(await text(p, '#auth .features'), /قوائم ودفاتر وميزانيات/);
+  assert.match(await text(p, '#heroSignin'), /لدي حساب بالفعل/);
+  await close(p);
+});
+
+test('WEL-03 "Get started" opens sign-up and "I already have an account" opens sign-in', async () => {
+  const p = await phone(browser); await p.goto(BASE + '/');
+  await p.locator('#auth:not(.hidden)').waitFor();
+  await p.click('#heroSignin');
+  assert.equal((await text(p, '#aGo')).trim(), 'Sign in');
+  assert.equal(await p.locator('#nameWrap').isVisible(), false);
+  await p.click('#heroCta');
+  assert.equal((await text(p, '#aGo')).trim(), 'Register');
+  assert.equal(await p.locator('#nameWrap').isVisible(), true);
   await close(p);
 });
 
@@ -183,7 +198,7 @@ test('HIST-01 ticked items show in History and can be added again', async () => 
 // ---- + New menu ----
 test('NEW-01 one + New button offers a list, a notebook or a budget', async () => {
   const p = await person('Yara Mansour');
-  await p.click('#newBtn');
+  await openNew(p);
   await p.locator('#newSheet').waitFor();
   assert.equal(await p.locator('#newSheet .new-opt').count(), 3);
   assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/);
@@ -193,7 +208,7 @@ test('NEW-01 one + New button offers a list, a notebook or a budget', async () =
 
 test('NEW-02 a to-do list gets its own sections, tick tab name and suggestions', async () => {
   const p = await person('Omar Khalil');
-  await p.click('#newBtn'); await p.click('#newListBtn');
+  await openNew(p); await p.click('#newListBtn');
   await p.click('.type-pick .chip[data-type="todo"]'); await p.fill('#lName', 'Weekend jobs'); await p.click('#lSave');
   await p.locator('.ltab.on', { hasText: 'Weekend jobs' }).waitFor();
   // the tab can show before the mode buttons are relabelled for the new list type, so wait for the label
@@ -221,7 +236,7 @@ test('NEW-04 a new notebook stays open when a list read made before it arrives l
 test('NEW-03 a second list or notebook with the same name is refused', async () => {
   const p = await person('Dana Fares');
   await newNotebook(p, 'Ideas');
-  await p.click('#newBtn'); await p.click('#newListBtn'); await p.fill('#lName', '  ideas '); await p.click('#lSave');
+  await openNew(p); await p.click('#newListBtn'); await p.fill('#lName', '  ideas '); await p.click('#lSave');
   await p.locator('#listSheet .lerr', { hasText: /already have a list or notebook/ }).waitFor();
   await close(p);
 });
@@ -281,7 +296,7 @@ test('NOTE-04 "Note deleted." and "Notebook deleted." show, then go away on thei
 
 test('NOTE-05 in Arabic, deleting a list says so and the message goes away', async () => {
   const p = await person('Rami Aziz', { lang: 'ar' });
-  await p.click('#newBtn'); await p.click('#newListBtn'); await p.fill('#lName', 'سفر'); await p.click('#lSave');
+  await openNew(p); await p.click('#newListBtn'); await p.fill('#lName', 'سفر'); await p.click('#lSave');
   await p.locator('.ltab.on', { hasText: 'سفر' }).waitFor();
   await p.click('#editListBtn'); await p.click('#lDel'); await p.click('#lDelYes');
   assert.equal(await text(p, '#status'), 'تم حذف القائمة.');
@@ -403,7 +418,7 @@ test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu'
   await addItems(p, ['حليب ٢ - كامل الدسم']);
   const milk = item(p, 'حليب');
   assert.equal((await milk.locator('.qty span').innerText()).trim(), '2');
-  await p.click('#newBtn');
+  await openNew(p);
   assert.match(await text(p, '#newSheet'), /ماذا تريد أن تنشئ؟[\s\S]*قائمة[\s\S]*دفتر ملاحظات/);
   await close(p);
 });
@@ -555,7 +570,7 @@ test('NOTIF-05 Arabic: the panel reads right to left in Arabic', async () => {
 
 // ---- budgets: amounts with a name, added up against an optional limit ----
 async function newBudget(p, name, { limit = '', currency = '' } = {}){
-  await p.click('#newBtn'); await p.click('#newBudgetBtn');
+  await openNew(p); await p.click('#newBudgetBtn');
   await p.fill('#lName', name); if (limit) await p.fill('#lLimit', limit); if (currency) await p.fill('#lCurrency', currency);
   await p.click('#lSave'); await p.locator('#addAmount:not(.hidden)').waitFor();
 }

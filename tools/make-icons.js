@@ -1,7 +1,8 @@
 // Makes the Tickwise logo files from the colour themes in scripts/themes.js:  node tools/make-icons.js
 // Writes icons/theme-<name>.svg (one per theme; the pages show the one for the chosen theme),
 // icons/icon.svg + icons/icon-maskable.svg (the default theme, used by the home-screen icon and favicons)
-// and the PNGs made from them. The logo: a sheet of lined paper behind a white lined sheet with a tick (a shared list).
+// and the PNGs made from them. The logo: a gold light bulb (the "wise" in Tickwise) with a shared list inside;
+// each coloured dot is a person.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -14,21 +15,42 @@ const ctx = { window: {}, document: { documentElement: { setAttribute(){} }, get
 vm.runInNewContext(fs.readFileSync(path.join(root, 'scripts/themes.js'), 'utf8'), ctx);
 const { THEMES, ORDER, DEFAULT } = ctx.window.TickwiseThemes;
 
-const mark = t => `  <g transform="rotate(-9 196 220)">
-    <path d="M118 88 H238 L290 140 V340 C290 352 280 362 268 362 H118 C106 362 96 352 96 340 V110 C96 98 106 88 118 88 Z" fill="#000" fill-opacity=".16" transform="translate(0 10)"/>
-    <path d="M118 88 H238 L290 140 V340 C290 352 280 362 268 362 H118 C106 362 96 352 96 340 V110 C96 98 106 88 118 88 Z" fill="${t.paper}"/>
-    <path d="M238 88 V126 C238 134 244 140 252 140 H290 Z" fill="${t.fold}"/>
-    <path d="M126 140 H210 M126 184 H262 M126 228 H262 M126 272 H262 M126 316 H262" stroke="${t.fold}" stroke-width="12" stroke-linecap="round"/>
+// the bulb: a rounded glass on a two-ring base
+const BULB = 'M256 84 C170 84 114 150 114 226 C114 274 138 308 170 336 C184 348 192 362 192 380 H320 C320 362 328 348 342 336 C374 308 398 274 398 226 C398 150 342 84 256 84 Z';
+// a four-pointed sparkle centred on (x, y)
+const star = (x, y, r) => `M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z`;
+// list rows inside the bulb: each coloured dot is a person, the white bar what they added
+const ROWS = t => [[176, 'url(#tw-p1)', 132], [232, 'url(#tw-p2)', 112], [288, t.a, 96]];
+const mark = t => `  <circle cx="256" cy="230" r="200" fill="url(#tw-halo)"/>
+  <g filter="url(#tw-soft)">
+    <path d="${BULB}" fill="url(#tw-gold)"/>
+    <rect x="194" y="394" width="124" height="26" rx="13" fill="url(#tw-base)"/>
+    <rect x="212" y="428" width="88" height="22" rx="11" fill="${t.paper}"/>
   </g>
-  <rect x="186" y="176" width="236" height="236" rx="56" fill="#000" fill-opacity=".2" transform="translate(0 10)"/>
-  <rect x="186" y="176" width="236" height="236" rx="56" fill="#fff"/>
-  <path d="M218 236 H390 M218 278 H390 M218 320 H390 M218 362 H390" stroke="${t.paper}" stroke-width="10" stroke-linecap="round"/>
-  <path d="M240 296 L286 340 L370 246" fill="none" stroke="${t.a}" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>`;
-const defs = t => `  <defs><linearGradient id="tw-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.g1}"/><stop offset="1" stop-color="${t.h2}"/></linearGradient></defs>`;
+  <path d="M146 210 C150 160 184 122 228 110" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="12" stroke-linecap="round"/>
+${ROWS(t).map(([y, c, w]) => `  <circle cx="186" cy="${y}" r="18" fill="${c}" stroke="#fff" stroke-width="4"/>
+  <rect x="218" y="${y - 11}" width="${w}" height="22" rx="11" fill="#fff"/>`).join('\n')}
+  <path d="${star(414, 104, 24)}" fill="#fff"/>
+  <path d="${star(448, 156, 11)}" fill="#fff" fill-opacity=".8"/>
+  <path d="${star(92, 116, 9)}" fill="#fff" fill-opacity=".6"/>`;
+const defs = t => `  <defs>
+    <linearGradient id="tw-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.g1}"/><stop offset="1" stop-color="${t.h2}"/></linearGradient>
+    <radialGradient id="tw-glow" cx=".22" cy=".12" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="tw-halo"><stop offset=".5" stop-color="#fde68a" stop-opacity=".32"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tw-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="tw-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${t.l}"/></linearGradient>
+    <linearGradient id="tw-p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+    <linearGradient id="tw-p2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#0891b2"/></linearGradient>
+    <filter id="tw-soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="${t.h2}" flood-opacity=".6"/></filter>
+  </defs>`;
+// background: the theme gradient, a soft light from the top left and a thin bright rim
+const bg = rx => `  <rect width="512" height="512"${rx ? ` rx="${rx}"` : ''} fill="url(#tw-bg)"/>
+  <rect width="512" height="512"${rx ? ` rx="${rx}"` : ''} fill="url(#tw-glow)"/>` + (rx ? `
+  <rect x="2" y="2" width="508" height="508" rx="${rx - 2}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4"/>` : '');
 const rounded = t => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>Tickwise</title>
 ${defs(t)}
-  <rect width="512" height="512" rx="116" fill="url(#tw-bg)"/>
+${bg(116)}
 ${mark(t)}
 </svg>
 `;
@@ -36,12 +58,13 @@ ${mark(t)}
 const square = (t, scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>Tickwise</title>
 ${defs(t)}
-  <rect width="512" height="512" fill="url(#tw-bg)"/>
-  <g transform="translate(256 256) scale(${scale}) translate(-259 -250)">
+${bg(0)}
+  <g transform="translate(256 256) scale(${scale}) translate(-256 -267)">
 ${mark(t)}
   </g>
 </svg>
 `;
+
 
 const out = (f, s) => fs.writeFileSync(path.join(root, f), s);
 for (const name of ORDER) out(`icons/theme-${name}.svg`, rounded(THEMES[name]));

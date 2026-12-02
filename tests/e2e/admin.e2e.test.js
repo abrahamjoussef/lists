@@ -20,6 +20,8 @@ const run = Date.now().toString(36);
 let n = 0;
 const email = who => `${who}.${run}.${++n}@example.com`;
 const close = async (...ps) => { for (const p of ps) await p.context().close(); };
+// the + New menu: the tab-row button, or the big Create button when there is nothing yet
+const openNew = p => p.locator('#newBtn:visible, #createFirstList:visible').first().click();
 
 // the admin account is the same in every test: made once, signed in after that
 async function adminSession(){
@@ -84,11 +86,11 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
 test('ADM-02 numbers and the people list show a new person with their lists and budgets', async () => {
   const p = await person('Lina Haddad');
   // new accounts start with no lists: make one first
-  await p.click('#newBtn'); await p.click('#newListBtn'); await p.fill('#lName', 'Groceries'); await p.click('#lSave');
+  await openNew(p); await p.click('#newListBtn'); await p.fill('#lName', 'Groceries'); await p.click('#lSave');
   await p.locator('.ltab.on', { hasText: 'Groceries' }).waitFor();
   await p.fill('#addInput', 'bread'); await p.press('#addInput', 'Enter'); await sleep(300);
   // and a budget with two amounts: counted as a budget, not as a list with items
-  await p.click('#newBtn'); await p.click('#newBudgetBtn'); await p.fill('#lName', 'Pocket money'); await p.click('#lSave');
+  await openNew(p); await p.click('#newBudgetBtn'); await p.fill('#lName', 'Pocket money'); await p.click('#lSave');
   await p.locator('#addAmount:not(.hidden)').waitFor();
   for (const x of ['Coffee 12', 'Bus 4']){ await p.fill('#addInput', x); await p.press('#addInput', 'Enter'); await sleep(300); }
   await p.locator('#main .item.entry').nth(1).waitFor();

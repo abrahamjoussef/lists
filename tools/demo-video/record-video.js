@@ -246,7 +246,8 @@ await hold(said);
 
 // 13 the other language
 said = await step('lang');
-await tap(app.locator('.lang-chip'), { wait: 300 });
+await tap(app.locator('#userBtn'), { wait: 600 });
+await tap(app.locator('#uLang'), { wait: 300 });
 await sleep(1500); await app.locator('#mPlan').waitFor({ timeout: 15000 }); await sleep(800);
 await tap(app.locator('#mPlan'), { wait: 800 });
 await hold(said, 800);
