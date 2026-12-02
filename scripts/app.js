@@ -1,14 +1,14 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
-// store.js; every change is a named server action (server/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./store.js?v=63";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=63";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./i18n.js?v=63";
-import { openHelp } from "./help.js?v=63";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./busy.js?v=63";
-import { startInbox, bellButton } from "./inbox.js?v=63";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./types.js?v=63";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./logic.js?v=63";
+// data-store.js; every change is a named server action (server/Actions/Actions.cs).
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=64";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=64";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./translations.js?v=64";
+import { openHelp } from "./help-chat.js?v=64";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=64";
+import { startInbox, bellButton } from "./notifications.js?v=64";
+import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=64";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./list-logic.js?v=64";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -34,7 +34,7 @@ const $ = id=>document.getElementById(id);
 try{ mode = localStorage.getItem('listsMode')||'plan'; if (mode==='shop') mode='tick'; }catch(e){}
 
 // ---- changes: every change is a server action ----
-// args say what the person did; ops say how the records look here until the server confirms (see store.js)
+// args say what the person did; ops say how the records look here until the server confirms (see data-store.js)
 const here = () => ({owner, list:listId});
 const P = path => curBase+path;   // full record path inside the open list
 function change(name, args, ops){ return serverAct(name, args, ops||[]).catch(err=>{ handleWriteError(err); }); }
@@ -1192,10 +1192,10 @@ function addToolbar(){
   const lg=el('button','chip lang-chip',t('langSwitch')); lg.onclick=()=>setLang(isAr?'en':'ar');
   const sb=el('button','chip search-btn','🔍'); sb.type='button'; sb.id='searchBtn'; sb.setAttribute('aria-label',t('searchItems')); sb.setAttribute('aria-expanded','false');
   sb.onclick=()=>toggleItemSearch();
-  // help chat (help.js): questions about using the app
+  // help chat (help-chat.js): questions about using the app
   const hb=el('button','chip help-btn','💬'); hb.type='button'; hb.id='helpBtn'; hb.setAttribute('aria-label',t('helpTitle')); hb.setAttribute('aria-haspopup','dialog'); hb.title=t('helpTitle');
   hb.onclick=openHelp;
-  // notifications (inbox.js): what other people did on lists and notebooks shared with me
+  // notifications (notifications.js): what other people did on lists and notebooks shared with me
   bar.append(ub, bellButton(), sb, hb, lg);
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';

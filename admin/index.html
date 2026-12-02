@@ -140,7 +140,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .toast.bad{background:var(--red);color:#fff}
 .skeleton{color:var(--muted);padding:16px}
 
-/* loading feedback (../busy.js), like the app's */
+/* loading feedback (../scripts/loading-feedback.js), like the app's */
 .spin{display:inline-block;flex:none;width:1.05em;height:1.05em;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.9;animation:spin .7s linear infinite;vertical-align:-.18em}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){ .spin{animation-duration:1.6s} }
@@ -191,7 +191,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
-import { track, busyButton, setBusyText } from '../busy.js?v=63';
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=64';
 const T = {
   en: {
     app: 'Shared Lists', title: 'Admin', refresh: 'Refresh', numbers: 'Numbers', people: 'People', log: 'Admin log', loading: 'Loading…',

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace SharedLists.Tests;
 
-/// <summary>In-app notifications (server/Inbox.cs): users/{uid}/inbox/feed.</summary>
+/// <summary>In-app notifications (server/Actions/Actions.Inbox.cs): users/{uid}/inbox/feed.</summary>
 public class InboxTests(AppFactory f) : IClassFixture<AppFactory>
 {
     record Person(string Uid, string Email, HttpClient Http);

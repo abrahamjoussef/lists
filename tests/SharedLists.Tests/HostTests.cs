@@ -18,8 +18,8 @@ public class HostTests(WebApplicationFactory<Program> factory) : IClassFixture<W
     }
 
     [Theory]
-    [InlineData("/app.js", "text/javascript")]
-    [InlineData("/i18n.js", "text/javascript")]
+    [InlineData("/scripts/app.js", "text/javascript")]
+    [InlineData("/scripts/translations.js", "text/javascript")]
     [InlineData("/styles.css", "text/css")]
     [InlineData("/manifest.webmanifest", "application/manifest+json")]
     [InlineData("/icons/icon-192.png", "image/png")]
@@ -42,7 +42,7 @@ public class HostTests(WebApplicationFactory<Program> factory) : IClassFixture<W
     [Fact]
     public async Task Versioned_files_are_cached_long()
     {
-        var res = await Client().GetAsync("/app.js?v=29");
+        var res = await Client().GetAsync("/scripts/app.js?v=29");
         Assert.Contains("immutable", res.Headers.CacheControl?.ToString());
     }
 
@@ -56,8 +56,8 @@ public class HostTests(WebApplicationFactory<Program> factory) : IClassFixture<W
 
     [Theory]
     [InlineData("/package.json")]
-    [InlineData("/tests/logic.test.js")]
-    [InlineData("/tests/store.test.js")]
+    [InlineData("/tests/list-logic.test.js")]
+    [InlineData("/tests/data-store.test.js")]
     [InlineData("/tools/DbSetup/Program.cs")]
     [InlineData("/SharedLists.dll")]
     [InlineData("/appsettings.json")]

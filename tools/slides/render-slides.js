@@ -1,14 +1,14 @@
-// Builds the slide images: node tools/slides/render.js   (after shots.js en and shots.js ar)
+// Builds the slide images: node tools/slides/render-slides.js   (after take-screenshots.js en and take-screenshots.js ar)
 // Writes about/slides/slide-NN.jpg (English) and about/slides/ar/slide-NN.jpg (Arabic), 1600x900.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium, offlineAssets } from '../demo/harness.js';
-import { SLIDES } from './deck.js';
+import { chromium, offlineAssets } from '../demo-video/app-harness.js';
+import { SLIDES } from './slide-content.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-const tests = JSON.parse(fs.readFileSync(path.join(here, 'tests.json'), 'utf8'));
+const tests = JSON.parse(fs.readFileSync(path.join(here, 'test-counts.json'), 'utf8'));
 
 const ICONS = {
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/>',

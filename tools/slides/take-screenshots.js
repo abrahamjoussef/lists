@@ -1,10 +1,10 @@
-// Takes the phone screenshots the slides use, in one language: node tools/slides/shots.js en|ar
+// Takes the phone screenshots the slides use, in one language: node tools/slides/take-screenshots.js en|ar
 // Needs a fresh local server (cd server && dotnet run). Saves to tools/slides/shots/<lang>/*.png (not committed).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, BASE, phone, register, openShared, sleep } from '../demo/harness.js';
-import { PEOPLE, CONTENT } from '../demo/script.js';
+import { chromium, BASE, phone, register, openShared, sleep } from '../demo-video/app-harness.js';
+import { PEOPLE, CONTENT } from '../demo-video/video-script.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const lang = process.argv[2] === 'ar' ? 'ar' : 'en';

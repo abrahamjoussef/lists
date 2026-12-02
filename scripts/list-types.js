@@ -1,5 +1,5 @@
 // List types: each type has its own sections, words used to guess a section, and suggested items.
-// 'shopping' keeps the original supermarket sections (defined in app.js / i18n.js).
+// 'shopping' keeps the original supermarket sections (defined in app.js / translations.js).
 
 export const TYPES = {
   shopping: { e:'🛒', icon:'🛒', qty:true },

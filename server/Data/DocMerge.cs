@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace SharedLists.Data;
 
 /// <summary>
-/// Write semantics the app relies on (mirrored in store.js applyOp):
+/// Write semantics the app relies on (mirrored in data-store.js applyOp):
 ///  set     replaces the whole document
 ///  merge   deep-merges maps into the existing document (arrays and plain values are replaced)
 ///  update  replaces the given top-level fields; fails if the document doesn't exist

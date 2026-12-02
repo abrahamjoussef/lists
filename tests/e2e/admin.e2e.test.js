@@ -5,7 +5,7 @@
 // Case ids match the "Shared Lists — Test Cases" doc.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium, BASE, phone, register, sleep } from '../../tools/demo/harness.js';
+import { chromium, BASE, phone, register, sleep } from '../../tools/demo-video/app-harness.js';
 
 const ADMIN = process.env.ADMIN_EMAIL || 'admin@example.com';
 let browser;

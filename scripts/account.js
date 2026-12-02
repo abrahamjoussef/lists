@@ -1,5 +1,5 @@
 // Sign-in against the app's own server (accounts live in Azure SQL).
-import { track } from './busy.js?v=63';
+import { track } from './loading-feedback.js?v=64';
 const TOKEN = 'sl.token', USER = 'sl.user';
 const state = { user: null };
 const listeners = new Set();
@@ -37,7 +37,7 @@ async function send(path, body) {
   return data;
 }
 
-/** Called by store.js when the server no longer accepts our session. */
+/** Called by data-store.js when the server no longer accepts our session. */
 export function sessionEnded() { if (state.user) { setUser(null, null); location.reload(); } }
 
 /** The signed-in account ({uid, email, displayName, metadata}), or null. */

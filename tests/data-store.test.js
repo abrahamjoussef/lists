@@ -1,8 +1,8 @@
 // The phone applies a change at once, before the server confirms it, so the two must agree
-// on what set / merge / update / delete do. These cases mirror tests/Server/ApiTests.cs.
+// on what set / merge / update / delete do. These cases mirror tests/SharedLists.Tests/ApiTests.cs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { _internal, removeField, doc, collection } from '../store.js';
+import { _internal, removeField, doc, collection } from '../scripts/data-store.js';
 
 const { applyOp } = _internal;
 

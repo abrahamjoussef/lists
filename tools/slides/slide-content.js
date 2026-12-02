@@ -1,9 +1,9 @@
-// The slides (about/slides), in English and Arabic. render.js turns each one into a 1600x900 JPG.
+// The slides (about/slides), in English and Arabic. render-slides.js turns each one into a 1600x900 JPG.
 // Kinds: title, cards, solution, features, built, quality, part, step (text + 1 or 2 phone shots), faq, end.
-// Phone shots come from tools/slides/shots/<lang>/<name>.png (made by shots.js); "en:items" picks a language.
+// Phone shots come from tools/slides/shots/<lang>/<name>.png (made by take-screenshots.js); "en:items" picks a language.
 // **bold** is allowed in text.
 
-export const TESTS = { total: 0, passed: 0, failed: 0 }; // filled in by render.js from tools/slides/tests.json
+export const TESTS = { total: 0, passed: 0, failed: 0 }; // filled in by render-slides.js from tools/slides/test-counts.json
 
 export const SLIDES = [
   { kind: 'title', shots: ['welcome'],

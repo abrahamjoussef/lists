@@ -1,17 +1,17 @@
 // Records the demo video for the site (about/demo.mp4 and about/demo-ar.mp4).
 //
 //   cd server && dotnet run                     # fresh in-memory server on http://localhost:5080
-//   node tools/demo/record.js en                # then restart the server and run: node tools/demo/record.js ar
+//   node tools/demo-video/record-video.js en                # then restart the server and run: node tools/demo-video/record-video.js ar
 //
 // Needs Playwright (Chromium) and ffmpeg. The video is a 1280x720 "stage": a caption on one side and the real app,
 // running in a phone frame, on the other. A second, hidden browser plays Omar, who edits a shared note live.
-// It also writes tools/demo/cues-<lang>.json: when each step starts, for the narration in about/index.html.
+// It also writes tools/demo-video/narration-times-<lang>.json: when each step starts, for the narration in about/index.html.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chromium, BASE, offlineAssets, phone, register, openShared, sleep } from './harness.js';
-import { STEPS, PEOPLE, CONTENT, BRAND, STEP_OF } from './script.js';
+import { chromium, BASE, offlineAssets, phone, register, openShared, sleep } from './app-harness.js';
+import { STEPS, PEOPLE, CONTENT, BRAND, STEP_OF } from './video-script.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -251,6 +251,6 @@ execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', skip.toFixed(2), '-i', webm,
   '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-r', '30', '-movflags', '+faststart', '-an', outMp4]);
 const posterAt = cues.find(c => c[1] === STEPS.find(s => s.id === 'versions')[lang][2])[0] + 4.5;
 execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(posterAt), '-i', outMp4, '-frames:v', '1', '-q:v', '3', outPoster]);
-fs.writeFileSync(path.join(here, `cues-${lang}.json`), JSON.stringify(cues, null, 1) + '\n');
+fs.writeFileSync(path.join(here, `narration-times-${lang}.json`), JSON.stringify(cues, null, 1) + '\n');
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log(`${path.relative(root, outMp4)}: ${total.toFixed(1)} s, ${cues.length} cues -> tools/demo/cues-${lang}.json`);
+console.log(`${path.relative(root, outMp4)}: ${total.toFixed(1)} s, ${cues.length} cues -> tools/demo-video/narration-times-${lang}.json`);

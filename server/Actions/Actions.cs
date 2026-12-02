@@ -376,7 +376,7 @@ public static partial class Actions
             }
             return new { settled = n };
         },
-        // ---- my notifications (Inbox.cs) ----
+        // ---- my notifications (Actions.Inbox.cs) ----
         ["inbox.read"] = InboxRead,
         ["inbox.clear"] = InboxClear,
 
@@ -492,7 +492,7 @@ public static partial class Actions
         await a.Set(b + "meta/activity", new JsonObject { ["events"] = new JsonArray(events.Take(ActivityKept).Select(e => (JsonNode)e).ToArray()) });
     }
 
-    /// <summary>Same as mergeRecent in logic.js: newest first, one entry per name, at most 30.</summary>
+    /// <summary>Same as mergeRecent in list-logic.js: newest first, one entry per name, at most 30.</summary>
     public static JsonArray MergeRecent(JsonArray? recent, IEnumerable<JsonObject> added)
     {
         var list = (recent ?? []).OfType<JsonObject>()

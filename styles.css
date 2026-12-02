@@ -232,7 +232,7 @@ a.chip{text-decoration:none;display:inline-block}
 @media (prefers-color-scheme: dark){ .btn-danger{color:#ff8a85} }
 .btn-danger-solid{background:var(--red);border-color:var(--red);color:#fff}
 @media (prefers-color-scheme: dark){ .btn-soft{color:#8fe0b6} }
-/* loading feedback (busy.js): a spinner in the text colour, busy buttons, the "Saving…/Loading…" pill, first-load blocks */
+/* loading feedback (loading-feedback.js): a spinner in the text colour, busy buttons, the "Saving…/Loading…" pill, first-load blocks */
 .spin{display:inline-block;flex:none;width:1.05em;height:1.05em;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.9;animation:spin .7s linear infinite;vertical-align:-.18em}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){ .spin{animation-duration:1.6s} }
@@ -494,7 +494,7 @@ html[lang=ar] h1{font-size:22px}
 [dir=rtl] .new-opt .chev{transform:scaleX(-1)}
 .new-cancel{display:block;width:100%;margin-top:14px;padding:13px;border-radius:12px;font-weight:800}
 
-/* help chat (help.js) */
+/* help chat (help-chat.js) */
 .help-btn{padding:7px 10px}
 .help-sheet .box{max-width:640px;margin:0 auto;display:flex;flex-direction:column;max-height:86vh;padding-top:12px}
 @supports (height:100dvh){ .help-sheet .box{max-height:86dvh} }
@@ -516,7 +516,7 @@ html[lang=ar] h1{font-size:22px}
 .help-form .btn-primary{min-height:44px}
 .help-foot{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
 
-/* in-app notifications (inbox.js): bell with unread count, and the panel */
+/* in-app notifications (notifications.js): bell with unread count, and the panel */
 .bell-btn{position:relative;padding:7px 10px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 .bell-ic{display:inline-flex}
 .bell-btn.has-new .bell-ic{color:var(--green)}

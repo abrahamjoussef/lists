@@ -336,7 +336,7 @@ if (lang==='ar') apply('ar');
 // started (sentences queue instead), keep a reference to every utterance (Chrome drops
 // unreferenced ones mid-sentence), start speech inside the tap that starts the video (iOS),
 // and leave a short gap after cancel() before speaking again (Chrome/Safari drop it otherwise).
-// One video per language (recorded with tools/demo/record.js, which also writes these times to tools/demo/cues-*.json)
+// One video per language (recorded with tools/demo-video/record-video.js, which also writes these times to tools/demo-video/narration-times-*.json)
 const VIDEOS={en:{src:'demo.mp4',poster:'poster.jpg'}, ar:{src:'demo-ar.mp4',poster:'poster-ar.jpg'}};
 const CUE_SETS={
  en:[
