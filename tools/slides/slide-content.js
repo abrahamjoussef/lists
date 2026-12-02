@@ -7,8 +7,8 @@ export const TESTS = { total: 0, passed: 0, failed: 0 }; // filled in by render-
 
 export const SLIDES = [
   { kind: 'title', shots: ['welcome'],
-    en: { kicker: 'December 2026', h: 'Shared Lists', p: 'Lists, notebooks and budgets you share with the people you choose — what it is, why it matters, and how to use it.', pills: ['Business overview', 'User guide'] },
-    ar: { kicker: 'ديسمبر ٢٠٢٦', h: 'قوائم مشتركة', p: 'قوائم ودفاتر ملاحظات وميزانيات تشاركها مع من تختار — ما هي، ولماذا تهم، وكيف تستخدمها.', pills: ['نظرة عامة', 'دليل الاستخدام'] } },
+    en: { kicker: 'December 2026', h: 'Tickwise', p: 'Lists, notebooks and budgets you share with the people you choose — what it is, why it matters, and how to use it.', pills: ['Business overview', 'User guide'] },
+    ar: { kicker: 'ديسمبر ٢٠٢٦', h: 'تيكوايز', p: 'قوائم ودفاتر ملاحظات وميزانيات تشاركها مع من تختار — ما هي، ولماذا تهم، وكيف تستخدمها.', pills: ['نظرة عامة', 'دليل الاستخدام'] } },
 
   { kind: 'cards', cols: 4,
     en: { kicker: 'The problem', h: 'Shared lists and notes today are scattered', cards: [
@@ -176,14 +176,14 @@ export const SLIDES = [
       ['Slow, or no signal?', 'It opens at once from your phone. A small **Loading…** pill means the server is waking up — up to 30 seconds. Changes sync when you’re back online.'],
       ['Changed a note by mistake?', 'Open it, tap History and restore the version you want.'],
       ['What do I agree to?', 'A short **Terms of use** and **Privacy note**: your lists stay yours, no ads, no selling data. Read them at **/terms**.'],
-      ['Forgot your password?', 'Reset by email isn’t switched on yet — ask the person who runs Shared Lists.'],
+      ['Forgot your password?', 'Reset by email isn’t switched on yet — ask the person who runs Tickwise.'],
       ['Can’t add items?', 'You have view-only access; ask its owner for Edit.'] ] },
     ar: { kicker: 'نصائح وأسئلة', h: 'إجابات سريعة', cards: [
       ['عندك سؤال؟', 'اضغط **💬** في الأعلى، أو **المساعدة** من قائمتك، واسأل محادثة المساعدة — بالعربي أو بالإنجليزي.'],
       ['بطيء أو بلا شبكة؟', 'يفتح فورًا من جوالك. علامة **جارٍ التحميل…** الصغيرة تعني أن الخادم يستيقظ — حتى ٣٠ ثانية. والتغييرات تتزامن عند عودة الاتصال.'],
       ['عدّلت ملاحظة بالخطأ؟', 'افتحها، واضغط السجل، واسترجع النسخة التي تريدها.'],
       ['على ماذا أوافق؟', '**شروط استخدام** و**ملاحظة خصوصية** قصيرتان: قوائمك ملكك، بلا إعلانات ولا بيع للبيانات. اقرأهما على **‎/terms**.'],
-      ['نسيت كلمة المرور؟', 'الاستعادة بالبريد غير مفعّلة بعد — اسأل المسؤول عن قوائم مشتركة.'],
+      ['نسيت كلمة المرور؟', 'الاستعادة بالبريد غير مفعّلة بعد — اسأل المسؤول عن تيكوايز.'],
       ['لا تستطيع الإضافة؟', 'لديك صلاحية عرض فقط؛ اطلب من صاحب القائمة صلاحية التعديل.'] ] } },
 
   { kind: 'end',

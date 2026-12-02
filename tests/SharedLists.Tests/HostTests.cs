@@ -13,7 +13,7 @@ public class HostTests(WebApplicationFactory<Program> factory) : IClassFixture<W
     {
         var res = await Client().GetAsync("/");
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        Assert.Contains("<title>Shared Lists</title>", await res.Content.ReadAsStringAsync());
+        Assert.Contains("<title>Tickwise</title>", await res.Content.ReadAsStringAsync());
         Assert.Equal("no-cache", res.Headers.CacheControl?.ToString());
     }
 

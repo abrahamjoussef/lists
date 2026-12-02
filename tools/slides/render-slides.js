@@ -8,6 +8,9 @@ import { SLIDES } from './slide-content.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
+// The Tickwise logo, shown on the title and closing slides
+const LOGO = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, 'icons/icon.svg')).toString('base64');
+const brand = lang => `<div class="brandmark"><img src="${LOGO}" alt="">${lang === 'ar' ? 'تيكوايز' : 'Tickwise'}</div>`;
 const tests = JSON.parse(fs.readFileSync(path.join(here, 'test-counts.json'), 'utf8'));
 
 const ICONS = {
@@ -44,7 +47,7 @@ function slide(s, lang){
   const shots = s.shots ? (Array.isArray(s.shots) ? s.shots : s.shots[lang]) : [];
   const head = `<div class="kicker">${esc(d.kicker)}</div><h2>${esc(d.h)}</h2>`;
   switch (s.kind){
-    case 'title': return `<section class="slide title"><div class="col"><div class="kicker amber">${esc(d.kicker)}</div><h1>${esc(d.h)}</h1><p class="lead">${esc(d.p)}</p><div class="pills">${d.pills.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>${phones(lang, shots, true)}</section>`;
+    case 'title': return `<section class="slide title"><div class="col"><img class="titlelogo" src="${LOGO}" alt=""><div class="kicker amber">${esc(d.kicker)}</div><h1>${esc(d.h)}</h1><p class="lead">${esc(d.p)}</p><div class="pills">${d.pills.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>${phones(lang, shots, true)}</section>`;
     case 'cards': return `<section class="slide">${head}<div class="cards c${s.cols}">${d.cards.map(([i, t, x]) => `<div class="card">${icon(i)}<div><h3>${esc(t)}</h3><p>${esc(x)}</p></div></div>`).join('')}</div></section>`;
     case 'solution': return `<section class="slide split"><div class="col">${head}<p class="lead">${esc(d.p)}</p><ul>${d.bullets.map(b => `<li>${md(b)}</li>`).join('')}</ul></div>${phones(lang, shots)}</section>`;
     case 'features': return `<section class="slide">${head}<div class="cards c5 small">${d.cards.map(([i, t, x]) => `<div class="card col1">${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></section>`;
@@ -54,7 +57,7 @@ function slide(s, lang){
     case 'part': return `<section class="slide part"><div class="kicker light">${esc(d.kicker)}</div><h1>${esc(d.h)}</h1><p class="lead">${esc(d.p)}</p></section>`;
     case 'step': return `<section class="slide split step"><div class="col">${head}<ol>${d.ol.map(x => `<li>${md(x)}</li>`).join('')}</ol><div class="tip">${md(d.note)}</div></div>${phones(lang, shots)}</section>`;
     case 'faq': return `<section class="slide">${head}<div class="cards c3 faq">${d.cards.map(([t, x]) => `<div class="card col1"><h3>${esc(t)}</h3><p>${md(x)}</p></div>`).join('')}</div></section>`;
-    case 'end': return `<section class="slide title end"><div class="col"><div class="kicker amber">${esc(d.kicker)}</div><h1>${esc(d.h)}</h1><div class="url">${esc(d.url)}</div><p class="lead">${esc(d.p)}</p></div></section>`;
+    case 'end': return `<section class="slide title end"><div class="col">${brand(lang)}<div class="kicker amber">${esc(d.kicker)}</div><h1>${esc(d.h)}</h1><div class="url">${esc(d.url)}</div><p class="lead">${esc(d.p)}</p></div></section>`;
   }
 }
 
@@ -65,6 +68,10 @@ body{background:#888}
 html[lang=ar] .slide{font-family:Tajawal,system-ui,sans-serif}
 .kicker{font-weight:800;font-size:17px;letter-spacing:.16em;text-transform:uppercase;color:#1E7449;margin-bottom:18px}
 html[lang=ar] .kicker{letter-spacing:0;font-size:21px}
+.brandmark{display:flex;align-items:center;gap:16px;font-family:Nunito,Inter,system-ui,sans-serif;font-weight:900;font-size:30px;letter-spacing:-.01em;color:#F4F1E8;margin-bottom:34px}
+.titlelogo{display:block;width:112px;height:112px;border-radius:26px;margin-bottom:30px;box-shadow:0 14px 36px rgba(0,0,0,.4)}
+html[lang=ar] .brandmark{font-family:Tajawal,system-ui,sans-serif;font-size:34px}
+.brandmark img{width:64px;height:64px;border-radius:15px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
 .kicker.amber{color:#E8A33D}.kicker.light{color:#CFE6D8}
 h1{font-size:76px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-bottom:26px}
 h2{font-size:46px;font-weight:800;letter-spacing:-.015em;line-height:1.15;margin-bottom:40px;max-width:1300px}

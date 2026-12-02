@@ -1,4 +1,4 @@
--- Shared Lists: one row per document. Path is the full address, e.g. ulists/{owner}/items/{id};
+-- Tickwise: one row per document. Path is the full address, e.g. ulists/{owner}/items/{id};
 -- Parent is the collection it sits in (ulists/{owner}/items) and DocId its last segment.
 IF OBJECT_ID('dbo.Documents') IS NULL
 BEGIN

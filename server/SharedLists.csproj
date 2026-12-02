@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!--
-    ASP.NET Core host for Shared Lists. The app itself stays plain HTML/CSS/JS: the pages at the repo root
+    ASP.NET Core host for Tickwise. The app itself stays plain HTML/CSS/JS: the pages at the repo root
     (so GitHub Pages keeps working) and their scripts in scripts/; this project copies those files into
     wwwroot on build and publish and serves them. Only the files listed here are served: tests, tools and package
     files never reach the web.
