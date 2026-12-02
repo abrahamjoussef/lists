@@ -442,7 +442,7 @@ test('LIST-02 a new account starts with no lists, notebooks or budgets, even aft
 test('LIST-03 in Arabic, a new account starts empty and can begin with a notebook', async () => {
   const p = await person('ليلى حسن', { lang: 'ar' });
   await p.locator('#createFirstList').waitFor();
-  assert.match(await text(p, '#main'), /ليس لديك أي قوائم أو دفاتر بعد/);
+  assert.match(await text(p, '#main'), /ليس لديك أي قوائم أو دفاتر أو ميزانيات بعد/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0);
   await p.click('#createFirstList'); await p.click('#newNotebookBtn');
   await p.fill('#lName', 'أفكار'); await p.click('#lSave');
