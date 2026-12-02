@@ -159,9 +159,9 @@ export const SLIDES = [
       note: 'تظهر هنا تغييرات الآخرين فقط، لا تغييراتك. وما يصل والتطبيق مفتوح يظهر أيضًا في رسالة قصيرة.' } },
 
   { kind: 'step', shots: ['search', 'editnotebook'],
-    en: { kicker: 'Step 12 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or tap the red **Delete** button.', 'Under the tabs you see the description and when it was made.'],
+    en: { kicker: 'Step 12 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap ☰ at the end of the list row to see all your lists, notebooks and budgets, and type to find one.', 'Tap ✎ to rename it, change its icon or description, or tap the red **Delete** button.', 'The description shows under the list name, below the people row.'],
       note: 'Only the owner can create, edit or delete; every delete button is soft red with a bin icon. A short message confirms what was deleted, then fades away. Delete everything and the app offers **+ Create a list, notebook or budget**.' },
-    ar: { kicker: 'الخطوة ١٢ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو اضغط زر **حذف** الأحمر.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
+    ar: { kicker: 'الخطوة ١٢ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط ☰ في آخر صف القوائم لترى كل قوائمك ودفاترك وميزانياتك، واكتب للعثور على أي منها.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو اضغط زر **حذف** الأحمر.', 'يظهر الوصف تحت اسم القائمة، أسفل صف الأشخاص.'],
       note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا أو ميزانية»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:theme'], ar: ['en:items', 'ar:theme'] },

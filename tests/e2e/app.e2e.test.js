@@ -60,13 +60,14 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareSheet .icon-btn');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen is short: four features, notebooks and budgets among them', async () => {
+test('WEL-01 welcome screen: a short intro and eight short features, notebooks and budgets among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
-  assert.equal(await p.locator('#auth .feature').count(), 4);
-  assert.match(await text(p, '#auth .features'), /Lists, notebooks and budgets/);
+  assert.equal(await p.locator('#auth .feature').count(), 8);
+  assert.match(await text(p, '#auth .features'), /Notebooks/);
+  assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-indigo\.svg\?v=71$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-indigo\.svg\?v=72$/);
   await close(p);
 });
 
@@ -74,7 +75,7 @@ test('WEL-02 welcome screen switches to Arabic, right to left', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.click('#landLang'); await p.locator('#auth:not(.hidden)').waitFor();
   assert.equal(await p.evaluate(() => document.documentElement.dir), 'rtl');
-  assert.match(await text(p, '#auth .features'), /قوائم ودفاتر وميزانيات/);
+  assert.match(await text(p, '#auth .features'), /دفاتر ملاحظات/);
   assert.match(await text(p, '#heroSignin'), /لدي حساب بالفعل/);
   await close(p);
 });
@@ -407,8 +408,15 @@ test('SRCH-01 search finds items in the open list and lists by name', async () =
   await p.locator('#main', { hasText: /1 found/ }).waitFor();
   await p.click('#searchBtn');
   await newNotebook(p, 'Birthday plans');
-  await p.click('#listSearchBtn'); await p.fill('#listSearch', 'birth');
-  assert.equal(await p.locator('.ltab[data-list]:not(.hide)', { hasText: 'Birthday plans' }).isVisible(), true);
+  // All lists: one sheet with every list, notebook and budget, and a search box
+  await p.locator('.ltab[data-list]', { hasText: 'Groceries' }).click(); await p.locator('.ltab.on', { hasText: 'Groceries' }).waitFor();
+  await p.click('#listSearchBtn');
+  assert.match(await text(p, '#listPicker'), /Lists · 1[\s\S]*Notebooks · 1/i);
+  await p.fill('#listSearch', 'birth');
+  assert.equal(await p.locator('#listPicker .lp-row').count(), 1);
+  await p.click('#listPicker .lp-row');
+  await p.locator('.ltab.on', { hasText: 'Birthday plans' }).waitFor();
+  assert.equal(await p.locator('#listPicker').count(), 0);
   await close(p);
 });
 
