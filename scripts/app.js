@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=68";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=68";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=68";
-import { openHelp } from "./help-chat.js?v=68";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=68";
-import { startInbox, bellButton } from "./notifications.js?v=68";
-import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=68";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=68";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=69";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=69";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=69";
+import { openHelp } from "./help-chat.js?v=69";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=69";
+import { startInbox, bellButton } from "./notifications.js?v=69";
+import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=69";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=69";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -1444,6 +1444,7 @@ function renderUserMenu(){
   if (U.msg) box.appendChild(el('div','umsg',U.msg));
   const save=el('button','btn btn-primary u-save',t('saveProfile')); save.type='button'; save.id='uSave'; save.onclick=saveProfile; box.appendChild(save);
   if (U.busy) busyLook(save, t('savingBtn'));
+  box.appendChild(themePicker());
   const menu=el('div','u-menu');
   const reset=el('button','u-item','🔑 '+t('resetPassword')); reset.type='button'; reset.id='uReset';
   if (U.resetting) busyLook(reset, t('sendingReset'));
@@ -1471,6 +1472,25 @@ function renderUserMenu(){
   menu.append(help, reset, lang, ...(standalone?[]:[inst]), site, ...(currentUser()?.admin?[admin]:[]), out); box.appendChild(menu);
   const close=el('button','btn u-close',t('close')); close.type='button'; close.onclick=closeUserMenu; box.appendChild(close);
   wrap.appendChild(box);
+}
+// App colour: five themes from scripts/themes.js, kept on this device
+const themeName = n => t('theme' + n[0].toUpperCase() + n.slice(1));
+function themePicker(){
+  const T=window.TickwiseThemes, wrap=el('div','theme-pick');
+  if (!T) return wrap;
+  wrap.append(el('h3',null,t('themeTitle')));
+  const row=el('div','theme-row'); row.setAttribute('role','radiogroup'); row.setAttribute('aria-label',t('themeTitle'));
+  const cur=T.current();
+  for (const n of T.ORDER){
+    const b=el('button','theme-swatch'+(n===cur?' on':'')); b.type='button'; b.dataset.theme=n;
+    b.setAttribute('role','radio'); b.setAttribute('aria-checked', String(n===cur));
+    b.style.setProperty('--sw', T.THEMES[n].a); b.style.setProperty('--sw2', T.THEMES[n].h2);
+    b.append(el('i'), el('span',null,themeName(n)));
+    b.onclick=()=>{ T.set(n); if (userMenu){ userMenu.msg=t('themeSet',{name:themeName(n)}); userMenu.err=''; renderUserMenu(); } };
+    row.appendChild(b);
+  }
+  wrap.append(row, el('div','sub theme-hint',t('themeHint')));
+  return wrap;
 }
 async function saveProfile(){
   const U=userMenu; if(!U || U.busy) return;

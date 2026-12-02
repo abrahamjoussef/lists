@@ -60,6 +60,9 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     [InlineData("What happens at the end of the month?", "en", "budget-month")]
     [InlineData("كيف أبدأ شهرًا جديدًا؟", "ar", "budget-month")]
     [InlineData("ماذا يحدث في نهاية الشهر؟", "ar", "budget-month")]
+    [InlineData("How do I change the theme?", "en", "theme")]
+    [InlineData("can I make the app blue", "en", "theme")]
+    [InlineData("كيف أغير لون التطبيق؟", "ar", "theme")]
     public async Task Answers_app_questions_in_the_right_language(string question, string? lang, string topic)
     {
         var a = await Ask(await SignedIn(), new { question, lang });

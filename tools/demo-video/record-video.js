@@ -31,7 +31,7 @@ html[lang=ar] body{font-family:Tajawal,system-ui,sans-serif}
 .wrap{display:flex;align-items:center;height:720px;padding:0 64px 0 96px;gap:40px}
 html[dir=rtl] .wrap{padding:0 96px 0 64px}
 .cap{flex:1;min-width:0}
-.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.14em;color:#1E7449;font-size:19px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.14em;color:#4338ca;font-size:19px;margin-bottom:14px}
 .brand img{width:38px;height:38px;border-radius:9px}
 html[lang=ar] .brand{letter-spacing:0;font-size:22px}
 .step{font-weight:800;letter-spacing:.14em;color:#8A8577;font-size:15px;margin-bottom:10px;min-height:18px}
@@ -42,10 +42,10 @@ p{font-size:22px;line-height:1.45;color:#4B5A51;max-width:540px;font-weight:600}
 html[lang=ar] p{font-size:25px}
 .dots{display:flex;gap:7px;margin-top:26px}
 .dots i{width:30px;height:5px;border-radius:3px;background:#DDD7C8}
-.dots i.on{background:#1E7449}
+.dots i.on{background:#4338ca}
 .cap>*{transition:opacity .35s}
 .cap.fade>*{opacity:0}
-.phone{flex:0 0 336px;height:699px;border-radius:46px;background:#16231C;padding:12px;box-shadow:0 30px 70px rgba(20,35,27,.25)}
+.phone{flex:0 0 336px;height:699px;border-radius:46px;background:#171a35;padding:12px;box-shadow:0 30px 70px rgba(20,35,27,.25)}
 .screen{width:312px;height:675px;overflow:hidden;border-radius:34px;background:#F6F4EE;position:relative}
 iframe{width:390px;height:844px;border:0;transform:scale(.8);transform-origin:0 0;position:absolute;left:0;top:0}
 .tap{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(232,163,61,.45);border:3px solid rgba(232,163,61,.9);pointer-events:none;animation:tap .6s ease-out forwards;z-index:9}
@@ -251,7 +251,16 @@ await sleep(1500); await app.locator('#mPlan').waitFor({ timeout: 15000 }); awai
 await tap(app.locator('#mPlan'), { wait: 800 });
 await hold(said, 800);
 
-// 14 outro
+// 14 the app colour: open the account menu and try a few colours, then back to the default
+said = await step('theme');
+await tap(app.locator('#userBtn'), { wait: 700 });
+await app.locator('#userSheet .theme-pick').scrollIntoViewIfNeeded();
+for (const n of ['ocean', 'sunset', 'plum']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
+await tap(app.locator('#userSheet .theme-swatch[data-theme="indigo"]'), { wait: 900 });
+await tap(app.locator('#userSheet .u-close'), { wait: 400 });
+await hold(said, 600);
+
+// 15 outro
 said = await step('outro');
 await hold(said, 1200);
 

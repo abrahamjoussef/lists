@@ -126,5 +126,12 @@ await sara.locator('#main .item.entry').nth(C.spend.length - 1).waitFor();
 await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'budget');
 
+// the app colour: Ocean picked in the account menu
+await sara.click('#userBtn'); await sara.locator('#userSheet .theme-swatch').first().waitFor();
+await sara.click('#userSheet .theme-swatch[data-theme="ocean"]');
+await sara.locator('#userSheet .theme-pick').scrollIntoViewIfNeeded();
+await shot(sara, 'theme');
+await sara.evaluate(() => window.TickwiseThemes.set('indigo'));
+
 await browser.close();
 console.log('shots saved to', path.relative(process.cwd(), out));

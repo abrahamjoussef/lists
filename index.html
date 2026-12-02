@@ -9,14 +9,14 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tickwise</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1f8a5b">
+<meta name="theme-color" content="#4f46e5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tickwise">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=68">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=68">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=68">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=69">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=69">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=69">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -24,10 +24,10 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
    once it knows whether someone is signed in. So the page is never blank while the server wakes up. */
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
   background:#f6f4ee;color:#6c7a71;font:600 16px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px;transition:opacity .2s}
-#splash .sp-logo{width:84px;height:84px;border-radius:19px;box-shadow:0 8px 24px rgba(31,138,91,.25)}
+#splash .sp-logo{width:84px;height:84px;border-radius:19px;box-shadow:0 8px 24px color-mix(in srgb,var(--green,#4f46e5) 25%,transparent)}
 #splash .sp-name{font-size:22px;font-weight:800;color:#1f2a24}
 #splash .sp-dots{display:flex;gap:7px}
-#splash .sp-dots i{width:8px;height:8px;border-radius:50%;background:#1f8a5b;opacity:.3;animation:spd 1s infinite}
+#splash .sp-dots i{width:8px;height:8px;border-radius:50%;background:var(--green,#4f46e5);opacity:.3;animation:spd 1s infinite}
 #splash .sp-dots i:nth-child(2){animation-delay:.15s}#splash .sp-dots i:nth-child(3){animation-delay:.3s}
 #splash .sp-slow{max-width:280px;font-size:14px;visibility:hidden}
 #splash.slow .sp-slow{visibility:visible}
@@ -36,11 +36,12 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
 @media (prefers-color-scheme: dark){#splash{background:#121714;color:#97a69c}#splash .sp-name{color:#eef3ef}}
 @media (prefers-reduced-motion: reduce){#splash .sp-dots i{animation:none;opacity:.7}}
 </style>
-<link rel="stylesheet" href="styles.css?v=68">
+<link rel="stylesheet" href="styles.css?v=69">
+<script src="scripts/themes.js?v=69"></script>
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite">
-  <img class="sp-logo" src="icons/icon.svg?v=68" alt="" width="84" height="84">
+  <img class="sp-logo" data-theme-icon src="icons/icon.svg?v=69" alt="" width="84" height="84">
   <div class="sp-name">Tickwise</div>
   <div class="sp-dots" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="sp-slow" id="spSlow">The server is waking up. This can take up to 30 seconds.</div>
@@ -102,7 +103,7 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
 <div id="auth" class="hidden">
   <div class="hero">
     <button type="button" class="lang-btn" id="landLang" data-i18n="langSwitch">عربي</button>
-    <img class="logo" src="icons/icon.svg?v=68" alt="" width="76" height="76">
+    <img class="logo" data-theme-icon src="icons/icon.svg?v=69" alt="" width="76" height="76">
     <h2 data-i18n="heroTitle">Welcome to Tickwise</h2>
     <p data-i18n="heroText">Lists, notebooks and budgets you share with the people you choose — shopping, to-dos, packing, events, notes and spending. Add from anywhere, tick things off as they're done, and everyone sees every change on their phone right away.</p>
     <a class="hero-cta" id="heroCta" href="#authForm" data-i18n="getStarted">Get started — it’s free</a>
@@ -136,7 +137,7 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
   </div>
 </div>
 
-<script type="module" src="scripts/app.js?v=68"></script>
+<script type="module" src="scripts/app.js?v=69"></script>
 <script>
 // install to home screen + open offline (see sw.js)
 if ('serviceWorker' in navigator) {

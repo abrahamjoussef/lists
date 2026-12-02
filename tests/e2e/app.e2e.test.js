@@ -408,6 +408,33 @@ test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu'
   await close(p);
 });
 
+test('THEME-01 the account menu offers five colours; the choice changes the app and stays after a reload', async () => {
+  const p = await person('Lina Haddad', { list: 'Groceries' });
+  const accent = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
+  assert.equal(await accent(), '#4f46e5');                          // Indigo is the default
+  await p.click('#userBtn');
+  const names = await p.locator('#userSheet .theme-swatch').allInnerTexts();
+  assert.deepEqual(names.map(s => s.trim()), ['Indigo', 'Ocean', 'Sunset', 'Plum', 'Green']);
+  assert.equal(await p.getAttribute('#userSheet .theme-swatch[data-theme="indigo"]', 'aria-checked'), 'true');
+  await p.click('#userSheet .theme-swatch[data-theme="green"]');
+  assert.equal(await accent(), '#1f8a5b');
+  assert.match(await text(p, '#userSheet'), /Green colour is on/);
+  assert.equal(await p.getAttribute('#userSheet .theme-swatch[data-theme="green"]', 'aria-checked'), 'true');
+  await p.reload(); await p.waitForSelector('#userBtn');
+  assert.equal(await accent(), '#1f8a5b');
+  assert.match(await p.getAttribute('img.logo', 'src') || '', /theme-green\.svg/);
+  await close(p);
+});
+
+test('THEME-02 in Arabic the colours have Arabic names', async () => {
+  const p = await person('ليلى حداد', { lang: 'ar', list: 'بقالة' });
+  await p.click('#userBtn');
+  assert.match(await text(p, '#userSheet'), /لون التطبيق[\s\S]*نيلي[\s\S]*أزرق[\s\S]*مرجاني[\s\S]*بنفسجي[\s\S]*أخضر/);
+  await p.click('#userSheet .theme-swatch[data-theme="plum"]');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim()), '#8b3fd9');
+  await close(p);
+});
+
 test('LIST-01 the owner can delete their only list, and an empty account offers + Create a list, notebook or budget', async () => {
   const p = await person('Adam Hijazi', { list: 'Groceries' });
   await p.click('#editListBtn'); await p.click('#lDel'); await p.click('#lDelYes');

@@ -14,9 +14,9 @@
   give them a new version below AND in TERMS_VERSION in account.js and server/Auth/Terms.cs, so new sign-ups record it.
 -->
 <style>
-:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--green:#1f8a5b;--green-l:#e3f3ea}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:#3fb27f;--green-l:#1c3a2b} }
-:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:#3fb27f;--green-l:#1c3a2b}
+:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--green:#4f46e5;--green-l:#e0e7ff}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:var(--accent-dark,#818cf8);--green-l:#262a52} }
+:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--green:var(--accent-dark,#818cf8);--green-l:#262a52}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
 html[lang=ar] body{font-family:Tajawal,Nunito,system-ui,sans-serif}
@@ -37,10 +37,11 @@ section p b{display:block}
 section{scroll-margin-top:72px}
 [hidden]{display:none!important}
 </style>
+<script src="../scripts/themes.js?v=69"></script>
 </head>
 <body>
 <header><div class="in">
-  <a class="logo" href="../"><img src="../icons/icon.svg" alt="" width="28" height="28"><span data-en="Tickwise" data-ar="تيكوايز">Tickwise</span></a>
+  <a class="logo" href="../"><img data-theme-icon src="../icons/icon.svg" alt="" width="28" height="28"><span data-en="Tickwise" data-ar="تيكوايز">Tickwise</span></a>
   <span class="grow"></span>
   <button class="lang" id="lang" type="button">عربي</button>
 </div></header>
