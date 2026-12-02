@@ -3,9 +3,9 @@
 // written, edited or deleted, sharing stopped). The server writes them (server/Actions/Actions.Inbox.cs) into
 // users/{uid}/inbox/feed; this page only reads them and marks them read. New ones that arrive while the app
 // is open also show briefly in the status toast.
-import { listen, doc, act } from "./data-store.js?v=64";
-import { t, lang, dateLocale } from "./translations.js?v=64";
-import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=64";
+import { listen, doc, act } from "./data-store.js?v=65";
+import { t, lang, dateLocale } from "./translations.js?v=65";
+import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=65";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -61,7 +61,7 @@ document.addEventListener('keydown', e => { if (e.key==='Escape' && inboxOpen())
 const words = () => ({ more: t('nMore'), and: t('nAnd'), sep: t('nSep') });
 function listLabel(e){ return (e.emoji ? e.emoji + ' ' : '') + (e.listName || (e.list==='main' ? t('mainList') : t('list'))); }
 function sentence(e){
-  const nb = !!e.notebook;
+  const nb = !!e.notebook, K = e.budget ? 'Budget' : nb ? 'Notebook' : 'List';
   switch (e.kind){
     case 'added': return [t('nAdded'), null];
     case 'ticked': return [t('nTicked'), null];
@@ -69,9 +69,9 @@ function sentence(e){
     case 'noteEdited': return [t('nNoteEdited'), null];
     case 'noteRestored': return [t('nNoteRestored'), null];
     case 'noteDeleted': return [t('nNoteDeleted'), null];
-    case 'shared': return [t(nb ? 'nSharedNotebook' : 'nSharedList'), t(e.role==='edit' ? 'nRoleEdit' : 'nRoleView')];
-    case 'unshared': return [t(nb ? 'nUnsharedNotebook' : 'nUnsharedList'), null];
-    case 'listDeleted': return [t(nb ? 'nNotebookDeleted' : 'nListDeleted'), null];
+    case 'shared': return [t('nShared'+K), t(e.role==='edit' ? 'nRoleEdit' : 'nRoleView')];
+    case 'unshared': return [t('nUnshared'+K), null];
+    case 'listDeleted': return [t('n'+K+'Deleted'), null];
     case 'removed': return [t('nRemoved'), null];
   }
   return [null, null];

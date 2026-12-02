@@ -69,8 +69,12 @@ export const TYPES = {
   },
   general: { e:'📝', icon:'📝', qty:true, cats:[ {id:'other', e:'📝'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} },
   // notes: written notes instead of items to tick, each with its own version history (see app.js "notes")
-  notes: { e:'🗒️', icon:'📝', qty:false, notes:true, cats:[ {id:'other', e:'🗒️'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
+  notes: { e:'🗒️', icon:'📝', qty:false, notes:true, cats:[ {id:'other', e:'🗒️'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} },
+  // budget: amounts with a name, added up against an optional limit (see app.js "budgets")
+  budget: { e:'💰', icon:'💰', qty:false, budget:true, cats:[ {id:'other', e:'💰'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
 };
+// the kinds of checklist offered in the list type picker (notebooks and budgets are made from their own + New choice)
+export const CHECKLIST_TYPES = Object.keys(TYPES).filter(ty => !TYPES[ty].notes && !TYPES[ty].budget);
 export const TYPE_IDS = Object.keys(TYPES);
 
 // shopping suggestions (sections come from the shopping keywords)
@@ -82,7 +86,7 @@ export const SHOP_SUG = {
 // words that change with the list type
 export const TYPE_TEXT = {
   en:{
-    type_shopping:'Shopping', type_todo:'To-do', type_packing:'Packing', type_event:'Event', type_general:'Other', type_notes:'Notes',
+    type_shopping:'Shopping', type_todo:'To-do', type_packing:'Packing', type_event:'Event', type_general:'Other', type_notes:'Notes', type_budget:'Budget',
     listType:'List type', suggestions:'Suggestions',
     cat_t_home:'Home', cat_t_errands:'Errands', cat_t_work:'Work', cat_t_calls:'Calls & appointments', cat_t_bills:'Bills',
     cat_p_docs:'Documents & money', cat_p_clothes:'Clothes', cat_p_toiletries:'Toiletries', cat_p_tech:'Electronics', cat_p_meds:'Medicines', cat_p_kids:'Kids',
@@ -97,7 +101,7 @@ export const TYPE_TEXT = {
     statTop_todo:'most done', statTop_packing:'most packed', statTop_event:'most used', statTop_general:'most added'
   },
   ar:{
-    type_shopping:'تسوق', type_todo:'مهام', type_packing:'تجهيز سفر', type_event:'مناسبة', type_general:'أخرى', type_notes:'ملاحظات',
+    type_shopping:'تسوق', type_todo:'مهام', type_packing:'تجهيز سفر', type_event:'مناسبة', type_general:'أخرى', type_notes:'ملاحظات', type_budget:'ميزانية',
     listType:'نوع القائمة', suggestions:'اقتراحات',
     cat_t_home:'البيت', cat_t_errands:'مشاوير', cat_t_work:'العمل', cat_t_calls:'اتصالات ومواعيد', cat_t_bills:'فواتير',
     cat_p_docs:'وثائق ونقود', cat_p_clothes:'ملابس', cat_p_toiletries:'أدوات العناية', cat_p_tech:'إلكترونيات', cat_p_meds:'أدوية', cat_p_kids:'الأطفال',

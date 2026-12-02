@@ -53,6 +53,9 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     [InlineData("it says the server is waking up", "en", "slow")]
     [InlineData("أين أجد الإشعارات؟", "ar", "notifications")]
     [InlineData("لماذا التطبيق بطيء؟", "ar", "slow")]
+    [InlineData("How can I track my monthly expenses?", "en", "budget")]
+    [InlineData("I want to give my son pocket money and see how much is left", "en", "budget")]
+    [InlineData("كيف أحسب مصاريف الشهر؟", "ar", "budget")]
     public async Task Answers_app_questions_in_the_right_language(string question, string? lang, string topic)
     {
         var a = await Ask(await SignedIn(), new { question, lang });

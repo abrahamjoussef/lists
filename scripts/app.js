@@ -1,14 +1,14 @@
 // Shared Lists app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=64";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=64";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, setLang, applyStatic } from "./translations.js?v=64";
-import { openHelp } from "./help-chat.js?v=64";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=64";
-import { startInbox, bellButton } from "./notifications.js?v=64";
-import { TYPES, TYPE_IDS, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=64";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey } from "./list-logic.js?v=64";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=65";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=65";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=65";
+import { openHelp } from "./help-chat.js?v=65";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=65";
+import { startInbox, bellButton } from "./notifications.js?v=65";
+import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=65";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=65";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -156,6 +156,11 @@ function openEdit(id){
   const it = items.get(id); if(!it) return;
   editing=id; editCat=it.cat;
   $('eName').value=it.name; $('eNote').value=it.note||'';
+  // a budget entry has an amount instead of a section
+  const bl=isBudget();
+  $('eTitle').textContent=t(bl?'editEntryTitle':'editTitle');
+  $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', bl);
+  $('eAmount').value = bl ? String(it.amount) : '';
   renderEditCats(); $('sheet').classList.remove('hidden');
 }
 function renderEditCats(){
@@ -173,6 +178,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && listSheet) clos
 $('sheet').onclick=e=>{ if(e.target.id==='sheet') closeEdit(); };
 $('eDel').onclick=()=>{ const id=editing; closeEdit(); removeItem(id); };
 $('eSave').onclick=()=>{
+  if (isBudget()) return saveEntryEdit();
   const id=editing, it=items.get(id); closeEdit(); if(!it) return;
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim();
   if (name===it.name && note===(it.note||'') && editCat===it.cat) return;
@@ -314,10 +320,13 @@ function render(){
   $('mPlan').parentElement.classList.toggle('hidden', !hasList());
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
-  const nl = isNotes();
-  $('mPlan').textContent = t(nl ? 'tabNotes' : 'tabList');
-  $('mTick').classList.toggle('hidden', nl);
+  const nl = isNotes(), bl = isBudget();
+  $('mPlan').textContent = t(nl ? 'tabNotes' : bl ? 'tabEntries' : 'tabList');
+  $('mTick').classList.toggle('hidden', nl || bl);
   $('bar').parentElement.classList.toggle('hidden', nl);
+  $('addAmount').classList.toggle('hidden', !bl);
+  // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
+  if (bl) return renderBudget();
   if (nl){
     if (mode==='tick') mode='plan';
     $('mPlan').classList.toggle('on', mode!=='trips'); $('mHist').classList.toggle('on', mode==='trips');
@@ -331,7 +340,7 @@ function render(){
   const waiting = !itemsSeen && !every.length;   // the list hasn't arrived yet (nothing kept on this phone)
   $('summary').textContent = every.length ? tw('summary',{todo:allTodo.length, done:allDone.length}) : t(waiting ? 'loading' : 'nothingYet');
   $('mTick').textContent = tw('tabTick'); $('addInput').placeholder = tw('addPlaceholder');
-  $('bar').style.width = every.length ? (allDone.length/every.length*100)+'%' : '0';
+  $('bar').style.width = every.length ? (allDone.length/every.length*100)+'%' : '0'; $('bar').parentElement.classList.remove('over');
   $('mPlan').classList.toggle('on', mode==='plan');
   $('mTick').classList.toggle('on', mode==='tick');
   $('mHist').classList.toggle('on', mode==='trips');
@@ -484,11 +493,182 @@ function renderCatPick(){
   }
 }
 
-$('addForm').addEventListener('submit', e=>{ e.preventDefault(); const v=$('addInput').value; $('addInput').value=''; addItem(v); pickedCat=null; renderCatPick(); $('addInput').focus(); });
+$('addForm').addEventListener('submit', e=>{ e.preventDefault();
+  if (isBudget()) return submitEntry();
+  const v=$('addInput').value; $('addInput').value=''; addItem(v); pickedCat=null; renderCatPick(); $('addInput').focus(); });
 $('mPlan').onclick=()=>{mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){} render();};
 $('mTick').onclick=()=>{mode='tick'; try{localStorage.setItem('listsMode',mode)}catch(e){} render();};
 $('mHist').onclick=()=>{mode='trips'; render();};
 
+
+// ---- budgets: lists of type "budget" hold amounts with a name, added up against an optional limit ----
+// Entries are items with an amount (entry.add / entry.update; deleting uses items.remove like any item).
+// "Start a new month" (budget.close) files the entries in History as one period with its total and starts again at 0.
+const isBudget = () => hasList() && curType()==='budget';
+const numLocale = isAr ? 'ar-u-nu-latn' : 'en';
+const money = (v, l) => fmtAmount(v, numLocale, ((l||curList()||{}).currency)||'');
+let budgetConfirm=false;
+function addEntry(name, amount){
+  if (!hasList()) return;
+  if (!canEdit()) return viewOnly();
+  name=String(name||'').trim().slice(0,120); if (!name) return;
+  const data={name, amount, note:'', qty:1, cat:'other', done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()};
+  if (localOnly()){ const id='l'+Date.now(); items.set(id,{id,...data}); render(); return; }
+  const ref=db.collection('items').doc();
+  items.set(ref.id,{id:ref.id,...data}); render();
+  change('entry.add', {...here(), id:ref.id, name, amount}, [{path:P('items/'+ref.id), op:'set', data}]);
+}
+// the add bar of a budget: a name and an amount ("Coffee 12.5" typed in the name box works too)
+function submitEntry(){
+  const ni=$('addInput'), ai=$('addAmount'), rawA=ai.value.trim();
+  let name=ni.value.trim(), amount=null;
+  if (rawA){ amount=parseAmount(rawA); if (amount===null){ setStatus(t('badAmount'), true); ai.focus(); return; } }
+  else { const sp=splitEntryText(name); if (!sp) return; name=sp.name; amount=sp.amount; }
+  if (!name){ ni.focus(); return; }
+  if (amount===null){ ai.focus(); if (!ai.dataset.hinted){ ai.dataset.hinted='1'; setStatus(t('needAmount')); } return; }
+  addEntry(name, amount);
+  ni.value=''; ai.value=''; ni.focus();
+}
+function saveEntryEdit(){
+  const id=editing, it=items.get(id); if(!it) return closeEdit();
+  const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim(), amount=parseAmount($('eAmount').value);
+  if (amount===null){ setStatus(t('badAmount'), true); $('eAmount').focus(); return; }
+  closeEdit();
+  if (name===it.name && note===(it.note||'') && amount===it.amount) return;
+  items.set(id,{...it,name,note,amount}); render();
+  if (!localOnly()) change('entry.update', {...here(), id, name, note, amount}, [{path:P('items/'+id), op:'update', data:{name,note,amount}}]);
+}
+function startNewMonth(){
+  if (!canEdit()) return viewOnly();
+  const all=[...items.values()]; if (!all.length) return;
+  const l=curList()||{}, S=budgetSummary(all, l.limit), now=Date.now(), pid=String(now), key='p-'+pid;
+  const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now};
+  const data={kind:'period', day:dayKey(now), at:now, from:Math.min(...all.map(i=>i.createdAt||now)), total:S.total, limit:S.limit, closedBy:me||null, items:kept};
+  trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now}))}, ...trips];
+  for (const i of all) items.delete(i.id);
+  budgetConfirm=false; render(); setStatus(t('newMonthDone'));
+  if (localOnly()) return;
+  change('budget.close', {...here(), id:pid, day:dayKey(now)}, [...all.map(i=>({path:P('items/'+i.id), op:'delete'})), {path:P('trips/'+key), op:'set', data}]);
+}
+function fmtShortDate(ts){ const d=new Date(ts); return d.toLocaleDateString(dateLocale,{day:'numeric', month:'short', year: d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}); }
+function entryRow(it){
+  const ro=!canEdit(), row=el('div','item entry'+(ro?' ro':'')+(it.amount<0?' money-in':''));
+  const body=el('div','body');
+  body.appendChild(el('div','name',it.name));
+  if (it.note) body.appendChild(el('div','desc',it.note));
+  const meta=el('div','meta');
+  if (it.createdAt) meta.appendChild(el('span',null,fmtShortDate(it.createdAt)));
+  if (it.addedBy && names[it.addedBy]){ const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
+  if (meta.childNodes.length) body.appendChild(meta);
+  if (!ro){ body.onclick=()=>openEdit(it.id); body.tabIndex=0; body.setAttribute('role','button'); body.onkeydown=e=>{ if(e.key==='Enter') openEdit(it.id); }; }
+  const amt=el('div','amt', (it.amount<0?'+':'')+money(Math.abs(it.amount))); amt.dir='ltr';
+  row.append(body, amt);
+  return row;
+}
+function renderBudget(){
+  const ro=!canEdit(), l=curList()||{}, every=[...items.values()];
+  const shown = itemQuery ? every.filter(itemMatches) : every;
+  const S=budgetSummary(every, l.limit);
+  const waiting = !itemsSeen && !every.length;
+  if (mode==='tick') mode='plan';
+  $('summary').textContent = waiting ? t('loading')
+    : S.limit===null ? t('bSummary',{n:entriesCount(every.length), total:money(S.total)})
+    : S.over ? t('bSummaryOver',{over:money(-S.left), limit:money(S.limit)})
+    : t('bSummaryLeft',{left:money(S.left), limit:money(S.limit)});
+  const prog=$('bar').parentElement; prog.classList.toggle('hidden', S.limit===null); prog.classList.toggle('over', S.over);
+  $('bar').style.width=(S.ratio*100)+'%';
+  $('mPlan').classList.toggle('on', mode!=='trips'); $('mHist').classList.toggle('on', mode==='trips');
+  $('addInput').placeholder=t('addEntryPh'); $('addAmount').placeholder=t('addAmountPh');
+  $('catPick').classList.add('hidden'); $('catPick').dataset.type='budget';
+  $('addbar').classList.toggle('hidden', mode==='trips' || ro);
+  document.body.style.paddingBottom = (mode==='trips' || ro) ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
+  const main=$('main'); main.innerHTML=''; main.className='budget';
+  if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); main.appendChild(v); }
+  if (waiting && !itemQuery){ main.appendChild(loadingBlock(t('loadingList'))); return; }
+  if (mode==='trips') return renderPeriods(main);
+
+  // the totals: spent, and with a limit also what's left (or how much over) with a bar
+  const card=el('section','budget-card'+(S.over?' over':'')); card.setAttribute('aria-label', $('summary').textContent);
+  const top=el('div','bc-top');
+  const sp=el('div','bc-spent'); sp.append(el('span',null,t(S.limit===null?'bTotal':'bSpent')), el('b',null,money(S.total))); sp.lastChild.dir='ltr';
+  top.appendChild(sp);
+  if (S.limit!==null){
+    const lf=el('div','bc-left'); lf.append(el('span',null,t(S.over?'bOver':'bLeft')), el('b',null,money(Math.abs(S.left)))); lf.lastChild.dir='ltr';
+    top.appendChild(lf);
+  }
+  card.appendChild(top);
+  if (S.limit!==null){
+    const bar=el('div','bc-bar'); const fill=el('i'); fill.style.width=(S.ratio*100)+'%'; bar.appendChild(fill); card.appendChild(bar);
+    const lim=el('div','bc-limit', t('bLimit')+': '); const lb=el('b',null,money(S.limit)); lb.dir='ltr'; lim.appendChild(lb); card.appendChild(lim);
+  } else if (owner===uid){
+    const b=el('button','bc-set',t('bSetLimit')); b.type='button'; b.id='setLimitBtn'; b.onclick=()=>{ openListSheet(curList()); setTimeout(()=>{ const i=$('lLimit'); if(i) i.focus(); },160); };
+    card.appendChild(b);
+  }
+  main.appendChild(card);
+
+  if (itemQuery){
+    main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
+    const oh=otherHitsEl(); if(oh) main.appendChild(oh);
+    if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>🔍</b>'; e.appendChild(document.createTextNode(t('noMatches'))); main.appendChild(e); return; }
+  }
+  // names used before: tapping one puts it in the add bar, ready for its amount
+  if (!ro && !itemQuery){
+    const here_=new Set(every.map(i=>nameKey(i.name)));
+    const quick=recent.filter(r=>!here_.has(nameKey(r.name))).slice(0,12);
+    if (quick.length){
+      main.appendChild(el('div','label',t('addAgain')));
+      const chips=el('div','chips');
+      for (const r of quick){ const c=el('button','chip','+ '+r.name); c.type='button'; c.onclick=()=>{ $('addInput').value=r.name; const a=$('addAmount'); a.focus(); }; chips.appendChild(c); }
+      main.appendChild(chips);
+    }
+  }
+  if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>💰</b>'; e.appendChild(document.createTextNode(t(ro?'emptyBudgetRo':'emptyBudget'))); main.appendChild(e); return; }
+  const g=el('div','group');
+  const gh=el('div','gh', '💰 '+t('tabEntries')); gh.appendChild(el('span','n',entriesCount(shown.length))); g.appendChild(gh);
+  for (const it of sortEntries(shown)) g.appendChild(entryRow(it));
+  main.appendChild(g);
+  if (ro || itemQuery) return;
+  if (budgetConfirm){
+    const c=el('div','confirm budget-confirm'); c.appendChild(el('div',null,t('newMonthConfirm',{n:entriesCount(every.length), total:money(S.total)})));
+    const r=el('div','row2');
+    const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ budgetConfirm=false; render(); };
+    const yes=el('button','btn btn-primary',t('newMonthYes')); yes.type='button'; yes.id='newMonthYes'; yes.onclick=startNewMonth;
+    r.append(no,yes); c.appendChild(r); main.appendChild(c);
+  } else {
+    const b=el('button','clear new-month','🗓️ '+t('newMonth')); b.type='button'; b.id='newMonthBtn'; b.onclick=()=>{ budgetConfirm=true; render(); const y=$('newMonthYes'); if(y) y.focus(); };
+    main.appendChild(b);
+  }
+}
+// History of a budget: each month that was closed, with its total (and limit), newest first
+function renderPeriods(main){
+  const ps=trips.filter(p=>p.period);
+  const shownPs = itemQuery ? ps.map(p=>({...p, items:p.items.filter(itemMatches)})).filter(p=>p.items.length) : ps;
+  if (itemQuery){
+    main.appendChild(el('div','label search-count', t('searchCount',{n:shownPs.length, q:itemQuery})));
+    const oh=otherHitsEl(); if(oh) main.appendChild(oh);
+  }
+  if (!shownPs.length){ const e=el('div','empty'); e.innerHTML=itemQuery?'<b>🔍</b>':'<b>🗓️</b>'; e.appendChild(document.createTextNode(t(itemQuery?'noMatches':'noPeriods'))); main.appendChild(e); return; }
+  for (const p of shownPs.slice(0,60)){
+    const card=document.createElement('details'); card.className='trip period'+(p.limit!==null && p.total>p.limit?' over':''); if (itemQuery) card.open=true;
+    const sum=document.createElement('summary');
+    const dt=el('div','date'); dt.appendChild(el('b',null,(p.from && dayKey(p.from)!==dayKey(p.at) ? fmtShortDate(p.from)+' – ' : '')+fmtShortDate(p.at)));
+    dt.appendChild(el('span',null, entriesCount(p.items.length) + (p.closedBy ? t('by')+(p.closedBy===me?t('you'):p.closedBy) : '')));
+    const tot=el('span','count', money(p.total)+(p.limit!==null?' / '+money(p.limit):'')); tot.dir='ltr';
+    sum.append(dt, tot, el('span','chev','›'));
+    card.appendChild(sum);
+    const rows=el('div','rows');
+    for (const i of p.items.slice().sort((a,b)=>(b.at||0)-(a.at||0))){
+      const r=el('div','hrow');
+      const n=el('span','n', i.name);
+      if (i.note){ n.appendChild(document.createElement('br')); n.appendChild(el('small',null,i.note)); }
+      if (i.at){ n.appendChild(document.createElement('br')); n.appendChild(el('small',null,fmtShortDate(i.at)+(i.by?' · '+(i.by===me?t('you'):i.by):''))); }
+      const a=el('b','amt',(i.amount<0?'+':'')+money(Math.abs(i.amount))); a.dir='ltr';
+      r.append(n, a); rows.appendChild(r);
+    }
+    card.appendChild(rows);
+    main.appendChild(card);
+  }
+}
 
 // ---- notes: lists of type "notes" hold written notes instead of items ----
 // Every save is a server action (note.create / note.save / note.restore / note.delete). The server keeps each
@@ -1061,7 +1241,7 @@ function renderLists(){
 }
 
 // ---- create / rename / delete a list ----
-const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦'];
+const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳'];
 let listSheet=null;
 function closeListSheet(){ listSheet=null; const s=$('listSheet'); if(s) s.remove(); }
 // "+ New": one button for both kinds, then the person picks a list (items to tick) or a notebook (notes)
@@ -1073,7 +1253,7 @@ function openNewMenu(){
   const wrap=el('div','sheet new-sheet'); wrap.id='newSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeNewMenu(); };
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','newSheetTitle');
   const h=el('h3',null,t('newWhat')); h.id='newSheetTitle'; box.appendChild(h);
-  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc']]){
+  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc']]){
     const b=el('button','new-opt'); b.type='button'; b.id=id;
     const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
     b.append(el('span','no-ic',icon), tx, el('span','chev','›'));
@@ -1088,8 +1268,10 @@ function openNewMenu(){
 // lists and notebooks (lists of notes) are made from separate buttons; kind 'notes' opens the notebook version
 function openListSheet(l, kind){
   if(owner!==uid) return viewOnly();
-  const nb = l ? l.type==='notes' : kind==='notes';
-  listSheet={edit:l, notes:nb, name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:'🛒'), desc:l?(l.description||''):'', type:nb?'notes':(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:''};
+  const k = l ? (l.type==='notes' || l.type==='budget' ? l.type : null) : kind;
+  const nb = k==='notes', bud = k==='budget';
+  listSheet={edit:l, notes:nb, budget:bud, name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
+    limit:l&&l.limit?String(l.limit):'', currency:l?(l.currency||''):''};
   renderListSheet();
   setTimeout(()=>{ const i=$('lName'); if(i && !l) i.focus(); },150);
 }
@@ -1097,25 +1279,38 @@ function renderListSheet(){
   if(!listSheet) return;
   const S=listSheet;
   let wrap=$('listSheet');
-  if (wrap){ const i=$('lName'); if(i) S.name=i.value; const d=$('lDesc'); if(d) S.desc=d.value; }
+  if (wrap){ const i=$('lName'); if(i) S.name=i.value; const d=$('lDesc'); if(d) S.desc=d.value; const lm=$('lLimit'); if(lm) S.limit=lm.value; const cu=$('lCurrency'); if(cu) S.currency=cu.value; }
   else { wrap=el('div','sheet list-sheet'); wrap.id='listSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeListSheet(); }; document.body.appendChild(wrap); }
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
-  box.appendChild(el('h3',null,t(S.notes ? (S.edit?'editNotebookTitle':'newNotebookTitle') : (S.edit?'editListTitle':'newListTitle'))));
-  if(!S.edit) box.appendChild(el('p','sub',t(S.notes?'newNotebookSub':'newListSub')));
+  const K = S.budget ? 'Budget' : S.notes ? 'Notebook' : 'List';   // which words: newBudgetTitle, editNotebookTitle, …
+  box.appendChild(el('h3',null,t((S.edit?'edit':'new')+K+'Title')));
+  if(!S.edit) box.appendChild(el('p','sub',t('new'+K+'Sub')));
   if(S.edit && S.edit.createdAt) box.appendChild(el('p','sub created-on','📅 '+fmtCreated(S.edit.createdAt)));
   // a notebook has no list type: notes are their own kind, never one of the checklist types
-  if (!S.notes){
+  if (!S.notes && !S.budget){
     box.appendChild(el('label',null,tl('listType')));
     const types=el('div','chips type-pick');
-    for (const ty of TYPE_IDS.filter(ty=>ty!=='notes')){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
+    for (const ty of CHECKLIST_TYPES){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
       b.onclick=()=>{ S.type=ty; if(!S.iconTouched) S.emoji=TYPES[ty].icon; renderListSheet(); }; types.appendChild(b); }
     box.appendChild(types);
   }
-  const lb=el('label',null,t(S.notes?'notebookName':'listName')); lb.htmlFor='lName'; box.appendChild(lb);
-  const inp=document.createElement('input'); inp.id='lName'; inp.maxLength=40; inp.value=S.name; inp.placeholder=t(S.notes?'notebookNamePh':'listNamePh'); inp.autocomplete='off'; inp.enterKeyHint='done';
+  const nk = S.budget ? 'budgetName' : S.notes ? 'notebookName' : 'listName';
+  const lb=el('label',null,t(nk)); lb.htmlFor='lName'; box.appendChild(lb);
+  const inp=document.createElement('input'); inp.id='lName'; inp.maxLength=40; inp.value=S.name; inp.placeholder=t(nk+'Ph'); inp.autocomplete='off'; inp.enterKeyHint='done';
   inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
   box.appendChild(inp);
+  // a budget: how much may be spent (optional) and the currency shown after amounts
+  if (S.budget){
+    const two=el('div','budget-fields');
+    for (const [id, lk, val, mode, max] of [['lLimit','budgetLimit',S.limit,'decimal',16], ['lCurrency','budgetCurrency',S.currency,'text',6]]){
+      const f=el('div','bf'); const l2=el('label',null,t(lk)); l2.htmlFor=id;
+      const i2=document.createElement('input'); i2.id=id; i2.value=val; i2.maxLength=max; i2.inputMode=mode; i2.placeholder=t(lk+'Ph'); i2.autocomplete='off';
+      i2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
+      f.append(l2, i2); two.appendChild(f);
+    }
+    box.appendChild(two);
+  }
   const dl=el('label',null,t('listDesc')); dl.htmlFor='lDesc'; box.appendChild(dl);
   const ta=document.createElement('textarea'); ta.id='lDesc'; ta.maxLength=120; ta.rows=2; ta.value=S.desc||''; ta.placeholder=t('listDescPh');
   box.appendChild(ta);
@@ -1125,10 +1320,10 @@ function renderListSheet(){
   box.appendChild(icons);
   if (S.err) box.appendChild(el('div','lerr',S.err));
   if (S.confirm){
-    const c=el('div','confirm list-confirm'); const nb=S.edit.type==='notes'; c.appendChild(el('div',null,t(nb ? 'confirmDeleteNotebook' : 'confirmDeleteList',{name:S.edit.name})));
+    const c=el('div','confirm list-confirm'); c.appendChild(el('div',null,t('confirmDelete'+K,{name:S.edit.name})));
     const r=el('div','row2');
     const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ S.confirm=false; renderListSheet(); };
-    const yes=el('button','btn btn-danger-solid',t(nb ? 'deleteNotebook' : 'deleteList')); yes.type='button'; yes.id='lDelYes'; yes.onclick=()=>deleteList(S.edit);
+    const yes=el('button','btn btn-danger-solid',t('delete'+K)); yes.type='button'; yes.id='lDelYes'; yes.onclick=()=>deleteList(S.edit);
     r.append(no,yes); c.appendChild(r); box.appendChild(c);
   } else {
     const row=el('div','row');
@@ -1144,6 +1339,13 @@ function saveList(){
   const name=($('lName').value||'').trim().slice(0,40);
   const description=(($('lDesc')||{}).value||'').trim().slice(0,120);
   if(!name){ S.err=t('enterListName'); return renderListSheet(); }
+  // a budget's limit: empty for none, otherwise a number above 0
+  let extra={};
+  if (S.budget){
+    const raw=(($('lLimit')||{}).value||'').trim(), lim = raw ? parseAmount(raw) : null;
+    if (raw && !(lim>0)){ S.limit=raw; S.err=t('badLimit'); return renderListSheet(); }
+    extra={limit:lim, currency:(($('lCurrency')||{}).value||'').trim().slice(0,6)};
+  }
   // no two of my lists or notebooks share a name (the server checks this too)
   const selfId = S.edit ? S.edit.id : null;
   if (allLists().some(l=>l.id!==selfId && nameKey(l.name)===nameKey(name))){ S.err=t('dupListName',{name}); return renderListSheet(); }
@@ -1156,20 +1358,20 @@ function saveList(){
   }
   if (S.edit){
     const id=S.edit.id;
-    lists=lists.map(l=>l.id===id?{...l,name,emoji:S.emoji,description,type:S.type}:l);
-    change('list.update', {id, name, emoji:S.emoji, description, type:S.type}, [{path:'ulists/'+o+'/lists/'+id, op:'merge', data:{name, emoji:S.emoji, description, type:S.type}}]);
+    lists=lists.map(l=>l.id===id?{...l,name,emoji:S.emoji,description,type:S.type,...extra}:l);
+    change('list.update', {id, name, emoji:S.emoji, description, type:S.type, ...extra}, [{path:'ulists/'+o+'/lists/'+id, op:'merge', data:{name, emoji:S.emoji, description, type:S.type, ...extra}}]);
     closeListSheet(); renderLists(); updateTitle(); renderCatPick(); render(); return;
   }
   const ref=doc(collection('ulists/'+o+'/lists'));
-  const data={name, emoji:S.emoji, description, type:S.type, createdAt:Date.now(), createdBy:me||null};
+  const data={name, emoji:S.emoji, description, type:S.type, ...extra, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
-  serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
+  serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type, ...extra}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
   // the list's own listener may have shown it already (the change shows at once): don't add it twice
   lists=[...lists.filter(l=>l.id!==ref.id),{id:ref.id,...data}];
   closeListSheet();
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   openList(o, ref.id);
-  setStatus(t(S.type==='notes' ? 'notesListCreated' : 'listCreated',{name})); readyHint=true;
+  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : 'listCreated',{name})); readyHint=true;
 }
 function deleteList(l){
   if (myRoleOn(owner)!=='owner' || !l) return;
@@ -1177,7 +1379,7 @@ function deleteList(l){
   closeListSheet();
   if (isMain) mainInfo={...mainInfo, deleted:true}; else lists=lists.filter(x=>x.id!==l.id);
   openList(o, firstListId());
-  setStatus(t(l.type==='notes' ? 'notebookDeleted' : 'listDeleted'));
+  setStatus(t(l.type==='notes' ? 'notebookDeleted' : l.type==='budget' ? 'budgetDeleted' : 'listDeleted'));
   // the server removes its items, history and suggestions, and takes it out of everyone's access;
   // changes still on their way are sent first. The main list's record is kept, marked deleted.
   const ref='ulists/'+o+'/lists/'+l.id;
@@ -1312,13 +1514,13 @@ function openList(o, lid){
       const gone = listId==='none' ? allLists().length>0 : !allLists().some(l=>l.id===listId);
       if (gone){
         const wasReal = listId!=='none' && listId!=='main';
-        closeListSheet(); openList(o, firstListId()); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : 'listGone'), true); return;
+        closeListSheet(); openList(o, firstListId()); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : 'listGone'), true); return;
       }
     }
     renderLists(); updateTitle(); if (!editing) render(); if (shareOpen) renderSharing();
   };
-  const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted});
-  const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0});
+  const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:''});
+  const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6)});
   if (o===uid){
     unsubs.push(listen(collection('ulists/'+o+'/lists'), snap=>{
       if (o!==owner) return;
@@ -1362,7 +1564,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:Math.max(1,+v.qty||1), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:Math.max(1,+v.qty||1), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -1375,7 +1577,9 @@ function openList(o, lid){
     tripIds = snap.docs.map(d=>d.id);
     trips = sortTrips(snap.docs.map(d=>{ const v=d.data()||{};
       const raw = Array.isArray(v.items) ? v.items.map((i,n)=>[String(n),i]) : Object.entries(v.items||{});
-      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:Math.max(1,+i.qty||1), cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0}));
+      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:Math.max(1,+i.qty||1), cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0}));
+      // a budget's past month ("Start a new month"): dated when it was closed, with its total and limit
+      if (v.kind==='period') return {id:d.id, at:+v.at||0, period:true, from:+v.from||0, total:+v.total||0, limit:+v.limit>0?+v.limit:null, closedBy:v.closedBy?String(v.closedBy):'', items:list};
       const last = list.reduce((m,i)=>Math.max(m,i.at), 0) || +v.at || 0;
       return {id:d.id, at:last, items:list}; }));
     if (!editing && mode==='trips') render();
@@ -1443,7 +1647,7 @@ function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInv
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();
-  return [['grpLists', mine.filter(l=>l.type!=='notes')], ['grpNotebooks', mine.filter(l=>l.type==='notes')]].filter(g=>g[1].length);
+  return [['grpLists', mine.filter(l=>l.type!=='notes' && l.type!=='budget')], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')]].filter(g=>g[1].length);
 }
 // “A”, “B” as one {list} value for the messages
 const joinNames = ls => ls.map(l=>l.name).join(t('listSep'));

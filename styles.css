@@ -542,3 +542,33 @@ html[lang=ar] h1{font-size:22px}
 .n-row.unread .n-when{color:var(--green);font-weight:700}
 .n-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--green);margin-top:8px}
 @media (prefers-color-scheme: dark){ .bell-btn.has-new .bell-ic,.n-row.unread .n-when{color:#8fe0b6} .n-dot{background:#8fe0b6} }
+
+/* ---- budgets: amounts with a name, added up against an optional limit ---- */
+.progress.over i{background:var(--red)}
+.addrow .amount-in{flex:0 0 5.6em;text-align:end}
+.addrow .amount-in::placeholder{text-align:start}
+.addrow .amount-in.hidden{display:none}
+.budget-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:6px 0 10px}
+.bc-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.bc-top span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:800}
+.bc-top b{display:block;font-size:28px;line-height:1.15;font-weight:800;margin-top:2px}
+.bc-left{text-align:end}
+.bc-left b{color:var(--green)}
+.budget-card.over .bc-left b,.budget-card.over .bc-left span{color:var(--red-ink)}
+.bc-bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:12px}
+.bc-bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s}
+.budget-card.over .bc-bar i{background:var(--red)}
+.bc-limit{font-size:13px;color:var(--muted);margin-top:8px}
+.bc-limit b{color:var(--ink)}
+.bc-set{margin-top:10px;border:1px dashed var(--green);background:var(--green-l);color:var(--green-d);font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer}
+@media (prefers-color-scheme: dark){ .bc-set{color:#8fe0b6} }
+.item.entry .body{cursor:pointer}
+.item.entry.ro .body{cursor:default}
+.item.entry .amt{flex:none;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.item.entry.money-in .amt{color:var(--green)}
+.trip.period .hrow .amt{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.trip.period.over .count{background:var(--red-l);color:var(--red-ink)}
+.budget-confirm{margin:6px 0 16px;background:var(--green-l);border-color:var(--green)}
+.list-sheet .budget-fields{display:flex;gap:10px}
+.list-sheet .budget-fields .bf{flex:1;min-width:0}
+.list-sheet .budget-fields .bf:last-child{flex:0 0 38%}

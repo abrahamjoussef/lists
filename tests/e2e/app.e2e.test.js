@@ -180,12 +180,12 @@ test('HIST-01 ticked items show in History and can be added again', async () => 
 });
 
 // ---- + New menu ----
-test('NEW-01 one + New button offers a list or a notebook', async () => {
+test('NEW-01 one + New button offers a list, a notebook or a budget', async () => {
   const p = await person('Yara Mansour');
   await p.click('#newBtn');
   await p.locator('#newSheet').waitFor();
-  assert.equal(await p.locator('#newSheet .new-opt').count(), 2);
-  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/);
+  assert.equal(await p.locator('#newSheet .new-opt').count(), 3);
+  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/);
   await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
   await close(p);
 });
@@ -407,20 +407,20 @@ test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu'
   await close(p);
 });
 
-test('LIST-01 the owner can delete their only list, and an empty account offers + Create a list or notebook', async () => {
+test('LIST-01 the owner can delete their only list, and an empty account offers + Create a list, notebook or budget', async () => {
   const p = await person('Adam Hijazi', { list: 'Groceries' });
   await p.click('#editListBtn'); await p.click('#lDel'); await p.click('#lDelYes');
   await p.locator('#createFirstList').waitFor();
-  assert.match(await text(p, '#createFirstList'), /Create a list or notebook/);
+  assert.match(await text(p, '#createFirstList'), /Create a list, notebook or budget/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0);
   await p.reload(); await p.locator('#createFirstList').waitFor();
   await close(p);
 });
 
-test('LIST-02 a new account starts with no lists or notebooks, even after a reload', async () => {
+test('LIST-02 a new account starts with no lists, notebooks or budgets, even after a reload', async () => {
   const p = await person('Nadia Karam');
   await p.locator('#createFirstList').waitFor();
-  assert.match(await text(p, '#main'), /You don’t have any lists or notebooks yet/);
+  assert.match(await text(p, '#main'), /You don’t have any lists, notebooks or budgets yet/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0, 'no Main list tab');
   assert.equal(await p.locator('#addbar').isVisible(), false, 'nothing to add items to');
   assert.equal(await p.locator('#searchBtn').isVisible(), false);
@@ -523,4 +523,83 @@ test('NOTIF-05 Arabic: the panel reads right to left in Arabic', async () => {
   assert.equal(await text(omar, '#inboxTitle'), 'الإشعارات');
   assert.match(await text(omar, '#inboxSheet .n-row'), /Dana Fares شارك معك القائمة 🛒 Groceries/);
   await close(sara, omar);
+});
+
+// ---- budgets: amounts with a name, added up against an optional limit ----
+async function newBudget(p, name, { limit = '', currency = '' } = {}){
+  await p.click('#newBtn'); await p.click('#newBudgetBtn');
+  await p.fill('#lName', name); if (limit) await p.fill('#lLimit', limit); if (currency) await p.fill('#lCurrency', currency);
+  await p.click('#lSave'); await p.locator('#addAmount:not(.hidden)').waitFor();
+}
+async function spend(p, name, amount){
+  await p.fill('#addInput', name); if (amount != null) await p.fill('#addAmount', amount);
+  await p.press(amount != null ? '#addAmount' : '#addInput', 'Enter'); await sleep(150);
+}
+const entry = (p, name) => p.locator('#main .item.entry').filter({ hasText: name }).first();
+
+test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns red when over', async () => {
+  const p = await person('Huda Saleh');
+  await newBudget(p, 'Pocket money', { limit: '500', currency: 'SAR' });
+  assert.equal(await p.locator('#mTick').isVisible(), false, 'no tick tab');
+  assert.equal(await text(p, '#mPlan'), 'Spending');
+  await spend(p, 'Coffee', '15'); await spend(p, 'Cinema tickets 45'); await spend(p, 'Lunch', '62,50');
+  await p.locator('#main .item.entry').nth(2).waitFor();
+  assert.equal(await text(p, '#summary'), '377.50 SAR left of 500 SAR');
+  assert.match(await text(p, '.budget-card'), /122\.50 SAR/);
+  assert.match(await entry(p, 'Cinema tickets').locator('.amt').innerText(), /^45 SAR$/);
+  // a name without an amount waits for the amount
+  await spend(p, 'Book');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'addAmount');
+  await p.fill('#addAmount', '400'); await p.press('#addAmount', 'Enter');
+  await entry(p, 'Book').waitFor();
+  assert.equal(await text(p, '#summary'), '22.50 SAR over the 500 SAR limit');
+  assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('over'));
+  // change an amount, then delete one
+  await entry(p, 'Book').locator('.body').click();
+  assert.equal(await text(p, '#eTitle'), 'Edit amount');
+  assert.equal(await p.locator('#eCatsBox').isVisible(), false);
+  await p.fill('#eAmount', '100'); await p.click('#eSave');
+  await p.locator('#summary', { hasText: '277.50 SAR left' }).waitFor();
+  await entry(p, 'Coffee').locator('.body').click(); await p.click('#eDel');
+  await p.locator('#summary', { hasText: '292.50 SAR left' }).waitFor();
+  // still there after a reload (saved on the server)
+  await p.reload(); await p.locator('#summary', { hasText: '292.50 SAR left of 500 SAR' }).waitFor();
+  assert.equal(await p.locator('#main .item.entry').count(), 3);
+  await close(p);
+});
+
+test('BUD-02 starting a new month keeps the amounts in History with their total', async () => {
+  const p = await person('Majed Aziz');
+  await newBudget(p, 'December', { limit: '1000' });
+  await spend(p, 'Rent', '600'); await spend(p, 'Groceries', '250.25');
+  await p.locator('#summary', { hasText: '149.75 left of 1,000' }).waitFor();
+  await p.click('#newMonthBtn'); await p.click('#newMonthYes');
+  await p.locator('#summary', { hasText: '1,000 left of 1,000' }).waitFor();
+  assert.equal(await p.locator('#main .item.entry').count(), 0);
+  await p.click('#mHist');
+  const card = p.locator('#main details.period').first(); await card.waitFor();
+  assert.match(await text(p, '#main details.period summary'), /850\.25 \/ 1,000/);
+  assert.match(await text(p, '#main details.period summary'), /2 amounts/);
+  await p.reload(); await p.click('#mHist');
+  await p.locator('#main details.period').first().waitFor();
+  await close(p);
+});
+
+test('BUD-03 a shared budget: an editor adds an amount, the owner sees the new total and is told; a viewer cannot add', async () => {
+  const owner = await person('Rana Haddad'), editor = await person('Fadi Haddad'), viewer = await person('Lina Haddad');
+  await newBudget(owner, 'House');
+  await share(owner, editor.email, { role: 'edit' }); await closeShare(owner);
+  await share(owner, viewer.email, { role: 'view', open: ['House'] }); await closeShare(owner);
+  assert.equal(await owner.locator('#setLimitBtn').isVisible(), true);
+  await editor.reload(); await openShared(editor, 'Rana', 'House');
+  await editor.locator('#addAmount:not(.hidden)').waitFor();
+  await spend(editor, 'Water bill', '85');
+  await owner.locator('#summary', { hasText: '1 amount · 85 spent' }).waitFor({ timeout: 15000 });
+  await owner.click('#bellBtn');
+  await owner.locator('#inboxSheet .n-row', { hasText: 'Fadi Haddad added Water bill (85) to 💰 House' }).waitFor({ timeout: 15000 });
+  await viewer.reload(); await openShared(viewer, 'Rana', 'House');
+  await viewer.locator('#main .item.entry', { hasText: 'Water bill' }).waitFor();
+  assert.equal(await viewer.locator('#addbar').isVisible(), false);
+  assert.equal(await viewer.locator('#newMonthBtn').count(), 0);
+  await close(owner, editor, viewer);
 });
