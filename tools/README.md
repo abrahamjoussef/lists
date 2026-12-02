@@ -12,6 +12,7 @@ cd server && dotnet run            # http://localhost:5080 (restart it before ea
 | Demo video, English | `node tools/demo-video/record-video.js en` | `about/demo.mp4`, `about/poster.jpg`, `tools/demo-video/narration-times-en.json` |
 | Demo video, Arabic | `node tools/demo-video/record-video.js ar` | `about/demo-ar.mp4`, `about/poster-ar.jpg`, `tools/demo-video/narration-times-ar.json` |
 | Slide screenshots | `node tools/slides/take-screenshots.js en` and `... ar` | `tools/slides/shots/<lang>/` (not committed) |
+| Logo and app icons | `node tools/make-icons.js` (colours from `scripts/themes.js`) | `icons/theme-*.svg`, `icons/icon.svg`, `icons/icon-maskable.svg`, the PNG icons |
 | Slides | `node tools/slides/render-slides.js` | `about/slides/slide-NN.jpg`, `about/slides/ar/slide-NN.jpg` |
 | Browser tests | `npm run test:e2e` (server started with `Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com`) | — |
 

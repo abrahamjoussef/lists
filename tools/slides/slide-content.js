@@ -164,11 +164,11 @@ export const SLIDES = [
     ar: { kicker: 'الخطوة ١٢ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو اضغط زر **حذف** الأحمر.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
       note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا أو ميزانية»**.' } },
 
-  { kind: 'step', shots: { en: ['ar:items', 'en:items'], ar: ['en:items', 'ar:items'] },
-    en: { kicker: 'Step 13 · Language', h: 'Use it in Arabic or English', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font.', 'Type items in Arabic too — Arabic digits work, and items are sorted into sections.', 'Each phone remembers its own language.'],
-      note: 'Two people can use different languages on the same shared list.' },
-    ar: { kicker: 'الخطوة ١٣ · اللغة', h: 'استخدمه بالعربي أو بالإنجليزي', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو في الأعلى أو من قائمتك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي.', 'اكتب الأغراض بالعربي أيضًا — الأرقام العربية تعمل، والأغراض تترتب في أقسام.', 'كل جوال يتذكر لغته.'],
-      note: 'شخصان يمكنهما استخدام لغتين مختلفتين على القائمة المشتركة نفسها.' } },
+  { kind: 'step', shots: { en: ['ar:items', 'en:theme'], ar: ['en:items', 'ar:theme'] },
+    en: { kicker: 'Step 13 · Language & colour', h: 'Your language, your colour', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font, and Arabic digits work.', 'Tap your name › **App colour**: Indigo, Ocean, Sunset, Plum or Green.', 'Each phone remembers its own language and colour.'],
+      note: 'Two people can use different languages and colours on the same shared list.' },
+    ar: { kicker: 'الخطوة ١٣ · اللغة واللون', h: 'لغتك ولونك', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو في الأعلى أو من قائمتك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي، والأرقام العربية تعمل.', 'اضغط اسمك › **لون التطبيق**: نيلي، أزرق، مرجاني، بنفسجي أو أخضر.', 'كل جوال يتذكر لغته ولونه.'],
+      note: 'شخصان يمكنهما استخدام لغتين ولونين مختلفين على القائمة المشتركة نفسها.' } },
 
   { kind: 'faq',
     en: { kicker: 'Tips & questions', h: 'Quick answers', cards: [

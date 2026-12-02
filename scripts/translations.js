@@ -181,6 +181,7 @@ const EN = {
   nRemoved: '{name} stopped sharing their lists and notebooks with you',
   nMore: '{names} and {n} more', nAnd: ' and ', nSep: ', ', nNow: 'just now',
   // help chat
+  themeTitle: 'App colour', themeHint: 'Saved on this device.', themeIndigo: 'Indigo', themeOcean: 'Ocean', themeSunset: 'Sunset', themePlum: 'Plum', themeGreen: 'Green', themeSet: '{name} colour is on.',
   helpTitle: 'Help', helpHello: 'Hi! Ask me anything about using Tickwise: lists, notebooks, sharing, your account.',
   helpQ1: 'How do I share a list?', helpQ2: 'How do I tick things off?', helpQ3: 'How do I get back an older note?', helpQ4: 'How do I install the app?',
   helpPh: 'Ask a question about the app…', helpSend: 'Send', helpThinking: 'Writing an answer…',
@@ -369,6 +370,7 @@ const AR = {
   nRemoved: '{name} أوقف مشاركة قوائمه ودفاتره معك',
   nMore: '{names} و{n} غيرها', nAnd: ' و', nSep: '، ', nNow: 'الآن',
   // help chat
+  themeTitle: 'لون التطبيق', themeHint: 'يُحفظ على هذا الجهاز.', themeIndigo: 'نيلي', themeOcean: 'أزرق', themeSunset: 'مرجاني', themePlum: 'بنفسجي', themeGreen: 'أخضر', themeSet: 'تم تفعيل اللون {name}.',
   helpTitle: 'المساعدة', helpHello: 'أهلًا! اسألني أي شيء عن استخدام تيكوايز: القوائم، الدفاتر، المشاركة، حسابك.',
   helpQ1: 'كيف أشارك قائمة؟', helpQ2: 'كيف أحدد ما أنجزته؟', helpQ3: 'كيف أسترجع نسخة سابقة من ملاحظة؟', helpQ4: 'كيف أثبّت التطبيق؟',
   helpPh: 'اكتب سؤالك عن التطبيق…', helpSend: 'إرسال', helpThinking: 'جارٍ كتابة الإجابة…',

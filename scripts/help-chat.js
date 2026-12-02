@@ -1,9 +1,9 @@
 // In-app help chat: questions about using Tickwise, answered by the server from built-in English and
 // Arabic topics (server/Help/HelpTopics.cs). No AI.
 // The conversation lives only in this page while it is open; nothing is saved.
-import { askHelp } from "./data-store.js?v=68";
-import { t, lang } from "./translations.js?v=68";
-import { buttonWork, busyLook } from "./loading-feedback.js?v=68";
+import { askHelp } from "./data-store.js?v=69";
+import { t, lang } from "./translations.js?v=69";
+import { buttonWork, busyLook } from "./loading-feedback.js?v=69";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
