@@ -93,9 +93,9 @@ export const SLIDES = [
     ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'ثلاث عشرة خطوة، من التسجيل إلى دفاتر الملاحظات بسجلها الكامل والميزانيات والإشعارات.' } },
 
   { kind: 'step', shots: ['welcome', 'signup'],
-    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The welcome screen shows what the app can do — tap **Get started**.', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
+    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The short welcome screen sums it up — tap **Get started** (or **I already have an account**).', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
       note: 'The links open the short terms in a new tab, so the form stays filled in. If something is missing, a red box above the button says what and marks the field. Already registered? Tap **Sign in**.' },
-    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **sharedlists.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب تعرض ما يستطيعه التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
+    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **sharedlists.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب القصيرة تلخّص التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
       note: 'الرابطان يفتحان الشروط القصيرة في تبويب جديد، فيبقى النموذج كما هو. وإذا نقص شيء، يوضح مربع أحمر فوق الزر ما المطلوب ويحدد الحقل. مسجّل من قبل؟ اضغط **تسجيل الدخول**.' } },
 
   { kind: 'step', shots: ['empty', 'items'],
@@ -141,15 +141,15 @@ export const SLIDES = [
       note: 'في نهاية الشهر اضغط **ابدأ شهرًا جديدًا**: تُحفظ المبالغ في **السجل** مع مجموعها، وتبدأ الميزانية من صفر. وشارك الميزانية مثل أي قائمة.' } },
 
   { kind: 'step', shots: ['share', 'share-access'],
-    en: { kicker: 'Step 9 · Sharing', h: 'Share each list, notebook and budget with the right people', ol: ['Tap **Sharing** and type their email under **Share with someone**.', 'Under **What can they open?**, tick the lists, notebooks and budgets — the one you have open is ticked already.', 'Under **What can they do?**, choose **Can edit** or **View only**, then tap **Share**.', 'Tap a person under **People** to set **None**, **View** or **Edit** for each list and notebook, or to **Email** them.'],
+    en: { kicker: 'Step 9 · Sharing', h: 'Share each list, notebook and budget with the right people', ol: ['Tap the 👥 **Sharing** button at the top and type their email under **Share with someone**.', 'Under **What can they open?**, tick the lists, notebooks and budgets — the one you have open is ticked already.', 'Under **What can they do?**, choose **Can edit** or **View only**, then tap **Share**.', 'Tap a person under **People** to set **None**, **View** or **Edit** for each list and notebook, or to **Email** them.'],
       note: 'Not signed up yet? They get an invite that turns into access when they register with that email. The red **Remove** button, with a person icon, takes away all their access at once.' },
-    ar: { kicker: 'الخطوة ٩ · المشاركة', h: 'شارك كل قائمة وكل دفتر مع الأشخاص المناسبين', ol: ['اضغط **المشاركة** واكتب بريده تحت **المشاركة مع شخص**.', 'تحت **ماذا يمكنه أن يفتح؟** حدّد القوائم والدفاتر والميزانيات — المفتوح أمامك محدد مسبقًا.', 'تحت **ماذا يمكنه أن يفعل؟** اختر **يمكنه التعديل** أو **عرض فقط**، ثم اضغط **مشاركة**.', 'اضغط على الشخص تحت **الأشخاص** لتختار **لا شيء** أو **عرض** أو **تعديل** لكل قائمة ودفتر، أو لمراسلته.'],
+    ar: { kicker: 'الخطوة ٩ · المشاركة', h: 'شارك كل قائمة وكل دفتر مع الأشخاص المناسبين', ol: ['اضغط زر 👥 **المشاركة** في الأعلى واكتب بريده تحت **المشاركة مع شخص**.', 'تحت **ماذا يمكنه أن يفتح؟** حدّد القوائم والدفاتر والميزانيات — المفتوح أمامك محدد مسبقًا.', 'تحت **ماذا يمكنه أن يفعل؟** اختر **يمكنه التعديل** أو **عرض فقط**، ثم اضغط **مشاركة**.', 'اضغط على الشخص تحت **الأشخاص** لتختار **لا شيء** أو **عرض** أو **تعديل** لكل قائمة ودفتر، أو لمراسلته.'],
       note: 'لم يسجّل بعد؟ تصله دعوة تتحول إلى صلاحية عندما يسجّل بذلك البريد. زر **إزالة** الأحمر، بأيقونة الشخص، يلغي كل صلاحياته دفعة واحدة.' } },
 
   { kind: 'step', shots: ['omar-notebook', 'omar-viewonly'],
-    en: { kicker: 'Step 10 · Shared with you', h: 'Open what others share with you', ol: ['The top row shows **Me** and each person who shared with you.', 'Tap a person to see only the lists and notebooks they shared.', 'With **Edit**, add items or write notes — their phone updates right away.', 'With view-only access, a yellow banner explains you can look but not change.'],
+    en: { kicker: 'Step 10 · Shared with you', h: 'Open what others share with you', ol: ['Once someone shares with you, a row shows **Me** and each person who shared.', 'Tap a person to see only the lists and notebooks they shared.', 'With **Edit**, add items or write notes — their phone updates right away.', 'With view-only access, a yellow banner explains you can look but not change.'],
       note: 'Your changes to a shared note are kept in its history, under your name.' },
-    ar: { kicker: 'الخطوة ١٠ · المشارَك معك', h: 'افتح ما يشاركه الآخرون معك', ol: ['الصف العلوي يعرض **أنا** وكل شخص شارك معك.', 'اضغط على الشخص لترى القوائم والدفاتر التي شاركها فقط.', 'مع **تعديل** أضف الأغراض أو اكتب الملاحظات — وجواله يتحدّث فورًا.', 'مع صلاحية العرض فقط، يوضح شريط أصفر أنك ترى ولا تعدّل.'],
+    ar: { kicker: 'الخطوة ١٠ · المشارَك معك', h: 'افتح ما يشاركه الآخرون معك', ol: ['عندما يشاركك أحد، يظهر صف فيه **أنا** وكل شخص شارك معك.', 'اضغط على الشخص لترى القوائم والدفاتر التي شاركها فقط.', 'مع **تعديل** أضف الأغراض أو اكتب الملاحظات — وجواله يتحدّث فورًا.', 'مع صلاحية العرض فقط، يوضح شريط أصفر أنك ترى ولا تعدّل.'],
       note: 'تعديلاتك على الملاحظة المشتركة تُحفظ في سجلها باسمك.' } },
 
   { kind: 'step', shots: ['bell', 'inbox'],
@@ -165,9 +165,9 @@ export const SLIDES = [
       note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا أو ميزانية»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:theme'], ar: ['en:items', 'ar:theme'] },
-    en: { kicker: 'Step 13 · Language & colour', h: 'Your language, your colour', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font, and Arabic digits work.', 'Tap your name › **App colour**: Indigo, Ocean, Sunset, Plum or Green.', 'Each phone remembers its own language and colour.'],
+    en: { kicker: 'Step 13 · Language & colour', h: 'Your language, your colour', ol: ['Tap **عربي** or **English** — on the welcome screen, or in your name menu.', 'The whole layout switches to right-to-left with an Arabic font, and Arabic digits work.', 'Tap your name › **App colour**: Indigo, Ocean, Sunset, Plum or Green.', 'Each phone remembers its own language and colour.'],
       note: 'Two people can use different languages and colours on the same shared list.' },
-    ar: { kicker: 'الخطوة ١٣ · اللغة واللون', h: 'لغتك ولونك', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو في الأعلى أو من قائمتك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي، والأرقام العربية تعمل.', 'اضغط اسمك › **لون التطبيق**: نيلي، أزرق، مرجاني، بنفسجي أو أخضر.', 'كل جوال يتذكر لغته ولونه.'],
+    ar: { kicker: 'الخطوة ١٣ · اللغة واللون', h: 'لغتك ولونك', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو من قائمة اسمك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي، والأرقام العربية تعمل.', 'اضغط اسمك › **لون التطبيق**: نيلي، أزرق، مرجاني، بنفسجي أو أخضر.', 'كل جوال يتذكر لغته ولونه.'],
       note: 'شخصان يمكنهما استخدام لغتين ولونين مختلفين على القائمة المشتركة نفسها.' } },
 
   { kind: 'faq',

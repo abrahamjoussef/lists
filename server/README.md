@@ -7,7 +7,7 @@ The app was called Shared Lists until v68 (December 2026). Only the name people 
 resources, web address, database, C# project/namespace (`SharedLists`) and GitHub repository keep their old
 names, because renaming them would break deploys and stored data.
 
-The logo is a sheet of paper behind a white box with a tick (a list you share). It comes in five
+The logo is a gold light bulb (the "wise" in Tickwise) with a shared list inside, each coloured dot a person. Its background comes in five
 colour themes (Indigo by default, Ocean, Sunset, Plum, Green), defined in `scripts/themes.js` and picked by each
 person under their name › App colour; `node tools/make-icons.js` rebuilds `icons/theme-*.svg`, `icons/icon.svg` and
 the PNG icons from those colours. The home-screen icon always uses the default theme.
