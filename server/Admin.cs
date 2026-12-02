@@ -65,6 +65,7 @@ public static class Admin
                 {
                     lists = s.Owners.Values.Sum(o => o.Lists), notebooks = s.Owners.Values.Sum(o => o.Notebooks),
                     notes = s.Owners.Values.Sum(o => o.Notes), items = s.Owners.Values.Sum(o => o.Items),
+                    budgets = s.Owners.Values.Sum(o => o.Budgets), amounts = s.Owners.Values.Sum(o => o.Amounts),
                 },
                 sharing = new
                 {
@@ -98,7 +99,8 @@ public static class Admin
                         lastSeen = s.LastSeen.TryGetValue(a.Uid, out var t) ? Ms(t) : (long?)null,
                         banned = a.Banned, banReason = a.Banned ? (string?)ban?["reason"] : null, bannedAt = a.Banned ? (long?)ban?["at"] : null,
                         admin = admins.Is(a.Email), me = a.Uid == me,
-                        lists = o.Lists, notebooks = o.Notebooks, notes = o.Notes, items = o.Items, people = o.People, shares = o.Shares,
+                        lists = o.Lists, notebooks = o.Notebooks, budgets = o.Budgets, notes = o.Notes, items = o.Items, amounts = o.Amounts,
+                        people = o.People, shares = o.Shares,
                     };
                 }),
             });
@@ -219,7 +221,7 @@ public static class Admin
 
     sealed class Owner
     {
-        public int Lists, Notebooks, Notes, Items, People, Shares, Invites;
+        public int Lists, Notebooks, Budgets, Notes, Items, Amounts, People, Shares, Invites;
     }
 
     /// <summary>Everything the numbers are worked out from, read once per request (the app is small enough for that).</summary>
@@ -234,24 +236,35 @@ public static class Admin
             var owners = new Dictionary<string, Owner>();
             Owner O(string uid) => owners.TryGetValue(uid, out var o) ? o : owners[uid] = new Owner();
 
-            // what each person owns: ulists/{owner}/... items and notes (main list and extra lists alike)
+            // lists, notebooks and budgets: ulists/{owner}/lists/{id}; the main list counts when it has a record or items
+            var mainRecord = new HashSet<string>();
+            var budgets = new HashSet<string>();   // "{owner}/{id}" of each budget, so its amounts aren't counted as items
+            foreach (var (path, data) in await store.FindAsync("ulists/*/lists"))
+            {
+                var owner = DocPath.Split(path)[1];
+                if (DocPath.Id(path) == "main") mainRecord.Add(owner);
+                if (data["deleted"] is JsonValue dv && dv.TryGetValue<bool>(out var del) && del) continue;
+                switch ((string?)data["type"])
+                {
+                    case "notes": O(owner).Notebooks++; break;
+                    case "budget": O(owner).Budgets++; budgets.Add(owner + "/" + DocPath.Id(path)); break;
+                    default: O(owner).Lists++; break;
+                }
+            }
+            // what each person owns: ulists/{owner}/... items, budget amounts and notes (main list and extra lists alike)
             var hasMainItems = new HashSet<string>();
             foreach (var d in docs)
             {
                 var s = DocPath.Split(d.Path);
                 if (s.Length < 4 || s[0] != "ulists") continue;
                 var coll = s[^2];
-                if (coll == "items") { O(s[1]).Items++; if (s.Length == 4) hasMainItems.Add(s[1]); }
+                if (coll == "items")
+                {
+                    if (s.Length == 4) hasMainItems.Add(s[1]);
+                    if (s.Length == 6 && s[2] == "lists" && budgets.Contains(s[1] + "/" + s[3])) O(s[1]).Amounts++;
+                    else O(s[1]).Items++;
+                }
                 else if (coll == "notes") O(s[1]).Notes++;
-            }
-            // lists and notebooks: ulists/{owner}/lists/{id}; the main list counts when it has a record or items
-            var mainRecord = new HashSet<string>();
-            foreach (var (path, data) in await store.FindAsync("ulists/*/lists"))
-            {
-                var owner = DocPath.Split(path)[1];
-                if (DocPath.Id(path) == "main") mainRecord.Add(owner);
-                if (data["deleted"] is JsonValue dv && dv.TryGetValue<bool>(out var del) && del) continue;
-                if ((string?)data["type"] == "notes") O(owner).Notebooks++; else O(owner).Lists++;
             }
             foreach (var owner in hasMainItems.Except(mainRecord)) O(owner).Lists++;
             // sharing: users/{owner}.members (people), .access[person][list] (one share each), .invites (not signed up yet)

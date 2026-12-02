@@ -67,23 +67,29 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
   await a.click('#userBtn'); await a.click('#uAdmin');
   await a.waitForURL(/\/admin\/$/);
   await a.locator('#tiles .tile').first().waitFor();
-  assert.equal(await a.locator('#tiles .tile').count(), 8);
+  assert.equal(await a.locator('#tiles .tile').count(), 9);   // budgets have their own tile
   assert.equal(await a.locator('#chart .bars i').count(), 30);
   await close(sam, anon, a);
 });
 
-test('ADM-02 numbers and the people list show a new person with their lists', async () => {
+test('ADM-02 numbers and the people list show a new person with their lists and budgets', async () => {
   const p = await person('Lina Haddad');
   // new accounts start with no lists: make one first
   await p.click('#newBtn'); await p.click('#newListBtn'); await p.fill('#lName', 'Groceries'); await p.click('#lSave');
   await p.locator('.ltab.on', { hasText: 'Groceries' }).waitFor();
   await p.fill('#addInput', 'bread'); await p.press('#addInput', 'Enter'); await sleep(300);
+  // and a budget with two amounts: counted as a budget, not as a list with items
+  await p.click('#newBtn'); await p.click('#newBudgetBtn'); await p.fill('#lName', 'Pocket money'); await p.click('#lSave');
+  await p.locator('#addAmount:not(.hidden)').waitFor();
+  for (const x of ['Coffee 12', 'Bus 4']){ await p.fill('#addInput', x); await p.press('#addInput', 'Enter'); await sleep(300); }
+  await p.locator('#main .item.entry').nth(1).waitFor();
   const a = await adminPhone(); await a.goto(BASE + '/admin/');
   await findPerson(a, p.email);
   await row(a, p.email).locator('.prow').click();
   const facts = await row(a, p.email).locator('.counts').innerText();
-  assert.match(facts, /1\s*Lists/); assert.match(facts, /1\s*Items/);
-  assert.match(await a.locator('#tiles').innerText(), /People/);
+  assert.match(facts, /1\s*Lists/); assert.match(facts, /1\s*Items/); assert.match(facts, /1\s*Budgets/);
+  const tiles = await a.locator('#tiles').innerText();
+  assert.match(tiles, /People/); assert.match(tiles, /Budgets\s*\d+\s*\d+ amounts? in them/);
   await close(p, a);
 });
 

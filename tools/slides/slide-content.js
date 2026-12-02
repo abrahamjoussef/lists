@@ -7,8 +7,8 @@ export const TESTS = { total: 0, passed: 0, failed: 0 }; // filled in by render-
 
 export const SLIDES = [
   { kind: 'title', shots: ['welcome'],
-    en: { kicker: 'December 2026', h: 'Shared Lists', p: 'Lists and notebooks you share with the people you choose — what it is, why it matters, and how to use it.', pills: ['Business overview', 'User guide'] },
-    ar: { kicker: 'ديسمبر ٢٠٢٦', h: 'قوائم مشتركة', p: 'قوائم ودفاتر ملاحظات تشاركها مع من تختار — ما هي، ولماذا تهم، وكيف تستخدمها.', pills: ['نظرة عامة', 'دليل الاستخدام'] } },
+    en: { kicker: 'December 2026', h: 'Shared Lists', p: 'Lists, notebooks and budgets you share with the people you choose — what it is, why it matters, and how to use it.', pills: ['Business overview', 'User guide'] },
+    ar: { kicker: 'ديسمبر ٢٠٢٦', h: 'قوائم مشتركة', p: 'قوائم ودفاتر ملاحظات وميزانيات تشاركها مع من تختار — ما هي، ولماذا تهم، وكيف تستخدمها.', pills: ['نظرة عامة', 'دليل الاستخدام'] } },
 
   { kind: 'cards', cols: 4,
     en: { kicker: 'The problem', h: 'Shared lists and notes today are scattered', cards: [
@@ -24,9 +24,9 @@ export const SLIDES = [
 
   { kind: 'solution', shots: ['notebook'],
     en: { kicker: 'The solution', h: 'Live lists and notebooks, shared one by one', p: 'Make a list for anything — shopping, to-dos, packing or an event — or a notebook for what you write. Share each one with the people who need it. Everyone sees each change on their phone right away.',
-      bullets: ['Opens in any phone browser — nothing to install from a store', 'One **+ New** button: a list to tick off, or a notebook to write in', 'Every note keeps its history: who changed what, and every earlier version', 'You choose who can view or edit each list and notebook', 'A 🔔 bell shows what others added, ticked off or wrote', 'Arabic and English, on any phone'] },
+      bullets: ['Opens in any phone browser — nothing to install from a store', 'One **+ New** button: a list to tick off, a notebook to write in, or a budget that adds up what you spend', 'Every note keeps its history: who changed what, and every earlier version', 'You choose who can view or edit each list and notebook', 'A 🔔 bell shows what others added, ticked off or wrote', 'Arabic and English, on any phone'] },
     ar: { kicker: 'الحل', h: 'قوائم ودفاتر حيّة، تشاركها واحدة واحدة', p: 'أنشئ قائمة لأي شيء — تسوق أو مهام أو تجهيز سفر أو مناسبة — أو دفترًا لما تكتبه. شارك كل واحدة مع من يحتاجها، والجميع يرى كل تغيير على جواله فورًا.',
-      bullets: ['يفتح في متصفح أي جوال — بدون تثبيت من متجر', 'زر **«+ جديد»** واحد: قائمة تعلّم عليها أو دفتر تكتب فيه', 'كل ملاحظة تحتفظ بسجلها: من غيّر ماذا، وكل نسخة سابقة', 'تختار من يرى أو يعدّل كل قائمة وكل دفتر', 'جرس 🔔 يعرض ما أضافه الآخرون أو شطبوه أو كتبوه', 'عربي وإنجليزي، على أي جوال'] } },
+      bullets: ['يفتح في متصفح أي جوال — بدون تثبيت من متجر', 'زر **«+ جديد»** واحد: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية تجمع ما تصرفه', 'كل ملاحظة تحتفظ بسجلها: من غيّر ماذا، وكل نسخة سابقة', 'تختار من يرى أو يعدّل كل قائمة وكل دفتر', 'جرس 🔔 يعرض ما أضافه الآخرون أو شطبوه أو كتبوه', 'عربي وإنجليزي، على أي جوال'] } },
 
   { kind: 'cards', cols: 2,
     en: { kicker: 'What you gain', h: 'Less forgetting, less repeating, nothing lost', cards: [
@@ -46,9 +46,9 @@ export const SLIDES = [
       ['list', 'Lists of every kind', 'Shopping, to-do, packing and events, each with its own sections.'],
       ['book', 'Shared notebooks', 'Notes you write together: plans, recipes, minutes.'],
       ['clock', 'Version history', 'Who changed a note, what changed, and restore any version.'],
-      ['check', 'Tick-off mode', 'Big tick targets and a progress bar.'],
-      ['calendar', 'Automatic history', 'Everything you finish is saved by day.'],
-      ['lock', 'Share each one', 'None, View or Edit for each person, on each list and notebook.'],
+      ['wallet', 'Budgets', 'Amounts added up against a limit, month by month.'],
+      ['check', 'Tick-off & history', 'Big tick targets; what you finish is saved by day.'],
+      ['lock', 'Share each one', 'None, View or Edit for each person, on each list, notebook and budget.'],
       ['search', 'Search', 'Find any list or notebook, or anything inside it.'],
       ['globe', 'Arabic & English', 'Full right-to-left layout and Arabic input.'],
       ['cloud', 'Opens instantly', 'Opens at once from your phone, works with no signal, syncs later.'] ] },
@@ -57,9 +57,9 @@ export const SLIDES = [
       ['list', 'قوائم لكل شيء', 'تسوق، مهام، تجهيز سفر ومناسبات، لكل نوع أقسامه.'],
       ['book', 'دفاتر ملاحظات مشتركة', 'ملاحظات تكتبونها معًا: خطط، وصفات، محاضر.'],
       ['clock', 'سجل النسخ', 'من غيّر الملاحظة وماذا تغيّر، واسترجع أي نسخة.'],
-      ['check', 'وضع الإنجاز', 'أزرار كبيرة للتعليم وشريط تقدّم.'],
-      ['calendar', 'سجل تلقائي', 'كل ما تنجزه يُحفظ حسب اليوم.'],
-      ['lock', 'شارك كل واحدة', 'لا شيء أو عرض أو تعديل لكل شخص، على كل قائمة ودفتر.'],
+      ['wallet', 'الميزانيات', 'مبالغ تُجمع وتُقارن بحدّك، شهرًا بشهر.'],
+      ['check', 'الإنجاز والسجل', 'أزرار كبيرة للتعليم، وما تنجزه يُحفظ حسب اليوم.'],
+      ['lock', 'شارك كل واحدة', 'لا شيء أو عرض أو تعديل لكل شخص، على كل قائمة ودفتر وميزانية.'],
       ['search', 'البحث', 'اعثر على أي قائمة أو دفتر، أو أي شيء داخلها.'],
       ['globe', 'عربي وإنجليزي', 'واجهة كاملة من اليمين لليسار وكتابة بالعربي.'],
       ['cloud', 'يفتح فورًا', 'يفتح فورًا من جوالك، ويعمل بلا شبكة، ويتزامن لاحقًا.'] ] } },
@@ -68,7 +68,7 @@ export const SLIDES = [
     en: { kicker: 'How it is built', h: 'A simple, low-cost web app on Azure', boxes: [
       ['people', 'Everyone’s phones', 'Any browser on iPhone or Android, added to the home screen.'],
       ['globe', 'Azure App Service', 'An ASP.NET Core (.NET 10) server sends the app and checks every change. Live updates over SignalR.'],
-      ['db', 'Azure SQL Database', 'Accounts, lists, notes and every note version, kept in Sweden Central.'] ],
+      ['db', 'Azure SQL Database', 'Accounts, lists, notes, budgets and every note version, kept in Sweden Central.'] ],
       notes: [
       ['lock', 'Private by design.', 'The server checks every read and every change: only the owner and the people it is shared with can open a list or notebook.'],
       ['cloud', 'Opens instantly, works offline.', 'The app and each list stay on the phone, so it opens at once while the server wakes; changes wait and sync when back online.'],
@@ -76,7 +76,7 @@ export const SLIDES = [
     ar: { kicker: 'كيف بُني', h: 'تطبيق ويب بسيط وقليل التكلفة على Azure', boxes: [
       ['people', 'جوالات الجميع', 'أي متصفح على آيفون أو أندرويد، مضاف إلى الشاشة الرئيسية.'],
       ['globe', 'Azure App Service', 'خادم ASP.NET Core (‏.NET 10) يقدّم التطبيق ويتحقق من كل تغيير، مع تحديثات فورية عبر SignalR.'],
-      ['db', 'Azure SQL Database', 'الحسابات والقوائم والملاحظات وكل نسخة منها، محفوظة في منطقة السويد.'] ],
+      ['db', 'Azure SQL Database', 'الحسابات والقوائم والملاحظات والميزانيات وكل نسخة من الملاحظات، محفوظة في منطقة السويد.'] ],
       notes: [
       ['lock', 'الخصوصية من الأساس.', 'الخادم يتحقق من كل قراءة وكل تغيير: لا يفتح القائمة أو الدفتر إلا صاحبه ومن شاركه معهم.'],
       ['cloud', 'يفتح فورًا ويعمل بدون إنترنت.', 'التطبيق وكل قائمة يبقيان على الجوال، فيفتح فورًا بينما يستيقظ الخادم، والتغييرات تنتظر وتتزامن عند عودة الاتصال.'],
@@ -84,13 +84,13 @@ export const SLIDES = [
 
   { kind: 'quality',
     en: { kicker: 'Quality', h: 'Tested on every change', labels: ['automated checks', 'passed in the latest run', 'failed'],
-      p: 'Every pull request runs the app-logic tests, the server tests, and browser tests that use the real app: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, sharing, a note edited from two phones, notifications, restoring versions, and Arabic. Installing on a real phone is checked by hand.' },
+      p: 'Every pull request runs the app-logic tests, the server tests, and browser tests that use the real app: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, budgets, sharing, a note edited from two phones, notifications, restoring versions, and Arabic. Installing on a real phone is checked by hand.' },
     ar: { kicker: 'الجودة', h: 'يُختبر مع كل تغيير', labels: ['فحص تلقائي', 'نجح في آخر تشغيل', 'فشل'],
-      p: 'كل طلب دمج يشغّل اختبارات منطق التطبيق واختبارات الخادم واختبارات متصفح تستخدم التطبيق الحقيقي: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
+      p: 'كل طلب دمج يشغّل اختبارات منطق التطبيق واختبارات الخادم واختبارات متصفح تستخدم التطبيق الحقيقي: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، الميزانيات، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
 
   { kind: 'part',
-    en: { kicker: 'Part 2', h: 'User guide', p: 'Twelve steps, from signing up to notifications and notebooks with full history.' },
-    ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'اثنتا عشرة خطوة، من التسجيل إلى الإشعارات ودفاتر الملاحظات بسجلها الكامل.' } },
+    en: { kicker: 'Part 2', h: 'User guide', p: 'Thirteen steps, from signing up to notebooks with full history, budgets and notifications.' },
+    ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'ثلاث عشرة خطوة، من التسجيل إلى دفاتر الملاحظات بسجلها الكامل والميزانيات والإشعارات.' } },
 
   { kind: 'step', shots: ['welcome', 'signup'],
     en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The welcome screen shows what the app can do — tap **Get started**.', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
@@ -99,9 +99,9 @@ export const SLIDES = [
       note: 'الرابطان يفتحان الشروط القصيرة في تبويب جديد، فيبقى النموذج كما هو. وإذا نقص شيء، يوضح مربع أحمر فوق الزر ما المطلوب ويحدد الحقل. مسجّل من قبل؟ اضغط **تسجيل الدخول**.' } },
 
   { kind: 'step', shots: ['empty', 'items'],
-    en: { kicker: 'Step 2 · Add items', h: 'Add what you need', ol: ['A new account starts empty: tap **+ Create a list or notebook**, then **List**, name it and tap **Create**.', 'Type in the bar at the bottom and tap **Add** — a number first or last is the quantity: “2 milk” or “milk 2”.', 'Add a description after a dash: “2 milk - full fat”.', 'Tap an item to edit its name, description or section; use − and + for quantity.'],
+    en: { kicker: 'Step 2 · Add items', h: 'Add what you need', ol: ['A new account starts empty: tap **+ Create a list, notebook or budget**, then **List**, name it and tap **Create**.', 'Type in the bar at the bottom and tap **Add** — a number first or last is the quantity: “2 milk” or “milk 2”.', 'Add a description after a dash: “2 milk - full fat”.', 'Tap an item to edit its name, description or section; use − and + for quantity.'],
       note: 'Items sort into sections by themselves. Tap a suggestion to add it in one tap.' },
-    ar: { kicker: 'الخطوة ٢ · إضافة الأغراض', h: 'أضف ما تحتاجه', ol: ['الحساب الجديد يبدأ فارغًا: اضغط **«+ أنشئ قائمة أو دفترًا»** ثم **قائمة**، وسمّها واضغط **إنشاء**.', 'اكتب في الشريط بالأسفل واضغط **إضافة** — الرقم في البداية أو النهاية هو الكمية: «حليب ٢» أو «٢ حليب».', 'أضف وصفًا بعد شرطة: «حليب ٢ - كامل الدسم».', 'اضغط على الغرض لتعديل اسمه أو وصفه أو قسمه، واستخدم − و+ للكمية.'],
+    ar: { kicker: 'الخطوة ٢ · إضافة الأغراض', h: 'أضف ما تحتاجه', ol: ['الحساب الجديد يبدأ فارغًا: اضغط **«+ أنشئ قائمة أو دفترًا أو ميزانية»** ثم **قائمة**، وسمّها واضغط **إنشاء**.', 'اكتب في الشريط بالأسفل واضغط **إضافة** — الرقم في البداية أو النهاية هو الكمية: «حليب ٢» أو «٢ حليب».', 'أضف وصفًا بعد شرطة: «حليب ٢ - كامل الدسم».', 'اضغط على الغرض لتعديل اسمه أو وصفه أو قسمه، واستخدم − و+ للكمية.'],
       note: 'الأغراض تترتب في أقسام تلقائيًا. اضغط على اقتراح لإضافته بلمسة.' } },
 
   { kind: 'step', shots: ['tick'],
@@ -118,9 +118,9 @@ export const SLIDES = [
 
   { kind: 'step', shots: ['newmenu', 'newlist'],
     en: { kicker: 'Step 5 · + New', h: 'One button for every list', ol: ['Tap **+ New** at the end of the list row, then **List**.', 'Pick a type: **Shopping**, **To-do**, **Packing** or **Event**.', 'Type a name and an optional description, pick an icon, tap **Create**.', 'Each type brings its own sections and suggestions — chores, calls and bills for a to-do list, for example.'],
-      note: 'Change a list’s type, name, icon or description any time with ✎.' },
+      note: 'Change a list’s type, name, icon or description any time with ✎. The same menu makes a **Notebook** (step 6) or a **Budget** (step 8).' },
     ar: { kicker: 'الخطوة ٥ · «+ جديد»', h: 'زر واحد لكل قائمة', ol: ['اضغط **«+ جديد»** في آخر صف القوائم، ثم **قائمة**.', 'اختر النوع: **تسوق** أو **مهام** أو **تجهيز سفر** أو **مناسبة**.', 'اكتب اسمًا ووصفًا اختياريًا، واختر أيقونة، ثم اضغط **إنشاء**.', 'لكل نوع أقسامه واقتراحاته — أعمال المنزل والمكالمات والفواتير لقائمة المهام مثلًا.'],
-      note: 'غيّر نوع القائمة أو اسمها أو أيقونتها أو وصفها في أي وقت من ✎.' } },
+      note: 'غيّر نوع القائمة أو اسمها أو أيقونتها أو وصفها في أي وقت من ✎. والقائمة نفسها تنشئ **دفتر ملاحظات** (الخطوة ٦) أو **ميزانية** (الخطوة ٨).' } },
 
   { kind: 'step', shots: ['notebook', 'note'],
     en: { kicker: 'Step 6 · Notebooks', h: 'Write notes in a notebook', ol: ['Tap **+ New**, then **Notebook**; name it and tap **Create**.', 'Tap **+ New note**, type a title, then the text.', 'It saves itself as you type — **Saved** shows at the top.', 'Each note in a notebook needs its own title, and your lists and notebooks each need their own name.'],
@@ -134,34 +134,40 @@ export const SLIDES = [
     ar: { kicker: 'الخطوة ٧ · سجل الملاحظة', h: 'شاهد كل نسخة واسترجع أيًا منها', ol: ['افتح الملاحظة واضغط **السجل**.', 'كل نسخة تعرض من حفظها ومتى.', 'اضغط على نسخة: **التغييرات** تبيّن ما أُضيف أو حُذف، و**النص الكامل** يعرضها كاملة.', 'اضغط **استعادة هذه النسخة** لإعادتها — والاسترجاع نفسه يُحفظ كنسخة جديدة، فلا يضيع شيء.'],
       note: 'تبويب **السجل** في الدفتر يعرض من أنشأ أو غيّر أو استرجع أو حذف كل ملاحظة.' } },
 
+  { kind: 'step', shots: ['newbudget', 'budget'],
+    en: { kicker: 'Step 8 · Budgets', h: 'Add up what you spend', ol: ['Tap **+ New**, then **Budget**. Give it a name and, if you like, a **limit** and a **currency**.', 'Type what it was for and the amount — “Coffee 12.5” in one go works too — and tap **Add**.', 'The top shows the total and what’s left; the bar turns red when you go over.', 'Tap an amount to change or delete it.'],
+      note: 'At the end of the month tap **Start a new month**: the amounts are kept in **History** with their total, and the budget starts again from 0. Share a budget like a list.' },
+    ar: { kicker: 'الخطوة ٨ · الميزانيات', h: 'اجمع ما تصرفه', ol: ['اضغط **«+ جديد»** ثم **ميزانية**. سمِّها، ويمكنك وضع **حد** و**عملة**.', 'اكتب على ماذا صرفت والمبلغ — «قهوة ١٢٫٥» دفعة واحدة تعمل أيضًا — واضغط **إضافة**.', 'يظهر في الأعلى المجموع والمتبقي، ويصبح الشريط أحمر إذا تجاوزت الحد.', 'اضغط على أي مبلغ لتعديله أو حذفه.'],
+      note: 'في نهاية الشهر اضغط **ابدأ شهرًا جديدًا**: تُحفظ المبالغ في **السجل** مع مجموعها، وتبدأ الميزانية من صفر. وشارك الميزانية مثل أي قائمة.' } },
+
   { kind: 'step', shots: ['share', 'share-access'],
-    en: { kicker: 'Step 8 · Sharing', h: 'Share each list and notebook with the right people', ol: ['Tap **Sharing** and type their email under **Share with someone**.', 'Under **What can they open?**, tick the lists and notebooks — the one you have open is ticked already.', 'Under **What can they do?**, choose **Can edit** or **View only**, then tap **Share**.', 'Tap a person under **People** to set **None**, **View** or **Edit** for each list and notebook, or to **Email** them.'],
+    en: { kicker: 'Step 9 · Sharing', h: 'Share each list, notebook and budget with the right people', ol: ['Tap **Sharing** and type their email under **Share with someone**.', 'Under **What can they open?**, tick the lists, notebooks and budgets — the one you have open is ticked already.', 'Under **What can they do?**, choose **Can edit** or **View only**, then tap **Share**.', 'Tap a person under **People** to set **None**, **View** or **Edit** for each list and notebook, or to **Email** them.'],
       note: 'Not signed up yet? They get an invite that turns into access when they register with that email. The red **Remove** button, with a person icon, takes away all their access at once.' },
-    ar: { kicker: 'الخطوة ٨ · المشاركة', h: 'شارك كل قائمة وكل دفتر مع الأشخاص المناسبين', ol: ['اضغط **المشاركة** واكتب بريده تحت **المشاركة مع شخص**.', 'تحت **ماذا يمكنه أن يفتح؟** حدّد القوائم والدفاتر — المفتوح أمامك محدد مسبقًا.', 'تحت **ماذا يمكنه أن يفعل؟** اختر **يمكنه التعديل** أو **عرض فقط**، ثم اضغط **مشاركة**.', 'اضغط على الشخص تحت **الأشخاص** لتختار **لا شيء** أو **عرض** أو **تعديل** لكل قائمة ودفتر، أو لمراسلته.'],
+    ar: { kicker: 'الخطوة ٩ · المشاركة', h: 'شارك كل قائمة وكل دفتر مع الأشخاص المناسبين', ol: ['اضغط **المشاركة** واكتب بريده تحت **المشاركة مع شخص**.', 'تحت **ماذا يمكنه أن يفتح؟** حدّد القوائم والدفاتر والميزانيات — المفتوح أمامك محدد مسبقًا.', 'تحت **ماذا يمكنه أن يفعل؟** اختر **يمكنه التعديل** أو **عرض فقط**، ثم اضغط **مشاركة**.', 'اضغط على الشخص تحت **الأشخاص** لتختار **لا شيء** أو **عرض** أو **تعديل** لكل قائمة ودفتر، أو لمراسلته.'],
       note: 'لم يسجّل بعد؟ تصله دعوة تتحول إلى صلاحية عندما يسجّل بذلك البريد. زر **إزالة** الأحمر، بأيقونة الشخص، يلغي كل صلاحياته دفعة واحدة.' } },
 
   { kind: 'step', shots: ['omar-notebook', 'omar-viewonly'],
-    en: { kicker: 'Step 9 · Shared with you', h: 'Open what others share with you', ol: ['The top row shows **Me** and each person who shared with you.', 'Tap a person to see only the lists and notebooks they shared.', 'With **Edit**, add items or write notes — their phone updates right away.', 'With view-only access, a yellow banner explains you can look but not change.'],
+    en: { kicker: 'Step 10 · Shared with you', h: 'Open what others share with you', ol: ['The top row shows **Me** and each person who shared with you.', 'Tap a person to see only the lists and notebooks they shared.', 'With **Edit**, add items or write notes — their phone updates right away.', 'With view-only access, a yellow banner explains you can look but not change.'],
       note: 'Your changes to a shared note are kept in its history, under your name.' },
-    ar: { kicker: 'الخطوة ٩ · المشارَك معك', h: 'افتح ما يشاركه الآخرون معك', ol: ['الصف العلوي يعرض **أنا** وكل شخص شارك معك.', 'اضغط على الشخص لترى القوائم والدفاتر التي شاركها فقط.', 'مع **تعديل** أضف الأغراض أو اكتب الملاحظات — وجواله يتحدّث فورًا.', 'مع صلاحية العرض فقط، يوضح شريط أصفر أنك ترى ولا تعدّل.'],
+    ar: { kicker: 'الخطوة ١٠ · المشارَك معك', h: 'افتح ما يشاركه الآخرون معك', ol: ['الصف العلوي يعرض **أنا** وكل شخص شارك معك.', 'اضغط على الشخص لترى القوائم والدفاتر التي شاركها فقط.', 'مع **تعديل** أضف الأغراض أو اكتب الملاحظات — وجواله يتحدّث فورًا.', 'مع صلاحية العرض فقط، يوضح شريط أصفر أنك ترى ولا تعدّل.'],
       note: 'تعديلاتك على الملاحظة المشتركة تُحفظ في سجلها باسمك.' } },
 
   { kind: 'step', shots: ['bell', 'inbox'],
-    en: { kicker: 'Step 10 · Notifications', h: 'See what others changed', ol: ['When someone else changes something you share, the bell 🔔 at the top shows a red number.', 'Tap it to see who shared with you, added or ticked off items, or wrote, edited or deleted a note.', 'Tap an entry to open that list, notebook or note.', 'Tap **Mark all as read** or **Clear all** to tidy up.'],
+    en: { kicker: 'Step 11 · Notifications', h: 'See what others changed', ol: ['When someone else changes something you share, the bell 🔔 at the top shows a red number.', 'Tap it to see who shared with you, added or ticked off items, added an amount, or wrote, edited or deleted a note.', 'Tap an entry to open that list, notebook or note.', 'Tap **Mark all as read** or **Clear all** to tidy up.'],
       note: 'Only other people’s changes show here, never your own. Anything new that arrives while the app is open also shows in a short message.' },
-    ar: { kicker: 'الخطوة ١٠ · الإشعارات', h: 'اعرف ما غيّره الآخرون', ol: ['عندما يغيّر غيرك شيئًا تشاركونه، يظهر رقم أحمر على الجرس 🔔 في الأعلى.', 'اضغط عليه لترى من شاركك، ومن أضاف أو شطب أغراضًا، ومن كتب أو عدّل أو حذف ملاحظة.', 'اضغط على أي إشعار لتفتح القائمة أو الدفتر أو الملاحظة.', 'اضغط **تعليم الكل كمقروء** أو **مسح الكل** للترتيب.'],
+    ar: { kicker: 'الخطوة ١١ · الإشعارات', h: 'اعرف ما غيّره الآخرون', ol: ['عندما يغيّر غيرك شيئًا تشاركونه، يظهر رقم أحمر على الجرس 🔔 في الأعلى.', 'اضغط عليه لترى من شاركك، ومن أضاف أو شطب أغراضًا، ومن أضاف مبلغًا، ومن كتب أو عدّل أو حذف ملاحظة.', 'اضغط على أي إشعار لتفتح القائمة أو الدفتر أو الملاحظة.', 'اضغط **تعليم الكل كمقروء** أو **مسح الكل** للترتيب.'],
       note: 'تظهر هنا تغييرات الآخرين فقط، لا تغييراتك. وما يصل والتطبيق مفتوح يظهر أيضًا في رسالة قصيرة.' } },
 
   { kind: 'step', shots: ['search', 'editnotebook'],
-    en: { kicker: 'Step 11 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or tap the red **Delete** button.', 'Under the tabs you see the description and when it was made.'],
-      note: 'Only the owner can create, edit or delete; every delete button is soft red with a bin icon. A short message confirms what was deleted, then fades away. Delete everything and the app offers **+ Create a list or notebook**.' },
-    ar: { kicker: 'الخطوة ١١ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو اضغط زر **حذف** الأحمر.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
-      note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا»**.' } },
+    en: { kicker: 'Step 12 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 in the toolbar to search the items or notes in the open list or notebook.', 'Tap 🔍 in the list row to find a list or notebook by name or description.', 'Tap ✎ to rename it, change its icon or description, or tap the red **Delete** button.', 'Under the tabs you see the description and when it was made.'],
+      note: 'Only the owner can create, edit or delete; every delete button is soft red with a bin icon. A short message confirms what was deleted, then fades away. Delete everything and the app offers **+ Create a list, notebook or budget**.' },
+    ar: { kicker: 'الخطوة ١٢ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 في الشريط للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط 🔍 في صف القوائم للعثور على قائمة أو دفتر بالاسم أو الوصف.', 'اضغط ✎ لتغيير الاسم أو الأيقونة أو الوصف، أو اضغط زر **حذف** الأحمر.', 'تحت التبويبات ترى الوصف وتاريخ الإنشاء.'],
+      note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا أو ميزانية»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:items'], ar: ['en:items', 'ar:items'] },
-    en: { kicker: 'Step 12 · Language', h: 'Use it in Arabic or English', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font.', 'Type items in Arabic too — Arabic digits work, and items are sorted into sections.', 'Each phone remembers its own language.'],
+    en: { kicker: 'Step 13 · Language', h: 'Use it in Arabic or English', ol: ['Tap **عربي** or **English** — on the welcome screen, at the top or in your menu.', 'The whole layout switches to right-to-left with an Arabic font.', 'Type items in Arabic too — Arabic digits work, and items are sorted into sections.', 'Each phone remembers its own language.'],
       note: 'Two people can use different languages on the same shared list.' },
-    ar: { kicker: 'الخطوة ١٢ · اللغة', h: 'استخدمه بالعربي أو بالإنجليزي', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو في الأعلى أو من قائمتك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي.', 'اكتب الأغراض بالعربي أيضًا — الأرقام العربية تعمل، والأغراض تترتب في أقسام.', 'كل جوال يتذكر لغته.'],
+    ar: { kicker: 'الخطوة ١٣ · اللغة', h: 'استخدمه بالعربي أو بالإنجليزي', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو في الأعلى أو من قائمتك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي.', 'اكتب الأغراض بالعربي أيضًا — الأرقام العربية تعمل، والأغراض تترتب في أقسام.', 'كل جوال يتذكر لغته.'],
       note: 'شخصان يمكنهما استخدام لغتين مختلفتين على القائمة المشتركة نفسها.' } },
 
   { kind: 'faq',

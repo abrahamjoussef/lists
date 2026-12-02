@@ -113,6 +113,18 @@ await sara.click('#nBack'); await sara.click('#nBack'); await sara.click('#nBack
 await sara.click('#mHist'); await shot(sara, 'activity');
 // the user menu
 await sara.click('#mPlan'); await sara.click('#userBtn'); await shot(sara, 'usermenu');
+await sara.keyboard.press('Escape'); await sleep(300);
+// a budget: the new-budget form, then amounts with a limit
+await sara.reload(); await sara.locator('#main').waitFor(); await sleep(600);
+await sara.click('#newBtn'); await sara.click('#newBudgetBtn');
+await sara.fill('#lName', C.budget); await sara.fill('#lLimit', C.budgetLimit); await sara.fill('#lCurrency', C.budgetCurrency);
+await sara.evaluate(() => document.activeElement.blur());
+await shot(sara, 'newbudget');
+await sara.click('#lSave'); await sara.locator('#addAmount:not(.hidden)').waitFor();
+for (const it of C.spend){ await sara.fill('#addInput', it); await sara.press('#addInput', 'Enter'); await sleep(350); }
+await sara.locator('#main .item.entry').nth(C.spend.length - 1).waitFor();
+await sara.evaluate(() => document.activeElement.blur());
+await shot(sara, 'budget');
 
 await browser.close();
 console.log('shots saved to', path.relative(process.cwd(), out));

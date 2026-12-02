@@ -184,8 +184,21 @@ await sleep(2200);
 await tap(app.locator('#nBack'), { wait: 800 });
 await hold(said);
 
-// 8 share the notebook with Omar
+// 8 a budget: + New > Budget with a limit, three amounts, the total and what's left
+said = await step('budget');
+await tap(app.locator('#newBtn'), { wait: 600 });
+await tap(app.locator('#newBudgetBtn'), { wait: 500 });
+await type(app.locator('#lName'), C.budget, 50);
+await app.locator('#lLimit').fill(C.budgetLimit); await app.locator('#lCurrency').fill(C.budgetCurrency); await sleep(500);
+await tap(app.locator('#lSave'), { wait: 800 });
+await app.locator('#addAmount:not(.hidden)').waitFor();
+for (const it of C.spend){ await type(add, it, 45); await add.press('Enter'); await sleep(700); }
+await frame().evaluate(() => document.activeElement && document.activeElement.blur());
+await hold(said, 600);
+
+// 9 share the notebook with Omar
 said = await step('share');
+await tap(app.locator('.ltab[data-list]', { hasText: C.notebook }), { wait: 700 });
 await tap(app.locator('#shareBtn'), { wait: 700 });
 await type(app.locator('#shareEmail'), who.otherEmail, 40);
 await sleep(600);
@@ -196,7 +209,7 @@ await sleep(1600);
 await hold(said, -800);
 await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
 
-// 9 Omar adds to the note; it arrives live
+// 10 Omar adds to the note; it arrives live
 said = await step('live');
 await omar.reload(); await omar.locator('#main').waitFor(); await sleep(800);
 await openShared(omar, who.me, C.notebook);
@@ -208,7 +221,7 @@ await omar.locator('#nBack').click();
 await app.locator('.note-card', { hasText: C.otherAdds.trim().split('\n').pop() }).waitFor({ timeout: 15000 });
 await hold(said, 600);
 
-// 10 the bell: Omar also writes a new note; Sara opens the edited one from her notifications
+// 11 the bell: Omar also writes a new note; Sara opens the edited one from her notifications
 said = await step('bell');
 await omar.locator('#newNoteBtn').click(); await omar.locator('#nTitle').fill(C.otherNote); await omar.locator('#nBody').fill(C.otherNoteBody);
 await sleep(2200); await omar.locator('#nBack').click();
@@ -218,7 +231,7 @@ await tap(app.locator('#bellBtn'), { wait: 2200 });
 await tap(app.locator('#inboxSheet .n-row[data-kind="noteEdited"]'), { wait: 1200 });
 await hold(said, -600);
 
-// 11 version history (the note is open from the bell)
+// 12 version history (the note is open from the bell)
 said = await step('versions');
 await tap(app.locator('#nHist'), { wait: 1100 });
 await tap(app.locator('.ver-row').first(), { wait: 2200 });
@@ -230,14 +243,14 @@ await tap(app.locator('#nBack'), { wait: 600 });
 await tap(app.locator('#mHist'), { wait: 1500 });
 await hold(said);
 
-// 12 the other language
+// 13 the other language
 said = await step('lang');
 await tap(app.locator('.lang-chip'), { wait: 300 });
 await sleep(1500); await app.locator('#mPlan').waitFor({ timeout: 15000 }); await sleep(800);
 await tap(app.locator('#mPlan'), { wait: 800 });
 await hold(said, 800);
 
-// 13 outro
+// 14 outro
 said = await step('outro');
 await hold(said, 1200);
 

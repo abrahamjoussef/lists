@@ -58,7 +58,7 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
-    public async Task Stats_count_people_lists_notebooks_notes_and_shares()
+    public async Task Stats_count_people_lists_notebooks_budgets_notes_and_shares()
     {
         var boss = await Register(Boss, "Boss");
         var before = await Ok(boss.Http.GetAsync("/api/admin/stats"));
@@ -68,6 +68,9 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "trip", id = "i1", name = "Socks", qty = 1 }));
         await Ok(Act(ann, "list.create", new { id = "nb", name = "Recipes", type = "notes" }));
         await Ok(Act(ann, "note.create", new { owner = ann.Uid, list = "nb", id = "n1", title = "Soup", body = "x" }));
+        await Ok(Act(ann, "list.create", new { id = "bud", name = "Pocket money", type = "budget", limit = 500 }));
+        await Ok(Act(ann, "entry.add", new { owner = ann.Uid, list = "bud", id = "e1", name = "Coffee", amount = 12.5 }));
+        await Ok(Act(ann, "entry.add", new { owner = ann.Uid, list = "bud", id = "e2", name = "Bus", amount = 4 }));
         await Ok(Act(bob, "profile.ensure", new { }));
         await Ok(Act(ann, "share.add", new { email = bob.Email, role = "edit", list = "trip" }));
         await Ok(Act(ann, "share.add", new { email = NewEmail(), role = "view", list = "nb" }));   // not signed up: an invite
@@ -80,7 +83,9 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal(1, D("content", "lists"));       // Trip: new accounts have no main list
         Assert.Equal(1, D("content", "notebooks"));
         Assert.Equal(1, D("content", "notes"));
-        Assert.Equal(1, D("content", "items"));
+        Assert.Equal(1, D("content", "items"));       // budget amounts are counted on their own, not as items
+        Assert.Equal(1, D("content", "budgets"));
+        Assert.Equal(2, D("content", "amounts"));
         Assert.Equal(1, D("sharing", "shares"));
         Assert.Equal(1, D("sharing", "invites"));
         Assert.Equal(30, ((JsonArray)after["signups"]!).Count);
@@ -89,6 +94,7 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         var row = await UserRow(boss, ann.Email);
         Assert.Equal("Ann", (string)row["name"]!);
         Assert.Equal(1, (int)row["lists"]!); Assert.Equal(1, (int)row["notebooks"]!); Assert.Equal(1, (int)row["people"]!);
+        Assert.Equal(1, (int)row["budgets"]!); Assert.Equal(2, (int)row["amounts"]!); Assert.Equal(1, (int)row["items"]!);
         Assert.False((bool)row["banned"]!); Assert.NotNull(row["lastSeen"]);
     }
 

@@ -56,6 +56,10 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     [InlineData("How can I track my monthly expenses?", "en", "budget")]
     [InlineData("I want to give my son pocket money and see how much is left", "en", "budget")]
     [InlineData("كيف أحسب مصاريف الشهر؟", "ar", "budget")]
+    [InlineData("How do I start a new month in my budget?", "en", "budget-month")]
+    [InlineData("What happens at the end of the month?", "en", "budget-month")]
+    [InlineData("كيف أبدأ شهرًا جديدًا؟", "ar", "budget-month")]
+    [InlineData("ماذا يحدث في نهاية الشهر؟", "ar", "budget-month")]
     public async Task Answers_app_questions_in_the_right_language(string question, string? lang, string topic)
     {
         var a = await Ask(await SignedIn(), new { question, lang });
