@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=71";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=71";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=71";
-import { openHelp } from "./help-chat.js?v=71";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=71";
-import { startInbox, bellButton } from "./notifications.js?v=71";
-import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=71";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=71";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=72";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=72";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=72";
+import { openHelp } from "./help-chat.js?v=72";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=72";
+import { startInbox, bellButton } from "./notifications.js?v=72";
+import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=72";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=72";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -231,11 +231,13 @@ function renderNoLists(){
     const main=$('main'); main.innerHTML=''; main.className=''; main.appendChild(loadingBlock(t('loadingLists'))); return;
   }
   $('summary').textContent = t('noListsSummary');
-  $('bar').style.width='0';
+  $('bar').style.width='0'; document.querySelector('header').classList.add('hidden');
   $('addbar').classList.add('hidden');
   document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
   const main=$('main'); main.innerHTML=''; main.className='';
-  const e=el('div','empty no-lists'); e.innerHTML='<b>📋</b>';
+  const e=el('div','empty no-lists');
+  const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'indigo')+'.svg?v=72'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -317,6 +319,7 @@ const showWho = () => owner!==uid || new Set([...items.values()].map(i=>i.addedB
 function render(){
   if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
   if (hasList()) shownType=curType();
+  document.querySelector('header').classList.toggle('hidden', !hasList());
   renderSearchBar();
   // no lists or notebooks yet: no List/Shop/History tabs or progress bar, just the way to make the first one
   $('mPlan').parentElement.classList.toggle('hidden', !hasList());
@@ -1189,6 +1192,50 @@ function renderListDesc(){
   if (txt) d.appendChild(el('div','ld-text',txt));
   d.classList.toggle('hidden', !txt);
 }
+// ---- all lists: a sheet with every list, notebook and budget, grouped, with a search box ----
+let pickQuery='';
+function closeListPicker(){ const s=$('listPicker'); if(s) s.remove(); document.body.style.overflow=''; }
+function openListPicker(){ pickQuery=''; renderListPicker(true); }
+function renderListPicker(first){
+  let wrap=$('listPicker');
+  if (!wrap){ wrap=el('div','sheet list-picker'); wrap.id='listPicker'; wrap.onclick=e=>{ if(e.target===wrap) closeListPicker(); }; document.body.appendChild(wrap); document.body.style.overflow='hidden'; }
+  wrap.innerHTML='';
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('allLists'));
+  const top=el('div','sheet-top'); top.appendChild(el('h3',null,t('allLists')));
+  const x=el('button','sheet-x','✕'); x.type='button'; x.setAttribute('aria-label',t('close')); x.onclick=closeListPicker; top.appendChild(x);
+  box.appendChild(top);
+  const i=document.createElement('input'); i.id='listSearch'; i.type='search'; i.enterKeyHint='search'; i.value=pickQuery; i.autocomplete='off';
+  i.placeholder=t('searchLists'); i.setAttribute('aria-label',t('searchLists'));
+  const body=el('div','lp-body');
+  const fill=()=>{
+    body.innerHTML=''; let n=0;
+    const all=allLists().filter(l=>!pickQuery || matches(l.name+' '+(l.description||''), pickQuery));
+    const groups=[['grpLists', l=>l.type!=='notes' && l.type!=='budget'], ['grpNotebooks', l=>l.type==='notes'], ['grpBudgets', l=>l.type==='budget']];
+    for (const [key,test] of groups){
+      const ls=all.filter(test); if(!ls.length) continue;
+      const g=el('div','lp-group'); g.appendChild(el('div','u-label',t(key)+' · '+ls.length));
+      const card=el('div','lp-card');
+      for (const l of ls){
+        const on=l.id===listId;
+        const r=el('button','lp-row'+(on?' on':'')); r.type='button'; r.dataset.list=l.id;
+        const tx=el('span','lp-t'); tx.appendChild(el('b',null,l.name)); if (l.description) tx.appendChild(el('small',null,l.description));
+        r.append(el('span','lp-em',l.emoji), tx);
+        if (owner!==uid && myRoleOn(owner,l.id)==='view') r.appendChild(el('span','tag',t('viewOnly')));
+        if (on) r.appendChild(el('span','lp-on','✓'));
+        r.onclick=()=>{ closeListPicker(); if(!on) openList(owner, l.id); };
+        card.appendChild(r); n++;
+      }
+      g.appendChild(card); body.appendChild(g);
+    }
+    if (!n) body.appendChild(el('div','empty lp-none',t('noListMatches')));
+  };
+  i.oninput=()=>{ pickQuery=i.value; fill(); };
+  i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const f=body.querySelector('.lp-row'); if(f) f.click(); } if(e.key==='Escape'){ e.preventDefault(); closeListPicker(); } };
+  box.append(i, body); fill();
+  if (owner===uid){ const nb=el('button','btn btn-primary lp-new',t('newAny')); nb.type='button'; nb.onclick=()=>{ closeListPicker(); openNewMenu(); }; box.appendChild(nb); }
+  wrap.appendChild(box);
+  if (first && window.innerWidth>600) setTimeout(()=>{ try{ i.focus(); }catch(e){} },60);
+}
 function closeListSearch(){ listSearchOpen=false; listQuery=''; renderLists(); }
 function filterListTabs(){
   const box=$('listbar'); if(!box) return; let n=0;
@@ -1217,8 +1264,11 @@ function renderLists(){
       const x=el('button','ls-x','✕'); x.type='button'; x.setAttribute('aria-label',t('close')); x.onclick=closeListSearch;
       w.append(i,x); box.appendChild(w);
     } else {
-      const sb=el('button','ltab ls-btn','🔍'); sb.type='button'; sb.id='listSearchBtn'; sb.setAttribute('aria-label',t('searchLists'));
-      sb.onclick=()=>{ listSearchOpen=true; renderLists(); setTimeout(()=>{ const i=$('listSearch'); if(i) i.focus(); },30); };
+      // "All": every list, notebook and budget in one sheet with a search box, so many lists stay easy to reach
+      const sb=el('button','ltab ls-btn'); sb.type='button'; sb.id='listSearchBtn'; sb.setAttribute('aria-label',t('allLists')); sb.setAttribute('aria-haspopup','dialog');
+      sb.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+      sb.appendChild(el('span','ls-n',String(all.length)));
+      sb.onclick=openListPicker;
       box.appendChild(sb);
     }
   } else { listSearchOpen=false; listQuery=''; }
@@ -1420,16 +1470,20 @@ function addToolbar(){
   sw.setAttribute('aria-label', t('peopleNav'));
   const lb=el('div','listbar'); lb.id='listbar'; lb.setAttribute('aria-label', t('listsNav'));
   const ld=el('div','list-desc hidden'); ld.id='listDesc';
-  const nav=el('nav','navcard'); nav.append(sw, lb, ld);
+  const nav=el('nav','navcard'); nav.append(sw, lb);
   // the user menu sits at the very top of the page, above the title
-  bar.classList.add('topbar'); document.querySelector('header').before(bar);
-  $('status').before(nav); $('status').before(sr);
+  bar.classList.add('topbar'); const hdr=document.querySelector('header'); hdr.before(bar);
+  // the people row and the list tabs come first; the open list's title, description and tabs follow under them
+  hdr.before(nav); hdr.querySelector('.top').after(ld); $('status').before(sr);
+  const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'indigo')+'.svg?v=72'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
   const ub=$('userBtn'); if(!ub) return;
   ub.innerHTML='';
-  ub.append(el('span','av',initialsOf(me)), el('span','who-am-i',t('hi',{name:me})), el('span','caret','▾'));
+  // first name only, so the top bar fits on one line on a phone
+  ub.append(el('span','av',initialsOf(me)), el('span','who-am-i',(me||'').trim().split(/\s+/)[0]||me), el('span','caret','▾'));
   ub.setAttribute('aria-label', t('userMenu'));
 }
 // ---- user menu: profile (editable), language, about, sign out ----
@@ -1446,8 +1500,10 @@ function renderUserMenu(){
   // who I am: avatar, name and email, with Edit name and a close button
   const head=el('div','u-head'); head.append(el('span','av big',initialsOf(me)));
   const who=el('div','u-who'); who.append(el('b',null,me), el('div','sub',myEmail)); head.appendChild(who);
-  const close=el('button','u-close','✕'); close.type='button'; close.setAttribute('aria-label',t('close')); close.onclick=closeUserMenu; head.appendChild(close);
-  box.appendChild(head);
+  // the close button sits in its own row above the card, and stays in view while the menu scrolls
+  const top=el('div','sheet-top'); top.appendChild(el('h3',null,t('userMenu')));
+  const close=el('button','sheet-x u-close','✕'); close.type='button'; close.setAttribute('aria-label',t('close')); close.onclick=closeUserMenu; top.appendChild(close);
+  box.append(top, head);
   if (U.editing || U.err){
     const form=el('div','u-edit');
     const lb=el('label',null,t('yourName')); lb.htmlFor='uName'; form.appendChild(lb);

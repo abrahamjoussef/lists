@@ -3,35 +3,35 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v71';
+const VERSION = 'v72';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=71',
-  'scripts/app.js?v=71',
-  'scripts/translations.js?v=71',
-  'scripts/list-types.js?v=71',
-  'scripts/list-logic.js?v=71',
-  'scripts/data-store.js?v=71',
-  'scripts/account.js?v=71',
-  'scripts/help-chat.js?v=71',
-  'scripts/loading-feedback.js?v=71',
-  'scripts/notifications.js?v=71',
-  'scripts/themes.js?v=71',
+  'styles.css?v=72',
+  'scripts/app.js?v=72',
+  'scripts/translations.js?v=72',
+  'scripts/list-types.js?v=72',
+  'scripts/list-logic.js?v=72',
+  'scripts/data-store.js?v=72',
+  'scripts/account.js?v=72',
+  'scripts/help-chat.js?v=72',
+  'scripts/loading-feedback.js?v=72',
+  'scripts/notifications.js?v=72',
+  'scripts/themes.js?v=72',
   'manifest.webmanifest',
-  'icons/icon-192.png?v=71',
-  'icons/icon-512.png?v=71',
-  'icons/apple-touch-icon.png?v=71',
-  'icons/favicon-32.png?v=71',
-  'icons/icon.svg?v=71',
-  'icons/theme-indigo.svg?v=71',
-  'icons/theme-ocean.svg?v=71',
-  'icons/theme-sunset.svg?v=71',
-  'icons/theme-plum.svg?v=71',
-  'icons/theme-green.svg?v=71',
+  'icons/icon-192.png?v=72',
+  'icons/icon-512.png?v=72',
+  'icons/apple-touch-icon.png?v=72',
+  'icons/favicon-32.png?v=72',
+  'icons/icon.svg?v=72',
+  'icons/theme-indigo.svg?v=72',
+  'icons/theme-ocean.svg?v=72',
+  'icons/theme-sunset.svg?v=72',
+  'icons/theme-plum.svg?v=72',
+  'icons/theme-green.svg?v=72',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;
