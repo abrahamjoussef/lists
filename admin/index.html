@@ -40,7 +40,9 @@ h2{font-size:18px;margin:28px 0 10px}
 
 /* numbers */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media (min-width:640px){ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media (min-width:640px){ .tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
+/* an odd tile out at the end takes the whole row on a phone */
+@media (max-width:639px){ .tile:last-child:nth-child(odd){grid-column:1/-1} }
 .tile{padding:12px 14px;min-width:0}
 .tile .k{color:var(--muted);font-size:13px;font-weight:700}
 .tile .v{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -81,9 +83,13 @@ html[dir=rtl] .person.open .chev{transform:rotate(90deg)}
 html[dir=rtl] .detail{padding:0 64px 14px 14px}
 @media (max-width:480px){ .detail,html[dir=rtl] .detail{padding:0 14px 14px} }
 /* what they have: one strip of five numbers */
-.counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:12px}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:12px}
 .counts div{padding:8px 4px;text-align:center;min-width:0}
 .counts div+div{border-inline-start:1px solid var(--line)}
+/* three a row on a phone, all six in one row on a wider screen */
+.counts div:nth-child(3n+1){border-inline-start:0}
+.counts div:nth-child(n+4){border-top:1px solid var(--line)}
+@media (min-width:640px){ .counts{grid-template-columns:repeat(6,minmax(0,1fr))} .counts div:nth-child(3n+1){border-inline-start:1px solid var(--line)} .counts div:first-child{border-inline-start:0} .counts div:nth-child(n+4){border-top:0} }
 .counts b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}
 .counts span{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .banbox{background:var(--red-l);border:1px solid var(--red-line);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
@@ -191,7 +197,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
-import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=65';
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=66';
 const T = {
   en: {
     app: 'Shared Lists', title: 'Admin', refresh: 'Refresh', numbers: 'Numbers', people: 'People', log: 'Admin log', loading: 'Loading…',
@@ -203,20 +209,20 @@ const T = {
     signIn: 'Sign in to the app first, then open this page again.', openApp: 'Open Shared Lists',
     notAdmin: 'This account ({email}) is not an admin.', offline: 'Couldn’t reach the server. Check your connection and tap Refresh.',
     tUsers: 'People', tUsersD: '<b>+{n}</b> in 7 days', tActive: 'Active this week', tActiveD: '{d} today · {m} this month',
-    tLists: 'Lists', tListsD: '{n} items on them', tListsD1: '1 item on them', tNotebooks: 'Notebooks', tNotebooksD: '{n} notes', tNotebooksD1: '1 note',
+    tLists: 'Lists', tListsD: '{n} items on them', tListsD1: '1 item on them', tNotebooks: 'Notebooks', tNotebooksD: '{n} notes', tNotebooksD1: '1 note', tBudgets: 'Budgets', tBudgetsD: '{n} amounts in them', tBudgetsD1: '1 amount in them',
     tShares: 'Shares', tSharesD: 'by {n} people', tSharesD1: 'by 1 person', tInvites: 'Invites waiting', tInvitesD: 'not signed up yet',
     tBanned: 'Banned', tBannedD: 'can’t sign in', tChanges: 'Changes this week', tChangesD: '{n} today',
     signups: 'Sign-ups, last 30 days', signupsTotal: '{n} in 30 days', today: 'Today',
     you: 'You', admin: 'Admin', banned: 'Banned',
-    joined: 'Joined', lastSeen: 'Last seen', never: 'Not signed in', lists: 'Lists', notebooks: 'Notebooks', notes: 'Notes', items: 'Items', sharesWith: 'Shares with',
+    joined: 'Joined', lastSeen: 'Last seen', never: 'Not signed in', lists: 'Lists', notebooks: 'Notebooks', budgets: 'Budgets', notes: 'Notes', items: 'Items', sharesWith: 'Shares with',
     metaLine: 'Joined {joined} · {seen}', seenAgo: 'seen {ago}', notSeen: 'no sign-in kept',
     nPeople: '{n} people', nPeople1: '1 person', shownOf: 'Showing {shown} of {total}. Search to narrow it down.', none: 'Nobody matches.',
     bannedOn: 'Banned {date}', reason: 'Reason: {r}',
-    signOutAll: 'Sign out everywhere', ban: 'Ban', unban: 'Unban', del: 'Delete account', delShort: 'Delete', delHint: 'Removes their lists, notebooks, notes and shares. Can’t be undone.', sharedWith: 'People',
+    signOutAll: 'Sign out everywhere', ban: 'Ban', unban: 'Unban', del: 'Delete account', delShort: 'Delete', delHint: 'Removes their lists, notebooks, budgets, notes and shares. Can’t be undone.', sharedWith: 'People',
     protectedNote: 'Admins can’t be banned or deleted here. Remove them from the Admin__Emails setting first.',
     banTitle: 'Ban {name}?', banText: 'They are signed out at once and can’t sign in again until you unban them. Their lists stay as they are.',
     reasonLbl: 'Reason (only admins see it)', reasonPh: 'e.g. spam',
-    delTitle: 'Delete {name}’s account?', delText: 'This removes the account and everything it owns: its lists, notebooks and notes, and its shares with other people. It can’t be undone.',
+    delTitle: 'Delete {name}’s account?', delText: 'This removes the account and everything it owns: its lists, notebooks, budgets and notes, and its shares with other people. It can’t be undone.',
     delLbl: 'Type their email to confirm', cancel: 'Cancel', delGo: 'Delete for good', banGo: 'Ban',
     mismatch: 'That isn’t their email.',
     doneBan: '{name} is banned', doneUnban: '{name} can sign in again', doneOut: '{name} is signed out everywhere', doneDel: '{name}’s account was deleted',
@@ -235,20 +241,20 @@ const T = {
     signIn: 'سجّل الدخول إلى التطبيق أولًا، ثم افتح هذه الصفحة مرة أخرى.', openApp: 'افتح القوائم المشتركة',
     notAdmin: 'هذا الحساب ({email}) ليس مديرًا.', offline: 'تعذّر الوصول إلى الخادم. تحقّق من الاتصال واضغط تحديث.',
     tUsers: 'الأشخاص', tUsersD: '<b>+{n}</b> خلال 7 أيام', tActive: 'نشطون هذا الأسبوع', tActiveD: '{d} اليوم · {m} هذا الشهر',
-    tLists: 'القوائم', tListsD: 'فيها {n} عنصر', tNotebooks: 'دفاتر الملاحظات', tNotebooksD: '{n} ملاحظة',
+    tLists: 'القوائم', tListsD: 'فيها {n} عنصر', tNotebooks: 'دفاتر الملاحظات', tNotebooksD: '{n} ملاحظة', tBudgets: 'الميزانيات', tBudgetsD: 'فيها {n} مبلغ',
     tShares: 'المشاركات', tSharesD: 'من {n} أشخاص', tInvites: 'دعوات بانتظار التسجيل', tInvitesD: 'لم يسجّلوا بعد',
     tBanned: 'محظورون', tBannedD: 'لا يمكنهم الدخول', tChanges: 'تغييرات هذا الأسبوع', tChangesD: '{n} اليوم',
     signups: 'التسجيلات في آخر 30 يومًا', signupsTotal: '{n} خلال 30 يومًا', today: 'اليوم',
     you: 'أنت', admin: 'مدير', banned: 'محظور',
-    joined: 'انضم', lastSeen: 'آخر ظهور', never: 'لم يسجّل الدخول', lists: 'القوائم', notebooks: 'الدفاتر', notes: 'الملاحظات', items: 'العناصر', sharesWith: 'يشارك مع',
+    joined: 'انضم', lastSeen: 'آخر ظهور', never: 'لم يسجّل الدخول', lists: 'القوائم', notebooks: 'الدفاتر', budgets: 'الميزانيات', notes: 'الملاحظات', items: 'العناصر', sharesWith: 'يشارك مع',
     metaLine: 'انضم {joined} · {seen}', seenAgo: 'آخر ظهور {ago}', notSeen: 'لا جلسة محفوظة',
     nPeople: '{n} أشخاص', shownOf: 'يظهر {shown} من {total}. ابحث لتضييق النتائج.', none: 'لا أحد يطابق البحث.',
     bannedOn: 'حُظر {date}', reason: 'السبب: {r}',
-    signOutAll: 'خروج من كل الأجهزة', ban: 'حظر', unban: 'إلغاء الحظر', del: 'حذف الحساب', delShort: 'حذف', delHint: 'تُحذف قوائمه ودفاتره وملاحظاته ومشاركاته. لا يمكن التراجع.', sharedWith: 'يشارك مع',
+    signOutAll: 'خروج من كل الأجهزة', ban: 'حظر', unban: 'إلغاء الحظر', del: 'حذف الحساب', delShort: 'حذف', delHint: 'تُحذف قوائمه ودفاتره وميزانياته وملاحظاته ومشاركاته. لا يمكن التراجع.', sharedWith: 'يشارك مع',
     protectedNote: 'لا يمكن حظر المديرين أو حذفهم من هنا. أزلهم من إعداد Admin__Emails أولًا.',
     banTitle: 'حظر {name}؟', banText: 'يُسجَّل خروجه فورًا ولا يمكنه الدخول حتى تلغي الحظر. تبقى قوائمه كما هي.',
     reasonLbl: 'السبب (يراه المديرون فقط)', reasonPh: 'مثلًا: رسائل مزعجة',
-    delTitle: 'حذف حساب {name}؟', delText: 'يُحذف الحساب وكل ما يملكه: قوائمه ودفاتره وملاحظاته ومشاركاته مع الآخرين. لا يمكن التراجع عن ذلك.',
+    delTitle: 'حذف حساب {name}؟', delText: 'يُحذف الحساب وكل ما يملكه: قوائمه ودفاتره وميزانياته وملاحظاته ومشاركاته مع الآخرين. لا يمكن التراجع عن ذلك.',
     delLbl: 'اكتب بريده الإلكتروني للتأكيد', cancel: 'إلغاء', delGo: 'احذف نهائيًا', banGo: 'حظر',
     mismatch: 'هذا ليس بريده الإلكتروني.',
     doneBan: 'تم حظر {name}', doneUnban: 'يمكن لـ{name} الدخول مجددًا', doneOut: 'تم تسجيل خروج {name} من كل الأجهزة', doneDel: 'تم حذف حساب {name}',
@@ -336,6 +342,7 @@ function renderStats() {
     tile('tActive', s.active.week, esc(t('tActiveD', { d: num(s.active.day), m: num(s.active.month) }))),
     tile('tLists', s.content.lists, esc(t1('tListsD', s.content.items))),
     tile('tNotebooks', s.content.notebooks, esc(t1('tNotebooksD', s.content.notes))),
+    tile('tBudgets', s.content.budgets ?? 0, esc(t1('tBudgetsD', s.content.amounts ?? 0))),
     tile('tShares', s.sharing.shares, esc(t1('tSharesD', s.sharing.sharers))),
     tile('tInvites', s.sharing.invites, esc(t('tInvitesD'))),
     tile('tChanges', s.changes.week, esc(t('tChangesD', { n: num(s.changes.day) }))),
@@ -380,7 +387,7 @@ function detail(u) {
   const d = document.createElement('div'); d.className = 'detail';
   // joined and last seen are already in the row above, so only what they have is shown here
   const count = (k, v) => `<div><b>${num(v)}</b><span>${esc(t(k))}</span></div>`;
-  d.innerHTML = `<div class="counts">${count('lists', u.lists)}${count('notebooks', u.notebooks)}${count('notes', u.notes)}${count('items', u.items)}${count('sharedWith', u.people)}</div>`
+  d.innerHTML = `<div class="counts">${count('lists', u.lists)}${count('notebooks', u.notebooks)}${count('budgets', u.budgets ?? 0)}${count('notes', u.notes)}${count('items', u.items)}${count('sharedWith', u.people)}</div>`
     + (u.banned ? `<div class="banbox"><b>${esc(t('bannedOn', { date: u.bannedAt ? date(u.bannedAt) : '' }))}</b>${u.banReason ? `<div>${esc(t('reason', { r: u.banReason }))}</div>` : ''}</div>` : '');
   if (u.admin || u.me) { d.insertAdjacentHTML('beforeend', `<div class="note">${esc(t('protectedNote'))}</div>`); return d; }
   const btn = (box, cls, ic, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = `<i class="ic ${ic}"></i>${esc(label)}`; b.onclick = fn; box.appendChild(b); return b; };

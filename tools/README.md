@@ -13,7 +13,7 @@ cd server && dotnet run            # http://localhost:5080 (restart it before ea
 | Demo video, Arabic | `node tools/demo-video/record-video.js ar` | `about/demo-ar.mp4`, `about/poster-ar.jpg`, `tools/demo-video/narration-times-ar.json` |
 | Slide screenshots | `node tools/slides/take-screenshots.js en` and `... ar` | `tools/slides/shots/<lang>/` (not committed) |
 | Slides | `node tools/slides/render-slides.js` | `about/slides/slide-NN.jpg`, `about/slides/ar/slide-NN.jpg` |
-| Browser tests | `npm run test:e2e` (server started with `Auth__AttemptsPerMinute=1000`) | — |
+| Browser tests | `npm run test:e2e` (server started with `Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com`) | — |
 
 - **What the video says** (captions and narration, both languages) is in `tools/demo-video/video-script.js`; what it does on screen is in `record-video.js`.
   After recording, copy the times from `tools/demo-video/narration-times-*.json` into `CUE_SETS` in `about/index.html` (the site speaks the narration with the visitor's own voice).

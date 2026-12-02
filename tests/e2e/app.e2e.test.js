@@ -58,12 +58,13 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareSheet .icon-btn');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen lists eight features, notebooks among them', async () => {
+test('WEL-01 welcome screen lists eight features, notebooks and budgets among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
   assert.equal(await p.locator('#auth .feature').count(), 8);
   assert.match(await text(p, '#auth .features'), /Shared notebooks/);
-  assert.match(await text(p, '#auth .hero'), /Lists and notebooks you share/);
+  assert.match(await text(p, '#auth .features'), /Budgets/);
+  assert.match(await text(p, '#auth .hero'), /Lists, notebooks and budgets you share/);
   await close(p);
 });
 
