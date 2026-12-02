@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=69";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=69";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=69";
-import { openHelp } from "./help-chat.js?v=69";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=69";
-import { startInbox, bellButton } from "./notifications.js?v=69";
-import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=69";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=69";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=70";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=70";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=70";
+import { openHelp } from "./help-chat.js?v=70";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=70";
+import { startInbox, bellButton } from "./notifications.js?v=70";
+import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=70";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=70";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet

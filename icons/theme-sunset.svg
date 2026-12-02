@@ -1,15 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>Tickwise</title>
-  <defs><linearGradient id="tw-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb8a5c"/><stop offset="1" stop-color="#b8321f"/></linearGradient></defs>
+  <defs>
+    <linearGradient id="tw-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb8a5c"/><stop offset="1" stop-color="#b8321f"/></linearGradient>
+    <radialGradient id="tw-glow" cx=".22" cy=".12" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tw-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde8e3"/><stop offset="1" stop-color="#fed7aa"/></linearGradient>
+    <linearGradient id="tw-card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fde8e3"/></linearGradient>
+    <linearGradient id="tw-tick" gradientUnits="userSpaceOnUse" x1="240" y1="340" x2="370" y2="246"><stop offset="0" stop-color="#a8361f"/><stop offset="1" stop-color="#fb8a5c"/></linearGradient>
+    <filter id="tw-soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".22"/></filter>
+    <filter id="tw-lift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#b8321f" flood-opacity=".55"/></filter>
+  </defs>
   <rect width="512" height="512" rx="116" fill="url(#tw-bg)"/>
-  <g transform="rotate(-9 196 220)">
-    <path d="M118 88 H238 L290 140 V340 C290 352 280 362 268 362 H118 C106 362 96 352 96 340 V110 C96 98 106 88 118 88 Z" fill="#000" fill-opacity=".16" transform="translate(0 10)"/>
-    <path d="M118 88 H238 L290 140 V340 C290 352 280 362 268 362 H118 C106 362 96 352 96 340 V110 C96 98 106 88 118 88 Z" fill="#fed7aa"/>
+  <rect width="512" height="512" rx="116" fill="url(#tw-glow)"/>
+  <rect x="2" y="2" width="508" height="508" rx="114" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4"/>
+  <g transform="rotate(-9 196 220)" filter="url(#tw-soft)">
+    <path d="M118 88 H238 L290 140 V340 C290 352 280 362 268 362 H118 C106 362 96 352 96 340 V110 C96 98 106 88 118 88 Z" fill="url(#tw-paper)"/>
     <path d="M238 88 V126 C238 134 244 140 252 140 H290 Z" fill="#fdba74"/>
     <path d="M126 140 H210 M126 184 H262 M126 228 H262 M126 272 H262 M126 316 H262" stroke="#fdba74" stroke-width="12" stroke-linecap="round"/>
   </g>
-  <rect x="186" y="176" width="236" height="236" rx="56" fill="#000" fill-opacity=".2" transform="translate(0 10)"/>
-  <rect x="186" y="176" width="236" height="236" rx="56" fill="#fff"/>
+  <g filter="url(#tw-lift)">
+    <rect x="186" y="176" width="236" height="236" rx="56" fill="url(#tw-card)"/>
+  </g>
+  <rect x="187.5" y="177.5" width="233" height="233" rx="54.5" fill="none" stroke="#fff" stroke-width="3"/>
   <path d="M218 236 H390 M218 278 H390 M218 320 H390 M218 362 H390" stroke="#fed7aa" stroke-width="10" stroke-linecap="round"/>
-  <path d="M240 296 L286 340 L370 246" fill="none" stroke="#df4f36" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M240 296 L286 340 L370 246" fill="none" stroke="#a8361f" stroke-opacity=".25" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 6)"/>
+  <path d="M240 296 L286 340 L370 246" fill="none" stroke="url(#tw-tick)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M408 86 Q408 112 434 112 Q408 112 408 138 Q408 112 382 112 Q408 112 408 86 Z" fill="#fff"/>
+  <path d="M448 148 Q448 160 460 160 Q448 160 448 172 Q448 160 436 160 Q448 160 448 148 Z" fill="#fff" fill-opacity=".8"/>
+  <path d="M372 63 Q372 72 381 72 Q372 72 372 81 Q372 72 363 72 Q372 72 372 63 Z" fill="#fff" fill-opacity=".6"/>
 </svg>
