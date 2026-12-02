@@ -32,14 +32,14 @@ export const CONTENT = {
   },
 };
 
-export const BRAND = { en: 'SHARED LISTS', ar: 'قوائم مشتركة' };
+export const BRAND = { en: 'TICKWISE', ar: 'تيكوايز' };
 export const STEP_OF = { en: (i, n) => `STEP ${i} OF ${n}`, ar: (i, n) => `الخطوة ${i} من ${n}` };
 
 // id, then [title, line, narration] per language
 export const STEPS = [
   { id: 'intro',
-    en: ['Lists and notes you share with the people you choose', 'Shopping, to-dos, packing, events — notebooks with full history, and budgets.', 'Meet Shared Lists. Lists, notebooks and budgets you share with the people you choose.'],
-    ar: ['قوائم وملاحظات تشاركها مع من تختار', 'تسوق، مهام، تجهيز سفر، مناسبات — ودفاتر ملاحظات بسجلها الكامل، وميزانيات.', 'هذي «قوائم مشتركة». قوائم ودفاتر ملاحظات وميزانيات تشاركها مع اللي تختارهم.'] },
+    en: ['Lists and notes you share with the people you choose', 'Shopping, to-dos, packing, events — notebooks with full history, and budgets.', 'Meet Tickwise. Lists, notebooks and budgets you share with the people you choose.'],
+    ar: ['قوائم وملاحظات تشاركها مع من تختار', 'تسوق، مهام، تجهيز سفر، مناسبات — ودفاتر ملاحظات بسجلها الكامل، وميزانيات.', 'هذي «تيكوايز». قوائم ودفاتر ملاحظات وميزانيات تشاركها مع اللي تختارهم.'] },
   { id: 'start',
     en: ['Everything at a glance', 'The welcome screen shows what it can do. Sign up, tick “I agree” to the short terms, and you’re in.', 'Everything it does is right there on the welcome screen. Tap Get started, and you’re in.'],
     ar: ['كل شيء من أول شاشة', 'شاشة الترحيب تعرض كل الميزات. سجّل، وعلّم «أوافق» على الشروط القصيرة، وتكون جاهزًا.', 'كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز.'] },

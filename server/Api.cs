@@ -86,7 +86,7 @@ public static class Api
             if (started is var (acct, code))
             {
                 var link = $"{req.Scheme}://{req.Host}/?reset={Uri.EscapeDataString(code)}";
-                try { await mail.SendAsync(acct.Email, "Reset your Shared Lists password",
+                try { await mail.SendAsync(acct.Email, "Reset your Tickwise password",
                     $"Open this link within an hour to choose a new password:\n{link}\n\nIf you didn't ask for this, you can ignore this email.",
                     $"<p>Open this link within an hour to choose a new password:</p><p><a href=\"{link}\">{link}</a></p><p>If you didn't ask for this, you can ignore this email.</p>"); }
                 catch (Exception e) { log.LogError(e, "Reset email failed"); return Err("auth/internal-error", 500); }

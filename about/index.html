@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shared Lists — lists and notes you share with the people you choose</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
+<title>Tickwise — lists and notes you share with the people you choose</title>
 <meta name="description" content="Free shared lists, notebooks and budgets for shopping, to-dos, packing, events, notes and spending. Choose who can view or edit each one, every phone stays in sync, and every note keeps its history. Arabic and English.">
-<meta property="og:title" content="Shared Lists">
+<meta property="og:title" content="Tickwise">
 <meta property="og:description" content="Lists, notebooks and budgets you share with the people you choose — shopping, to-dos, packing, events, notes and spending. Free, any phone, Arabic and English.">
 <meta property="og:image" content="poster.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +24,7 @@ a{color:inherit}
 nav{position:sticky;top:0;z-index:10;background:rgba(247,245,239,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(221,215,200,.7)}
 nav .wrap{display:flex;align-items:center;gap:16px;height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;text-decoration:none}
-.logo span{width:34px;height:34px;border-radius:10px;background:var(--green);display:grid;place-items:center;font-size:18px}
+.logo img{width:34px;height:34px;border-radius:8px;flex:none}
 .grow{flex:1}
 .lang{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}
 .lang:hover{border-color:var(--green);color:var(--green)}
@@ -150,7 +152,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
 </head>
 <body>
 <nav><div class="wrap">
-  <a class="logo" href="#top"><span>📋</span><b data-i="brand">Shared Lists</b></a>
+  <a class="logo" href="#top"><img src="../icons/icon.svg" alt="" width="34" height="34"><b data-i="brand">Tickwise</b></a>
   <div class="grow"></div>
   <a class="navlink" href="slides/" data-i="navSlides">Slides</a>
   <button class="lang" id="lang" type="button">عربي</button>
@@ -184,7 +186,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
 </div></section>
 
 <section id="slides"><div class="wrap deck">
-  <a class="thumb" href="slides/" aria-label="Open the slides"><img src="slides/slide-01.jpg" alt="First slide: Shared Lists — business overview and user guide" width="1600" height="900" loading="lazy"></a>
+  <a class="thumb" href="slides/" aria-label="Open the slides"><img src="slides/slide-01.jpg" alt="First slide: Tickwise — business overview and user guide" width="1600" height="900" loading="lazy"></a>
   <div>
     <h2 data-i="slTitle">Presentation &amp; user guide</h2>
     <p data-i="slSub">Want the full picture? 23 slides explain why we built it and walk through every feature, step by step — in English and Arabic.</p>
@@ -252,7 +254,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
     <details><summary data-i="q8">Can I get back an older version of a note?</summary><p data-i="a8">Yes. Open the note and tap History. You’ll see every saved version, who made it and what changed, and you can restore any of them. The notebook’s History tab shows who created, changed, restored or deleted each note.</p></details>
     <details><summary data-i="q9">Where is my data kept?</summary><p data-i="a9">On Microsoft Azure: the app runs on Azure App Service and your account, lists and notes are stored in an Azure SQL database in Sweden. Passwords are stored only as secure hashes.</p></details>
     <details><summary data-i="q10">Do I have to agree to anything?</summary><p data-i-html="a10">Yes, once, when you create an account: you tick “I agree” to the short <a href="../terms/">Terms of use</a> and <a href="../terms/#privacy">Privacy note</a>. They say your lists stay yours, only the people you choose can see them, and there are no ads or selling of data. You need to be 13 or older.</p></details>
-    <details><summary data-i="q11">Where can I get help inside the app?</summary><p data-i="a11">Tap 💬 at the top of the app, or Help in your name menu. The help chat answers questions about using Shared Lists — lists, notebooks, budgets, sharing and your account — in English or Arabic, and suggests common questions to tap.</p></details>
+    <details><summary data-i="q11">Where can I get help inside the app?</summary><p data-i="a11">Tap 💬 at the top of the app, or Help in your name menu. The help chat answers questions about using Tickwise — lists, notebooks, budgets, sharing and your account — in English or Arabic, and suggests common questions to tap.</p></details>
     <details><summary data-i="q12">How do I know what others changed?</summary><p data-i="a12">Tap the bell 🔔 at the top of the app. A red number shows how many are new. It lists when someone shares a list or notebook with you, adds or ticks off items, writes, edits, restores or deletes a note, or stops sharing. Tap one to open that list, notebook or note, or use Mark all as read and Clear all. Your own changes never show there. Something new that arrives while the app is open also shows in a short message at the bottom.</p></details>
   </div>
 </div></section>
@@ -264,7 +266,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
   <div class="share"><button type="button" id="shareBtn" data-i="share">Share this page with a friend</button> <span id="shareMsg"></span></div>
 </div></div></section>
 
-<footer><div class="wrap" data-i-html="foot">Shared Lists · Made with care · <a href="../terms/">Terms of use</a> · <a href="../terms/#privacy">Privacy note</a></div></footer>
+<footer><div class="wrap" data-i-html="foot">Tickwise · Made with care · <a href="../terms/">Terms of use</a> · <a href="../terms/#privacy">Privacy note</a></div></footer>
 
 <script>
 // discourage saving media: no right-click / long-press / drag on videos and slides
@@ -273,7 +275,7 @@ document.addEventListener('dragstart',e=>{ if(e.target.closest('video,img')) e.p
 </script>
 <script>
 const AR = {
-  brand:'قوائم مشتركة', openApp:'افتح التطبيق', eyebrow:'مجاني · عربي وإنجليزي',
+  brand:'تيكوايز', openApp:'افتح التطبيق', eyebrow:'مجاني · عربي وإنجليزي',
   h1:'قوائم وملاحظات تشاركها مع <em>من تختار</em>.',
   lead:'للتسوق والمهام وتجهيز السفر والمناسبات — ودفاتر ملاحظات لكل ما تكتبه، وميزانيات تجمع ما تصرفه. أضف من أي مكان، وعلّم على ما تم إنجازه، وكل جوال تشاركه يتحدّث فورًا. وكل ملاحظة تحتفظ بسجلها، فلا يضيع شيء.',
   navSlides:'الشرائح', slTitle:'العرض التقديمي ودليل الاستخدام', slSub:'تريد الصورة الكاملة؟ ٢٣ شريحة تشرح فكرة التطبيق وتمر على كل ميزة خطوة بخطوة — بالعربي والإنجليزي.', sl1:'الفكرة وما تكسبه منها', sl2:'كيف بُني على Azure وكيف يحافظ على الخصوصية', sl3:'دليل خطوة بخطوة بشاشات حقيقية', slView:'عرض الشرائح',
@@ -316,11 +318,11 @@ const AR = {
   q8:'هل أستطيع استرجاع نسخة سابقة من ملاحظة؟', a8:'نعم. افتح الملاحظة واضغط «السجل». سترى كل نسخة محفوظة، ومن كتبها وماذا تغيّر، ويمكنك استرجاع أي منها. وتبويب «السجل» في الدفتر يعرض من أنشأ أو غيّر أو استرجع أو حذف كل ملاحظة.',
   q9:'أين تُحفظ بياناتي؟', a9:'على Microsoft Azure: التطبيق يعمل على Azure App Service، وحسابك وقوائمك وملاحظاتك محفوظة في قاعدة بيانات Azure SQL في السويد. وكلمات المرور تُحفظ بصيغة مشفّرة آمنة فقط.',
   q10:'هل عليّ الموافقة على شيء؟', a10:'نعم، مرة واحدة عند إنشاء الحساب: تعلّم «أوافق» على <a href="../terms/">شروط الاستخدام</a> و<a href="../terms/#privacy">ملاحظة الخصوصية</a> القصيرتين. وتنصّان على أن قوائمك ملكك، ولا يراها إلا من تختارهم، ولا إعلانات ولا بيع للبيانات. ويجب ألا يقل عمرك عن ١٣ سنة.',
-  q11:'أين أجد المساعدة داخل التطبيق؟', a11:'اضغط 💬 في أعلى التطبيق، أو «المساعدة» من قائمة اسمك. محادثة المساعدة تجيب عن أسئلة استخدام قوائم مشتركة — القوائم والدفاتر والميزانيات والمشاركة وحسابك — بالعربي أو بالإنجليزي، وتقترح أسئلة شائعة تضغط عليها.',
+  q11:'أين أجد المساعدة داخل التطبيق؟', a11:'اضغط 💬 في أعلى التطبيق، أو «المساعدة» من قائمة اسمك. محادثة المساعدة تجيب عن أسئلة استخدام تيكوايز — القوائم والدفاتر والميزانيات والمشاركة وحسابك — بالعربي أو بالإنجليزي، وتقترح أسئلة شائعة تضغط عليها.',
   q12:'كيف أعرف ما غيّره الآخرون؟', a12:'اضغط الجرس 🔔 في أعلى التطبيق. الرقم الأحمر يبيّن عدد الجديد. يعرض متى شاركك أحد قائمة أو دفترًا، أو أضاف أو شطب أغراضًا، أو كتب أو عدّل أو استعاد أو حذف ملاحظة، أو أوقف المشاركة. اضغط على أي إشعار لفتح القائمة أو الدفتر أو الملاحظة، أو استخدم «تعليم الكل كمقروء» و«مسح الكل». تغييراتك أنت لا تظهر هناك. وما يصل والتطبيق مفتوح يظهر أيضًا في رسالة قصيرة في الأسفل.',
   q13:'لماذا يظهر أحيانًا «جارٍ التحميل…» أو أن الخادم يستيقظ؟', a13:'بعد فترة هدوء ينام الخادم ويحتاج بضع ثوانٍ، حتى ٣٠ ثانية تقريبًا، ليستيقظ. يفتح التطبيق فورًا من جوالك، وتظهر في الأعلى علامة صغيرة «جارٍ التحميل…» أو «جارٍ الحفظ…» لتبيّن أنه يعمل، والأزرار المشغولة تُظهر دائرة انتظار. لا يضيع شيء مما تكتبه وأنت تنتظر.',
   finalH:'أنشئ أول قائمة مشتركة هذا الأسبوع', finalP:'سجّل في ٣٠ ثانية، أنشئ قائمة أو دفترًا أو ميزانية، وشاركها مع من يحتاجها.',
-  share:'شارك هذه الصفحة مع صديق', foot:'قوائم مشتركة · صُنعت بعناية · <a href="../terms/">شروط الاستخدام</a> · <a href="../terms/#privacy">ملاحظة الخصوصية</a>', copied:'تم نسخ الرابط ✓'
+  share:'شارك هذه الصفحة مع صديق', foot:'تيكوايز · صُنعت بعناية · <a href="../terms/">شروط الاستخدام</a> · <a href="../terms/#privacy">ملاحظة الخصوصية</a>', copied:'تم نسخ الرابط ✓'
 };
 const EN = {}; document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent); document.querySelectorAll('[data-i-html]').forEach(e=>EN[e.dataset.iHtml]=e.innerHTML); EN.copied='Link copied ✓'; EN.voice='🔊 Voice'; EN.playL='Play'; EN.pauseL='Pause'; EN.fullL='Full screen'; EN.seekL='Video position'; EN.subs='Subtitles'; EN.noVoice='No English voice on this device — showing subtitles instead.'; EN.voiceHint='Narrated in English — turn it off with the Voice button.';
 let lang = 'en'; try{ lang = localStorage.getItem('siteLang') || ((navigator.language||'').startsWith('ar') ? 'ar' : 'en'); }catch(e){}
@@ -330,7 +332,7 @@ function apply(l){
   document.querySelectorAll('[data-i]').forEach(e=>{ if(D[e.dataset.i]) e.textContent=D[e.dataset.i]; });
   document.querySelectorAll('[data-i-html]').forEach(e=>{ if(D[e.dataset.iHtml]) e.innerHTML=D[e.dataset.iHtml]; });
   document.getElementById('lang').textContent = l==='ar' ? 'English' : 'عربي';
-  document.title = l==='ar' ? 'قوائم مشتركة — قوائم وملاحظات تشاركها مع من تختار' : 'Shared Lists — lists and notes you share with the people you choose';
+  document.title = l==='ar' ? 'تيكوايز — قوائم وملاحظات تشاركها مع من تختار' : 'Tickwise — lists and notes you share with the people you choose';
   try{ localStorage.setItem('siteLang', l); }catch(e){}
 }
 document.getElementById('lang').onclick = ()=>apply(lang==='ar'?'en':'ar');
@@ -346,36 +348,36 @@ if (lang==='ar') apply('ar');
 const VIDEOS={en:{src:'demo.mp4',poster:'poster.jpg'}, ar:{src:'demo-ar.mp4',poster:'poster-ar.jpg'}};
 const CUE_SETS={
  en:[
-  [0.3, "Meet Shared Lists. Lists, notebooks and budgets you share with the people you choose."],
-  [7.4, "Everything it does is right there on the welcome screen. Tap Get started, and you’re in."],
-  [17, "Add things the way you’d say them. Two milk, full fat. It sorts out the rest."],
-  [24.6, "Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away."],
-  [33, "Everything you finish is saved in History, so nothing gets lost."],
-  [38.6, "One New button makes everything. A list to tick off, a notebook to write in, or a budget."],
-  [45.8, "Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type."],
-  [55.8, "Budgets add up what you spend. Set a limit, and it shows how much is left."],
-  [64.2, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
-  [73.4, "When Omar adds to the note on his phone, it updates on yours straight away."],
-  [81.2, "And the bell tells you what others changed. Tap one to go straight to it."],
-  [92.1, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [103.2, "It speaks Arabic and English, too."],
-  [107.6, "It’s free. Give it a try!"]
+  [0.3, "Meet Tickwise. Lists, notebooks and budgets you share with the people you choose."],
+  [7, "Everything it does is right there on the welcome screen. Tap Get started, and you’re in."],
+  [16.5, "Add things the way you’d say them. Two milk, full fat. It sorts out the rest."],
+  [24.1, "Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away."],
+  [32.5, "Everything you finish is saved in History, so nothing gets lost."],
+  [38.1, "One New button makes everything. A list to tick off, a notebook to write in, or a budget."],
+  [45.3, "Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type."],
+  [55.3, "Budgets add up what you spend. Set a limit, and it shows how much is left."],
+  [63.8, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
+  [72.9, "When Omar adds to the note on his phone, it updates on yours straight away."],
+  [80.7, "And the bell tells you what others changed. Tap one to go straight to it."],
+  [91.7, "Every change is kept. See who changed what, and bring back any earlier version."],
+  [102.8, "It speaks Arabic and English, too."],
+  [107.2, "It’s free. Give it a try!"]
  ],
  ar:[
-  [0.3, "هذي «قوائم مشتركة». قوائم ودفاتر ملاحظات وميزانيات تشاركها مع اللي تختارهم."],
-  [7, "كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز."],
-  [16.3, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
-  [22.7, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
-  [29.5, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
-  [34.9, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية."],
-  [41.5, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
-  [51.5, "والميزانية تجمع لك مصاريفك. حط لها حد، وتقول لك كم باقي."],
-  [59.4, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
-  [68.1, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
-  [75.1, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
-  [86, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [97.1, "ويدعم العربي والإنجليزي."],
-  [101.2, "وهو مجاني. جرّبه الحين!"]
+  [0.3, "هذي «تيكوايز». قوائم ودفاتر ملاحظات وميزانيات تشاركها مع اللي تختارهم."],
+  [6.5, "كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز."],
+  [15.8, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
+  [22.2, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
+  [29, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
+  [34.5, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية."],
+  [41, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
+  [51, "والميزانية تجمع لك مصاريفك. حط لها حد، وتقول لك كم باقي."],
+  [58.8, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
+  [67.5, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
+  [74.5, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
+  [85.4, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
+  [96.5, "ويدعم العربي والإنجليزي."],
+  [100.6, "وهو مجاني. جرّبه الحين!"]
  ]
 };
 let CUES=CUE_SETS[lang]||CUE_SETS.en;

@@ -31,7 +31,8 @@ html[lang=ar] body{font-family:Tajawal,system-ui,sans-serif}
 .wrap{display:flex;align-items:center;height:720px;padding:0 64px 0 96px;gap:40px}
 html[dir=rtl] .wrap{padding:0 96px 0 64px}
 .cap{flex:1;min-width:0}
-.brand{font-weight:900;letter-spacing:.14em;color:#1E7449;font-size:19px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.14em;color:#1E7449;font-size:19px;margin-bottom:14px}
+.brand img{width:38px;height:38px;border-radius:9px}
 html[lang=ar] .brand{letter-spacing:0;font-size:22px}
 .step{font-weight:800;letter-spacing:.14em;color:#8A8577;font-size:15px;margin-bottom:10px;min-height:18px}
 html[lang=ar] .step{letter-spacing:0;font-size:18px}
@@ -50,7 +51,7 @@ iframe{width:390px;height:844px;border:0;transform:scale(.8);transform-origin:0 
 .tap{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(232,163,61,.45);border:3px solid rgba(232,163,61,.9);pointer-events:none;animation:tap .6s ease-out forwards;z-index:9}
 @keyframes tap{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.3);opacity:0}}
 </style></head><body><div class="wrap">
-<div class="cap" id="cap"><div class="brand">📋 ${BRAND[lang]}</div><div class="step" id="step"></div><h1 id="h"></h1><p id="p"></p><div class="dots" id="dots"></div></div>
+<div class="cap" id="cap"><div class="brand"><img src="/icons/icon.svg" alt="">${BRAND[lang]}</div><div class="step" id="step"></div><h1 id="h"></h1><p id="p"></p><div class="dots" id="dots"></div></div>
 <div class="phone"><div class="screen"><iframe id="app" name="app" src="/"></iframe></div></div>
 </div>
 <script>

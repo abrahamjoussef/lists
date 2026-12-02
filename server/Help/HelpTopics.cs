@@ -1,7 +1,7 @@
 namespace SharedLists.Help;
 
 /// <summary>
-/// What the help chat knows about Shared Lists, in English and Arabic. HelpService picks the topic whose
+/// What the help chat knows about Tickwise, in English and Arabic. HelpService picks the topic whose
 /// Keys (English and Arabic words or phrases) best match a question. To change what the help chat says,
 /// edit the answers here; to make it understand a question better, add words to Keys.
 /// </summary>
@@ -133,9 +133,9 @@ public static class HelpTopics
             ["language", "arabic", "english", "rtl", "اللغة", "عربي", "إنجليزي", "انجليزي"]),
         new("account",
             "How do I change my name or password, or sign out?",
-            "Tap your name at the top to open your account. Change your name and tap Save; the people you share with see the new name. “Change password” and “Sign out” are in the same menu. Password reset by email isn’t switched on yet, so if you’re locked out, contact the person who runs Shared Lists.",
+            "Tap your name at the top to open your account. Change your name and tap Save; the people you share with see the new name. “Change password” and “Sign out” are in the same menu. Password reset by email isn’t switched on yet, so if you’re locked out, contact the person who runs Tickwise.",
             "كيف أغيّر اسمي أو كلمة المرور أو أسجل الخروج؟",
-            "اضغط اسمك في الأعلى لفتح حسابك. غيّر اسمك واضغط «حفظ»، ويرى من تشاركهم الاسم الجديد. «تغيير كلمة المرور» و«تسجيل الخروج» في نفس القائمة. إعادة تعيين كلمة المرور بالبريد غير مفعّلة بعد، فإن لم تستطع الدخول تواصل مع القائم على قوائم مشتركة.",
+            "اضغط اسمك في الأعلى لفتح حسابك. غيّر اسمك واضغط «حفظ»، ويرى من تشاركهم الاسم الجديد. «تغيير كلمة المرور» و«تسجيل الخروج» في نفس القائمة. إعادة تعيين كلمة المرور بالبريد غير مفعّلة بعد، فإن لم تستطع الدخول تواصل مع القائم على تيكوايز.",
             ["name", "password", "sign out", "log out", "logout", "profile", "forgot", "reset", "اسمي", "كلمة المرور", "تسجيل الخروج", "نسيت", "الملف الشخصي"]),
         new("free",
             "Is it free? Who can see my data?",

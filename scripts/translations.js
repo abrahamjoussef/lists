@@ -1,10 +1,10 @@
-// Shared Lists app — English / Arabic text
+// Tickwise app — English / Arabic text
 // To change any wording, edit it here. {name}-style placeholders are filled in by the app.
 
 export const LANGS = ['en', 'ar'];
 
 const EN = {
-  docTitle: 'Shared Lists',
+  docTitle: 'Tickwise',
   langSwitch: 'عربي',
   loading: 'Loading…',
   tabList: 'List', tabTick: 'Shop', tabHistory: 'History',
@@ -12,7 +12,7 @@ const EN = {
   editTitle: 'Edit item', name: 'Name', note: 'Description (brand, size, details)', optional: 'optional', descPh: 'e.g. lactose free, 1 L', listDesc: 'Description (optional)', listDescPh: 'e.g. For Friday’s dinner — budget 300 SAR', section: 'Section',
   delete: 'Delete', cancel: 'Cancel', save: 'Save', close: 'Close',
 
-  heroTitle: 'Welcome to Shared Lists',
+  heroTitle: 'Welcome to Tickwise',
   heroText: "Lists, notebooks and budgets you share with the people you choose — shopping, to-dos, packing, events, notes and spending. Add from anywhere, tick things off as they're done, and everyone sees every change on their phone right away.",
   invited: "You've been invited to a shared list 💚",
   feat1: 'Shared with anyone', feat2: 'Sorted for you', feat3: 'Tick off as you go',
@@ -41,7 +41,7 @@ const EN = {
   errMany: 'Too many attempts. Please wait a minute and try again.',
   errNet: 'No internet connection. Please try again.',
   errDisabled: 'Email sign-in is not available right now.',
-  resetUnavailable: 'Password reset by email is not available yet. Please ask the person who runs Shared Lists for help.',
+  resetUnavailable: 'Password reset by email is not available yet. Please ask the person who runs Tickwise for help.',
   errGeneric: 'Something went wrong. Please try again.',
   agreeTerms: 'I agree to the {terms} and the {privacy}.', termsLink: 'Terms of use', privacyLink: 'Privacy note',
   termsNeeded: 'Please tick the box to agree to the Terms of use and the Privacy note.',
@@ -98,8 +98,8 @@ const EN = {
   theirAccess: 'Your lists they can open', noListsToShare: 'You have no lists or notebooks yet.', accessFor: 'Access to {list}',
   accNone: 'None', accView: 'View', accEdit: 'Edit',
   fListView: '{name} can now view “{list}”.', fListEdit: '{name} can now view and edit “{list}”.', fListNone: '{name} can no longer open “{list}”.', fAdded: '{name} was added. Choose below what they can open.',
-  emailThem: 'Email {name}', mailSubject: '{name} shared lists with you on Shared Lists',
-  mailBody: 'Hi {name},\n\nI shared these lists with you on Shared Lists:\n{lists}\n\nOpen the app and sign in with {email} to see them:\n{link}\n\n{me}',
+  emailThem: 'Email {name}', mailSubject: '{name} shared lists with you on Tickwise',
+  mailBody: 'Hi {name},\n\nI shared these lists with you on Tickwise:\n{lists}\n\nOpen the app and sign in with {email} to see them:\n{link}\n\n{me}',
   inviteLead: 'Enter the email they registered with, then choose what they can do with your list.',
   access: 'Access', canEdit: 'Can edit', canEditDesc: 'Add, change and tick things off',
   viewOnly: 'View only', viewOnlyDesc: 'See everything, but not change it',
@@ -118,7 +118,7 @@ const EN = {
   fAlreadyInvited: '{email} is already invited. They get access as soon as they register.',
   bPending: 'Invited · no account yet', fInviteRemoved: 'The invite for {email} was cancelled.',
   confirmCancelInvite: "Cancel the invite for {email}? They won't see your lists or notebooks when they register.",
-  mailBodyNew: 'Hi,\n\nI shared these lists with you on Shared Lists:\n{lists}\n\nCreate a free account with {email} to see them:\n{link}\n\n{me}',
+  mailBodyNew: 'Hi,\n\nI shared these lists with you on Tickwise:\n{lists}\n\nCreate a free account with {email} to see them:\n{link}\n\n{me}',
   fAddFail: "Couldn't add them. Check your connection and try again.",
   fSharedView: '{name} can now view your list.', fSharedEdit: '{name} can now see and edit your list.',
   fShareFail: "Couldn't share your list. Please try again.",
@@ -181,7 +181,7 @@ const EN = {
   nRemoved: '{name} stopped sharing their lists and notebooks with you',
   nMore: '{names} and {n} more', nAnd: ' and ', nSep: ', ', nNow: 'just now',
   // help chat
-  helpTitle: 'Help', helpHello: 'Hi! Ask me anything about using Shared Lists: lists, notebooks, sharing, your account.',
+  helpTitle: 'Help', helpHello: 'Hi! Ask me anything about using Tickwise: lists, notebooks, sharing, your account.',
   helpQ1: 'How do I share a list?', helpQ2: 'How do I tick things off?', helpQ3: 'How do I get back an older note?', helpQ4: 'How do I install the app?',
   helpPh: 'Ask a question about the app…', helpSend: 'Send', helpThinking: 'Writing an answer…',
   // loading feedback (loading-feedback.js): the pill at the top, busy buttons and first-load states
@@ -189,11 +189,11 @@ const EN = {
   signingIn: 'Signing in…', creatingAccount: 'Creating your account…', sendingReset: 'Sending the link…', savingBtn: 'Saving…', signingOut: 'Signing out…',
   sharingNow: 'Sharing…', removingNow: 'Removing…', helpSending: 'Sending…',
   loadingLists: 'Loading your lists…', loadingList: 'Loading the list…', loadingNotes: 'Loading the notes…', loadingVersions: 'Loading earlier versions…',
-  helpScope: 'Answers questions about using Shared Lists only.', helpTooMany: 'That’s a lot of questions at once. Please wait a minute and try again.',
+  helpScope: 'Answers questions about using Tickwise only.', helpTooMany: 'That’s a lot of questions at once. Please wait a minute and try again.',
 };
 
 const AR = {
-  docTitle: 'قوائم مشتركة',
+  docTitle: 'تيكوايز',
   langSwitch: 'English',
   loading: 'جارٍ التحميل…',
   tabList: 'القائمة', tabTick: 'التسوق', tabHistory: 'السجل',
@@ -201,7 +201,7 @@ const AR = {
   editTitle: 'تعديل الغرض', name: 'الاسم', note: 'الوصف (الماركة، الحجم، التفاصيل)', optional: 'اختياري', descPh: 'مثال: خالي اللاكتوز، ١ لتر', listDesc: 'الوصف (اختياري)', listDescPh: 'مثال: لعشاء يوم الجمعة — الميزانية ٣٠٠ ريال', section: 'القسم',
   delete: 'حذف', cancel: 'إلغاء', save: 'حفظ', close: 'إغلاق',
 
-  heroTitle: 'أهلًا بكم في قوائم مشتركة',
+  heroTitle: 'أهلًا بكم في تيكوايز',
   heroText: 'قوائم ودفاتر ملاحظات وميزانيات تشاركها مع من تختار — للتسوق والمهام وتجهيز السفر والمناسبات والملاحظات والمصاريف. أضف من أي مكان، وحدّد ما تم إنجازه، ويرى الجميع كل تغيير على جوالاتهم فورًا.',
   invited: 'تمت دعوتك إلى قائمة مشتركة 💚',
   feat1: 'مشتركة مع من تريد', feat2: 'مرتبة تلقائيًا', feat3: 'حدّد أولًا بأول',
@@ -230,7 +230,7 @@ const AR = {
   errMany: 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
   errNet: 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.',
   errDisabled: 'تسجيل الدخول بالبريد الإلكتروني غير متاح حاليًا.',
-  resetUnavailable: 'إعادة تعيين كلمة المرور عبر البريد الإلكتروني غير متاحة بعد. اطلب المساعدة من المسؤول عن تطبيق القوائم المشتركة.',
+  resetUnavailable: 'إعادة تعيين كلمة المرور عبر البريد الإلكتروني غير متاحة بعد. اطلب المساعدة من المسؤول عن تطبيق تيكوايز.',
   errGeneric: 'حدث خطأ ما. حاول مرة أخرى.',
   agreeTerms: 'أوافق على {terms} و{privacy}.', termsLink: 'شروط الاستخدام', privacyLink: 'ملاحظة الخصوصية',
   termsNeeded: 'يرجى وضع علامة في المربع للموافقة على شروط الاستخدام وملاحظة الخصوصية.',
@@ -287,8 +287,8 @@ const AR = {
   theirAccess: 'قوائمك التي يمكنه فتحها', noListsToShare: 'ليس لديك قوائم أو دفاتر بعد.', accessFor: 'الصلاحية على {list}',
   accNone: 'لا شيء', accView: 'عرض', accEdit: 'تعديل',
   fListView: 'يمكن لـ{name} الآن رؤية «{list}».', fListEdit: 'يمكن لـ{name} الآن رؤية «{list}» وتعديلها.', fListNone: 'لم يعد بإمكان {name} فتح «{list}».', fAdded: 'تمت إضافة {name}. اختر في الأسفل ما يمكنه فتحه.',
-  emailThem: 'راسل {name}', mailSubject: 'شارك {name} قوائم معك في تطبيق قوائم مشتركة',
-  mailBody: 'مرحبًا {name}،\n\nشاركت معك هذه القوائم في تطبيق قوائم مشتركة:\n{lists}\n\nافتح التطبيق وسجّل الدخول بـ{email} لتراها:\n{link}\n\n{me}',
+  emailThem: 'راسل {name}', mailSubject: 'شارك {name} قوائم معك في تطبيق تيكوايز',
+  mailBody: 'مرحبًا {name}،\n\nشاركت معك هذه القوائم في تطبيق تيكوايز:\n{lists}\n\nافتح التطبيق وسجّل الدخول بـ{email} لتراها:\n{link}\n\n{me}',
   inviteLead: 'أدخل البريد الإلكتروني الذي سجّل به، ثم اختر ما يمكنه فعله في قائمتك.',
   access: 'الصلاحية', canEdit: 'يمكنه التعديل', canEditDesc: 'الإضافة والتغيير والتحديد',
   viewOnly: 'عرض فقط', viewOnlyDesc: 'يرى كل شيء دون أن يغيّره',
@@ -307,7 +307,7 @@ const AR = {
   fAlreadyInvited: '{email} مدعوّ بالفعل. سيحصل على الصلاحية فور تسجيله.',
   bPending: 'مدعوّ · لم يسجّل بعد', fInviteRemoved: 'أُلغيت دعوة {email}.',
   confirmCancelInvite: 'إلغاء دعوة {email}؟ لن يرى قوائمك أو دفاترك عندما يسجّل.',
-  mailBodyNew: 'مرحبًا،\n\nشاركت معك هذه القوائم في تطبيق قوائم مشتركة:\n{lists}\n\nأنشئ حسابًا مجانيًا بـ{email} لتراها:\n{link}\n\n{me}',
+  mailBodyNew: 'مرحبًا،\n\nشاركت معك هذه القوائم في تطبيق تيكوايز:\n{lists}\n\nأنشئ حسابًا مجانيًا بـ{email} لتراها:\n{link}\n\n{me}',
   fAddFail: 'تعذّرت الإضافة. تحقق من الاتصال وحاول مرة أخرى.',
   fSharedView: 'يمكن لـ{name} الآن رؤية قائمتك.', fSharedEdit: 'يمكن لـ{name} الآن رؤية قائمتك وتعديلها.',
   fShareFail: 'تعذّرت مشاركة قائمتك. حاول مرة أخرى.',
@@ -369,14 +369,14 @@ const AR = {
   nRemoved: '{name} أوقف مشاركة قوائمه ودفاتره معك',
   nMore: '{names} و{n} غيرها', nAnd: ' و', nSep: '، ', nNow: 'الآن',
   // help chat
-  helpTitle: 'المساعدة', helpHello: 'أهلًا! اسألني أي شيء عن استخدام قوائم مشتركة: القوائم، الدفاتر، المشاركة، حسابك.',
+  helpTitle: 'المساعدة', helpHello: 'أهلًا! اسألني أي شيء عن استخدام تيكوايز: القوائم، الدفاتر، المشاركة، حسابك.',
   helpQ1: 'كيف أشارك قائمة؟', helpQ2: 'كيف أحدد ما أنجزته؟', helpQ3: 'كيف أسترجع نسخة سابقة من ملاحظة؟', helpQ4: 'كيف أثبّت التطبيق؟',
   helpPh: 'اكتب سؤالك عن التطبيق…', helpSend: 'إرسال', helpThinking: 'جارٍ كتابة الإجابة…',
   busySave: 'جارٍ الحفظ…', busyLoad: 'جارٍ التحميل…', busyWork: 'ما زال العمل جاريًا…', busySlow: 'الخادم يستيقظ الآن، وقد يستغرق ذلك حتى 30 ثانية.',
   signingIn: 'جارٍ تسجيل الدخول…', creatingAccount: 'جارٍ إنشاء حسابك…', sendingReset: 'جارٍ إرسال الرابط…', savingBtn: 'جارٍ الحفظ…', signingOut: 'جارٍ تسجيل الخروج…',
   sharingNow: 'جارٍ المشاركة…', removingNow: 'جارٍ الإزالة…', helpSending: 'جارٍ الإرسال…',
   loadingLists: 'جارٍ تحميل قوائمك…', loadingList: 'جارٍ تحميل القائمة…', loadingNotes: 'جارٍ تحميل الملاحظات…', loadingVersions: 'جارٍ تحميل النسخ السابقة…',
-  helpScope: 'يجيب فقط عن الأسئلة المتعلقة باستخدام قوائم مشتركة.', helpTooMany: 'أسئلة كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.',
+  helpScope: 'يجيب فقط عن الأسئلة المتعلقة باستخدام تيكوايز.', helpTooMany: 'أسئلة كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.',
 };
 
 const DICT = { en: EN, ar: AR };

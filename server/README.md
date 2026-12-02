@@ -1,7 +1,12 @@
-# Shared Lists server
+# Tickwise server
 
-ASP.NET Core (.NET 10) app that serves Shared Lists and keeps its accounts and lists in Azure SQL.
+ASP.NET Core (.NET 10) app that serves Tickwise and keeps its accounts and lists in Azure SQL.
 Live: https://sharedlists.azurewebsites.net
+
+The app was called Shared Lists until v68 (December 2026). Only the name people see changed: the Azure
+resources, web address, database, C# project/namespace (`SharedLists`) and GitHub repository keep their old
+names, because renaming them would break deploys and stored data. The logo is `icons/icon.svg` (a wise owl with
+a tick on its chest); the PNG icons are made from it and `icons/icon-maskable.svg`.
 
 ## How it fits together
 
@@ -36,9 +41,9 @@ Live: https://sharedlists.azurewebsites.net
   kept in `terms/{uid}` (server only).
 - **Contact email** shown on the terms page: `Contact:Email` in `appsettings.json`. On Azure it can be changed
   without a release by adding the app setting `Contact__Email` (App Service > Environment variables); that wins over the file.
-- **Help chat** (`Help/`, `POST /api/help`, 💬 in the app): answers questions about using Shared Lists only.
+- **Help chat** (`Help/`, `POST /api/help`, 💬 in the app): answers questions about using Tickwise only.
   `Help/HelpTopics.cs` holds the questions, answers and keywords in English and Arabic; the closest topic by keywords
-  wins, and a question that matches none gets a polite "I can only help with Shared Lists" reply. No AI and no outside
+  wins, and a question that matches none gets a polite "I can only help with Tickwise" reply. No AI and no outside
   service, so it costs nothing. `Help:PerMinute` (20) limits questions a minute per account. To change what it says, edit HelpTopics.cs.
 - **Admin page** (`Admin.cs`, page `admin/`): numbers (people, sign-ups per day, active people, lists, notebooks,
   notes, shares) and account controls: ban/unban, sign out everywhere, delete an account with everything it owns

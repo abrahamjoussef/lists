@@ -2,7 +2,7 @@
 //   cd server && Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com dotnet run
 //   npm run test:e2e
 // ADMIN_EMAIL changes which account the tests use as the admin (it must be in Admin__Emails).
-// Case ids match the "Shared Lists — Test Cases" doc.
+// Case ids match the "Tickwise — Test Cases" doc.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, BASE, phone, register, sleep } from '../../tools/demo-video/app-harness.js';

@@ -1,30 +1,31 @@
-// Service worker: lets Shared Lists install to the home screen and open offline.
+// Service worker: lets Tickwise install to the home screen and open offline.
 // List data itself is kept offline by data-store.js (last data seen + unsent changes, in localStorage);
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v67';
+const VERSION = 'v68';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=67',
-  'scripts/app.js?v=67',
-  'scripts/translations.js?v=67',
-  'scripts/list-types.js?v=67',
-  'scripts/list-logic.js?v=67',
-  'scripts/data-store.js?v=67',
-  'scripts/account.js?v=67',
-  'scripts/help-chat.js?v=67',
-  'scripts/loading-feedback.js?v=67',
-  'scripts/notifications.js?v=67',
+  'styles.css?v=68',
+  'scripts/app.js?v=68',
+  'scripts/translations.js?v=68',
+  'scripts/list-types.js?v=68',
+  'scripts/list-logic.js?v=68',
+  'scripts/data-store.js?v=68',
+  'scripts/account.js?v=68',
+  'scripts/help-chat.js?v=68',
+  'scripts/loading-feedback.js?v=68',
+  'scripts/notifications.js?v=68',
   'manifest.webmanifest',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/apple-touch-icon.png',
-  'icons/favicon-32.png',
+  'icons/icon-192.png?v=68',
+  'icons/icon-512.png?v=68',
+  'icons/apple-touch-icon.png?v=68',
+  'icons/favicon-32.png?v=68',
+  'icons/icon.svg?v=68',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;
