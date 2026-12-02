@@ -606,3 +606,52 @@ html[lang=ar] h1{font-size:22px}
 .hero-cta{min-width:240px}
 .hero-site{font-size:13.5px;margin-top:16px;opacity:.85}
 .navcard:not(:has(> :not(.hidden))){display:none}
+/* v71 list tabs: only the names scroll between a fixed 🔍 and + New, with soft edges showing there is more */
+.listbar{overflow:visible;padding:0 4px}
+.ltabs{flex:1 1 auto;min-width:0;display:flex;align-items:stretch;gap:2px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);padding:0 8px}
+.ltabs::-webkit-scrollbar{display:none}
+.listbar > .ltab.new{flex:none;padding-inline:8px 10px}
+.listbar > .ls-btn{flex:none}
+/* v71 account menu: who you are on top, then Appearance (colour + language), More, and Sign out on its own */
+.user-sheet .box{padding:18px 16px 20px}
+.u-head{position:relative;display:flex;align-items:center;gap:12px;margin:0;padding:14px;border-radius:18px;background:linear-gradient(135deg,var(--green),var(--hero-2));color:#fff}
+.u-head .av.big{width:52px;height:52px;font-size:19px;background:rgba(255,255,255,.22)!important;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.u-who{min-width:0;flex:1}
+.u-who b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-who .sub{color:rgba(255,255,255,.85);font-size:13.5px;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-close{flex:none;width:34px;height:34px;min-height:0;margin:0;align-self:flex-start;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0}
+.u-edit-btn{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.u-edit-btn .ic{display:inline-flex;color:var(--green)}
+.u-edit-btn .ic svg{width:15px;height:15px}
+.u-edit{margin-top:12px}
+.u-edit label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin:0 0 6px}
+.u-edit-row{display:flex;gap:8px}
+.u-edit-row input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.u-edit-row .u-save{width:auto;margin:0;padding:0 18px;min-height:46px}
+.u-label{margin:18px 4px 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+html[lang=ar] .u-label{text-transform:none;font-size:13px}
+.u-card{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.u-card .theme-pick{margin:0;padding:14px 14px 12px}
+.u-sub-t{font-size:14px;font-weight:800;margin:0 0 10px}
+.theme-row{display:flex;justify-content:space-between;gap:4px}
+.theme-swatch{flex:1;border:0;background:none;padding:2px 0;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.theme-swatch i{width:38px;height:38px;transition:transform .15s}
+.theme-swatch.on{border:0;box-shadow:none;color:var(--ink);font-weight:800}
+.theme-swatch.on i{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--sw);transform:scale(1.04)}
+.theme-hint{margin-top:8px;font-size:12px}
+.u-lang{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+.u-lang-t{font-size:14px;font-weight:800}
+.u-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.u-seg .seg-b{border:0;background:none;padding:6px 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer}
+.u-seg .seg-b.on{background:var(--green);color:#fff}
+.u-menu{margin-top:0;border-radius:16px}
+.u-item{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.u-ic{flex:none;width:32px;height:32px;border-radius:10px;background:var(--green-l);display:grid;place-items:center;font-size:16px}
+.u-t{flex:1}
+.u-chev{color:var(--muted);font-size:20px;line-height:1}
+[dir=rtl] .u-chev{transform:scaleX(-1)}
+.u-out{display:block;width:100%;margin-top:14px;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--red);font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.u-out.is-busy{display:flex;justify-content:center}
+.u-card .theme-hint{display:block;margin:12px 0 0;line-height:1.4}
+.theme-swatch span{line-height:1.3}

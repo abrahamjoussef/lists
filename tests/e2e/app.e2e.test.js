@@ -66,7 +66,7 @@ test('WEL-01 welcome screen is short: four features, notebooks and budgets among
   assert.equal(await p.locator('#auth .feature').count(), 4);
   assert.match(await text(p, '#auth .features'), /Lists, notebooks and budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-indigo\.svg\?v=70$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-indigo\.svg\?v=71$/);
   await close(p);
 });
 
@@ -438,6 +438,23 @@ test('THEME-01 the account menu offers five colours; the choice changes the app 
   await p.reload(); await p.waitForSelector('#userBtn');
   assert.equal(await accent(), '#1f8a5b');
   assert.match(await p.getAttribute('img.logo', 'src') || '', /theme-green\.svg/);
+  await close(p);
+});
+
+test('MENU-01 the account menu: edit the name in place, pick a language; Sharing and + New stay put beside the scrolling list tabs', async () => {
+  const p = await person('Rana Saeed', { list: 'Groceries' });
+  for (const n of ['Weekend jobs', 'Trip ideas', 'Birthday party']) await newList(p, n);
+  // 🔍 and + New sit outside the part that scrolls
+  assert.equal(await p.locator('#listbar > #newBtn').count(), 1);
+  assert.equal(await p.locator('#listbar .ltabs .ltab[data-list]').count(), 4);
+  await p.click('#userBtn');
+  assert.equal(await p.locator('#uName').count(), 0);
+  await p.click('#uEdit'); await p.fill('#uName', 'Rana S. Saeed'); await p.click('#uSave');
+  await p.locator('#userSheet .umsg', { hasText: 'Saved' }).waitFor();
+  assert.match(await text(p, '#userSheet .u-head'), /Rana S\. Saeed/);
+  assert.equal(await p.locator('#uName').count(), 0);
+  assert.equal(await p.getAttribute('#userSheet .u-seg .seg-b.on', 'lang'), 'en');
+  await p.click('#uLang'); await p.waitForFunction(() => document.documentElement.dir === 'rtl');
   await close(p);
 });
 

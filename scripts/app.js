@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=70";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=70";
-import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=70";
-import { openHelp } from "./help-chat.js?v=70";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=70";
-import { startInbox, bellButton } from "./notifications.js?v=70";
-import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=70";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=70";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=71";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=71";
+import { t, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=71";
+import { openHelp } from "./help-chat.js?v=71";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=71";
+import { startInbox, bellButton } from "./notifications.js?v=71";
+import { TYPES, CHECKLIST_TYPES, TYPE_TEXT, SHOP_SUG } from "./list-types.js?v=71";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=71";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -1222,6 +1222,8 @@ function renderLists(){
       box.appendChild(sb);
     }
   } else { listSearchOpen=false; listQuery=''; }
+  // only the list names scroll; 🔍 stays at the start and + New at the end
+  const sc=el('div','ltabs'); box.appendChild(sc);
   for (const l of all){
     const on = l.id===listId;
     const b=el('button','ltab'+(on?' on':'')); b.type='button'; b.dataset.list=l.id;
@@ -1233,18 +1235,18 @@ function renderLists(){
       const searching=listSearchOpen; if (searching){ listSearchOpen=false; listQuery=''; }   // picking a result closes the list search
       if (!on) openList(owner, l.id); else if (searching) renderLists(); else if (ed) openListSheet(l);
     };
-    box.appendChild(b);
+    sc.appendChild(b);
     if (on && ed){
       const e=document.createElement('button'); e.type='button'; e.className='ltab-edit'; e.id='editListBtn';
       e.setAttribute('aria-label', t('editListAria',{name:l.name})); e.innerHTML=ICON.pencil;
-      e.onclick=()=>openListSheet(l); box.appendChild(e);
+      e.onclick=()=>openListSheet(l); sc.appendChild(e);
     }
   }
-  if (listSearchOpen){ box.appendChild(el('span','ls-none hidden',t('noListMatches'))); filterListTabs(); }
+  if (listSearchOpen){ sc.appendChild(el('span','ls-none hidden',t('noListMatches'))); filterListTabs(); }
   if (ed){
     const n=el('button','ltab new',t('newAny')); n.type='button'; n.id='newBtn'; n.setAttribute('aria-haspopup','dialog'); n.onclick=openNewMenu; box.appendChild(n);
   }
-  const act = box.querySelector('.ltab.on'); if (!listSearchOpen && act && act.scrollIntoView) try{ act.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){}
+  const act = box.querySelector('.ltab.on'); if (!listSearchOpen && act && act.scrollIntoView) try{ act.scrollIntoView({block:'nearest', inline:'center'}); }catch(e){}
   if (listSearchOpen && hadFocus){ const i=$('listSearch'); if(i){ i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} } }
 }
 
@@ -1441,22 +1443,47 @@ function renderUserMenu(){
   else { wrap=el('div','sheet user-sheet'); wrap.id='userSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeUserMenu(); }; document.body.appendChild(wrap); }
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('userMenu'));
+  // who I am: avatar, name and email, with Edit name and a close button
   const head=el('div','u-head'); head.append(el('span','av big',initialsOf(me)));
-  const who=el('div'); who.append(el('b',null,me), el('div','sub',myEmail)); head.appendChild(who); box.appendChild(head);
-  box.appendChild(el('h3',null,t('profile')));
-  const lb=el('label',null,t('yourName')); lb.htmlFor='uName'; box.appendChild(lb);
-  const inp=document.createElement('input'); inp.id='uName'; inp.maxLength=40; inp.value=U.name; inp.autocomplete='name';
-  inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveProfile(); } };
-  box.appendChild(inp);
-  const el2=el('label',null,t('email')); box.appendChild(el2);
-  const em=document.createElement('input'); em.id='uEmail'; em.value=myEmail; em.readOnly=true; em.disabled=true; box.appendChild(em);
+  const who=el('div','u-who'); who.append(el('b',null,me), el('div','sub',myEmail)); head.appendChild(who);
+  const close=el('button','u-close','✕'); close.type='button'; close.setAttribute('aria-label',t('close')); close.onclick=closeUserMenu; head.appendChild(close);
+  box.appendChild(head);
+  if (U.editing || U.err){
+    const form=el('div','u-edit');
+    const lb=el('label',null,t('yourName')); lb.htmlFor='uName'; form.appendChild(lb);
+    const row=el('div','u-edit-row');
+    const inp=document.createElement('input'); inp.id='uName'; inp.maxLength=40; inp.value=U.name; inp.autocomplete='name';
+    inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveProfile(); } if(e.key==='Escape'){ e.preventDefault(); U.editing=false; U.err=''; U.name=me; renderUserMenu(); } };
+    const save=el('button','btn btn-primary u-save',t('saveProfile')); save.type='button'; save.id='uSave'; save.onclick=saveProfile;
+    if (U.busy) busyLook(save, t('savingBtn'));
+    row.append(inp, save); form.appendChild(row); box.appendChild(form);
+    if (U.focusName){ U.focusName=false; setTimeout(()=>{ try{ inp.focus(); inp.select(); }catch(e){} },30); }
+  } else {
+    const ed=el('button','u-edit-btn',t('editName')); ed.type='button'; ed.id='uEdit';
+    ed.prepend(Object.assign(el('span','ic'),{innerHTML:ICON.pencil}));
+    ed.onclick=()=>{ U.editing=true; U.focusName=true; U.msg=''; renderUserMenu(); };
+    head.after(ed);
+  }
   if (U.err) box.appendChild(el('div','lerr',U.err));
   if (U.msg) box.appendChild(el('div','umsg',U.msg));
-  const save=el('button','btn btn-primary u-save',t('saveProfile')); save.type='button'; save.id='uSave'; save.onclick=saveProfile; box.appendChild(save);
-  if (U.busy) busyLook(save, t('savingBtn'));
-  box.appendChild(themePicker());
+  // appearance: colour and language
+  box.appendChild(el('div','u-label',t('appearance')));
+  const look=el('div','u-card'); look.appendChild(themePicker());
+  const lrow=el('div','u-lang'); lrow.appendChild(el('span','u-lang-t','🌐 '+t('languageTitle')));
+  const seg=el('div','seg u-seg');
+  for (const [code,label] of [['en','English'],['ar','عربي']]){
+    const on=(code==='ar')===isAr;
+    const sb=el('button','seg-b'+(on?' on':''),label); sb.type='button'; sb.lang=code; sb.setAttribute('aria-pressed',String(on));
+    if (!on){ sb.id='uLang'; sb.onclick=()=>setLang(code); }
+    seg.appendChild(sb);
+  }
+  lrow.appendChild(seg); look.appendChild(lrow); box.appendChild(look);
+  // more: help, password, install, about, admin
+  box.appendChild(el('div','u-label',t('moreTitle')));
   const menu=el('div','u-menu');
-  const reset=el('button','u-item','🔑 '+t('resetPassword')); reset.type='button'; reset.id='uReset';
+  const item=(tag,ic,label,id)=>{ const x=el(tag,'u-item'); if(tag==='button') x.type='button'; if(id) x.id=id; x.append(el('span','u-ic',ic), el('span','u-t',label), el('span','u-chev','›')); return x; };
+  const help=item('button','💬',t('helpTitle'),'uHelp'); help.onclick=()=>{ closeUserMenu(); openHelp(); };
+  const reset=item('button','🔑',t('resetPassword'),'uReset');
   if (U.resetting) busyLook(reset, t('sendingReset'));
   reset.onclick=async()=>{
     if (U.resetting) return;
@@ -1464,23 +1491,21 @@ function renderUserMenu(){
     try{ await buttonWork(requestPasswordReset(myEmail)); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); }
     U.resetting=false; renderUserMenu();
   };
-  const lang=el('button','u-item','🌐 '+t('langSwitch')); lang.type='button'; lang.id='uLang'; lang.onclick=()=>setLang(isAr?'en':'ar');
-  const site=el('a','u-item',t('aboutApp')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
-  // only for accounts in the Admin:Emails setting (the server checks it again on every admin call)
-  const admin=el('a','u-item','🛡️ '+t('adminPage')); admin.href='admin/'; admin.id='uAdmin';
-  const out=el('button','u-item danger','↩ '+t('signOut')); out.type='button'; out.id='uSignOut';
-  out.onclick=async()=>{ busyButton(out, t('signingOut')); try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const inst=el('button','u-item','📲 '+t('installApp')); inst.type='button'; inst.id='uInstall';
+  const inst=item('button','📲',t('installApp'),'uInstall');
   inst.onclick=async()=>{
     const p=window._installPrompt;
     if (p){ window._installPrompt=null; try{ await p.prompt(); await p.userChoice; }catch(e){} return closeUserMenu(); }
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
     U.msg=t(ios?'installIos':'installOther'); U.err=''; renderUserMenu();
   };
-  const help=el('button','u-item','💬 '+t('helpTitle')); help.type='button'; help.id='uHelp'; help.onclick=()=>{ closeUserMenu(); openHelp(); };
-  menu.append(help, reset, lang, ...(standalone?[]:[inst]), site, ...(currentUser()?.admin?[admin]:[]), out); box.appendChild(menu);
-  const close=el('button','btn u-close',t('close')); close.type='button'; close.onclick=closeUserMenu; box.appendChild(close);
+  const site=item('a','ℹ️',t('aboutApp').replace(/^ℹ️\s*/,'')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
+  // only for accounts in the Admin:Emails setting (the server checks it again on every admin call)
+  const admin=item('a','🛡️',t('adminPage'),'uAdmin'); admin.href='admin/';
+  menu.append(help, reset, ...(standalone?[]:[inst]), site, ...(currentUser()?.admin?[admin]:[])); box.appendChild(menu);
+  const out=el('button','u-out','↩ '+t('signOut')); out.type='button'; out.id='uSignOut';
+  out.onclick=async()=>{ busyButton(out, t('signingOut')); try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
+  box.appendChild(out);
   wrap.appendChild(box);
 }
 // App colour: five themes from scripts/themes.js, kept on this device
@@ -1488,7 +1513,7 @@ const themeName = n => t('theme' + n[0].toUpperCase() + n.slice(1));
 function themePicker(){
   const T=window.TickwiseThemes, wrap=el('div','theme-pick');
   if (!T) return wrap;
-  wrap.append(el('h3',null,t('themeTitle')));
+  wrap.append(el('div','u-sub-t',t('themeTitle')));
   const row=el('div','theme-row'); row.setAttribute('role','radiogroup'); row.setAttribute('aria-label',t('themeTitle'));
   const cur=T.current();
   for (const n of T.ORDER){
@@ -1508,14 +1533,14 @@ async function saveProfile(){
   U.name=name; U.msg='';
   if(!name){ U.err=t('enterName'); return renderUserMenu(); }
   if((name.match(/\p{L}/gu)||[]).length<3){ U.err=t('nameShort'); return renderUserMenu(); }
-  if(name===me){ U.err=''; U.msg=t('profileSaved'); return renderUserMenu(); }
+  if(name===me){ U.err=''; U.editing=false; U.msg=t('profileSaved'); return renderUserMenu(); }
   U.busy=true; U.err=''; renderUserMenu();
   try{
     // the server renames the account and tells the people I share with
     await buttonWork(serverAct('profile.rename', {name}));
     const cu=currentUser(); if (cu) cu.displayName=name;
     me=name; names[me]=me;
-    U.busy=false; U.msg=t('profileSaved'); renderUserBtn(); renderSwitcher(); render(); renderUserMenu();
+    U.busy=false; U.editing=false; U.msg=t('profileSaved'); renderUserBtn(); renderSwitcher(); render(); renderUserMenu();
   }catch(e){ U.busy=false; U.err=t('errSave'); renderUserMenu(); }
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
