@@ -5,7 +5,7 @@
 // Case ids match the "Shared Lists — Test Cases" doc.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium, BASE, phone, register, openShared, sleep } from '../../tools/demo/harness.js';
+import { chromium, BASE, phone, register, openShared, sleep } from '../../tools/demo-video/app-harness.js';
 
 let browser;
 before(async () => {
@@ -451,7 +451,7 @@ test('LIST-03 in Arabic, a new account starts empty and can begin with a noteboo
   await close(p);
 });
 
-// ---- in-app notifications (inbox.js, server/Inbox.cs) ----
+// ---- in-app notifications (notifications.js, server/Actions/Actions.Inbox.cs) ----
 const bellCount = async p => { const b = p.locator('#bellBtn .bell-n'); return (await b.count()) ? (await b.innerText()) : ''; };
 
 test('NOTIF-01 sharing a list tells the other person: the bell shows 1, the panel says who and what', async () => {

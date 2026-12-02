@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./i18n.js?v=63";
-import { TYPES } from "./types.js?v=63";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=64";
+import { TYPES } from "./list-types.js?v=64";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -153,7 +153,7 @@ export function lineDiff(before, after){
 // names compared the way the server does (Actions.NameKey): ignoring case and extra spaces
 export const nameKey = s => String(s||'').trim().split(/\s+/).join(' ').toLowerCase();
 
-// ---- in-app notifications (inbox.js; the server writes them in server/Inbox.cs) ----
+// ---- in-app notifications (notifications.js; the server writes them in server/Actions/Actions.Inbox.cs) ----
 // the events worth showing, newest first
 export const inboxEvents = d => (d && Array.isArray(d.events) ? d.events : [])
   .filter(e => e && typeof e.id === 'string' && typeof e.kind === 'string').sort((a, b) => (+b.at||0) - (+a.at||0));

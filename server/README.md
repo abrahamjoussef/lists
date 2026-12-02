@@ -5,10 +5,10 @@ Live: https://sharedlists.azurewebsites.net
 
 ## How it fits together
 
-- **The app** is still the plain HTML/CSS/JS at the repo root. `SharedLists.csproj` copies an explicit list
-  of those files into `wwwroot` on build; nothing else from the repo is served.
+- **The app** is still plain HTML/CSS/JS: the pages at the repo root and their scripts in `scripts/`.
+  `SharedLists.csproj` copies those files into `wwwroot` on build; nothing else from the repo is served.
 - **Data** (`Data/`): the app's documents (`users/{uid}`, `ulists/{owner}/items/{id}`, ...) are rows in
-  `dbo.Documents` (path + JSON). `store.js` offers the reading functions (`doc`, `collection`, `readDoc`,
+  `dbo.Documents` (path + JSON). `data-store.js` offers the reading functions (`doc`, `collection`, `readDoc`,
   `readCollection`, `listen` for live updates) over this server, plus `act(name, args, ops)` to send an action (ops only say how the screen should look until the server confirms).
 - **Changes are server actions** (`Actions.cs`, `POST /api/act/{name}`): `item.add`, `item.update`, `item.tick`
   (also files it in History), `items.remove` (also keeps the names as suggestions), `list.create`, `list.update`,
@@ -42,7 +42,7 @@ Live: https://sharedlists.azurewebsites.net
   person out; their sign-in then says the account is suspended. Each admin action is kept in `adminlog/{id}` and ban
   reasons in `bans/{uid}` (server only). "Active" comes from sign-in sessions, which are renewed about once a day.
 - **Live updates**: SignalR hub at `/hub`. The app watches documents/collections; on a change the server sends the
-  path and the app fetches it. `store.js` also keeps the last data seen and a queue of unsent actions in
+  path and the app fetches it. `data-store.js` also keeps the last data seen and a queue of unsent actions in
   localStorage, so lists open and can be edited offline.
 - **Password reset by email** is built (`/api/auth/reset`) but switched off: `NoEmailSender` is registered until an
   email service is chosen. The app says reset isn't available yet.
@@ -50,7 +50,7 @@ Live: https://sharedlists.azurewebsites.net
 ## Run and test
 
 ```bash
-dotnet test tests/Server          # server tests (in-memory store)
+dotnet test tests/SharedLists.Tests          # server tests (in-memory store)
 npm test                          # app logic + client write-semantics tests
 cd server && dotnet run           # http://localhost:5xxx, in-memory data (no connection string)
 ```

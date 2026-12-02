@@ -151,7 +151,7 @@ const EN = {
   actCreated: 'Created “{title}”', actEdited: 'Edited “{title}”', actRestored: 'Restored an earlier version of “{title}”', actDeleted: 'Deleted “{title}”',
   noActivity: 'Nothing yet. Changes to notes will show here.', whoWhen: '{name} · {when}', viewOnlyNote: 'You can read this note but not change it.',
   setupNotFinished: 'Setup not finished.', notSyncing: 'Not syncing',
-  // in-app notifications (inbox.js): what other people did on lists and notebooks shared with you
+  // in-app notifications (notifications.js): what other people did on lists and notebooks shared with you
   inboxTitle: 'Notifications', inboxMarkAll: 'Mark all as read', inboxClear: 'Clear all', inboxUnread: '{n} unread',
   inboxEmpty: 'Nothing new yet. When someone shares a list or notebook with you, or adds, ticks off or writes something in one you share, you’ll see it here.',
   nAdded: '{name} added {what} to {list}', nTicked: '{name} ticked off {what} in {list}',
@@ -167,7 +167,7 @@ const EN = {
   helpTitle: 'Help', helpHello: 'Hi! Ask me anything about using Shared Lists: lists, notebooks, sharing, your account.',
   helpQ1: 'How do I share a list?', helpQ2: 'How do I tick things off?', helpQ3: 'How do I get back an older note?', helpQ4: 'How do I install the app?',
   helpPh: 'Ask a question about the app…', helpSend: 'Send', helpThinking: 'Writing an answer…',
-  // loading feedback (busy.js): the pill at the top, busy buttons and first-load states
+  // loading feedback (loading-feedback.js): the pill at the top, busy buttons and first-load states
   busySave: 'Saving…', busyLoad: 'Loading…', busyWork: 'Still working…', busySlow: 'The server is waking up. This can take up to 30 seconds.',
   signingIn: 'Signing in…', creatingAccount: 'Creating your account…', sendingReset: 'Sending the link…', savingBtn: 'Saving…', signingOut: 'Signing out…',
   sharingNow: 'Sharing…', removingNow: 'Removing…', helpSending: 'Sending…',

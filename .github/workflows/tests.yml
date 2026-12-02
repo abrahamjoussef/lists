@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
       - name: Check the scripts parse
-        run: for f in app.js logic.js i18n.js types.js store.js account.js; do node --check "$f"; done
+        run: for f in scripts/*.js sw.js; do node --check "$f"; done
       - run: npm test
 
   server:
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/Server
+      - run: dotnet test tests/SharedLists.Tests
 
   browser:
     name: Browser tests

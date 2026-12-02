@@ -1,4 +1,4 @@
-// Tests for the pure logic in logic.js. Run with: npm test
+// Tests for the pure logic in list-logic.js. Run with: npm test
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -7,8 +7,8 @@ import {
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
   inboxEvents, inboxUnread, inboxWhat, inboxFresh,
-} from '../logic.js';
-import { TYPES } from '../types.js';
+} from '../scripts/list-logic.js';
+import { TYPES } from '../scripts/list-types.js';
 
 describe('parseItemText: turning what was typed into an item', () => {
   test('a plain name gets quantity 1 and a capital letter', () => {

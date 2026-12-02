@@ -1,25 +1,25 @@
 // Service worker: lets Shared Lists install to the home screen and open offline.
-// List data itself is kept offline by store.js (last data seen + unsent changes, in localStorage);
+// List data itself is kept offline by data-store.js (last data seen + unsent changes, in localStorage);
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
-// reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/version.test.js checks this.
-const VERSION = 'v63';
+// reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
+const VERSION = 'v64';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=63',
-  'app.js?v=63',
-  'i18n.js?v=63',
-  'types.js?v=63',
-  'logic.js?v=63',
-  'store.js?v=63',
-  'account.js?v=63',
-  'help.js?v=63',
-  'busy.js?v=63',
-  'inbox.js?v=63',
+  'styles.css?v=64',
+  'scripts/app.js?v=64',
+  'scripts/translations.js?v=64',
+  'scripts/list-types.js?v=64',
+  'scripts/list-logic.js?v=64',
+  'scripts/data-store.js?v=64',
+  'scripts/account.js?v=64',
+  'scripts/help-chat.js?v=64',
+  'scripts/loading-feedback.js?v=64',
+  'scripts/notifications.js?v=64',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -59,7 +59,7 @@ self.addEventListener('fetch', event => {
   // The app itself (/ and /index.html, with any ?invite= or ?reset=): open the copy kept on this phone AT ONCE
   // and fetch a fresh one in the background for next time. The server runs on Azure's free plan and sleeps when
   // idle, so waiting for it first meant a blank white page for 10+ seconds. The app then shows what this phone
-  // kept and its "server is waking up" pill (busy.js) while the server wakes. A new release still arrives:
+  // kept and its "server is waking up" pill (loading-feedback.js) while the server wakes. A new release still arrives:
   // the browser checks sw.js on every open, installs the new version and the page reloads into it (index.html).
   if (req.mode === 'navigate' && sameOrigin && APP_PAGES.includes(url.pathname)) {
     event.respondWith((async () => {
@@ -85,7 +85,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // The server's data and live updates are never cached here (store.js keeps its own copy)
+  // The server's data and live updates are never cached here (data-store.js keeps its own copy)
   if (sameOrigin && (url.pathname.includes('/api/') || url.pathname.includes('/hub'))) return;
 
   // Library files are versioned in the URL, so the cached copy is always right

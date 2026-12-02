@@ -1,6 +1,6 @@
 // What the demo video shows and says, in English and Arabic.
 // Each step: caption title + line (left of the phone) and the narration the site speaks (about/index.html CUES).
-// The app actions for each step are in record.js.
+// The app actions for each step are in record-video.js.
 
 export const PEOPLE = {
   en: { me: 'Sara Ali', meEmail: 'sara@example.com', other: 'Omar Haddad', otherEmail: 'omar@example.com' },
