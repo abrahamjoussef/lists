@@ -10,5 +10,6 @@
   </g>
   <rect x="186" y="176" width="236" height="236" rx="56" fill="#000" fill-opacity=".2" transform="translate(0 10)"/>
   <rect x="186" y="176" width="236" height="236" rx="56" fill="#fff"/>
+  <path d="M218 236 H390 M218 278 H390 M218 320 H390 M218 362 H390" stroke="#bbf7d0" stroke-width="10" stroke-linecap="round"/>
   <path d="M240 296 L286 340 L370 246" fill="none" stroke="#1f8a5b" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
