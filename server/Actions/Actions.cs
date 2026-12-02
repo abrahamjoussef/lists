@@ -23,8 +23,13 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 /// </summary>
 public static partial class Actions
 {
-    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes"];
-    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦"];
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳"];
+
+    // budgets: entries of a name and an amount, added up against an optional limit (pocket money, monthly spending)
+    public const double AmountMax = 1_000_000_000;
+    // checklists, notebooks and budgets keep different records, so a list never changes from one kind to another
+    static string KindOf(string? type) => type is "notes" or "budget" ? type : "list";
 
     // notes: every save is kept as a version; saves by the same person close together share one version
     public const int NoteTitleMax = 120, NoteBodyMax = 20000, NoteVersionsKept = 50, ActivityKept = 100;
@@ -162,6 +167,63 @@ public static partial class Actions
             return new { removed = removed.Count };
         },
 
+        // ---- budget entries (lists of type "budget"): items/{id} with a name and an amount ----
+        ["entry.add"] = async a =>
+        {
+            var b = await a.BudgetBase();
+            var id = a.Id("id");
+            var name = a.Text("name", 120, required: true);
+            var amount = a.Amount("amount");
+            if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
+            await a.Set(b + "items/" + id, new JsonObject
+            {
+                ["name"] = name, ["amount"] = amount, ["note"] = a.Text("note", 120), ["qty"] = 1, ["cat"] = "other",
+                ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = Now(),
+            });
+            await TellItem(a, "added", id, $"{name} ({FormatAmount(amount)})");
+            return null;
+        },
+        ["entry.update"] = async a =>
+        {
+            var b = await a.BudgetBase();
+            var path = b + "items/" + a.Id("id");
+            var patch = new JsonObject();
+            if (a.Has("name")) patch["name"] = a.Text("name", 120, required: true);
+            if (a.Has("amount")) patch["amount"] = a.Amount("amount");
+            if (a.Has("note")) patch["note"] = a.Text("note", 120);
+            if (patch.Count == 0) throw new ActionError("invalid-argument");
+            if (await a.Get(path) is null) throw new ActionError("not-found", 404);
+            await a.Merge(path, patch);
+            return null;
+        },
+        // "start a new month": the entries so far are filed in History as one period with its total, and the budget starts again at 0
+        ["budget.close"] = async a =>
+        {
+            var b = await a.BudgetBase();
+            var day = a.Day();
+            var list = await a.Get(a.ListDocPath());
+            var entries = await a.Store.ListAsync(b + "items");
+            if (entries.Count == 0) return new { closed = 0 };
+            long now = Now();
+            var kept = new JsonObject();
+            double total = 0; long from = now;
+            foreach (var (id, it) in entries)
+            {
+                double amt = (double?)it["amount"] ?? 0; total += amt;
+                long at = (long?)it["createdAt"] ?? now; from = Math.Min(from, at);
+                kept[id] = new JsonObject { ["name"] = it["name"]?.DeepClone(), ["amount"] = amt, ["note"] = (string?)it["note"] ?? "", ["by"] = it["addedBy"]?.DeepClone(), ["at"] = at };
+            }
+            // the app names the period (so it can show it at once); without a name it is named by the time
+            var pid = a.Has("id") ? a.Id("id") : now.ToString();
+            await a.Set(b + "trips/p-" + pid, new JsonObject
+            {
+                ["kind"] = "period", ["day"] = day, ["at"] = now, ["from"] = from, ["total"] = Math.Round(total, 2),
+                ["limit"] = list?["limit"]?.DeepClone(), ["closedBy"] = a.MyName, ["items"] = kept,
+            });
+            foreach (var (id, _) in entries) await a.Delete(b + "items/" + id);
+            return new { closed = entries.Count, total = Math.Round(total, 2) };
+        },
+
         // ---- lists (only their owner creates, changes or deletes them) ----
         ["list.create"] = async a =>
         {
@@ -183,7 +245,7 @@ public static partial class Actions
             var data = a.ListFields(main: id == "main");
             // a notes list can't become a checklist or the other way round: their records are different
             var oldType = (string?)(await a.Get(path))?["type"] ?? "shopping";
-            if ((oldType == "notes") != ((string?)data["type"] == "notes")) throw new ActionError("invalid-argument");
+            if (KindOf(oldType) != KindOf((string?)data["type"])) throw new ActionError("invalid-argument");
             await CheckListName(a, (string)data["name"]!, id);
             if (id == "main") data["main"] = true;
             await a.Merge(path, data);
@@ -506,6 +568,8 @@ public static partial class Actions
         return new JsonArray(list.Take(30).Select(r => (JsonNode)new JsonObject { ["name"] = r.Name, ["cat"] = r.Cat }).ToArray());
     }
 
+    public static string FormatAmount(double v) => v.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture);
+
     static JsonObject Del() => new() { ["$delete"] = true };
     static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     static IEnumerable<string> Keys(JsonNode? n) => n is JsonObject o ? o.Select(kv => kv.Key) : [];
@@ -565,7 +629,28 @@ public static partial class Actions
             var name = Text("name", 40, required: !main);
             var emoji = args["emoji"] is JsonValue jv && jv.TryGetValue<string>(out var e) && ListIcons.Contains(e) ? e : "🛒";
             var type = args["type"] is JsonValue tv && tv.TryGetValue<string>(out var t) && ListTypes.Contains(t) ? t : "shopping";
-            return new JsonObject { ["name"] = name, ["emoji"] = emoji, ["description"] = Text("description", 120), ["type"] = type };
+            var fields = new JsonObject { ["name"] = name, ["emoji"] = emoji, ["description"] = Text("description", 120), ["type"] = type };
+            // a budget can have a limit to spend (none: it just adds up) and a currency shown after amounts
+            if (type == "budget")
+            {
+                double? limit = args["limit"] is null ? null : Amount("limit");
+                if (limit <= 0) throw new ActionError("invalid-argument");
+                fields["limit"] = limit;
+                fields["currency"] = Text("currency", 6);
+            }
+            return fields;
+        }
+        /// <summary>An amount of money: a number up to a billion either way, kept to 2 decimal places.</summary>
+        public double Amount(string k) =>
+            args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) && Math.Abs(d) <= AmountMax
+                ? Math.Round(d, 2, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
+        public string ListDocPath() => $"ulists/{Id("owner")}/lists/{Id("list")}";
+        /// <summary>Like ListBase(edit: true), for a list that must be a budget.</summary>
+        public async Task<string> BudgetBase()
+        {
+            var b = await ListBase(edit: true);
+            if ((string?)(await Get(ListDocPath()))?["type"] != "budget") throw new ActionError("invalid-argument");
+            return b;
         }
 
         /// <summary>The records path of the list named by "owner" and "list", after checking this person may use it.</summary>

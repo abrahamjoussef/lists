@@ -7,6 +7,7 @@ import {
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
   inboxEvents, inboxUnread, inboxWhat, inboxFresh,
+  parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount,
 } from '../scripts/list-logic.js';
 import { TYPES } from '../scripts/list-types.js';
 
@@ -304,5 +305,47 @@ describe('in-app notifications', () => {
     const seen = new Map([['a', 1], ['b', 2]]);
     const ev = [{ id: 'a', at: 1 }, { id: 'b', at: 3 }, { id: 'c', at: 4 }, { id: 'd', at: 4, read: true }];
     assert.deepEqual(inboxFresh(ev, seen).map(e => e.id), ['b', 'c']);
+  });
+});
+
+describe('budgets: amounts, totals and what is left', () => {
+  test('parseAmount reads the ways people type money', () => {
+    assert.equal(parseAmount('12.5'), 12.5);
+    assert.equal(parseAmount('1,250'), 1250);
+    assert.equal(parseAmount('1,250.75'), 1250.75);
+    assert.equal(parseAmount('12,5'), 12.5);
+    assert.equal(parseAmount('٣٥٫٧٥'), 35.75);
+    assert.equal(parseAmount('١٬٢٠٠'), 1200);
+    assert.equal(parseAmount('-20'), -20);
+    assert.equal(parseAmount('SAR 40'), 40);
+    assert.equal(parseAmount('0.005'), 0.01);
+    assert.equal(parseAmount(''), null);
+    assert.equal(parseAmount('abc'), null);
+    assert.equal(parseAmount('1.2.3'), null);
+    assert.equal(parseAmount('2000000000'), null);
+  });
+  test('splitEntryText takes the number at either end as the amount', () => {
+    assert.deepEqual(splitEntryText('Coffee 12.5'), { name: 'Coffee', amount: 12.5 });
+    assert.deepEqual(splitEntryText('45 cinema tickets'), { name: 'cinema tickets', amount: 45 });
+    assert.deepEqual(splitEntryText('قهوة ١٥'), { name: 'قهوة', amount: 15 });
+    assert.deepEqual(splitEntryText('Rent'), { name: 'Rent', amount: null });
+    assert.deepEqual(splitEntryText('7up 3'), { name: '7up', amount: 3 });
+    assert.equal(splitEntryText('  '), null);
+  });
+  test('budgetSummary adds up without float drift and says what is left', () => {
+    const es = [{ amount: 0.1 }, { amount: 0.2 }, { amount: 10 }];
+    assert.deepEqual(budgetSummary(es, null), { total: 10.3, limit: null, left: null, over: false, ratio: 0 });
+    const s = budgetSummary(es, 20);
+    assert.equal(s.left, 9.7); assert.equal(s.over, false); assert.ok(Math.abs(s.ratio - 0.515) < 1e-9);
+    const o = budgetSummary([{ amount: 25 }], 20);
+    assert.equal(o.left, -5); assert.equal(o.over, true); assert.equal(o.ratio, 1);
+    assert.equal(budgetSummary([{ amount: 30 }, { amount: -10 }], 0).total, 20);
+    assert.equal(budgetSummary([], 100).left, 100);
+  });
+  test('entries newest first; amounts formatted with or without cents', () => {
+    assert.deepEqual(sortEntries([{ name: 'a', createdAt: 1 }, { name: 'b', createdAt: 3 }]).map(e => e.name), ['b', 'a']);
+    assert.equal(fmtAmount(1250, 'en'), '1,250');
+    assert.equal(fmtAmount(12.5, 'en', 'SAR'), '12.50 SAR');
+    assert.equal(fmtAmount(-5, 'en'), '-5');
   });
 });

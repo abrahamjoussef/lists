@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=64";
-import { TYPES } from "./list-types.js?v=64";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=65";
+import { TYPES } from "./list-types.js?v=65";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -168,4 +168,47 @@ export function inboxWhat(names, n, w){
 // which events are new since the last look: unread, and either never seen or changed since (folded into)
 export function inboxFresh(events, seen){
   return events.filter(e => !e.read && seen.get(e.id) !== (+e.at||0));
+}
+
+// ---- budgets (lists of type "budget"): entries of a name and an amount, added up against an optional limit ----
+// an amount as typed: "12.5", "1,250", "12,50", "٣٥٫٧٥", "-20" (money back). null when it isn't a usable number.
+export function parseAmount(raw){
+  let s = normDigits(String(raw ?? '')).replace(/[٫]/g, '.').replace(/[٬\s]/g, '').replace(/[^\d.,+-]/g, '');
+  if (!s) return null;
+  // "1,250" / "1,250.50" use commas for thousands; a lone comma followed by 1-2 digits is a decimal comma ("12,5")
+  if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
+  else if (/^[+-]?\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.');
+  else s = s.replace(/,/g, '');
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const v = Math.round(parseFloat(s) * 100) / 100;
+  return Number.isFinite(v) && Math.abs(v) <= 1e9 ? v : null;
+}
+// "Coffee 12.5" or "12.5 coffee" typed in one box → {name, amount}; amount null when there's no number at either end
+export function splitEntryText(raw){
+  const s = normDigits(String(raw ?? '')).replace(/[٫]/g, '.').trim();
+  if (!s) return null;
+  let m = s.match(/^(.*\S)\s+([+-]?[\d.,]+)$/) || s.match(/^([+-]?[\d.,]+)\s+(\S.*)$/);
+  if (m){
+    const [a, b] = /^[+-]?[\d.,]+$/.test(m[2]) ? [m[1], m[2]] : [m[2], m[1]];
+    const amount = parseAmount(b);
+    if (amount !== null) return { name: a.trim(), amount };
+  }
+  return { name: s, amount: null };
+}
+// what the budget looks like: total of all entries, what's left of the limit (if there is one) and how full it is
+export function budgetSummary(entries, limit){
+  const cents = (entries || []).reduce((s, e) => s + Math.round((+e.amount || 0) * 100), 0);
+  const total = cents / 100;
+  const lim = +limit > 0 ? +limit : null;
+  if (lim === null) return { total, limit: null, left: null, over: false, ratio: 0 };
+  const left = Math.round(lim * 100 - cents) / 100;
+  return { total, limit: lim, left, over: left < 0, ratio: Math.max(0, Math.min(1, total / lim)) };
+}
+// entries newest first (by when they were added)
+export const sortEntries = es => es.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || String(a.name).localeCompare(String(b.name)));
+// 1250 → "1,250", 12.5 → "12.50", with an optional currency after it ("12.50 SAR")
+export function fmtAmount(v, locale, currency){
+  const n = +v || 0, whole = Math.round(n * 100) % 100 === 0;
+  const s = new Intl.NumberFormat(locale || 'en', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+  return currency ? s + ' ' + currency : s;
 }

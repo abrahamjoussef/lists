@@ -75,7 +75,7 @@ const EN = {
   signOut: 'Sign out', hi: 'Hi, {name}',
   createdOn: 'Created {date} at {time}',
   userMenu: 'Your account', profile: 'Profile', saveProfile: 'Save', profileSaved: 'Saved ✓', resetPassword: 'Change password', pwResetSent: 'We sent a link to {email} to set a new password.',
-  noListsSummary: 'Nothing here yet', noListsTitle: 'You don’t have any lists or notebooks yet.', noListsOther: '{name} has no lists yet.', noListsText: 'Start with a list to tick things off, or a notebook to write notes.', createFirstList: '+ Create a list',
+  noListsSummary: 'Nothing here yet', noListsTitle: 'You don’t have any lists, notebooks or budgets yet.', noListsOther: '{name} has no lists yet.', noListsText: 'Start with a list to tick things off, a notebook to write notes, or a budget to add up what you spend.', createFirstList: '+ Create a list',
   mainList: 'Main list', newList: '+ New list', newListTitle: 'New list', editListTitle: 'Edit list',
   newListSub: 'Its own items, tick-off mode and History. Share it with anyone you choose.',
   listName: 'List name', listNamePh: 'e.g. Party, Pharmacy, Ramadan', listIcon: 'Icon', create: 'Create',
@@ -127,12 +127,29 @@ const EN = {
   fRemoved: '{name} can no longer open your lists or notebooks.', fRemoveFail: "Couldn't remove them. Please try again.",
   they: 'They', someone: 'Someone',
   // notes lists
-  newAny: '+ New', createFirst: '+ Create a list or notebook', newWhat: 'What would you like to create?', newKindList: 'List', newKindListDesc: 'Items to tick off: shopping, to-dos, packing, events.', newKindNotebook: 'Notebook', newKindNotebookDesc: 'Notes you write and share, with full history.',
+  newAny: '+ New', createFirst: '+ Create a list, notebook or budget', newWhat: 'What would you like to create?', newKindList: 'List', newKindListDesc: 'Items to tick off: shopping, to-dos, packing, events.', newKindNotebook: 'Notebook', newKindNotebookDesc: 'Notes you write and share, with full history.',
   newNotebook: '+ New notebook', createFirstNotebook: '+ Create a notebook', newNotebookTitle: 'New notebook', editNotebookTitle: 'Edit notebook',
   newNotebookSub: 'A place for notes you write and share. Every note keeps its full history.',
   notebookName: 'Notebook name', notebookNamePh: 'e.g. Trip ideas, Recipes, Work',
   dupListName: 'You already have a list or notebook called “{name}”. Choose another name.',
   dupNoteName: 'There’s already a note called “{name}” in this notebook. Choose another title.',
+  // budgets (lists of type "budget"): amounts with a name, added up against an optional limit
+  newKindBudget: 'Budget', newKindBudgetDesc: 'Amounts with a name, added up for you: monthly spending, pocket money.',
+  newBudgetTitle: 'New budget', editBudgetTitle: 'Edit budget', newBudgetSub: 'Write down what you spend and see the total. Set a limit to see how much is left.',
+  budgetName: 'Budget name', budgetNamePh: 'e.g. December spending, Pocket money',
+  budgetLimit: 'Limit to spend (optional)', budgetLimitPh: 'e.g. 500', budgetCurrency: 'Currency (optional)', budgetCurrencyPh: 'e.g. SAR, $, €',
+  badLimit: 'Enter the limit as a number above 0, or leave it empty.',
+  budgetCreated: '“{name}” is ready — add your first amount.', budgetDeleted: 'Budget deleted.', budgetGone: 'That budget was deleted.',
+  deleteBudget: 'Delete budget', confirmDeleteBudget: 'Delete “{name}” with all its amounts and past months? This can’t be undone.',
+  tabEntries: 'Spending', bSpent: 'Spent', bLimit: 'Limit', bLeft: 'Left', bOver: 'Over by', bTotal: 'Total', bSetLimit: 'Set a limit',
+  bSummary: '{n} · {total} spent', bSummaryLeft: '{left} left of {limit}', bSummaryOver: '{over} over the {limit} limit',
+  addEntryPh: 'What for? e.g. Coffee', addAmountPh: 'Amount', amount: 'Amount', editEntryTitle: 'Edit amount',
+  needAmount: 'Add the amount too, e.g. Coffee 12.5', badAmount: 'That amount isn’t a number. Try e.g. 12.5',
+  emptyBudget: 'Nothing spent yet. Add what you spend with its amount, e.g. Coffee 12.5', emptyBudgetRo: 'Nothing spent yet.',
+  newMonth: 'Start a new month', newMonthConfirm: 'Keep these {n} in History with their total ({total}) and start again from 0?', newMonthYes: 'Start again', newMonthDone: 'Kept in History. The budget starts again from 0.',
+  noPeriods: 'Nothing in History yet. When you start a new month, the month before is kept here with its total.',
+  periodTotal: '{total}', periodOf: 'of {limit}', periodCount: '{n}',
+  grpBudgets: 'Budgets', nSharedBudget: '{name} shared the budget {list} with you', nUnsharedBudget: '{name} stopped sharing the budget {list} with you', nBudgetDeleted: '{name} deleted the budget {list}',
   dupNameSaved: 'That name is already taken, so the change wasn’t saved.',
   noteNeedsTitle: 'Add a title to save this note.', noteNotSaved: 'Not saved yet',
   notesListCreated: '“{name}” is ready. Add your first note.',
@@ -247,7 +264,7 @@ const AR = {
   signOut: 'تسجيل الخروج', hi: 'مرحبًا، {name}',
   createdOn: 'أُنشئت في {date} الساعة {time}',
   userMenu: 'حسابك', profile: 'الملف الشخصي', saveProfile: 'حفظ', profileSaved: 'تم الحفظ ✓', resetPassword: 'تغيير كلمة المرور', pwResetSent: 'أرسلنا رابطًا إلى {email} لتعيين كلمة مرور جديدة.',
-  noListsSummary: 'لا شيء هنا بعد', noListsTitle: 'ليس لديك أي قوائم أو دفاتر بعد.', noListsOther: 'لا توجد قوائم لدى {name} بعد.', noListsText: 'ابدأ بقائمة لتحديد ما أنجزته، أو بدفتر لكتابة الملاحظات.', createFirstList: '+ أنشئ قائمة',
+  noListsSummary: 'لا شيء هنا بعد', noListsTitle: 'ليس لديك أي قوائم أو دفاتر أو ميزانيات بعد.', noListsOther: 'لا توجد قوائم لدى {name} بعد.', noListsText: 'ابدأ بقائمة لتحديد ما أنجزته، أو بدفتر لكتابة الملاحظات، أو بميزانية لجمع ما تصرفه.', createFirstList: '+ أنشئ قائمة',
   mainList: 'القائمة الرئيسية', newList: '+ قائمة جديدة', newListTitle: 'قائمة جديدة', editListTitle: 'تعديل القائمة',
   newListSub: 'لها عناصرها ووضع الإنجاز والسجل الخاص بها. شاركها مع من تختار.',
   listName: 'اسم القائمة', listNamePh: 'مثال: حفلة، صيدلية، رمضان', listIcon: 'الأيقونة', create: 'إنشاء',
@@ -299,12 +316,28 @@ const AR = {
   fRemoved: 'لم يعد بإمكان {name} فتح قوائمك أو دفاترك.', fRemoveFail: 'تعذّرت الإزالة. حاول مرة أخرى.',
   they: 'الشخص', someone: 'شخص',
   // notes lists
-  newAny: '+ جديد', createFirst: '+ أنشئ قائمة أو دفترًا', newWhat: 'ماذا تريد أن تنشئ؟', newKindList: 'قائمة', newKindListDesc: 'عناصر تحددها عند إنجازها: تسوق، مهام، تجهيز سفر، مناسبات.', newKindNotebook: 'دفتر ملاحظات', newKindNotebookDesc: 'ملاحظات تكتبها وتشاركها، مع سجلها الكامل.',
+  newAny: '+ جديد', createFirst: '+ أنشئ قائمة أو دفترًا أو ميزانية', newWhat: 'ماذا تريد أن تنشئ؟', newKindList: 'قائمة', newKindListDesc: 'عناصر تحددها عند إنجازها: تسوق، مهام، تجهيز سفر، مناسبات.', newKindNotebook: 'دفتر ملاحظات', newKindNotebookDesc: 'ملاحظات تكتبها وتشاركها، مع سجلها الكامل.',
   newNotebook: '+ دفتر ملاحظات جديد', createFirstNotebook: '+ أنشئ دفتر ملاحظات', newNotebookTitle: 'دفتر ملاحظات جديد', editNotebookTitle: 'تعديل دفتر الملاحظات',
   newNotebookSub: 'مكان للملاحظات التي تكتبها وتشاركها. كل ملاحظة تحتفظ بسجلها الكامل.',
   notebookName: 'اسم الدفتر', notebookNamePh: 'مثال: أفكار السفر، وصفات، العمل',
   dupListName: 'لديك بالفعل قائمة أو دفتر باسم «{name}». اختر اسمًا آخر.',
   dupNoteName: 'توجد ملاحظة باسم «{name}» في هذا الدفتر. اختر عنوانًا آخر.',
+  newKindBudget: 'ميزانية', newKindBudgetDesc: 'مبالغ بأسمائها تُجمع لك: مصاريف الشهر، المصروف.',
+  newBudgetTitle: 'ميزانية جديدة', editBudgetTitle: 'تعديل الميزانية', newBudgetSub: 'سجّل ما تصرفه واعرف المجموع. ضع حدًا لتعرف كم تبقّى.',
+  budgetName: 'اسم الميزانية', budgetNamePh: 'مثال: مصاريف ديسمبر، المصروف',
+  budgetLimit: 'الحد المسموح (اختياري)', budgetLimitPh: 'مثال: ٥٠٠', budgetCurrency: 'العملة (اختياري)', budgetCurrencyPh: 'مثال: ر.س، $',
+  badLimit: 'اكتب الحد رقمًا أكبر من صفر، أو اتركه فارغًا.',
+  budgetCreated: '«{name}» جاهزة — أضف أول مبلغ.', budgetDeleted: 'تم حذف الميزانية.', budgetGone: 'تم حذف هذه الميزانية.',
+  deleteBudget: 'حذف الميزانية', confirmDeleteBudget: 'حذف «{name}» مع كل مبالغها والأشهر السابقة؟ لا يمكن التراجع عن ذلك.',
+  tabEntries: 'المصاريف', bSpent: 'المصروف', bLimit: 'الحد', bLeft: 'المتبقي', bOver: 'تجاوزت بـ', bTotal: 'المجموع', bSetLimit: 'ضع حدًا',
+  bSummary: '{n} · المجموع {total}', bSummaryLeft: 'المتبقي {left} من {limit}', bSummaryOver: 'تجاوزت حد {limit} بـ{over}',
+  addEntryPh: 'على ماذا؟ مثال: قهوة', addAmountPh: 'المبلغ', amount: 'المبلغ', editEntryTitle: 'تعديل المبلغ',
+  needAmount: 'أضف المبلغ أيضًا، مثال: قهوة ١٢٫٥', badAmount: 'هذا المبلغ ليس رقمًا. جرّب مثلًا ١٢٫٥',
+  emptyBudget: 'لم تصرف شيئًا بعد. أضف ما تصرفه مع مبلغه، مثال: قهوة ١٢٫٥', emptyBudgetRo: 'لا توجد مصاريف بعد.',
+  newMonth: 'ابدأ شهرًا جديدًا', newMonthConfirm: 'حفظ هذه المبالغ ({n}) في السجل مع مجموعها ({total}) والبدء من صفر؟', newMonthYes: 'ابدأ من جديد', newMonthDone: 'تم الحفظ في السجل. تبدأ الميزانية من صفر.',
+  noPeriods: 'لا شيء في السجل بعد. عندما تبدأ شهرًا جديدًا، يُحفظ الشهر السابق هنا مع مجموعه.',
+  periodTotal: '{total}', periodOf: 'من {limit}', periodCount: '{n}',
+  grpBudgets: 'الميزانيات', nSharedBudget: '{name} شارك معك الميزانية {list}', nUnsharedBudget: '{name} أوقف مشاركة الميزانية {list} معك', nBudgetDeleted: '{name} حذف الميزانية {list}',
   dupNameSaved: 'هذا الاسم مستخدم بالفعل، لذلك لم يُحفظ التغيير.',
   noteNeedsTitle: 'أضف عنوانًا لحفظ هذه الملاحظة.', noteNotSaved: 'لم تُحفظ بعد',
   notesListCreated: '«{name}» جاهزة. اكتب أول ملاحظة.',
@@ -397,6 +430,15 @@ export function notesCount(n){
   if (n === 2) return 'ملاحظتان';
   if (n >= 3 && n <= 10) return n + ' ملاحظات';
   return n + ' ملاحظة';
+}
+
+// "1 amount", "3 amounts" (entries in a budget)
+export function entriesCount(n){
+  if (!isAr) return n === 1 ? '1 amount' : n + ' amounts';
+  if (n === 1) return 'مبلغ واحد';
+  if (n === 2) return 'مبلغان';
+  if (n >= 3 && n <= 10) return n + ' مبالغ';
+  return n + ' مبلغًا';
 }
 
 export function setLang(l){

@@ -3,23 +3,23 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v64';
+const VERSION = 'v65';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=64',
-  'scripts/app.js?v=64',
-  'scripts/translations.js?v=64',
-  'scripts/list-types.js?v=64',
-  'scripts/list-logic.js?v=64',
-  'scripts/data-store.js?v=64',
-  'scripts/account.js?v=64',
-  'scripts/help-chat.js?v=64',
-  'scripts/loading-feedback.js?v=64',
-  'scripts/notifications.js?v=64',
+  'styles.css?v=65',
+  'scripts/app.js?v=65',
+  'scripts/translations.js?v=65',
+  'scripts/list-types.js?v=65',
+  'scripts/list-logic.js?v=65',
+  'scripts/data-store.js?v=65',
+  'scripts/account.js?v=65',
+  'scripts/help-chat.js?v=65',
+  'scripts/loading-feedback.js?v=65',
+  'scripts/notifications.js?v=65',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

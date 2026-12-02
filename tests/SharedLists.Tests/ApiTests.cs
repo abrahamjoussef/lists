@@ -560,4 +560,59 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         await hub2.StartAsync();
         Assert.False(await hub2.InvokeAsync<bool>("Watch", $"ulists/{a.Uid}/items"));
     }
+
+    // ---- budgets ----
+
+    [Fact]
+    public async Task Budget_entries_add_up_and_a_new_month_files_them_in_history()
+    {
+        var a = await Register(); var b = await Register(); var viewer = await Register();
+        await Ok(Act(b, "profile.ensure", new { })); await Ok(Act(viewer, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "bud", name = "Pocket money", type = "budget", emoji = "💰", limit = 500, currency = "SAR" }));
+        var list = (await Read(a, $"ulists/{a.Uid}/lists/bud"))!;
+        Assert.Equal(500, (double)list["limit"]!); Assert.Equal("SAR", (string)list["currency"]!);
+
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "bud" }));
+        await Ok(Act(a, "share.add", new { email = viewer.Email, role = "view", list = "bud" }));
+        await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "bud", id = "e1", name = "Coffee", amount = 12.345 }));
+        await Ok(Act(b, "entry.add", new { owner = a.Uid, list = "bud", id = "e2", name = "Cinema", amount = 45, note = "with Sam" }));
+        Assert.Equal(12.35, (double)(await Read(a, $"ulists/{a.Uid}/lists/bud/items/e1"))!["amount"]!);
+        await Ok(Act(b, "entry.update", new { owner = a.Uid, list = "bud", id = "e2", amount = 40 }));
+        Assert.Equal(40, (double)(await Read(a, $"ulists/{a.Uid}/lists/bud/items/e2"))!["amount"]!);
+
+        // viewers can't add; amounts must be numbers; entries only go in budgets
+        Assert.Equal(HttpStatusCode.Forbidden, (await Act(viewer, "entry.add", new { owner = a.Uid, list = "bud", id = "e3", name = "X", amount = 1 })).StatusCode);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "entry.add", new { owner = a.Uid, list = "bud", id = "e3", name = "X", amount = "lots" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "entry.add", new { owner = a.Uid, list = "bud", id = "e3", name = "X", amount = 2e9 })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "entry.add", new { owner = a.Uid, list = "main", id = "e3", name = "X", amount = 1 })));
+
+        // the owner hears that b spent something, with the amount
+        var feed = (await Read(a, $"users/{a.Uid}/inbox/feed"))!["events"]!.AsArray();
+        var ev = feed.OfType<JsonObject>().First(e => (string?)e["kind"] == "added");
+        Assert.Equal("Cinema (45)", (string)ev["names"]![0]!);
+        Assert.True((bool)ev["budget"]!);
+
+        var r = await Ok(Act(b, "budget.close", new { owner = a.Uid, list = "bud", day = "2026-12-31" }));
+        Assert.Equal(2, (int)r["result"]!["closed"]!);
+        Assert.Equal(52.35, (double)r["result"]!["total"]!);
+        Assert.Null(await Read(a, $"ulists/{a.Uid}/lists/bud/items/e1"));
+        var hist = await a.Http.GetFromJsonAsync<JsonObject>("/api/docs?collection=" + Uri.EscapeDataString($"ulists/{a.Uid}/lists/bud/trips"));
+        Assert.Contains("\"kind\":\"period\"", hist!.ToJsonString());
+        Assert.Contains("Coffee", hist.ToJsonString());
+    }
+
+    [Fact]
+    public async Task A_budget_stays_a_budget_and_its_limit_must_be_positive()
+    {
+        var a = await Register();
+        await Ok(Act(a, "list.create", new { id = "bud", name = "Monthly", type = "budget" }));
+        Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/bud"))!["limit"]);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "bud", name = "Monthly", type = "shopping" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "bud", name = "Monthly", type = "budget", limit = -5 })));
+        await Ok(Act(a, "list.update", new { id = "bud", name = "Monthly", type = "budget", limit = 3000 }));
+        Assert.Equal(3000, (double)(await Read(a, $"ulists/{a.Uid}/lists/bud"))!["limit"]!);
+        await Ok(Act(a, "list.create", new { id = "l2", name = "Groceries", type = "shopping" }));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "l2", name = "Groceries", type = "budget" })));
+        Assert.Equal("duplicate-name", await Code(await Act(a, "list.create", new { id = "l3", name = "monthly", type = "budget" })));
+    }
 }
