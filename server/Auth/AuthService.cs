@@ -122,7 +122,7 @@ public sealed partial class AuthService(IAccountStore accounts, ImportedPassword
 }
 
 /// <summary>Reads "Authorization: Bearer {token}" (or ?access_token= for the live-updates connection).</summary>
-public sealed class SessionAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, ILoggerFactory l, UrlEncoder e, IAccountStore accounts)
+public sealed class SessionAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, ILoggerFactory l, UrlEncoder e, IAccountStore accounts, Activity activity)
     : AuthenticationHandler<AuthenticationSchemeOptions>(o, l, e)
 {
     public const string SchemeName = "Session";
@@ -140,6 +140,7 @@ public sealed class SessionAuthHandler(IOptionsMonitor<AuthenticationSchemeOptio
         var acct = await accounts.FindByUidAsync(uid);
         if (acct is null) return AuthenticateResult.Fail("no account");
         if (acct.Banned) return AuthenticateResult.Fail("banned");
+        await activity.SeenAsync(acct.Uid);   // for "active" on the admin page
 
         var id = new ClaimsIdentity([new Claim("uid", acct.Uid), new Claim("email", acct.Email), new Claim("token", token)], SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(id), SchemeName));

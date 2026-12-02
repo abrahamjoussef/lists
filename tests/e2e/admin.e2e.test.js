@@ -41,7 +41,12 @@ async function person(name){
   return Object.assign(p, { email: mail });
 }
 const row = (p, mail) => p.locator('#people .person', { hasText: mail });
-async function findPerson(p, mail){ await p.fill('#q', mail); await row(p, mail).waitFor(); }
+// opens the People tab, finds the person and opens their panel
+async function openPerson(p, mail){
+  await p.click('#tab-people'); await p.fill('#q', mail); await row(p, mail).waitFor();
+  await row(p, mail).locator('.prow').click(); await p.locator('#drawer:not([hidden])').waitFor();
+  return p.locator('#drawer');
+}
 
 test('ADM-01 the Admin item shows in the user menu only for admins; others are turned away from the page', async () => {
   const sam = await person('Sam Reed');
@@ -67,7 +72,11 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
   await a.click('#userBtn'); await a.click('#uAdmin');
   await a.waitForURL(/\/admin\/$/);
   await a.locator('#tiles .tile').first().waitFor();
-  assert.equal(await a.locator('#tiles .tile').count(), 9);   // budgets have their own tile
+  // 4 about people, changes, 3 about content, 2 about sharing; each says what it counts
+  assert.equal(await a.locator('#tiles .tile').count(), 10);
+  assert.equal(await a.locator('#tiles .tile .x').count(), 10);
+  assert.equal(await a.locator('#chart .bars i').count(), 30);
+  await a.click('#chart .seg button[data-m=changes]');
   assert.equal(await a.locator('#chart .bars i').count(), 30);
   await close(sam, anon, a);
 });
@@ -84,26 +93,32 @@ test('ADM-02 numbers and the people list show a new person with their lists and 
   for (const x of ['Coffee 12', 'Bus 4']){ await p.fill('#addInput', x); await p.press('#addInput', 'Enter'); await sleep(300); }
   await p.locator('#main .item.entry').nth(1).waitFor();
   const a = await adminPhone(); await a.goto(BASE + '/admin/');
-  await findPerson(a, p.email);
-  await row(a, p.email).locator('.prow').click();
-  const facts = await row(a, p.email).locator('.counts').innerText();
+  const dr = await openPerson(a, p.email);
+  const facts = await dr.locator('.counts').innerText();
   assert.match(facts, /1\s*Lists/); assert.match(facts, /1\s*Items/); assert.match(facts, /1\s*Budgets/);
+  assert.ok(Number(await dr.locator('.facts dd').nth(2).innerText()) >= 4, 'list, item, budget and two amounts are changes');
+  await dr.locator('.x-btn').click();
+  await a.click('#tab-overview');
   const tiles = await a.locator('#tiles').innerText();
-  assert.match(tiles, /People/); assert.match(tiles, /Budgets\s*\d+\s*\d+ amounts? in them/);
+  assert.match(tiles, /Accounts/); assert.match(tiles, /Budgets\s*\d+\s*\d+ amounts?/);
+  assert.match(tiles, /Changes, last 7 days/);
   await close(p, a);
 });
 
 test('ADM-03 ban signs the person out and they see why at sign-in; unban lets them back', async () => {
   const p = await person('Omar Nasser');
   const a = await adminPhone(); await a.goto(BASE + '/admin/');
-  await findPerson(a, p.email);
-  await row(a, p.email).locator('.prow').click();
-  await row(a, p.email).getByRole('button', { name: 'Ban' }).click();
+  const dr = await openPerson(a, p.email);
+  await dr.getByRole('button', { name: 'Ban', exact: true }).click();
   await a.fill('#shIn', 'spam'); await a.click('#shGo');
   await a.locator('#toast', { hasText: 'is banned' }).waitFor();
   await row(a, p.email).locator('.tag.ban').waitFor();
-  assert.match(await row(a, p.email).locator('.banbox').innerText(), /spam/);
-  assert.match(await a.locator('#log').innerText(), /banned/);
+  assert.match(await dr.locator('.banbox').innerText(), /spam/);
+  assert.match(await a.locator('#log').textContent(), /Banned/);
+  // the Banned filter finds them
+  await a.keyboard.press('Escape'); await dr.waitFor({ state: 'hidden' });
+  await a.fill('#q', ''); await a.click('.chip[data-f=banned]');
+  await row(a, p.email).locator('.prow').click(); await dr.waitFor();
 
   // their open app finds the session gone and goes back to the welcome screen
   await p.reload(); await p.locator('#auth:not(.hidden)').waitFor();
@@ -112,7 +127,7 @@ test('ADM-03 ban signs the person out and they see why at sign-in; unban lets th
   await p.fill('#aEmail', p.email); await p.fill('#aPass', 'secret123'); await p.click('#aGo');
   await p.locator('#aErr', { hasText: /suspended/ }).waitFor();
 
-  await row(a, p.email).getByRole('button', { name: 'Unban' }).click();
+  await dr.getByRole('button', { name: 'Unban' }).click();
   await a.locator('#toast', { hasText: 'can sign in again' }).waitFor();
   await p.click('#aGo');
   await p.locator('#auth.hidden').waitFor({ state: 'attached' });
@@ -122,9 +137,8 @@ test('ADM-03 ban signs the person out and they see why at sign-in; unban lets th
 test('ADM-04 delete asks for the email, then the account and its lists are gone', async () => {
   const p = await person('Hana Aziz');
   const a = await adminPhone(); await a.goto(BASE + '/admin/');
-  await findPerson(a, p.email);
-  await row(a, p.email).locator('.prow').click();
-  await row(a, p.email).getByRole('button', { name: 'Delete', exact: true }).click();
+  const dr = await openPerson(a, p.email);
+  await dr.getByRole('button', { name: 'Delete', exact: true }).click();
   assert.equal(await a.locator('#shGo').isDisabled(), true);
   await a.fill('#shIn', 'not-their@email.com');
   assert.equal(await a.locator('#shGo').isDisabled(), true);
@@ -132,7 +146,8 @@ test('ADM-04 delete asks for the email, then the account and its lists are gone'
   await a.click('#shGo');
   await a.locator('#toast', { hasText: 'account was deleted' }).waitFor();
   await a.locator('#people', { hasText: 'Nobody matches' }).waitFor();
-  assert.match(await a.locator('#log').innerText(), /deleted/);
+  assert.equal(await a.locator('#drawer').isVisible(), false);
+  assert.match(await a.locator('#log').textContent(), /Deleted the account of/);
   await p.reload(); await p.locator('#auth:not(.hidden)').waitFor();
   await close(p, a);
 });
@@ -140,10 +155,9 @@ test('ADM-04 delete asks for the email, then the account and its lists are gone'
 test('ADM-05 admins can’t ban or delete themselves; the page works in Arabic', async () => {
   const a = await adminPhone({ lang: 'ar' }); await a.goto(BASE + '/admin/');
   assert.equal(await a.getAttribute('html', 'dir'), 'rtl');
-  await a.locator('h1', { hasText: 'الإدارة' }).waitFor();
-  await findPerson(a, ADMIN);
-  await row(a, ADMIN).locator('.prow').click();
-  await row(a, ADMIN).locator('.note').waitFor();
-  assert.equal(await row(a, ADMIN).locator('.acts').count(), 0);
+  await a.locator('h1', { hasText: 'لوحة الإدارة' }).waitFor();
+  const dr = await openPerson(a, ADMIN);
+  await dr.locator('.note').waitFor();
+  assert.equal(await dr.locator('.act-row').count(), 0);
   await close(a);
 });

@@ -37,6 +37,7 @@ else
 }
 services.AddSingleton<Rules>();
 services.AddSingleton<Admins>();   // Admin:Emails, see Admin.cs
+services.AddSingleton<Activity>();   // who used the app and what changed, per day, for the admin page
 
 // ---- accounts ----
 // hash settings for passwords of accounts imported from the app's previous host (see Auth/Scrypt.cs).
