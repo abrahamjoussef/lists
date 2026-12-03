@@ -1,9 +1,9 @@
 // In-app help: a small help centre. Ask a question at the top, tap a popular question, or browse the
 // topics by area; answers come from the server's built-in English and Arabic topics
 // (server/Help/HelpTopics.cs). No AI. Nothing is saved: the conversation lives only while the page is open.
-import { askHelp, helpTopics } from "./data-store.js?v=74";
-import { t, lang } from "./translations.js?v=74";
-import { buttonWork, busyLook } from "./loading-feedback.js?v=74";
+import { askHelp, helpTopics } from "./data-store.js?v=75";
+import { t, lang } from "./translations.js?v=75";
+import { buttonWork, busyLook } from "./loading-feedback.js?v=75";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -45,6 +45,8 @@ async function loadTopics(){
 function render(){
   const C = chat;
   let wrap = $('helpSheet');
+  // keep the reader's place: re-drawing the same view must not move the scroll position
+  const prev = $('helpLog'), keep = prev && prev.dataset.view === C.view ? prev.scrollTop : null;
   if (wrap){ const i=$('helpInput'); if (i) C.draft = i.value; }
   else { wrap = el('div','sheet help-sheet'); wrap.id='helpSheet'; wrap.onclick = e => { if (e.target===wrap) closeHelp(); }; document.body.appendChild(wrap); }
   wrap.innerHTML = '';
@@ -54,7 +56,7 @@ function render(){
   const top = el('div','sheet-top help-top');
   if (C.view === 'chat'){
     const back = el('button','help-back', t('helpBack')); back.type='button'; back.id='helpBack';
-    back.onclick = () => { C.view='home'; render(); };
+    back.onclick = () => { C.view='home'; render(); const l=$('helpLog'); if (l) l.scrollTop = 0; };
     top.appendChild(back);
   }
   const h = el('h3',null,t('helpTitle')); h.id='helpTitle'; top.appendChild(h);
@@ -63,7 +65,13 @@ function render(){
 
   if (C.view === 'home') renderHome(box); else renderChat(box);
   wrap.appendChild(box);
-  if (C.view === 'chat'){ const log = $('helpLog'); if (log) log.scrollTop = log.scrollHeight; }
+  const log = $('helpLog'); if (!log) return;
+  log.dataset.view = C.view;
+  if (C.view === 'home'){ if (keep != null) log.scrollTop = keep; return; }
+  // a new question: show it at the top with its answer under it, rather than jumping to the bottom
+  if (C.jump){ const me = log.querySelectorAll('.help-msg.me'); const last = me[me.length-1];
+    if (last) log.scrollTop = last.offsetTop - log.offsetTop - 8; }
+  else if (keep != null) log.scrollTop = keep;
 }
 
 function askForm(){
@@ -86,7 +94,7 @@ function renderHome(box){
   // greeting and the ask box
   const hero = el('div','help-hero');
   const logo = document.createElement('img'); logo.className='help-logo'; logo.alt=''; logo.width=44; logo.height=44; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=74';
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=75';
   const ht = el('div','help-hero-t'); ht.append(el('b',null,t('helpHow')), el('small',null,t('helpHello')));
   const hrow = el('div','help-hero-row'); hrow.append(logo, ht);
   hero.append(hrow, askForm());
@@ -120,7 +128,8 @@ function renderHome(box){
       const ic = el('span','help-area-ic',icon); ic.setAttribute('aria-hidden','true');
       const tt = el('span','help-area-t'); tt.append(el('b',null,t('helpArea_'+key)), el('small',null,t(qs.length===1 ? 'helpCount1' : qs.length===2 ? 'helpCount2' : 'helpCount',{n:qs.length})));
       head.append(ic, tt, el('i','help-chev', open ? '⌃' : '⌄'));
-      head.onclick = () => { if (C.open.has(key)) C.open.delete(key); else C.open.add(key); render(); };
+      head.onclick = () => { const opening = !C.open.has(key); if (opening) C.open.add(key); else C.open.delete(key); render();
+        if (opening){ const c = document.querySelector('.help-area-h[data-area="'+key+'"]'); if (c) c.parentElement.scrollIntoView({ block:'nearest' }); } };
       card.appendChild(head);
       if (open){
         const ul = el('div','help-qs');
@@ -168,7 +177,7 @@ async function send(text, topic){
   text = (text||'').trim().slice(0, MAX);
   if (!text || C.busy) return;
   C.view = 'chat';
-  C.turns.push({ role:'me', text }); C.draft=''; C.busy=true;
+  C.turns.push({ role:'me', text }); C.draft=''; C.busy=true; C.jump=true;
   const i=$('helpInput'); if (i) i.value='';
   render();
   try{
@@ -179,6 +188,6 @@ async function send(text, topic){
     const code = e && e.code;
     C.turns.push({ role:'bot', error:true, text: t(code==='too-many-requests' ? 'helpTooMany' : code==='unavailable' ? 'errNet' : 'errGeneric') });
   }
-  C.busy=false;
-  if (helpOpen()) { render(); const j=$('helpInput'); if (j && matchMedia('(min-width:600px)').matches) j.focus(); }
+  C.busy=false; C.jump=true;
+  if (helpOpen()) { render(); C.jump=false; const j=$('helpInput'); if (j && matchMedia('(min-width:600px)').matches) j.focus(); }
 }

@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=74$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=75$/);
   await close(p);
 });
 
@@ -613,6 +613,12 @@ test('HELP-08 the help panel: ask box, popular questions, topics by area, then a
   await p.click('#helpBtn');
   await p.locator('.help-area-h[data-area="share"]').waitFor();
   assert.match(await text(p, '#helpSheet'), /How can we help\?[\s\S]*Popular questions[\s\S]*Browse by topic[\s\S]*Getting started[\s\S]*Sharing and access[\s\S]*3 questions/i);
+  // opening a topic area keeps the panel where it was, apart from bringing that area into view
+  await p.evaluate(() => { document.getElementById('helpLog').scrollTop = 120; });
+  await p.click('.help-area-h[data-area="start"]');
+  const top = await p.evaluate(() => document.getElementById('helpLog').scrollTop);
+  assert.ok(top >= 100, 'scrollTop ' + top);
+  await p.click('.help-area-h[data-area="start"]');
   await p.click('.help-area-h[data-area="share"]');
   assert.equal(await p.locator('.help-area.open .help-q').count(), 3);
   await p.click('.help-area.open .help-q[data-topic="access"]');
@@ -621,6 +627,10 @@ test('HELP-08 the help panel: ask box, popular questions, topics by area, then a
   await p.fill('#helpInput', 'how do I change the colour'); await p.click('#helpSend');
   await p.locator('.help-msg.bot', { hasText: /App colour/ }).waitFor();
   assert.equal(await p.inputValue('#helpInput'), '');
+  // the new question stays in view with its answer under it (no jump past it to the bottom)
+  const pos = await p.evaluate(() => { const log = document.getElementById('helpLog'), me = [...log.querySelectorAll('.help-msg.me')].pop();
+    const a = log.getBoundingClientRect(), b = me.getBoundingClientRect(); return { top: b.top - a.top, h: a.height }; });
+  assert.ok(pos.top >= 0 && pos.top < pos.h / 2, JSON.stringify(pos));
   await p.click('#helpBack');
   await p.locator('.help-hero').waitFor();
   await close(p);
