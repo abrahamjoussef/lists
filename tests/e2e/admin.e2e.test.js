@@ -43,6 +43,9 @@ async function person(name){
   return Object.assign(p, { email: mail });
 }
 const row = (p, mail) => p.locator('#people .person', { hasText: mail });
+// a text in the Texts tab, and an admin in the Admins tab, by their exact key / email
+const textRow = (p, key) => p.locator('#texts-list .xrow').filter({ has: p.locator('.xkey .ltr', { hasText: new RegExp('^' + key + '$') }) });
+const adminRow = (p, mail) => p.locator('#admins .arow').filter({ has: p.locator('.em', { hasText: new RegExp('^' + mail.replace(/[.+]/g, '\\$&') + '$') }) });
 // opens the People tab, finds the person and opens their panel
 async function openPerson(p, mail){
   await p.click('#tab-people'); await p.fill('#q', mail); await row(p, mail).waitFor();
@@ -162,4 +165,80 @@ test('ADM-05 admins can’t ban or delete themselves; the page works in Arabic',
   await dr.locator('.note').waitFor();
   assert.equal(await dr.locator('.act-row').count(), 0);
   await close(a);
+});
+
+// puts a text back to its original wording (so a failed run can't leave the app changed)
+async function resetText(page, key){
+  const { token } = await adminSession();
+  const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+  const all = await (await fetch(`${BASE}/api/admin/texts`, { headers: h })).json();
+  const e = all.pages.find(x => x.page === page).texts.find(x => x.key === key);
+  if (e.en !== e.defaultEn || e.ar !== e.defaultAr)
+    await fetch(`${BASE}/api/admin/texts`, { method: 'POST', headers: h, body: JSON.stringify({ page, key, en: e.defaultEn, ar: e.defaultAr }) });
+}
+
+test('ADM-06 an admin changes a text in the Texts tab, visitors see it, and it goes back to the original', async t => {
+  await resetText('app', 'getStarted');
+  t.after(() => resetText('app', 'getStarted'));
+  const a = await adminPhone(); await a.goto(BASE + '/admin/#texts');
+  await a.locator('#texts-list .xrow').first().waitFor();
+  assert.ok(await a.locator('#xChips .chip').count() >= 7);
+  await a.fill('#xq', 'getStarted');
+  const row = textRow(a, 'getStarted');
+  await a.waitForFunction(() => document.querySelectorAll('#texts-list .xrow').length === 1);
+  await row.waitFor();
+  await row.click();
+  const en = a.locator('#xEnIn'), ar = a.locator('#xArIn');
+  const was = await en.inputValue();
+  assert.equal(was, 'Get started — it’s free');
+  assert.equal(await ar.getAttribute('dir'), 'rtl');
+  await en.fill('Start now — free');
+  await a.click('#xGo');
+  await a.locator('.sheet').waitFor({ state: 'detached' });
+  await row.locator('.tag').waitFor();
+
+  const v = await phone(browser); await v.goto(BASE + '/');
+  assert.equal((await v.locator('[data-i18n="getStarted"]').first().textContent()).trim(), 'Start now — free');
+
+  // a text the app fills in must keep its {name}
+  await a.fill('#xq', 'addedBy');
+  await textRow(a, 'addedBy').click();
+  await a.locator('#xEnIn').fill('Added by someone');
+  await a.click('#xGo');
+  await a.locator('#xErr', { hasText: '{name}' }).waitFor();
+  await a.click('#xNo');
+
+  // back to the original
+  await a.fill('#xq', 'getStarted');
+  await row.click(); await a.click('#xReset');
+  await a.locator('.sheet').waitFor({ state: 'detached' });
+  assert.equal(await row.locator('.tag').count(), 0);
+  await v.reload();
+  assert.equal((await v.locator('[data-i18n="getStarted"]').first().textContent()).trim(), was);
+  await close(a, v);
+});
+
+test('ADM-07 a super admin adds an admin who can then open the page, and removes them again', async () => {
+  const sam = await person('Sam Helper');
+  const a = await adminPhone(); await a.goto(BASE + '/admin/#admins');
+  await adminRow(a, ADMIN).locator('.tag', { hasText: 'Super admin' }).waitFor();
+  await a.fill('#addAdminIn', 'not-an-email'); await a.click('#addAdminGo');
+  await a.locator('#addAdminErr', { hasText: 'valid email' }).waitFor();
+  await a.fill('#addAdminIn', sam.email); await a.click('#addAdminGo');
+  await adminRow(a, sam.email).waitFor();
+
+  await sam.goto(BASE + '/admin/#admins');
+  await adminRow(sam, ADMIN).waitFor();
+  assert.match(await sam.locator('#adminAdd').textContent(), /Only a super admin/);
+  assert.equal(await sam.locator('#admins [data-rm]').count(), 0);
+
+  await adminRow(a, sam.email).locator('[data-rm]').click();
+  await a.fill('#shIn', sam.email); await a.click('#shGo');
+  await adminRow(a, sam.email).waitFor({ state: 'detached' });
+  await a.click('#tab-log');
+  await a.locator('#log .entry', { hasText: sam.email }).first().waitFor();
+
+  await sam.reload();
+  await sam.locator('#gate', { hasText: 'not an admin' }).waitFor();
+  await close(a, sam);
 });

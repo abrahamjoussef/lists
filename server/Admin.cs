@@ -4,21 +4,118 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.SignalR;
 using SharedLists.Auth;
 using SharedLists.Data;
+using SharedLists.Texts;
 
 namespace SharedLists;
 
 /// <summary>
-/// Who is an admin: the accounts whose email is in the Admin:Emails setting (comma separated).
-/// It is empty in appsettings.json; on Azure it is the app setting Admin__Emails, so the list stays out of the code
-/// and can be changed without a release (App Service > Environment variables).
+/// Who is an admin, kept in the database in admins/all: {super: [emails], admins: {email: {at, by}}}.
+/// Super admins can add and remove the other admins on the admin page (Admins tab); ordinary admins can do
+/// everything else there. The first time the server starts with no admins/all, the emails in the Admin:Emails setting
+/// (comma separated; on Azure the app setting Admin__Emails) become the super admins. Those emails always stay super
+/// admins as well, so a mistake on the admin page can never lock everyone out.
+/// admins/ isn't matched by the sharing rules (Data/Rules.cs), so only the server reads it.
 /// </summary>
-public sealed class Admins(IConfiguration config)
+public sealed class Admins(IConfiguration config, IDocumentStore store, ILogger<Admins> log) : IHostedService
 {
-    public IReadOnlySet<string> Emails => (config["Admin:Emails"] ?? "")
+    public const string DocPath = "admins/all";
+    public sealed record Entry(string Email, bool Super, long? At, string? By);
+
+    volatile IReadOnlyDictionary<string, Entry> list = new Dictionary<string, Entry>();
+    readonly SemaphoreSlim gate = new(1, 1);
+    Task? ready;
+
+    /// <summary>The emails in the Admin:Emails setting: always super admins.</summary>
+    public IReadOnlySet<string> SettingEmails => (config["Admin:Emails"] ?? "")
         .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(AuthService.Normalize).ToHashSet();
 
-    public bool Is(string? email) => !string.IsNullOrEmpty(email) && Emails.Contains(AuthService.Normalize(email));
+    /// <summary>Everyone who is an admin, super admins first.</summary>
+    public IReadOnlyList<Entry> All
+    {
+        get
+        {
+            var map = new Dictionary<string, Entry>(list);
+            foreach (var e in SettingEmails) map[e] = map.TryGetValue(e, out var x) ? x with { Super = true } : new Entry(e, true, null, null);
+            return map.Values.OrderByDescending(e => e.Super).ThenBy(e => e.Email).ToList();
+        }
+    }
+
+    public bool Is(string? email) => !string.IsNullOrEmpty(email) && (SettingEmails.Contains(AuthService.Normalize(email)) || list.ContainsKey(AuthService.Normalize(email)));
+
+    public bool IsSuper(string? email) => !string.IsNullOrEmpty(email) &&
+        (SettingEmails.Contains(AuthService.Normalize(email)) || list.GetValueOrDefault(AuthService.Normalize(email))?.Super == true);
+
+    public Task StartAsync(CancellationToken ct)
+    {
+        ready = Task.Run(async () =>
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try { await ChangeAsync(_ => { }); return; }
+                catch (Exception e) when (attempt < 5)
+                {
+                    log.LogWarning(e, "Reading the admins failed (attempt {Attempt}); trying again", attempt);
+                    await Task.Delay(TimeSpan.FromSeconds(10 * attempt));
+                }
+                catch (Exception e) { log.LogError(e, "Reading the admins failed; only Admin:Emails are admins"); return; }
+            }
+        });
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
+
+    public Task ReadyAsync() => ready ?? Task.CompletedTask;
+
+    /// <summary>Adds an ordinary admin. False when they already are one.</summary>
+    public async Task<bool> AddAsync(string email, string by)
+    {
+        await ReadyAsync();
+        email = AuthService.Normalize(email);
+        if (Is(email)) return false;
+        await ChangeAsync(admins => admins[email] = new JsonObject { ["at"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["by"] = by });
+        return true;
+    }
+
+    /// <summary>Removes an ordinary admin. Super admins can't be removed here.</summary>
+    public async Task<bool> RemoveAsync(string email)
+    {
+        await ReadyAsync();
+        email = AuthService.Normalize(email);
+        if (IsSuper(email) || !list.ContainsKey(email)) return false;
+        await ChangeAsync(admins => admins.Remove(email));
+        return true;
+    }
+
+    /// <summary>Reads admins/all (creating it from Admin:Emails the first time), applies a change and keeps the result.</summary>
+    async Task ChangeAsync(Action<JsonObject> change)
+    {
+        await gate.WaitAsync();
+        try
+        {
+            JsonObject? saved = null;
+            await store.MutateAsync(DocPath, cur =>
+            {
+                var doc = cur ?? new JsonObject
+                {
+                    ["super"] = new JsonArray(SettingEmails.Select(e => (JsonNode)JsonValue.Create(e)!).ToArray()),
+                    ["admins"] = new JsonObject(),
+                };
+                if (doc["admins"] is not JsonObject admins) doc["admins"] = admins = new JsonObject();
+                change(admins);
+                saved = doc;
+                return Task.FromResult<JsonObject?>(doc);
+            });
+            var map = new Dictionary<string, Entry>();
+            foreach (var e in (saved!["super"] as JsonArray ?? []).Select(n => (string?)n).OfType<string>())
+                map[AuthService.Normalize(e)] = new Entry(AuthService.Normalize(e), true, null, null);
+            foreach (var (e, v) in (JsonObject)saved["admins"]!)
+                if (!map.ContainsKey(e)) map[e] = new Entry(e, false, (long?)v?["at"], (string?)v?["by"]);
+            list = map;
+        }
+        finally { gate.Release(); }
+    }
 }
 
 /// <summary>
@@ -34,6 +131,8 @@ public static class Admin
 
     public record BanArgs(string? Reason);
     public record DeleteArgs(string? Confirm);
+    public record AdminArgs(string? Email);
+    public record TextArgs(string? Page, string? Key, string? En, string? Ar);
 
     static long Ms(DateTime utc) => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
     static IResult Err(string code, int status = 400) => Results.Json(new { code }, statusCode: status);
@@ -43,7 +142,9 @@ public static class Admin
         var g = app.MapGroup("/api/admin").RequireAuthorization().AddEndpointFilter(async (ctx, next) =>
         {
             var email = ctx.HttpContext.User.FindFirstValue("email");
-            return ctx.HttpContext.RequestServices.GetRequiredService<Admins>().Is(email) ? await next(ctx) : Err("permission-denied", 403);
+            var admins = ctx.HttpContext.RequestServices.GetRequiredService<Admins>();
+            await admins.ReadyAsync();
+            return admins.Is(email) ? await next(ctx) : Err("permission-denied", 403);
         });
 
         g.MapGet("/stats", async (IAccountStore accounts, IDocumentStore store, Admins admins) =>
@@ -167,6 +268,60 @@ public static class Admin
             return Results.Ok(new { entries = all.Reverse().Take(LogShown).Select(e => e.Data) });
         });
 
+        // ---- admins (kept in the database, see Admins): everyone sees the list, super admins change it ----
+        g.MapGet("/admins", async (ClaimsPrincipal u, IAccountStore accounts, Admins admins) =>
+        {
+            var all = admins.All;
+            var names = new Dictionary<string, string>();
+            foreach (var a in all) if (await accounts.FindByEmailAsync(a.Email) is { } acc) names[a.Email] = acc.DisplayName;
+            return Results.Ok(new
+            {
+                canManage = admins.IsSuper(u.FindFirstValue("email")),
+                admins = all.Select(a => new { email = a.Email, super = a.Super, at = a.At, by = a.By, name = names.GetValueOrDefault(a.Email), hasAccount = names.ContainsKey(a.Email) }),
+            });
+        });
+        g.MapPost("/admins", async (AdminArgs args, ClaimsPrincipal u, IDocumentStore store, Admins admins) =>
+        {
+            if (!admins.IsSuper(u.FindFirstValue("email"))) return Err("super-admin-only", 403);
+            var email = AuthService.Normalize(args.Email ?? "");
+            if (email.Length > 254 || !System.Text.RegularExpressions.Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) return Err("invalid-email");
+            if (!await admins.AddAsync(email, u.FindFirstValue("email")!)) return Err("already-admin");
+            await LogNote(store, u, "admin.add", email, null);
+            return Results.Ok(new { ok = true });
+        });
+        g.MapPost("/admins/remove", async (AdminArgs args, ClaimsPrincipal u, IDocumentStore store, Admins admins) =>
+        {
+            if (!admins.IsSuper(u.FindFirstValue("email"))) return Err("super-admin-only", 403);
+            var email = AuthService.Normalize(args.Email ?? "");
+            if (admins.IsSuper(email)) return Err("admin-protected", 403);
+            if (!await admins.RemoveAsync(email)) return Err("not-found", 404);
+            await LogNote(store, u, "admin.remove", email, null);
+            return Results.Ok(new { ok = true });
+        });
+
+        // ---- texts: every English and Arabic text of the app, site, terms, help chat and this page (Texts/TextStore.cs) ----
+        g.MapGet("/texts", async (TextStore texts) =>
+        {
+            await texts.ReadyAsync();
+            var c = texts.Current;
+            return Results.Ok(new
+            {
+                pages = TextStore.Pages.Select(p => new
+                {
+                    page = p,
+                    texts = c.Page(p).Select(e => new { key = e.Key, en = e.En, ar = e.Ar, defaultEn = e.DefaultEn, defaultAr = e.DefaultAr, at = e.At, by = e.By }),
+                }),
+            });
+        });
+        g.MapPost("/texts", async (TextArgs args, ClaimsPrincipal u, IDocumentStore store, TextStore texts) =>
+        {
+            var (err, detail) = await texts.SaveAsync(args.Page ?? "", args.Key ?? "", args.En, args.Ar, u.FindFirstValue("email")!);
+            if (err is not null) return Results.Json(new { code = err, detail }, statusCode: err == "not-found" ? 404 : 400);
+            await LogNote(store, u, "text", null, args.Page + " · " + args.Key);
+            var e = texts.Current.Find(args.Page!, args.Key!)!;
+            return Results.Ok(new { key = e.Key, en = e.En, ar = e.Ar, defaultEn = e.DefaultEn, defaultAr = e.DefaultAr, at = e.At, by = e.By });
+        });
+
         g.MapPost("/users/{uid}/ban", async (string uid, BanArgs args, ClaimsPrincipal u, IAccountStore accounts, IDocumentStore store, Admins admins) =>
         {
             var (target, err) = await Target(uid, u, accounts, admins);
@@ -272,6 +427,17 @@ public static class Admin
         {
             ["at"] = Ms(now), ["by"] = u.FindFirstValue("email"), ["action"] = action,
             ["uid"] = target.Uid, ["email"] = target.Email, ["name"] = target.DisplayName, ["detail"] = detail,
+        }));
+    }
+
+    /// <summary>An admin-log entry about something other than an account (admins added or removed, texts changed).</summary>
+    static async Task LogNote(IDocumentStore store, ClaimsPrincipal u, string action, string? email, string? detail)
+    {
+        var now = DateTime.UtcNow;
+        var id = now.ToString("yyyyMMddHHmmssfff") + "-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(3)).ToLowerInvariant();
+        await store.MutateAsync("adminlog/" + id, _ => Task.FromResult<JsonObject?>(new JsonObject
+        {
+            ["at"] = Ms(now), ["by"] = u.FindFirstValue("email"), ["action"] = action, ["email"] = email, ["detail"] = detail,
         }));
     }
 

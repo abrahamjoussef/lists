@@ -46,13 +46,25 @@ the PNG icons from those colours. The home-screen icon always uses the default t
 - **Contact email** shown on the terms page: `Contact:Email` in `appsettings.json`. On Azure it can be changed
   without a release by adding the app setting `Contact__Email` (App Service > Environment variables); that wins over the file.
 - **Help chat** (`Help/`, `POST /api/help`, 💬 in the app): answers questions about using Tickwise only.
-  `Help/HelpTopics.cs` holds the questions, answers and keywords in English and Arabic; the closest topic by keywords
-  wins, and a question that matches none gets a polite "I can only help with Tickwise" reply. No AI and no outside
-  service, so it costs nothing. `Help:PerMinute` (20) limits questions a minute per account. To change what it says, edit HelpTopics.cs.
+  Its questions, answers and keywords are texts like any other (page `help`: `{id}.q`, `{id}.a`, `{id}.keys`); the closest
+  topic by keywords wins, and a question that matches none gets a polite "I can only help with Tickwise" reply (`offTopic`).
+  No AI and no outside service, so it costs nothing. `Help:PerMinute` (20) limits questions a minute per account.
+- **Texts** (`Texts/`): every word people see, in English and Arabic, is kept in the database: one document per page,
+  `texts/{page}` (pages `app`, `site`, `terms`, `help`, `admin`), holding `{keys: {key: {en, ar, defaultEn, defaultAr, at, by}}}`.
+  Admins change them on the admin page (Texts tab); the change shows the next time a page is opened. The default wording
+  is in `Texts/seed/{page}.json` (built into the server): at start-up new keys are added, unused ones dropped, and a text
+  nobody edited follows the seed, while an admin's edit is kept. To add a text, add it to the seed file. `Texts/PageTexts.cs`
+  serves the four pages (`/`, `admin/`, `about/`, `terms/`) with their texts in `<script type="application/json" id="texts">`
+  and the English already inside every empty element marked `data-i18n`, `data-i`, `data-i-html` or `data-t`, so the app's
+  offline copy carries its words with it. A change must keep the `{name}` parts the page fills in and may use only simple tags
+  (b, strong, em, i, br, span, a). Not in the database: the slide images, the demo videos and their narration, the
+  `<meta>` description for search engines, item suggestions and the words used to guess an item's section (`scripts/list-types.js`, `scripts/translations.js`).
 - **Admin page** (`Admin.cs`, page `admin/`): numbers (people, sign-ups per day, active people, lists, notebooks,
-  notes, shares) and account controls: ban/unban, sign out everywhere, delete an account with everything it owns
-  (the admin types the email to confirm). Admins are the emails in `Admin:Emails` (comma separated); it is empty in
-  `appsettings.json` and set on Azure as the app setting `Admin__Emails`. Admins can't ban or delete themselves or
+  notes, shares), account controls (ban/unban, sign out everywhere, delete an account with everything it owns;
+  the admin types the email to confirm), the Texts tab and the Admins tab. Admins are kept in the database in `admins/all`
+  (`{super: [emails], admins: {email: {at, by}}}`). Super admins add and remove the other admins in the Admins tab. The first
+  start with no `admins/all` makes the emails in `Admin:Emails` (comma separated; empty in `appsettings.json`, set on Azure
+  as the app setting `Admin__Emails`) the super admins, and those emails always stay super admins so nobody can be locked out. Admins can't ban or delete themselves or
   another admin. A ban puts `banned:` in front of the password hash (so no database change was needed) and signs the
   person out; their sign-in then says the account is suspended. Each admin action is kept in `adminlog/{id}` and ban
   reasons in `bans/{uid}` (server only). "Active" comes from sign-in sessions, which are renewed about once a day.

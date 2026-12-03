@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Data/Schema.sql" />
+    <!-- the default English and Arabic wording, copied into the database at start-up (Texts/Texts.cs) -->
+    <EmbeddedResource Include="Texts/seed/*.json" LogicalName="texts.%(Filename).json" />
   </ItemGroup>
 
   <ItemGroup>

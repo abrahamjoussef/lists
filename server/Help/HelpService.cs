@@ -6,7 +6,7 @@ public sealed record HelpAnswer(string Answer, string? Topic, string[] Related);
 
 /// <summary>
 /// The in-app help chat. It only answers questions about using Tickwise: it picks the topic in
-/// HelpTopics whose keywords best match the question and gives its answer in the person's language.
+/// HelpTopics (kept in the database) whose keywords best match the question and gives its answer in the person's language.
 /// Anything that matches no topic gets a polite "I can only help with Tickwise" reply.
 /// No AI and no outside service: it costs nothing to run.
 /// </summary>
@@ -14,9 +14,7 @@ public static class HelpService
 {
     public const int MaxQuestion = 500;
 
-    public static string OffTopic(bool ar) => ar
-        ? "عذرًا، أستطيع المساعدة فقط في الأسئلة عن استخدام تيكوايز. جرّب أحد الأسئلة أدناه، أو اسأل مثلًا: «كيف أشارك قائمة؟»"
-        : "Sorry, I can only help with questions about using Tickwise. Try one of the questions below, or ask, for example: “How do I share a list?”";
+    public static string OffTopic(bool ar) => SharedLists.Texts.TextStore.Shared.Text("help", "offTopic", ar);
 
     /// <summary>Arabic when the app is in Arabic, or when the language isn't given and the question is in Arabic.</summary>
     public static bool UseArabic(string question, string? lang) => lang == "ar" || (lang != "en" && Regex.IsMatch(question, @"\p{IsArabic}"));

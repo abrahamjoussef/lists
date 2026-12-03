@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tickwise admin</title>
+<title data-t="pageTitle"></title>
+<!-- this page's English and Arabic texts, put in by the server from the database (server/Texts/PageTexts.cs) -->
+<script type="application/json" id="texts"></script>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0284c7">
 <link rel="icon" href="../icons/favicon-32.png">
@@ -258,61 +260,113 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .busy-pill.slow{border-radius:16px;padding:11px 16px;max-width:min(360px, calc(100vw - 32px))}
 .loading-state{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:700}
 .loading-state .spin{width:20px;height:20px;border-width:2.5px;color:var(--green)}
+/* texts and admins tabs */
+.texts{padding:0;overflow:hidden}
+.xrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;width:100%;text-align:start;border:0;border-top:1px solid var(--line);background:none;padding:12px 16px;cursor:pointer;color:var(--ink);font:inherit}
+.xrow:first-child{border-top:0}
+.xrow:hover{background:var(--soft)}
+.xkey{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.xkey .ltr{font-family:ui-monospace,Menlo,monospace}
+.xpg{background:var(--soft);border-radius:999px;padding:1px 8px;font-weight:700}
+.xen,.xar{font-size:14.5px;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.xar{font-family:Tajawal,Nunito,system-ui,sans-serif;text-align:right}
+@media (max-width:640px){.xrow{grid-template-columns:1fr}}
+.sheet .xbox{max-width:620px;max-height:92vh;overflow:auto}
+.sheet textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;line-height:1.45;resize:vertical;color:var(--ink);min-height:64px}
+.sheet textarea[dir=rtl]{font-family:Tajawal,Nunito,system-ui,sans-serif}
+.sheet .xmeta,.sheet .xkeep{font-size:13px;margin-bottom:4px}
+.sheet .xmeta .ltr{font-family:ui-monospace,Menlo,monospace}
+.sheet .xorig{font-size:12.5px;margin:6px 0 0;color:var(--muted)}
+.sheet label .sub{font-weight:600}
+.sheet .row .grow{flex:1}
+.admins{padding:0;overflow:hidden}
+.arow{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.arow:first-child{border-top:0}
+.arow .who{flex:1;min-width:0}
+.arow .who b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.arow .em,.arow .meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.addadmin{margin-top:14px;padding:16px}
+.addadmin label{display:block;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font-size:16px;color:var(--ink);direction:ltr}
+.addadmin .err{color:var(--red-ink);font-size:13.5px;margin-top:8px;min-height:1em}
 </style>
-<script src="../scripts/themes.js?v=75"></script>
+<script src="../scripts/themes.js?v=76"></script>
 </head>
 <body>
 <header><div class="in">
   <div class="bar">
-    <a class="logo" href="../"><img data-theme-icon src="../icons/icon.svg" alt="" width="28" height="28"><span data-t="app">Tickwise</span><span class="badge" data-t="badge">Admin</span></a>
+    <a class="logo" href="../"><img data-theme-icon src="../icons/icon.svg" alt="" width="28" height="28"><span data-t="app"></span><span class="badge" data-t="badge"></span></a>
     <span class="grow"></span>
     <span class="asof" id="asof"></span>
-    <button class="pill" id="refresh" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-t="refresh">Refresh</span></button>
-    <button class="pill" id="lang" type="button">عربي</button>
+    <button class="pill" id="refresh" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-t="refresh"></span></button>
+    <button class="pill" id="lang" type="button" data-t="langBtn"></button>
   </div>
   <nav class="tabs" id="tabs" role="tablist" hidden>
-    <button class="tab" role="tab" id="tab-overview" data-tab="overview" aria-controls="overview"><span data-t="tOverview">Overview</span></button>
-    <button class="tab" role="tab" id="tab-people" data-tab="people" aria-controls="peopleTab"><span data-t="tPeople">People</span><span class="n" id="peopleN"></span></button>
-    <button class="tab" role="tab" id="tab-log" data-tab="log" aria-controls="logTab"><span data-t="tLog">Admin log</span></button>
+    <button class="tab" role="tab" id="tab-overview" data-tab="overview" aria-controls="overview"><span data-t="tOverview"></span></button>
+    <button class="tab" role="tab" id="tab-people" data-tab="people" aria-controls="peopleTab"><span data-t="tPeople"></span><span class="n" id="peopleN"></span></button>
+    <button class="tab" role="tab" id="tab-texts" data-tab="texts" aria-controls="textsTab"><span data-t="tTexts"></span></button>
+    <button class="tab" role="tab" id="tab-admins" data-tab="admins" aria-controls="adminsTab"><span data-t="tAdmins"></span></button>
+    <button class="tab" role="tab" id="tab-log" data-tab="log" aria-controls="logTab"><span data-t="tLog"></span></button>
   </nav>
 </div></header>
 <main>
-  <div class="card notice" id="gate"><p class="loading-state"><span class="spin" aria-hidden="true"></span>Loading…</p></div>
+  <div class="card notice" id="gate"><p class="loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading"></span></p></div>
 
   <div id="body" hidden>
     <section id="overview" role="tabpanel" aria-labelledby="tab-overview">
-      <h1 data-t="title">Admin dashboard</h1>
-      <p class="lead" data-t="lead">How the app is used, worked out when you open or refresh this page. Under each number is what it counts.</p>
+      <h1 data-t="title"></h1>
+      <p class="lead" data-t="lead"></p>
       <div id="trackInfo"></div>
       <div id="tiles"></div>
       <div class="foot" data-t="foot"></div>
     </section>
 
     <section id="peopleTab" role="tabpanel" aria-labelledby="tab-people" hidden>
-      <h1 data-t="pTitle">People</h1>
-      <p class="lead" data-t="pLead">Everyone with an account. Open a person to see what they have and to sign them out, ban or delete them.</p>
+      <h1 data-t="pTitle"></h1>
+      <p class="lead" data-t="pLead"></p>
       <div class="toolbar">
         <form class="search" id="searchForm" role="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input id="q" type="search" autocomplete="off" data-ph="searchPh" placeholder="Search by name or email" data-al="searchPh">
+          <input id="q" type="search" autocomplete="off" data-ph="searchPh" data-al="searchPh">
         </form>
-        <label class="sort"><span data-t="sortLbl">Sort</span>
+        <label class="sort"><span data-t="sortLbl"></span>
           <select id="sort">
-            <option value="joined" data-t="sJoined">Newest</option>
-            <option value="seen" data-t="sSeen">Last active</option>
-            <option value="changes" data-t="sChanges">Most changes</option>
-            <option value="content" data-t="sContent">Most lists</option>
-            <option value="name" data-t="sName">Name</option>
+            <option value="joined" data-t="sJoined"></option>
+            <option value="seen" data-t="sSeen"></option>
+            <option value="changes" data-t="sChanges"></option>
+            <option value="content" data-t="sContent"></option>
+            <option value="name" data-t="sName"></option>
           </select>
         </label>
       </div>
       <div class="chips" id="chips" role="group"></div>
-      <div class="card people" id="people"><div class="skeleton loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading">Loading…</span></div></div>
+      <div class="card people" id="people"><div class="skeleton loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading"></span></div></div>
+    </section>
+
+    <section id="textsTab" role="tabpanel" aria-labelledby="tab-texts" hidden>
+      <h1 data-t="xTitle"></h1>
+      <p class="lead" data-t="xLead"></p>
+      <div class="toolbar">
+        <form class="search" id="xSearchForm" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="xq" type="search" autocomplete="off" data-ph="xSearchPh" data-al="xSearchPh">
+        </form>
+      </div>
+      <div class="chips" id="xChips" role="group"></div>
+      <div class="card texts" id="texts-list"><div class="skeleton loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading"></span></div></div>
+    </section>
+
+    <section id="adminsTab" role="tabpanel" aria-labelledby="tab-admins" hidden>
+      <h1 data-t="aTitle"></h1>
+      <p class="lead" data-t="aLead"></p>
+      <div class="card admins" id="admins"><div class="skeleton loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading"></span></div></div>
+      <div id="adminAdd"></div>
     </section>
 
     <section id="logTab" role="tabpanel" aria-labelledby="tab-log" hidden>
-      <h1 data-t="lTitle">Admin log</h1>
-      <p class="lead" data-t="lLead">Every ban, unban, sign-out and deletion an admin made, newest first (the last 100).</p>
+      <h1 data-t="lTitle"></h1>
+      <p class="lead" data-t="lLead"></p>
       <div class="card log" id="log"></div>
     </section>
   </div>
@@ -321,131 +375,10 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drName" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=75';
-const T = {
-  en: {
-    app: 'Tickwise', badge: 'Admin', refresh: 'Refresh', loading: 'Loading…', pageTitle: 'Tickwise admin', langBtn: 'عربي',
-    busySave: 'Saving…', busyLoad: 'Loading…', busyWork: 'Still working…', busySlow: 'The server is waking up. This can take up to 30 seconds.',
-    refreshing: 'Refreshing…', signingOut: 'Signing out…', banning: 'Banning…', unbanning: 'Unbanning…', deleting: 'Deleting…',
-    asof: 'Updated {time}',
-    signIn: 'Sign in to the app first, then open this page again.', openApp: 'Open Tickwise',
-    notAdmin: 'This account ({email}) is not an admin.', offline: 'Couldn’t reach the server. Check your connection and tap Refresh.',
-    tOverview: 'Overview', tPeople: 'People', tLog: 'Admin log',
-    title: 'Admin dashboard', lead: 'How the app is used, worked out when you open or refresh this page. Under each number is what it counts.',
-    foot: '“Last 24 hours”, “7 days” and “30 days” count back from now. “Today” and the bars in the chart are calendar days in UTC.',
-    trackNew: 'Visits and changes are counted from {date}. Before that, “active” comes from sign-ins and can be up to a day behind, and there are no change numbers.',
-    trackNone: 'Visits and changes start being counted once this version is live. Until then “active” comes from sign-ins and can be up to a day behind.',
-    secPeople: 'People', secPeopleS: 'Accounts and who uses the app',
-    secActivity: 'Activity', secActivityS: 'What people saved',
-    secContent: 'Content', secContentS: 'What exists now. Deleted things aren’t counted.',
-    secSharing: 'Sharing', secSharingS: 'Who shares with whom',
-    tAccounts: 'Accounts', tAccountsX: 'Everyone with an account, banned accounts included.', tAccountsD: '+{n} in the last 7 days',
-    tActive: 'Active, last 7 days', tActiveX: 'People who opened the app at least once in the last 7 days.', tActiveD: '{d} in the last 24 hours · {m} in 30 days',
-    tNew: 'New, last 30 days', tNewX: 'Accounts made in the last 30 days.', tNewD: '{n} in the last 7 days',
-    tBanned: 'Banned', tBannedX: 'Accounts that can’t sign in until an admin unbans them.', tBannedD: '{n} admins (can’t be banned)', tBannedD1: '1 admin (can’t be banned)',
-    tChanges: 'Changes, last 7 days', tChangesX: 'Things people saved: items added, ticked, edited or removed, notes, budget amounts, lists and sharing. Opening the app isn’t a change.',
-    tChangesD: '{d} today · by {p} people', tChangesD1: '{d} today · by 1 person',
-    tLists: 'Lists', tListsX: 'Shopping, to-do, packing and event lists.', tListsD: '{n} items on them, {d} ticked',
-    tNotebooks: 'Notebooks', tNotebooksX: 'Notebooks, and the notes in them.', tNotebooksD: '{n} notes', tNotebooksD1: '1 note',
-    tBudgets: 'Budgets', tBudgetsX: 'Budgets, and the amounts added to them this month.', tBudgetsD: '{n} amounts', tBudgetsD1: '1 amount',
-    tShared: 'Shared', tSharedX: 'Lists, notebooks and budgets that at least one other person can open.', tSharedD: '{n} shares, by {p} owners', tSharedD1: '{n} shares, by 1 owner',
-    tInvites: 'Invites waiting', tInvitesX: 'People invited by email who haven’t made an account yet.', tInvitesD: '{n} invites in all',
-    brk: 'What changed, last 7 days', brkNone: 'No changes saved in the last 7 days.',
-    groups: { items: 'Items', notes: 'Notes', budgets: 'Budget amounts', lists: 'Lists, notebooks and budgets', sharing: 'Sharing', other: 'Profile' },
-    ch: 'Last 30 days', chSignups: 'Sign-ups', chActive: 'Active people', chChanges: 'Changes',
-    chSumSignups: 'sign-ups in 30 days', chSumActive: 'people on an average day', chSumChanges: 'changes in 30 days',
-    chX: { signups: 'New accounts made each day.', active: 'Different people who opened the app each day.', changes: 'Things saved each day.' },
-    chNone: 'Not counted yet', chTip: '{day}: {n}', chTipNone: '{day}: not counted yet', today: 'Today', chHint: 'Point at or tap a bar to see its day.',
-    pTitle: 'People', pLead: 'Everyone with an account. Open a person to see what they have and to sign them out, ban or delete them.',
-    searchPh: 'Search by name or email', sortLbl: 'Sort',
-    sJoined: 'Newest', sSeen: 'Last active', sChanges: 'Most changes', sContent: 'Most lists', sName: 'Name',
-    fAll: 'All', fActive: 'Active (7 days)', fNew: 'New (30 days)', fBanned: 'Banned', fAdmins: 'Admins',
-    colPerson: 'Person', colJoined: 'Joined', colSeen: 'Last active', colOwns: 'Lists · Notebooks · Budgets', colChanges: 'Changes (7 d)',
-    you: 'You', admin: 'Admin', banned: 'Banned', notSeen: 'No visit kept',
-    metaLine: 'Joined {joined} · active {seen}', metaLineNo: 'Joined {joined} · no visit kept', metaChanges: ' · {n} changes this week', metaChanges1: ' · 1 change this week',
-    shownOf: 'Showing {shown} of {total}. Search or filter to narrow it down.', none: 'Nobody matches.',
-    close: 'Close', dActivity: 'Activity', dJoined: 'Joined', dSeen: 'Last active', dChanges: 'Changes, last 7 days', dHas: 'What they have',
-    dActions: 'Actions', lists: 'Lists', items: 'Items', notebooks: 'Notebooks', notes: 'Notes', budgets: 'Budgets', amounts: 'Amounts', sharesWith: 'Shares with', sharedL: 'Shared',
-    bannedOn: 'Banned {date}', reason: 'Reason: {r}',
-    signOutAll: 'Sign out everywhere', signOutBtn: 'Sign out', signOutHint: 'Ends their sessions on every phone and computer. They can sign in again.',
-    ban: 'Ban', banHint: 'Signs them out and stops them signing in. Their lists stay as they are.',
-    unban: 'Unban', unbanHint: 'Lets them sign in again with the same password.',
-    del: 'Delete account', delShort: 'Delete', delHint: 'Removes their lists, notebooks, budgets, notes and shares. Can’t be undone.',
-    protectedNote: 'Admins can’t be banned or deleted here. Remove them from the Admin__Emails setting first.',
-    banTitle: 'Ban {name}?', banText: 'They are signed out at once and can’t sign in again until you unban them. Their lists stay as they are.',
-    reasonLbl: 'Reason (only admins see it)', reasonPh: 'e.g. spam',
-    delTitle: 'Delete {name}’s account?', delText: 'This removes the account and everything it owns: its lists, notebooks, budgets and notes, and its shares with other people. It can’t be undone.',
-    delLbl: 'Type their email to confirm', cancel: 'Cancel', delGo: 'Delete for good', banGo: 'Ban',
-    mismatch: 'That isn’t their email.',
-    doneBan: '{name} is banned', doneUnban: '{name} can sign in again', doneOut: '{name} is signed out everywhere', doneDel: '{name}’s account was deleted',
-    failed: 'That didn’t work. Try again.',
-    lTitle: 'Admin log', lLead: 'Every ban, unban, sign-out and deletion an admin made, newest first (the last 100).',
-    acts: { ban: 'Banned', unban: 'Unbanned', signout: 'Signed out everywhere', delete: 'Deleted the account of' },
-    logBy: 'by {by}', noLog: 'Nothing yet. Bans, sign-outs and deletions show up here.',
-    ago: { now: 'just now', m: '{n} min ago', h: '{n} h ago', d: '{n} days ago', d1: 'yesterday' },
-  },
-  ar: {
-    app: 'تيكوايز', badge: 'الإدارة', refresh: 'تحديث', loading: 'جارٍ التحميل…', pageTitle: 'إدارة تيكوايز', langBtn: 'English',
-    busySave: 'جارٍ الحفظ…', busyLoad: 'جارٍ التحميل…', busyWork: 'ما زال العمل جاريًا…', busySlow: 'الخادم يستيقظ الآن، وقد يستغرق ذلك حتى 30 ثانية.',
-    refreshing: 'جارٍ التحديث…', signingOut: 'جارٍ تسجيل الخروج…', banning: 'جارٍ الحظر…', unbanning: 'جارٍ إلغاء الحظر…', deleting: 'جارٍ الحذف…',
-    asof: 'آخر تحديث {time}',
-    signIn: 'سجّل الدخول إلى التطبيق أولًا، ثم افتح هذه الصفحة مرة أخرى.', openApp: 'افتح تيكوايز',
-    notAdmin: 'هذا الحساب ({email}) ليس مديرًا.', offline: 'تعذّر الوصول إلى الخادم. تحقّق من الاتصال واضغط تحديث.',
-    tOverview: 'نظرة عامة', tPeople: 'الأشخاص', tLog: 'سجل الإدارة',
-    title: 'لوحة الإدارة', lead: 'كيف يُستخدم التطبيق، محسوبًا عند فتح هذه الصفحة أو تحديثها. تحت كل رقم شرح لما يعدّه.',
-    foot: '«آخر 24 ساعة» و«7 أيام» و«30 يومًا» تُحسب رجوعًا من الآن. «اليوم» وأعمدة الرسم أيام تقويمية بتوقيت UTC.',
-    trackNew: 'تُعدّ الزيارات والتغييرات منذ {date}. قبل ذلك يُحسب «النشطون» من جلسات الدخول وقد يتأخر حتى يوم، ولا توجد أرقام للتغييرات.',
-    trackNone: 'يبدأ عدّ الزيارات والتغييرات بعد نشر هذا الإصدار. حتى ذلك الحين يُحسب «النشطون» من جلسات الدخول وقد يتأخر حتى يوم.',
-    secPeople: 'الأشخاص', secPeopleS: 'الحسابات ومن يستخدم التطبيق',
-    secActivity: 'النشاط', secActivityS: 'ما حفظه الناس',
-    secContent: 'المحتوى', secContentS: 'الموجود الآن. لا يُعدّ المحذوف.',
-    secSharing: 'المشاركة', secSharingS: 'من يشارك مع من',
-    tAccounts: 'الحسابات', tAccountsX: 'كل من لديه حساب، ومنهم المحظورون.', tAccountsD: '+{n} في آخر 7 أيام',
-    tActive: 'النشطون، آخر 7 أيام', tActiveX: 'من فتح التطبيق مرة واحدة على الأقل في آخر 7 أيام.', tActiveD: '{d} في آخر 24 ساعة · {m} في 30 يومًا',
-    tNew: 'الجدد، آخر 30 يومًا', tNewX: 'الحسابات التي أُنشئت في آخر 30 يومًا.', tNewD: '{n} في آخر 7 أيام',
-    tBanned: 'المحظورون', tBannedX: 'حسابات لا يمكنها الدخول حتى يلغي مدير الحظر.', tBannedD: 'المديرون: {n} (لا يمكن حظرهم)',
-    tChanges: 'التغييرات، آخر 7 أيام', tChangesX: 'ما حفظه الناس: إضافة العناصر أو شطبها أو تعديلها أو حذفها، والملاحظات، ومبالغ الميزانيات، والقوائم، والمشاركة. فتح التطبيق ليس تغييرًا.',
-    tChangesD: 'اليوم: {d} · عدد الأشخاص: {p}',
-    tLists: 'القوائم', tListsX: 'قوائم التسوّق والمهام والسفر والمناسبات.', tListsD: 'العناصر: {n}، المشطوب منها: {d}',
-    tNotebooks: 'دفاتر الملاحظات', tNotebooksX: 'الدفاتر والملاحظات التي فيها.', tNotebooksD: 'الملاحظات: {n}',
-    tBudgets: 'الميزانيات', tBudgetsX: 'الميزانيات والمبالغ المضافة إليها هذا الشهر.', tBudgetsD: 'المبالغ: {n}',
-    tShared: 'المُشارَك', tSharedX: 'قوائم ودفاتر وميزانيات يستطيع شخص آخر واحد على الأقل فتحها.', tSharedD: 'المشاركات: {n}، المالكون: {p}',
-    tInvites: 'دعوات بانتظار التسجيل', tInvitesX: 'أشخاص دُعوا بالبريد ولم ينشئوا حسابًا بعد.', tInvitesD: 'مجموع الدعوات: {n}',
-    brk: 'ما الذي تغيّر في آخر 7 أيام', brkNone: 'لم يُحفظ أي تغيير في آخر 7 أيام.',
-    groups: { items: 'العناصر', notes: 'الملاحظات', budgets: 'مبالغ الميزانيات', lists: 'القوائم والدفاتر والميزانيات', sharing: 'المشاركة', other: 'الملف الشخصي' },
-    ch: 'آخر 30 يومًا', chSignups: 'التسجيلات', chActive: 'النشطون', chChanges: 'التغييرات',
-    chSumSignups: 'تسجيلًا في 30 يومًا', chSumActive: 'شخصًا في اليوم في المتوسط', chSumChanges: 'تغييرًا في 30 يومًا',
-    chX: { signups: 'الحسابات الجديدة كل يوم.', active: 'عدد الأشخاص المختلفين الذين فتحوا التطبيق كل يوم.', changes: 'ما حُفظ كل يوم.' },
-    chNone: 'لم يُعدّ بعد', chTip: '{day}: {n}', chTipNone: '{day}: لم يُعدّ بعد', today: 'اليوم', chHint: 'أشر إلى عمود أو اضغطه لترى يومه.',
-    pTitle: 'الأشخاص', pLead: 'كل من لديه حساب. افتح أي شخص لترى ما لديه ولتسجيل خروجه أو حظره أو حذفه.',
-    searchPh: 'ابحث بالاسم أو البريد', sortLbl: 'الترتيب',
-    sJoined: 'الأحدث', sSeen: 'آخر نشاط', sChanges: 'الأكثر تغييرًا', sContent: 'الأكثر قوائم', sName: 'الاسم',
-    fAll: 'الكل', fActive: 'نشطون (7 أيام)', fNew: 'جدد (30 يومًا)', fBanned: 'محظورون', fAdmins: 'مديرون',
-    colPerson: 'الشخص', colJoined: 'انضم', colSeen: 'آخر نشاط', colOwns: 'قوائم · دفاتر · ميزانيات', colChanges: 'تغييرات (7 أيام)',
-    you: 'أنت', admin: 'مدير', banned: 'محظور', notSeen: 'لا زيارة محفوظة',
-    metaLine: 'انضم {joined} · نشِط {seen}', metaLineNo: 'انضم {joined} · لا زيارة محفوظة', metaChanges: ' · تغييرات هذا الأسبوع: {n}',
-    shownOf: 'يظهر {shown} من {total}. ابحث أو اختر تصفية لتضييق النتائج.', none: 'لا أحد يطابق البحث.',
-    close: 'إغلاق', dActivity: 'النشاط', dJoined: 'انضم', dSeen: 'آخر نشاط', dChanges: 'التغييرات، آخر 7 أيام', dHas: 'ما لديه',
-    dActions: 'الإجراءات', lists: 'القوائم', items: 'العناصر', notebooks: 'الدفاتر', notes: 'الملاحظات', budgets: 'الميزانيات', amounts: 'المبالغ', sharesWith: 'يشارك مع', sharedL: 'مُشارَك',
-    bannedOn: 'حُظر {date}', reason: 'السبب: {r}',
-    signOutAll: 'خروج من كل الأجهزة', signOutBtn: 'تسجيل خروج', signOutHint: 'تنتهي جلساته على كل هاتف وحاسوب. يمكنه الدخول مجددًا.',
-    ban: 'حظر', banHint: 'يُسجَّل خروجه ولا يستطيع الدخول. تبقى قوائمه كما هي.',
-    unban: 'إلغاء الحظر', unbanHint: 'يستطيع الدخول مجددًا بكلمة المرور نفسها.',
-    del: 'حذف الحساب', delShort: 'حذف', delHint: 'تُحذف قوائمه ودفاتره وميزانياته وملاحظاته ومشاركاته. لا يمكن التراجع.',
-    protectedNote: 'لا يمكن حظر المديرين أو حذفهم من هنا. أزلهم من إعداد Admin__Emails أولًا.',
-    banTitle: 'حظر {name}؟', banText: 'يُسجَّل خروجه فورًا ولا يمكنه الدخول حتى تلغي الحظر. تبقى قوائمه كما هي.',
-    reasonLbl: 'السبب (يراه المديرون فقط)', reasonPh: 'مثلًا: رسائل مزعجة',
-    delTitle: 'حذف حساب {name}؟', delText: 'يُحذف الحساب وكل ما يملكه: قوائمه ودفاتره وميزانياته وملاحظاته ومشاركاته مع الآخرين. لا يمكن التراجع عن ذلك.',
-    delLbl: 'اكتب بريده الإلكتروني للتأكيد', cancel: 'إلغاء', delGo: 'احذف نهائيًا', banGo: 'حظر',
-    mismatch: 'هذا ليس بريده الإلكتروني.',
-    doneBan: 'تم حظر {name}', doneUnban: 'يمكن لـ{name} الدخول مجددًا', doneOut: 'تم تسجيل خروج {name} من كل الأجهزة', doneDel: 'تم حذف حساب {name}',
-    failed: 'لم ينجح ذلك. حاول مرة أخرى.',
-    lTitle: 'سجل الإدارة', lLead: 'كل حظر وإلغاء حظر وتسجيل خروج وحذف قام به مدير، الأحدث أولًا (آخر 100).',
-    acts: { ban: 'حظر', unban: 'إلغاء حظر', signout: 'تسجيل خروج من كل الأجهزة لـ', delete: 'حذف حساب' },
-    logBy: 'بواسطة {by}', noLog: 'لا شيء بعد. يظهر هنا الحظر وتسجيل الخروج والحذف.',
-    ago: { now: 'الآن', m: 'قبل {n} دقيقة', h: 'قبل {n} ساعة', d: 'قبل {n} أيام', d1: 'أمس' },
-  },
-};
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=76';
+// Every text is kept in the database (server/Texts/TextStore.cs) and can be changed in the Texts tab below.
+// The server puts this page's English and Arabic texts into the page (<script id="texts">); defaults: server/Texts/seed/admin.json.
+const T = (() => { try { const x = JSON.parse(document.getElementById('texts').textContent); if (x && x.en) return x; } catch (e) {} return { en: {}, ar: {} }; })();
 
 let lang = 'en';
 try {
@@ -453,7 +386,7 @@ try {
   lang = q === 'ar' || q === 'en' ? q : localStorage.getItem('listsLang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en');
 } catch (e) {}
 if (lang !== 'ar') lang = 'en';
-const t = (k, p = {}) => String(k.split('.').reduce((o, x) => o?.[x], T[lang]) ?? k).replace(/\{(\w+)\}/g, (_, n) => p[n] ?? '');
+const t = (k, p = {}) => String(T[lang]?.[k] ?? T.en?.[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => p[n] ?? '');
 // the singular text when a count is 1 and the language has one (key + '1'); `one` is the count that decides
 const tn = (k, one, p) => t(one === 1 && T[lang][k + '1'] ? k + '1' : k, p);
 const locale = () => lang === 'ar' ? 'ar-u-ca-gregory-nu-latn' : undefined;
@@ -511,9 +444,9 @@ async function send(path, body) {
 
 // gate: what shows instead of the admin parts. It starts as 'loading', so nothing admin-related is drawn
 // until the server has said this account is an admin (null).
-const TABS = ['overview', 'people', 'log'];
+const TABS = ['overview', 'people', 'texts', 'admins', 'log'];
 const S = {
-  me: null, stats: null, users: null, total: 0, counts: null, log: [], sel: null, q: '', filter: 'all', sort: 'joined', gate: 'loading',
+  me: null, stats: null, users: null, texts: null, xPage: 'all', xq: '', admins: null, total: 0, counts: null, log: [], sel: null, q: '', filter: 'all', sort: 'joined', gate: 'loading',
   tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', metric: 'signups',
 };
 
@@ -547,6 +480,7 @@ function renderGate() {
 function renderTabs() {
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === S.tab));
   $('overview').hidden = S.tab !== 'overview'; $('peopleTab').hidden = S.tab !== 'people'; $('logTab').hidden = S.tab !== 'log';
+  $('textsTab').hidden = S.tab !== 'texts'; $('adminsTab').hidden = S.tab !== 'admins';
   $('peopleN').textContent = S.stats ? num(S.stats.people.total) : '';
 }
 
@@ -779,12 +713,12 @@ function confirmDelete(u) {
 }
 
 // ---- admin log ----
-const LOG_IC = { ban: 'ban', unban: 'ok', signout: 'out', delete: 'bin' };
+const LOG_IC = { ban: 'ban', unban: 'ok', signout: 'out', delete: 'bin', 'admin.add': 'ok', 'admin.remove': 'out' };
 function renderLog() {
   const box = $('log');
   if (!S.log.length) { box.innerHTML = `<div class="empty">${esc(t('noLog'))}</div>`; return; }
   box.innerHTML = S.log.map(e => {
-    const what = `${esc(t('acts.' + e.action) || e.action)} <b class="bdi">${esc(e.name || e.email)}</b>`
+    const what = `${esc(t('acts.' + e.action) || e.action)} <b class="bdi">${esc(e.action === 'text' ? e.detail : e.name || e.email)}</b>`
       + (e.detail && e.action === 'ban' ? ` <span class="sub">(${esc(e.detail)})</span>` : '');
     return `<div class="entry"><span class="lic ${esc(e.action)}">${svg(LOG_IC[e.action] || 'info')}</span>
       <div class="body"><div>${what}</div><div class="by">${esc(t('logBy', { by: '\u0001' })).replace('\u0001', `<span class="ltr">${esc(e.by)}</span>`)}</div></div>
@@ -792,10 +726,155 @@ function renderLog() {
   }).join('');
 }
 
+
+// ---- texts: every English and Arabic word of the app, website, terms, help chat and this page ----
+const X_PAGES = ['app', 'site', 'terms', 'help', 'admin'];
+const X_SHOWN = 150;
+// the texts and admins tabs load when first opened (and again after Refresh)
+async function loadTab() {
+  try {
+    if (S.gate) return;
+    if (S.tab === 'texts' && !S.texts) { S.texts = (await api('admin/texts')).pages; renderTexts(); }
+    if (S.tab === 'admins' && !S.admins) { S.admins = await api('admin/admins'); renderAdmins(); }
+  } catch (e) { toast(t('failed'), true); }
+}
+const xNorm = v => String(v).toLowerCase();
+function xRows() {
+  const q = xNorm(S.xq), rows = [];
+  for (const p of S.texts || []) {
+    if (S.xPage !== 'all' && S.xPage !== 'edited' && S.xPage !== p.page) continue;
+    for (const e of p.texts) {
+      const edited = e.en !== e.defaultEn || e.ar !== e.defaultAr;
+      if (S.xPage === 'edited' && !edited) continue;
+      if (q && !(xNorm(e.key).includes(q) || xNorm(e.en).includes(q) || xNorm(e.ar).includes(q))) continue;
+      rows.push({ ...e, page: p.page, edited });
+    }
+  }
+  return rows;
+}
+function renderTexts() {
+  const chips = $('xChips'), box = $('texts-list');
+  if (!S.texts) return;
+  const all = S.texts.reduce((n, p) => n + p.texts.length, 0);
+  const editedN = S.texts.reduce((n, p) => n + p.texts.filter(e => e.en !== e.defaultEn || e.ar !== e.defaultAr).length, 0);
+  const chip = (id, label, n) => `<button type="button" class="chip" data-x="${id}" aria-pressed="${S.xPage === id}">${esc(label)}<span class="n">${num(n)}</span></button>`;
+  chips.innerHTML = chip('all', t('xAll'), all) + X_PAGES.map(p => chip(p, t('xPage.' + p), S.texts.find(x => x.page === p)?.texts.length || 0)).join('')
+    + chip('edited', t('xEditedOnly'), editedN);
+  for (const b of chips.querySelectorAll('.chip')) b.onclick = () => { S.xPage = b.dataset.x; renderTexts(); };
+  const rows = xRows();
+  if (!rows.length) { box.innerHTML = `<div class="empty">${esc(t('xNone'))}</div>`; return; }
+  box.innerHTML = rows.slice(0, X_SHOWN).map((e, i) => `<button type="button" class="xrow" data-i="${i}">
+      <span class="xkey"><span class="ltr">${esc(e.key)}</span><span class="xpg">${esc(t('xPage.' + e.page))}</span>${e.edited ? `<span class="tag">${esc(t('xEdited'))}</span>` : ''}</span>
+      <span class="xen" dir="ltr" lang="en">${esc(e.en)}</span>
+      <span class="xar" dir="rtl" lang="ar">${esc(e.ar || e.en)}</span>
+    </button>`).join('')
+    + (rows.length > X_SHOWN ? `<div class="more">${esc(t('xShownOf', { shown: num(X_SHOWN), total: num(rows.length) }))}</div>` : '');
+  for (const b of box.querySelectorAll('.xrow')) b.onclick = () => editText(rows[+b.dataset.i]);
+}
+const placeholders = s => [...new Set((String(s).match(/\{\w+\}/g) || []))];
+function editText(e) {
+  const wrap = document.createElement('div'); wrap.className = 'sheet';
+  const keep = [...new Set([...placeholders(e.defaultEn), ...placeholders(e.defaultAr)])];
+  wrap.innerHTML = `<form class="box xbox" role="dialog" aria-modal="true" aria-labelledby="xT">
+      <h3 id="xT">${esc(t('xEditTitle'))}</h3>
+      <p class="xmeta"><span class="ltr">${esc(e.key)}</span> · ${esc(t('xPage.' + e.page))}${e.at ? ' · ' + esc(t('xChangedBy', { when: ago(e.at), by: e.by || '' })) : ''}</p>
+      ${keep.length ? `<p class="xkeep">${esc(t('xKeep', { list: keep.join(' ') }))}</p>` : ''}
+      <label for="xEnIn">${esc(t('xEn'))}</label><textarea id="xEnIn" dir="ltr" lang="en" rows="3" maxlength="5000"></textarea>
+      ${e.en !== e.defaultEn ? `<p class="xorig" dir="ltr">${esc(t('xOriginal', { text: e.defaultEn }))}</p>` : ''}
+      <label for="xArIn">${esc(t('xAr'))} <span class="sub">${esc(t('xArHint'))}</span></label><textarea id="xArIn" dir="rtl" lang="ar" rows="3" maxlength="5000"></textarea>
+      ${e.ar !== e.defaultAr ? `<p class="xorig" dir="rtl">${esc(t('xOriginal', { text: e.defaultAr }))}</p>` : ''}
+      <div class="err" id="xErr" role="alert"></div>
+      <div class="row">${e.edited ? `<button type="button" class="btn" id="xReset">${esc(t('xReset'))}</button><span class="grow"></span>` : ''}
+        <button type="button" class="btn" id="xNo">${esc(t('cancel'))}</button>
+        <button type="submit" class="btn primary" id="xGo">${esc(t('save'))}</button></div>
+    </form>`;
+  const en = wrap.querySelector('#xEnIn'), ar = wrap.querySelector('#xArIn');
+  en.value = e.en; ar.value = e.ar;
+  for (const a of [en, ar]) { a.style.height = 'auto'; a.oninput = () => { a.style.height = 'auto'; a.style.height = Math.min(a.scrollHeight + 2, innerHeight * 0.32) + 'px'; wrap.querySelector('#xErr').textContent = ''; }; }
+  const close = () => { wrap.remove(); removeEventListener('keydown', keys, true); };
+  const keys = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+  addEventListener('keydown', keys, true);
+  wrap.onclick = ev => { if (ev.target === wrap) close(); };
+  wrap.querySelector('#xNo').onclick = close;
+  const go = wrap.querySelector('#xGo');
+  const save = async (enV, arV, button) => {
+    const idle = busyButton(button, t('busySave'));
+    try {
+      const saved = await api('admin/texts', { page: e.page, key: e.key, en: enV, ar: arV });
+      const list = S.texts.find(p => p.page === e.page).texts, i = list.findIndex(x => x.key === e.key);
+      list[i] = saved; idle(); close(); renderTexts(); toast(t('xSaved'));
+      if (e.page === 'admin') { T.en[e.key] = saved.en; T.ar[e.key] = saved.ar || saved.en; render(); }
+    } catch (err) {
+      idle();
+      wrap.querySelector('#xErr').textContent = err.code === 'placeholders' ? t('xErrPh', { list: keep.join(' ') })
+        : err.code === 'html' ? t('xErrHtml') : err.code === 'invalid-argument' ? t('xErrEmpty') : t('failed');
+    }
+  };
+  wrap.querySelector('form').onsubmit = ev => { ev.preventDefault(); save(en.value, ar.value, go); };
+  const reset = wrap.querySelector('#xReset');
+  if (reset) reset.onclick = () => save(e.defaultEn, e.defaultAr, reset);
+  document.body.appendChild(wrap);
+  for (const a of [en, ar]) a.oninput();
+  en.focus();
+}
+let xTimer;
+$('xq').oninput = ev => { clearTimeout(xTimer); xTimer = setTimeout(() => { S.xq = ev.target.value.trim(); renderTexts(); }, 150); };
+$('xSearchForm').onsubmit = ev => { ev.preventDefault(); S.xq = $('xq').value.trim(); renderTexts(); };
+
+// ---- admins: kept in the database; a super admin adds and removes them ----
+function renderAdmins() {
+  const box = $('admins'), add = $('adminAdd');
+  if (!S.admins) return;
+  box.innerHTML = S.admins.admins.map(a => `<div class="arow">
+      <span class="av" aria-hidden="true">${esc(initials(a.name, a.email))}</span>
+      <span class="who"><b><span class="bdi">${esc(a.name || a.email)}</span>${a.super ? `<span class="tag">${esc(t('aSuper'))}</span>` : `<span class="tag">${esc(t('admin'))}</span>`}${a.email === S.me?.email ? `<span class="tag">${esc(t('you'))}</span>` : ''}</b>
+        <div class="em">${esc(a.email)}</div>
+        <div class="meta">${a.hasAccount ? '' : esc(t('aNoAccount'))}${a.at ? (a.hasAccount ? '' : ' · ') + esc(t('aAddedBy', { when: ago(a.at), by: a.by || '' })) : ''}</div></span>
+      ${S.admins.canManage && !a.super ? `<button type="button" class="btn danger" data-rm="${esc(a.email)}"><i class="ic bin"></i>${esc(t('aRemove'))}</button>` : ''}
+    </div>`).join('');
+  for (const b of box.querySelectorAll('[data-rm]')) b.onclick = () => removeAdmin(b.dataset.rm);
+  if (!S.admins.canManage) { add.innerHTML = `<p class="note">${esc(t('aOnlySuper'))}</p>`; return; }
+  add.innerHTML = `<form class="card addadmin" id="addAdminForm" novalidate>
+      <label for="addAdminIn">${esc(t('aAddLbl'))}</label>
+      <div class="addrow"><input id="addAdminIn" type="email" dir="ltr" inputmode="email" autocomplete="off" placeholder="name@example.com" maxlength="254">
+        <button type="submit" class="btn primary" id="addAdminGo">${esc(t('aAdd'))}</button></div>
+      <div class="err" id="addAdminErr" role="alert"></div>
+    </form><p class="note">${esc(t('aSuperNote'))}</p>`;
+  const input = $('addAdminIn');
+  input.oninput = () => { $('addAdminErr').textContent = ''; };
+  $('addAdminForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const email = input.value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('addAdminErr').textContent = t('aErrEmail'); return; }
+    const idle = busyButton($('addAdminGo'), t('aAdding'));
+    try {
+      await api('admin/admins', { email });
+      S.admins = await api('admin/admins'); idle(); renderAdmins(); toast(t('aDoneAdd', { email }));
+      S.log = (await api('admin/log')).entries; renderLog();
+    } catch (err) {
+      idle();
+      $('addAdminErr').textContent = err.code === 'already-admin' ? t('aErrAlready') : err.code === 'invalid-email' ? t('aErrEmail') : t('failed');
+    }
+  };
+}
+function removeAdmin(email) {
+  sheet({ title: t('aRemoveTitle', { email }), text: t('aRemoveText'), label: t('delLbl'), placeholder: email, ltr: true,
+    goLabel: `<i class="ic bin"></i>${esc(t('aRemove'))}`, goClass: 'danger solid', busyLabel: t('aRemoving'),
+    check: v => v.trim().toLowerCase() === email,
+    run: async () => {
+      try {
+        await api('admin/admins/remove', { email });
+        S.admins = await api('admin/admins'); renderAdmins(); toast(t('aDoneRemove', { email }));
+        S.log = (await api('admin/log')).entries; renderLog();
+        return true;
+      } catch (err) { toast(t('failed'), true); return false; }
+    } });
+}
+
 setBusyText(k => t({ save: 'busySave', load: 'busyLoad', work: 'busyWork', slow: 'busySlow' }[k]));
 function render() {
   renderStatic(); renderGate();
-  if (!S.gate) { renderTabs(); renderStats(); renderPeople(); renderLog(); if (S.sel) renderDrawer(); }
+  if (!S.gate) { renderTabs(); renderStats(); renderPeople(); renderTexts(); renderAdmins(); renderLog(); if (S.sel) renderDrawer(); }
 }
 
 async function loadPeople() {
@@ -815,6 +894,9 @@ async function load() {
     S.stats = stats; S.log = log.entries; S.gate = null;
     render();
     await loadPeople();
+    if (S.texts) S.texts = null;
+    if (S.admins) S.admins = null;
+    await loadTab();
   } catch (e) {
     if (!e.status) console.warn('admin page:', e);
     S.gate = e.status === 401 ? 'signin' : e.status === 403 ? 'admin' : 'offline';
@@ -823,7 +905,7 @@ async function load() {
 }
 
 function setTab(tab, push = true) {
-  S.tab = tab; renderTabs();
+  S.tab = tab; renderTabs(); loadTab();
   if (push) history.replaceState(null, '', tab === 'overview' ? location.pathname + location.search : '#' + tab);
 }
 for (const b of document.querySelectorAll('.tab')) b.onclick = () => setTab(b.dataset.tab);
