@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=76$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=77$/);
   await close(p);
 });
 
@@ -112,7 +112,7 @@ test('AUTH-03 sign-up needs the Terms ticked; the links open the terms page; sig
   // both links open the terms page in a new tab, so the form stays filled in
   const [terms] = await Promise.all([p.context().waitForEvent('page'), p.click('#aTermsLbl a >> nth=0')]);
   await terms.waitForLoadState();
-  assert.match(await terms.locator('#en h1').innerText(), /Terms of use/);
+  assert.match(await terms.locator('#doc h1').innerText(), /Terms of use/);
   assert.equal(await terms.locator('#privacy').isVisible(), true);
   await terms.close();
   assert.equal(await p.inputValue('#aName'), 'Tala');
@@ -130,8 +130,8 @@ test('AUTH-04 the terms page and sign-up box in Arabic', async () => {
   assert.match(await p.getAttribute('#aTermsLbl a >> nth=0', 'href'), /terms\/\?lang=ar/);
   await p.goto(BASE + '/terms/?lang=ar');
   assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
-  assert.equal(await p.locator('#ar h1').isVisible(), true);
-  assert.equal(await p.locator('#en').isVisible(), false);
+  assert.equal(await p.locator('#doc h1').innerText(), 'شروط الاستخدام والخصوصية');
+  assert.match(await p.locator('#privacy h2').innerText(), /ملاحظة الخصوصية/);
   await close(p);
 });
 

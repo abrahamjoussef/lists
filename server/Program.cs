@@ -7,6 +7,7 @@ using SharedLists;
 using SharedLists.Auth;
 using SharedLists.Data;
 using SharedLists.Help;
+using SharedLists.Texts;
 
 // The app's files are copied next to the binary (see SharedLists.csproj), so serve from there
 // both when running locally and on Azure.
@@ -36,7 +37,10 @@ else
     services.AddSingleton<IAccountStore, InMemoryAccountStore>();
 }
 services.AddSingleton<Rules>();
-services.AddSingleton<Admins>();   // Admin:Emails, see Admin.cs
+services.AddSingleton<Admins>();   // who is an admin, kept in the database (see Admin.cs)
+services.AddHostedService(sp => sp.GetRequiredService<Admins>());
+services.AddSingleton<TextStore>();   // every English and Arabic text, kept in the database (Texts/Texts.cs)
+services.AddHostedService(sp => sp.GetRequiredService<TextStore>());
 services.AddSingleton<Activity>();   // who used the app and what changed, per day, for the admin page
 
 // ---- accounts ----
@@ -51,6 +55,8 @@ services.AddAuthentication(SessionAuthHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>(SessionAuthHandler.SchemeName, null);
 services.AddAuthorization();
 services.AddSignalR();
+// the four pages carry their texts (Texts/PageTexts.cs), so send them compressed; only HTML, nothing with personal data
+services.AddResponseCompression(o => { o.EnableForHttps = true; o.MimeTypes = ["text/html"]; });
 
 // at most Auth:AttemptsPerMinute (20) sign-in, sign-up or reset attempts a minute from one address
 services.AddRateLimiter(o =>
@@ -92,6 +98,10 @@ app.Use(async (ctx, next) =>
 });
 
 app.MapGet("/healthz", () => Results.Text("ok"));
+
+// the app, admin/, about/ and terms/ with their words from the database (Texts/PageTexts.cs)
+app.UseResponseCompression();
+app.UsePageTexts(app.Environment.WebRootPath);
 
 // /about -> /about/ so the page's relative links resolve, then index.html for folders
 app.UseDefaultFiles();

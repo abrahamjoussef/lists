@@ -1,5 +1,5 @@
 // List types: each type has its own sections, words used to guess a section, and suggested items.
-// 'shopping' keeps the original supermarket sections (defined in app.js / translations.js).
+// 'shopping' keeps the original supermarket sections (their names are texts, see translations.js).
 
 export const TYPES = {
   shopping: { e:'🛒', icon:'🛒', qty:true },
@@ -83,36 +83,4 @@ export const SHOP_SUG = {
   ar:[['حليب','dairy'],['خبز','bakery'],['بيض','dairy'],['رز','pantry'],['دجاج','meat'],['طماطم','produce'],['بصل','produce'],['ماء','drinks'],['لبن','dairy'],['تمر','produce'],['شاي','pantry'],['مناديل','household']]
 };
 
-// words that change with the list type
-export const TYPE_TEXT = {
-  en:{
-    type_shopping:'Shopping', type_todo:'To-do', type_packing:'Packing', type_event:'Event', type_general:'Other', type_notes:'Notes', type_budget:'Budget',
-    listType:'List type', suggestions:'Suggestions',
-    cat_t_home:'Home', cat_t_errands:'Errands', cat_t_work:'Work', cat_t_calls:'Calls & appointments', cat_t_bills:'Bills',
-    cat_p_docs:'Documents & money', cat_p_clothes:'Clothes', cat_p_toiletries:'Toiletries', cat_p_tech:'Electronics', cat_p_meds:'Medicines', cat_p_kids:'Kids',
-    cat_e_food:'Food', cat_e_drinks:'Drinks', cat_e_decor:'Decoration', cat_e_guests:'Guests', cat_e_tasks:'Tasks', cat_e_gifts:'Gifts',
-    cat_general_other:'Items',
-    summary_todo:'{todo} to do · {done} done', summary_packing:'{todo} to pack · {done} packed', summary_event:'{todo} to prepare · {done} ready', summary_general:'{todo} left · {done} done',
-    tabTick_todo:'Do', tabTick_packing:'Pack', tabTick_event:'Prepare', tabTick_general:'Check',
-    addPlaceholder_todo:'Add a task… e.g. Pay the rent - before the 5th', addPlaceholder_packing:'Add something to pack… e.g. 3 shirts', addPlaceholder_event:'Add something… e.g. Cake - chocolate, for 12', addPlaceholder_general:'Add an item…',
-    inCart_todo:'Done ({n})', inCart_packing:'Packed ({n})', inCart_event:'Ready ({n})', inCart_general:'Done ({n})',
-    allDone_todo:'All done! Nothing left to do.', allDone_packing:'All packed — have a good trip!', allDone_event:'Everything is ready!', allDone_general:'All done!',
-    statTrips_todo:'days', statTrips_packing:'days', statTrips_event:'days', statTrips_general:'days',
-    statTop_todo:'most done', statTop_packing:'most packed', statTop_event:'most used', statTop_general:'most added'
-  },
-  ar:{
-    type_shopping:'تسوق', type_todo:'مهام', type_packing:'تجهيز سفر', type_event:'مناسبة', type_general:'أخرى', type_notes:'ملاحظات', type_budget:'ميزانية',
-    listType:'نوع القائمة', suggestions:'اقتراحات',
-    cat_t_home:'البيت', cat_t_errands:'مشاوير', cat_t_work:'العمل', cat_t_calls:'اتصالات ومواعيد', cat_t_bills:'فواتير',
-    cat_p_docs:'وثائق ونقود', cat_p_clothes:'ملابس', cat_p_toiletries:'أدوات العناية', cat_p_tech:'إلكترونيات', cat_p_meds:'أدوية', cat_p_kids:'الأطفال',
-    cat_e_food:'أكل', cat_e_drinks:'مشروبات', cat_e_decor:'زينة', cat_e_guests:'الضيوف', cat_e_tasks:'مهام', cat_e_gifts:'هدايا',
-    cat_general_other:'العناصر',
-    summary_todo:'المتبقي {todo} · تم {done}', summary_packing:'المتبقي {todo} · في الشنطة {done}', summary_event:'المتبقي {todo} · جاهز {done}', summary_general:'المتبقي {todo} · تم {done}',
-    tabTick_todo:'إنجاز', tabTick_packing:'تجهيز', tabTick_event:'تحضير', tabTick_general:'تحديد',
-    addPlaceholder_todo:'أضف مهمة… مثال: دفع الإيجار - قبل يوم ٥', addPlaceholder_packing:'أضف شيئًا للشنطة… مثال: ٣ قمصان', addPlaceholder_event:'أضف شيئًا… مثال: كيك - شوكولاتة لـ١٢ شخص', addPlaceholder_general:'أضف عنصرًا…',
-    inCart_todo:'تم ({n})', inCart_packing:'في الشنطة ({n})', inCart_event:'جاهز ({n})', inCart_general:'تم ({n})',
-    allDone_todo:'تم! لا توجد مهام متبقية.', allDone_packing:'كل شيء في الشنطة — رحلة سعيدة!', allDone_event:'كل شيء جاهز!', allDone_general:'تم كل شيء!',
-    statTrips_todo:'أيام', statTrips_packing:'أيام', statTrips_event:'أيام', statTrips_general:'أيام',
-    statTop_todo:'الأكثر إنجازًا', statTop_packing:'الأكثر تجهيزًا', statTop_event:'الأكثر استخدامًا', statTop_general:'الأكثر إضافة'
-  }
-};
+// the words that change with the list type (type_*, cat_*, summary_* …) are texts like any other: see translations.js

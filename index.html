@@ -7,16 +7,18 @@
 if (location.hostname.endsWith('github.io')) location.replace('https://sharedlists.azurewebsites.net/' + location.search + location.hash);
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tickwise</title>
+<title data-i18n="docTitle"></title>
+<!-- this page's English and Arabic texts, put in by the server from the database (server/Texts/PageTexts.cs) -->
+<script type="application/json" id="texts"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0284c7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tickwise">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=76">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=76">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=76">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=77">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=77">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=77">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -36,15 +38,15 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
 @media (prefers-color-scheme: dark){#splash{background:#121714;color:#97a69c}#splash .sp-name{color:#eef3ef}}
 @media (prefers-reduced-motion: reduce){#splash .sp-dots i{animation:none;opacity:.7}}
 </style>
-<link rel="stylesheet" href="styles.css?v=76">
-<script src="scripts/themes.js?v=76"></script>
+<link rel="stylesheet" href="styles.css?v=77">
+<script src="scripts/themes.js?v=77"></script>
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite">
-  <img class="sp-logo" data-theme-icon src="icons/icon.svg?v=76" alt="" width="84" height="84">
-  <div class="sp-name">Tickwise</div>
+  <img class="sp-logo" data-theme-icon src="icons/icon.svg?v=77" alt="" width="84" height="84">
+  <div class="sp-name" data-i18n="docTitle"></div>
   <div class="sp-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="sp-slow" id="spSlow">The server is waking up. This can take up to 30 seconds.</div>
+  <div class="sp-slow" id="spSlow" data-i18n="busySlow"></div>
 </div>
 <script>
 (function(){
@@ -53,8 +55,11 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
   var el = document.getElementById('splash');
   if (ar === 'ar') {
     el.dir = 'rtl';
-    el.querySelector('.sp-name').textContent = 'تيكوايز';
-    document.getElementById('spSlow').textContent = 'الخادم يستيقظ الآن. قد يستغرق ذلك حتى 30 ثانية.';
+    try {
+      var tx = JSON.parse(document.getElementById('texts').textContent).ar;
+      el.querySelector('.sp-name').textContent = tx.docTitle;
+      document.getElementById('spSlow').textContent = tx.busySlow;
+    } catch (e) {}
   }
   setTimeout(function(){ if (el.isConnected) el.classList.add('slow'); }, 4500);
 })();
@@ -63,12 +68,12 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
   <div class="top">
     <div>
       <h1 id="title">📋 My Lists</h1>
-      <div class="sub" id="summary" data-i18n="loading">Loading…</div>
+      <div class="sub" id="summary" data-i18n="loading"></div>
     </div>
     <div class="mode">
-      <button id="mPlan" class="on" data-i18n="tabList">List</button>
-      <button id="mTick" data-i18n="tabTick">Shop</button>
-      <button id="mHist" data-i18n="tabHistory">History</button>
+      <button id="mPlan" class="on" data-i18n="tabList"></button>
+      <button id="mTick" data-i18n="tabTick"></button>
+      <button id="mHist" data-i18n="tabHistory"></button>
     </div>
   </div>
   <div class="progress"><i id="bar"></i></div>
@@ -80,65 +85,65 @@ if (location.hostname.endsWith('github.io')) location.replace('https://sharedlis
   <form class="addrow" id="addForm" autocomplete="off">
     <input id="addInput" placeholder="Add an item… e.g. 2 milk - 1 L" data-i18n-ph="addPlaceholder" enterkeyhint="done">
     <input id="addAmount" class="amount-in hidden" inputmode="decimal" placeholder="Amount" data-i18n-ph="addAmountPh" data-i18n-aria="amount" enterkeyhint="done">
-    <button type="submit" data-i18n="add">Add</button>
+    <button type="submit" data-i18n="add"></button>
   </form>
   <div class="catpick" id="catPick"></div>
 </div>
 
 <div class="sheet hidden" id="sheet">
   <div class="box">
-    <h3 id="eTitle" data-i18n="editTitle">Edit item</h3>
-    <label data-i18n="name">Name</label><input id="eName">
-    <div id="eAmountBox" class="hidden"><label for="eAmount" data-i18n="amount">Amount</label><input id="eAmount" inputmode="decimal"></div>
-    <label data-i18n="note">Description (brand, size, details)</label><input id="eNote" maxlength="120" placeholder="e.g. lactose free, 1 L" data-i18n-ph="descPh">
-    <div id="eCatsBox"><label data-i18n="section">Section</label><div class="chips" id="eCats" style="padding-left:0"></div></div>
+    <h3 id="eTitle" data-i18n="editTitle"></h3>
+    <label data-i18n="name"></label><input id="eName">
+    <div id="eAmountBox" class="hidden"><label for="eAmount" data-i18n="amount"></label><input id="eAmount" inputmode="decimal"></div>
+    <label data-i18n="note"></label><input id="eNote" maxlength="120" placeholder="e.g. lactose free, 1 L" data-i18n-ph="descPh">
+    <div id="eCatsBox"><label data-i18n="section"></label><div class="chips" id="eCats" style="padding-left:0"></div></div>
     <div class="row">
-      <button class="danger" id="eDel" data-i18n="delete">Delete</button>
-      <button id="eCancel" data-i18n="cancel">Cancel</button>
-      <button class="primary" id="eSave" data-i18n="save">Save</button>
+      <button class="danger" id="eDel" data-i18n="delete"></button>
+      <button id="eCancel" data-i18n="cancel"></button>
+      <button class="primary" id="eSave" data-i18n="save"></button>
     </div>
   </div>
 </div>
 
 <div id="auth" class="hidden">
   <div class="hero">
-    <button type="button" class="lang-btn" id="landLang" data-i18n="langSwitch">عربي</button>
-    <img class="logo" data-theme-icon src="icons/icon.svg?v=76" alt="" width="76" height="76">
-    <h2 data-i18n="heroTitle">Welcome to Tickwise</h2>
-    <p data-i18n="heroText">Lists, notes and budgets you share with the people you choose. Everyone sees every change right away.</p>
-    <a class="hero-cta" id="heroCta" href="#authForm" data-i18n="getStarted">Get started — it’s free</a>
-    <button type="button" class="hero-signin" id="heroSignin" data-i18n="haveAccount">I already have an account</button>
-    <a class="hero-site" id="heroSite" href="about/" data-i18n="siteLink">▶ Watch the demo &amp; learn more</a>
-    <div class="invite hidden" id="inviteNote" data-i18n="invited">You've been invited to a shared list 💚</div>
+    <button type="button" class="lang-btn" id="landLang" data-i18n="langSwitch"></button>
+    <img class="logo" data-theme-icon src="icons/icon.svg?v=77" alt="" width="76" height="76">
+    <h2 data-i18n="heroTitle"></h2>
+    <p data-i18n="heroText"></p>
+    <a class="hero-cta" id="heroCta" href="#authForm" data-i18n="getStarted"></a>
+    <button type="button" class="hero-signin" id="heroSignin" data-i18n="haveAccount"></button>
+    <a class="hero-site" id="heroSite" href="about/" data-i18n="siteLink"></a>
+    <div class="invite hidden" id="inviteNote" data-i18n="invited"></div>
   </div>
   <div class="features" aria-label="App features">
-    <div class="feature"><span aria-hidden="true">🤝</span><div><b data-i18n="f1t">Shared live</b><small data-i18n="f1d">Share a list with family or friends. When someone adds or ticks an item, everyone sees it on their phone at once.</small></div></div>
-    <div class="feature"><span aria-hidden="true">📋</span><div><b data-i18n="f2t">Lists of every kind</b><small data-i18n="f2d">Shopping, to-dos, packing, events and more. Type “2 milk” and the amount is understood for you.</small></div></div>
-    <div class="feature"><span aria-hidden="true">✅</span><div><b data-i18n="f3t">Tick off together</b><small data-i18n="f3d">Big buttons for the shop or the day. Ticked items move to History, so you can add them again in one tap.</small></div></div>
-    <div class="feature"><span aria-hidden="true">🗂️</span><div><b data-i18n="f4t">Sorted for you</b><small data-i18n="f4d">Items fall into sections like Dairy, Bakery or Pantry by themselves, and you can pick another section as you add one.</small></div></div>
-    <div class="feature"><span aria-hidden="true">📓</span><div><b data-i18n="f5t">Notebooks</b><small data-i18n="f5d">Write notes for plans, schedules or ideas. Every change is saved as a version, and you can bring an old one back.</small></div></div>
-    <div class="feature"><span aria-hidden="true">💰</span><div><b data-i18n="f6t">Budgets</b><small data-i18n="f6d">Add what you spend and see it add up against a monthly limit. Start a new month and the old one stays in History.</small></div></div>
-    <div class="feature"><span aria-hidden="true">🔐</span><div><b data-i18n="f7t">You choose who sees what</b><small data-i18n="f7d">For each list, notebook or budget, give each person View or Edit, or nothing. Change it any time.</small></div></div>
-    <div class="feature"><span aria-hidden="true">🌐</span><div><b data-i18n="f8t">Arabic &amp; English</b><small data-i18n="f8d">Switch language any time. Arabic gets a full right-to-left layout and Arabic digits. Pick your colour too.</small></div></div>
+    <div class="feature"><span aria-hidden="true">🤝</span><div><b data-i18n="f1t"></b><small data-i18n="f1d"></small></div></div>
+    <div class="feature"><span aria-hidden="true">📋</span><div><b data-i18n="f2t"></b><small data-i18n="f2d"></small></div></div>
+    <div class="feature"><span aria-hidden="true">✅</span><div><b data-i18n="f3t"></b><small data-i18n="f3d"></small></div></div>
+    <div class="feature"><span aria-hidden="true">🗂️</span><div><b data-i18n="f4t"></b><small data-i18n="f4d"></small></div></div>
+    <div class="feature"><span aria-hidden="true">📓</span><div><b data-i18n="f5t"></b><small data-i18n="f5d"></small></div></div>
+    <div class="feature"><span aria-hidden="true">💰</span><div><b data-i18n="f6t"></b><small data-i18n="f6d"></small></div></div>
+    <div class="feature"><span aria-hidden="true">🔐</span><div><b data-i18n="f7t"></b><small data-i18n="f7d"></small></div></div>
+    <div class="feature"><span aria-hidden="true">🌐</span><div><b data-i18n="f8t"></b><small data-i18n="f8d"></small></div></div>
   </div>
   <div class="authcard">
     <form class="box" id="authForm" novalidate>
       <h3 id="aTitle">Create your account</h3>
       <p class="hint" id="aHint">It takes 30 seconds.</p>
-      <div id="nameWrap"><label for="aName" data-i18n="yourName">Your name</label><input id="aName" autocomplete="name" placeholder="e.g. Sara" data-i18n-ph="namePh"></div>
-      <label for="aEmail" data-i18n="email">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
-      <label for="aPass" data-i18n="password">Password</label><input id="aPass" type="password" autocomplete="new-password" placeholder="At least 6 characters" data-i18n-ph="passPh">
-      <div id="pass2Wrap"><label for="aPass2" data-i18n="confirmPass">Confirm password</label><input id="aPass2" type="password" autocomplete="new-password" placeholder="Type your password again" data-i18n-ph="confirmPassPh"></div>
+      <div id="nameWrap"><label for="aName" data-i18n="yourName"></label><input id="aName" autocomplete="name" placeholder="e.g. Sara" data-i18n-ph="namePh"></div>
+      <label for="aEmail" data-i18n="email"></label><input id="aEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+      <label for="aPass" data-i18n="password"></label><input id="aPass" type="password" autocomplete="new-password" placeholder="At least 6 characters" data-i18n-ph="passPh">
+      <div id="pass2Wrap"><label for="aPass2" data-i18n="confirmPass"></label><input id="aPass2" type="password" autocomplete="new-password" placeholder="Type your password again" data-i18n-ph="confirmPassPh"></div>
       <div id="termsWrap" class="terms-row"><input id="aTerms" type="checkbox"><label for="aTerms" id="aTermsLbl"></label></div>
       <div class="auth-alert hidden" id="aErr" role="alert"></div>
       <button class="go" id="aGo" type="submit">Register</button>
       <div class="switch" id="aSwitch"></div>
     </form>
-    <p class="legal" id="landLegal"><a href="terms/" target="_blank" rel="noopener" data-i18n="termsLink">Terms of use</a> · <a href="terms/#privacy" target="_blank" rel="noopener" data-i18n="privacyLink">Privacy note</a></p>
+    <p class="legal" id="landLegal"><a href="terms/" target="_blank" rel="noopener" data-i18n="termsLink"></a> · <a href="terms/#privacy" target="_blank" rel="noopener" data-i18n="privacyLink"></a></p>
   </div>
 </div>
 
-<script type="module" src="scripts/app.js?v=76"></script>
+<script type="module" src="scripts/app.js?v=77"></script>
 <script>
 // install to home screen + open offline (see sw.js)
 if ('serviceWorker' in navigator) {

@@ -6,10 +6,13 @@
 //  - busyButton(button, 'Signing in…') puts a spinner and a label inside the button that started the action.
 //    While a button says what's happening, the pill stays away until the wait gets long.
 const SHOW_AFTER = 700, SLOW_AFTER = 4500;
-const DEFAULT_TEXT = { save: 'Saving…', load: 'Loading…', work: 'Still working…', slow: 'The server is waking up. This can take up to 30 seconds.' };
+// until the page calls setBusyText: the page's own texts (put in by the server, see server/Texts/PageTexts.cs)
+const PAGE_TEXT = (() => { try { return JSON.parse(document.getElementById('texts').textContent); } catch (e) { return null; } })();
+const KEYS = { save: 'busySave', load: 'busyLoad', work: 'busyWork', slow: 'busySlow' };
+const DEFAULT_TEXT = k => { const l = document.documentElement.lang === 'ar' ? 'ar' : 'en'; return PAGE_TEXT?.[l]?.[KEYS[k]] ?? PAGE_TEXT?.en?.[KEYS[k]] ?? ''; };
 const pending = new Map();   // id -> {kind: 'save'|'load', at}
 let seq = 0, buttons = 0, ticker = null, pill = null, shown = '';
-let text = k => DEFAULT_TEXT[k];
+let text = DEFAULT_TEXT;
 
 /** Sets the words the pill uses: fn('save'|'load'|'work'|'slow') -> text. */
 export function setBusyText(fn) { text = fn; shown = ''; update(); }
