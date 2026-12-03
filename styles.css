@@ -839,3 +839,53 @@ main.railed.tick .name{font-size:17.5px}
 main.railed.tick .item{min-height:58px}
 main.railed .label{margin-inline:4px}
 @media (prefers-color-scheme: dark){ main.railed .group .gh{color:color-mix(in srgb,var(--c,var(--green)) 75%,#fff)} }
+/* v81: the list bar is one switcher (open list, its kind and what's left, ▾ opens All lists), then ✎ and + New:
+   no row of names scrolling sideways */
+.listbar{display:flex;align-items:center;gap:8px;padding:8px;overflow:visible}
+.ls-switch{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:14px;
+  background:var(--bg);color:var(--ink);font-size:16px;text-align:start}
+.ls-switch::after{display:none}
+.ls-switch .em{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--green) 14%,var(--card))}
+.sw-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.sw-t .ln{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-t .tag{margin:0}
+.sw-sub{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-sub:empty{display:none}
+.ls-switch .ls-n{flex:none;margin:0;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--card);border:1px solid var(--line);
+  font-size:12px;font-weight:800;color:var(--muted);display:grid;place-items:center}
+.sw-chev{flex:none;color:var(--muted);font-size:13px}
+.ls-switch:hover{border-color:var(--green)}
+.listbar > .ltab-edit{width:40px;height:40px;margin:0;border-radius:12px}
+.listbar > .ltab.new{flex:none;height:46px;padding:0 14px;border-radius:14px;background:var(--green);color:#fff}
+@media (max-width:360px){ .ls-switch .ls-n{display:none} .listbar > .ltab.new{padding:0 11px} }
+/* v81: the home page — every list, notebook and budget; tap one to open it, ✎ to manage it, ‹ in a list comes back */
+body.home .navcard:has(.listbar.hidden):has(.switcher.hidden){display:none}
+main.home-page{padding:4px 16px 24px}
+.home-top{display:flex;align-items:center;gap:12px;margin:14px 2px 12px}
+.home-title{flex:1;min-width:0;margin:0;font-size:24px;line-height:1.2}
+.home-new{flex:none;width:auto;margin:0;padding:10px 16px;border-radius:14px;font-size:15px}
+.home-search{display:block;width:100%;font:inherit;font-size:16px;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);outline:none;margin:0 0 4px}
+.home-search:focus{border-color:var(--green)}
+.home-label{margin:16px 6px 8px}
+.home-card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.home-row{display:flex;align-items:center;position:relative}
+.home-row + .home-row::before{content:'';position:absolute;top:0;inset-inline-start:72px;inset-inline-end:0;border-top:1px solid var(--line)}
+.home-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 6px 12px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+[dir=rtl] .home-open{padding:12px 14px 12px 6px}
+.home-em{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--green) 13%,var(--card))}
+.home-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.home-t b{font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-t small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-t small:empty{display:none}
+.home-chev{flex:none;color:var(--muted);font-size:24px;line-height:1;padding:0 4px}
+[dir=rtl] .home-chev{transform:scaleX(-1)}
+.home-open .tag{flex:none}
+.home-edit{flex:none;width:36px;height:36px;margin-inline-end:12px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.home-edit:hover{color:var(--green);border-color:var(--green)}
+.home-open:active{background:var(--bg)}
+.listbar > .home-back{flex:none;width:42px;height:46px;padding:0;justify-content:center;border-radius:14px;color:var(--ink)}
+[dir=rtl] .listbar > .home-back svg{transform:scaleX(-1)}
+.listbar > .ltab.new{width:44px;height:46px;padding:0;justify-content:center}
+.ls-switch .ls-n{display:none}
+/* v81: ten colours: two rows of five */
+.theme-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:12px;column-gap:4px}

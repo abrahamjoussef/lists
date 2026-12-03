@@ -10,16 +10,22 @@
     ocean:  { a:'#0284c7', d:'#075985', l:'#e0f2fe', dl:'#0f3047', hi:'#7dd3fc', h2:'#075985', ad:'#38bdf8', paper:'#bae6fd', fold:'#7dd3fc', g1:'#0ea5e9' },
     sunset: { a:'#df4f36', d:'#a8361f', l:'#fde8e3', dl:'#47241d', hi:'#fda48f', h2:'#b8321f', ad:'#fb7a5c', paper:'#fed7aa', fold:'#fdba74', g1:'#fb8a5c' },
     plum:   { a:'#8b3fd9', d:'#6423a8', l:'#f1e7fd', dl:'#35214d', hi:'#d8b4fe', h2:'#5b21b6', ad:'#b57bf0', paper:'#e9d5ff', fold:'#d8b4fe', g1:'#a855f7' },
-    green:  { a:'#1f8a5b', d:'#166b46', l:'#e3f3ea', dl:'#1c3a2b', hi:'#8fe0b6', h2:'#14603f', ad:'#3fb27f', paper:'#bbf7d0', fold:'#86efac', g1:'#2bb57a' }
+    green:  { a:'#1f8a5b', d:'#166b46', l:'#e3f3ea', dl:'#1c3a2b', hi:'#8fe0b6', h2:'#14603f', ad:'#3fb27f', paper:'#bbf7d0', fold:'#86efac', g1:'#2bb57a' },
+    // v81: five more
+    teal:   { a:'#0f8f86', d:'#0b6b64', l:'#dcf5f2', dl:'#123a37', hi:'#7ee0d4', h2:'#0b6b64', ad:'#2cc0b0', paper:'#ccfbf1', fold:'#99f6e4', g1:'#14b8a6' },
+    rose:   { a:'#e0365f', d:'#a8173f', l:'#fde4ea', dl:'#45202b', hi:'#fda4b8', h2:'#9f1239', ad:'#fb6f8f', paper:'#fecdd3', fold:'#fda4af', g1:'#f43f5e' },
+    amber:  { a:'#c26a06', d:'#8a4a04', l:'#fdf0d8', dl:'#3d2c12', hi:'#fcd28a', h2:'#92400e', ad:'#f0a030', paper:'#fde68a', fold:'#fcd34d', g1:'#f59e0b' },
+    slate:  { a:'#4b5d73', d:'#334155', l:'#e5eaf1', dl:'#252e3a', hi:'#b4c3d6', h2:'#1e293b', ad:'#8aa0ba', paper:'#cbd5e1', fold:'#94a3b8', g1:'#64748b' },
+    cocoa:  { a:'#8a5a3b', d:'#64402a', l:'#f3e8df', dl:'#3a2b22', hi:'#e0bfa5', h2:'#5c3a24', ad:'#c08a64', paper:'#ead7c6', fold:'#d6b597', g1:'#a9734d' }
   };
-  var ORDER = ['ocean', 'indigo', 'sunset', 'plum', 'green'];
+  var ORDER = ['ocean', 'indigo', 'sunset', 'plum', 'green', 'teal', 'rose', 'amber', 'slate', 'cocoa'];
   var DEFAULT = 'ocean';
 
   function saved(){ try { var s = localStorage.getItem('listsTheme'); if (THEMES[s]) return s; } catch (e) {} return DEFAULT; }
 
   // where the pages live relative to this script, so icons resolve from /, /about/, /admin/ and /terms/
   var base = (function(){ var s = document.currentScript && document.currentScript.src; return s ? s.replace(/scripts\/themes\.js.*$/, '') : '/'; })();
-  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=80'; }
+  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=81'; }
 
   function apply(name){
     if (!THEMES[name]) name = DEFAULT;

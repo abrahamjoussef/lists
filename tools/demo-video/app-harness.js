@@ -61,7 +61,15 @@ export async function register(p, name, email, pass = 'secret123', { typeDelay =
 // open another person's list or notebook (top row chip, then the tab)
 export async function openShared(p, ownerName, listName){
   await p.locator('.person[data-uid]', { hasText: ownerName }).click();
-  await p.locator('.ltab[data-list]', { hasText: listName }).click();
+  await switchList(p, listName);
+}
+
+// open one of the lists, notebooks or budgets: from the home page, or the switcher's "All lists" sheet (v81)
+export async function switchList(p, name){
+  if (await p.locator('body:not(.home) #listSearchBtn.on', { hasText: name }).count()) return;
+  if (await p.locator('body.home').count()) await p.locator('.home-row', { hasText: name }).first().locator('.home-open').click();
+  else { await p.locator('#listSearchBtn').click(); await p.locator('#listPicker .lp-row', { hasText: name }).first().click(); }
+  await p.locator('#listSearchBtn.on', { hasText: name }).waitFor();
 }
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=80";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=80";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=80";
-import { openHelp } from "./help-chat.js?v=80";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=80";
-import { startInbox, bellButton } from "./notifications.js?v=80";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=80";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=80";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=81";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=81";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=81";
+import { openHelp } from "./help-chat.js?v=81";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=81";
+import { startInbox, bellButton } from "./notifications.js?v=81";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=81";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=81";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=80'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=81'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -247,7 +247,9 @@ function renderNoLists(){
   main.appendChild(e);
 }
 // ---- search ----
-let itemQuery='', listQuery='', listSearchOpen=false;
+let itemQuery='';
+// v81: the home page (every list, notebook and budget) is the first page; a list opens from there
+let homeView=true, homeQuery='', openedOnce=false;
 // forgiving match: ignores case, Arabic vowel marks and the common letter variants (أ إ آ ا, ة ه, ى ي)
 function itemMatches(i){ return !itemQuery || matches(i.name+' '+(i.note||''), itemQuery); }
 function renderSearchBar(){
@@ -380,8 +382,11 @@ if (window.ResizeObserver){
 function render(){
   if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
   if (hasList()) shownType=curType();
-  document.querySelector('header').classList.toggle('hidden', !hasList());
+  const home = homeView && hasList() && allLists().length>0;
+  document.body.classList.toggle('home', home);
+  document.querySelector('header').classList.toggle('hidden', !hasList() || home);
   renderSearchBar();
+  if (home) return renderHome();
   // no lists or notebooks yet: no List/Shop/History tabs or progress bar, just the way to make the first one
   $('mPlan').parentElement.classList.toggle('hidden', !hasList());
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
@@ -392,7 +397,7 @@ function render(){
   $('bar').parentElement.classList.toggle('hidden', nl);
   $('addAmount').classList.toggle('hidden', !bl);
   // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
-  $('titleCount').textContent='';
+  $('titleCount').textContent=''; updateSwitchSub();
   if (bl) return renderBudget();
   if (nl){
     if (mode==='tick') mode='plan';
@@ -407,6 +412,7 @@ function render(){
   const waiting = !itemsSeen && !every.length;   // the list hasn't arrived yet (nothing kept on this phone)
   $('summary').textContent = every.length ? tw('summary',{todo:allTodo.length, done:allDone.length}) : t(waiting ? 'loading' : 'nothingYet');
   $('titleCount').textContent = every.length ? $('summary').textContent.split(' · ')[0] : '';
+  updateSwitchSub();
   $('mTick').textContent = tw('tabTick'); $('addInput').placeholder = tw('addPlaceholder');
   $('bar').style.width = every.length ? (allDone.length/every.length*100)+'%' : '0'; $('bar').parentElement.classList.remove('over');
   $('mPlan').classList.toggle('on', mode==='plan');
@@ -416,9 +422,9 @@ function render(){
   $('addbar').classList.toggle('hidden', mode!=='plan' || ro);
   document.body.style.paddingBottom = (mode!=='plan' || ro) ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
 
-  // v80: with two or more sections, a rail of coloured section buttons sits beside the items (styles.css "cat-rail")
+  // v80: a rail of coloured section buttons sits beside the items (styles.css "cat-rail"), v81: even with one section
   const groups = todo.length ? groupBySection(todo, curCats(), lang) : [];
-  const railed = (mode==='plan' || mode==='tick') && !itemQuery && !waiting && groups.length>1;
+  const railed = (mode==='plan' || mode==='tick') && !itemQuery && !waiting && groups.length>0;
   const main = $('main'); main.innerHTML=''; main.className = (mode==='tick'?'tick':'') + (railed?' railed':'');
   let box = main, rail = null;
   if (railed){
@@ -1317,16 +1323,74 @@ function renderListPicker(first){
   wrap.appendChild(box);
   if (first && window.innerWidth>600) setTimeout(()=>{ try{ i.focus(); }catch(e){} },60);
 }
-function closeListSearch(){ listSearchOpen=false; listQuery=''; renderLists(); }
-function filterListTabs(){
-  const box=$('listbar'); if(!box) return; let n=0;
-  for (const b of box.querySelectorAll('.ltab[data-list]')){
-    const l=allLists().find(x=>x.id===b.dataset.list); const ok=!listQuery || (l && matches(l.name+' '+(l.description||''), listQuery));
-    b.classList.toggle('hide', !ok); if(ok) n++;
-    const nx=b.nextElementSibling; if(nx && nx.id==='editListBtn') nx.classList.toggle('hide', !ok);
-  }
-  const none=box.querySelector('.ls-none'); if(none) none.classList.toggle('hidden', n>0);
+// the switcher's second line: the kind of list and what's left ("Packing · 3 to pack")
+function updateSwitchSub(){
+  const sub=document.querySelector('#listSearchBtn .sw-sub'); if (!sub) return;
+  const l=allLists().find(x=>x.id===listId); if (!l){ sub.textContent=''; return; }
+  const ty=TYPES[l.type] ? l.type : 'shopping', kind=has('type_'+ty) ? t('type_'+ty) : '';
+  const left=$('titleCount') ? $('titleCount').textContent : '';
+  sub.textContent=[kind,left].filter(Boolean).join(' · ');
 }
+// ---- v81: the home page: every list, notebook and budget, grouped, with a search box, + New and ✎ to manage each ----
+function goHome(){
+  if (noteEd) closeNote(true);
+  if (itemQuery || itemSearchOn) toggleItemSearch(false);
+  homeView=true; document.body.classList.remove('slim'); renderLists(); render(); window.scrollTo(0,0);
+}
+function openFromHome(l){
+  homeView=false; homeQuery='';
+  if (l.id===listId){ renderLists(); render(); } else openList(owner, l.id);
+  window.scrollTo(0,0);
+}
+function renderHome(){
+  $('addbar').classList.add('hidden');
+  document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
+  const main=$('main'); main.className='home-page';
+  const keepFocus = document.activeElement && document.activeElement.id==='homeSearch';
+  main.innerHTML='';
+  const ed = owner===uid;
+  const op = sharedWithMe.find(x=>x.uid===owner);
+  const top=el('div','home-top');
+  top.appendChild(el('h1','home-title', ed || !op ? t('myLists') : t('listsOf',{name:op.name})));
+  if (ed){ const n=el('button','btn btn-primary home-new',t('newAny')); n.type='button'; n.id='homeNewBtn'; n.setAttribute('aria-haspopup','dialog'); n.onclick=openNewMenu; top.appendChild(n); }
+  main.appendChild(top);
+  const all=allLists();
+  if (all.length>3){
+    const i=document.createElement('input'); i.id='homeSearch'; i.type='search'; i.className='home-search'; i.enterKeyHint='search'; i.autocomplete='off';
+    i.placeholder=t('searchLists'); i.setAttribute('aria-label',t('searchLists')); i.value=homeQuery;
+    i.oninput=()=>{ homeQuery=i.value; renderHome(); };
+    main.appendChild(i);
+  }
+  const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery));
+  const groups=[['grpLists', l=>l.type!=='notes' && l.type!=='budget'], ['grpNotebooks', l=>l.type==='notes'], ['grpBudgets', l=>l.type==='budget']];
+  let n=0;
+  for (const [key,test] of groups){
+    const ls=shown.filter(test); if (!ls.length) continue;
+    main.appendChild(el('div','label home-label',t(key)+' · '+ls.length));
+    const card=el('div','home-card');
+    for (const l of ls){
+      const ty=TYPES[l.type] ? l.type : 'shopping';
+      const row=el('div','home-row'+(l.id===listId?' last':'')); row.dataset.list=l.id;
+      const open=el('button','home-open'); open.type='button';
+      const tx=el('span','home-t'); tx.appendChild(el('b',null,l.name));
+      tx.appendChild(el('small',null, l.description || (has('type_'+ty) ? t('type_'+ty) : '')));
+      open.append(el('span','home-em',l.emoji), tx);
+      if (!ed && myRoleOn(owner,l.id)==='view') open.appendChild(el('span','tag',t('viewOnly')));
+      open.appendChild(el('span','home-chev','›'));
+      open.onclick=()=>openFromHome(l);
+      row.appendChild(open);
+      if (ed){
+        const e=document.createElement('button'); e.type='button'; e.className='home-edit'; e.setAttribute('aria-label',t('editListAria',{name:l.name}));
+        e.innerHTML=ICON.pencil; e.onclick=()=>openListSheet(l); row.appendChild(e);
+      }
+      card.appendChild(row); n++;
+    }
+    main.appendChild(card);
+  }
+  if (!n) main.appendChild(el('div','empty',t('noListMatches')));
+  if (keepFocus){ const i=$('homeSearch'); if (i){ i.focus(); try{ i.setSelectionRange(i.value.length,i.value.length); }catch(e){} } }
+}
+
 function renderLists(){
   renderListDesc();
   const box=$('listbar'); if(!box) return; box.innerHTML='';
@@ -1334,51 +1398,33 @@ function renderLists(){
   const all = allLists();
   if (!all.length){ box.classList.add('hidden'); return; }   // nothing yet: the big "Create" button is the way in
   box.classList.remove('hidden');
-  // search the lists
-  const hadFocus = document.activeElement && document.activeElement.id==='listSearch';
-  if (all.length){
-    if (listSearchOpen){
-      const w=el('div','lsearch'); const i=document.createElement('input'); i.id='listSearch'; i.type='text'; i.enterKeyHint='search'; i.value=listQuery;
-      i.placeholder=t('searchLists'); i.setAttribute('aria-label',t('searchLists')); i.autocomplete='off';
-      i.oninput=()=>{ listQuery=i.value; filterListTabs(); };
-      i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const f=box.querySelector('.ltab[data-list]:not(.hide)'); if(f) f.click(); } if(e.key==='Escape'){ e.preventDefault(); closeListSearch(); } };
-      const x=el('button','ls-x','✕'); x.type='button'; x.setAttribute('aria-label',t('close')); x.onclick=closeListSearch;
-      w.append(i,x); box.appendChild(w);
-    } else {
-      // "All": every list, notebook and budget in one sheet with a search box, so many lists stay easy to reach
-      const sb=el('button','ltab ls-btn'); sb.type='button'; sb.id='listSearchBtn'; sb.setAttribute('aria-label',t('allLists')); sb.setAttribute('aria-haspopup','dialog');
-      sb.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
-      sb.appendChild(el('span','ls-n',String(all.length)));
-      sb.onclick=openListPicker;
-      box.appendChild(sb);
-    }
-  } else { listSearchOpen=false; listQuery=''; }
-  // only the list names scroll; 🔍 stays at the start and + New at the end
-  const sc=el('div','ltabs'); box.appendChild(sc);
-  for (const l of all){
-    const on = l.id===listId;
-    const b=el('button','ltab'+(on?' on':'')); b.type='button'; b.dataset.list=l.id;
-    b.setAttribute('aria-current', on?'true':'false');
-    b.append(el('span','em',l.emoji), el('span','ln',l.name));
-    if (!ed && myRoleOn(owner,l.id)==='view') b.appendChild(el('span','tag',t('viewOnly')));
-    if (l.createdAt) b.title = fmtCreated(l.createdAt);
-    b.onclick=()=>{
-      const searching=listSearchOpen; if (searching){ listSearchOpen=false; listQuery=''; }   // picking a result closes the list search
-      if (!on) openList(owner, l.id); else if (searching) renderLists(); else if (ed) openListSheet(l);
-    };
-    sc.appendChild(b);
-    if (on && ed){
-      const e=document.createElement('button'); e.type='button'; e.className='ltab-edit'; e.id='editListBtn';
-      e.setAttribute('aria-label', t('editListAria',{name:l.name})); e.innerHTML=ICON.pencil;
-      e.onclick=()=>openListSheet(l); sc.appendChild(e);
-    }
+  if (homeView && hasList()){ box.classList.add('hidden'); return; }   // the home page shows them all itself
+  const back=el('button','ltab home-back'); back.type='button'; back.id='homeBtn'; back.setAttribute('aria-label',t('allLists'));
+  back.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  back.onclick=goHome; box.appendChild(back);
+  // v81: one switcher instead of a row of tabs that scrolls sideways: it shows the open list, its kind and
+  // what's left; a tap opens "All lists" (every list, notebook and budget, with a search box)
+  const cur = all.find(l=>l.id===listId);
+  const sw = el('button','ltab ls-switch'+(cur?' on':'')); sw.type='button'; sw.id='listSearchBtn';
+  sw.setAttribute('aria-haspopup','dialog'); sw.setAttribute('aria-label', t('allLists')+(cur?': '+cur.name:''));
+  if (cur){ sw.dataset.list=cur.id; if (cur.createdAt) sw.title=fmtCreated(cur.createdAt); }
+  const tx = el('span','sw-t');
+  tx.append(el('span','ln', cur ? cur.name : t('allLists')), el('small','sw-sub',''));
+  if (cur && !ed && myRoleOn(owner,cur.id)==='view') tx.lastChild.before(el('span','tag',t('viewOnly')));
+  sw.append(el('span','em', cur ? cur.emoji : '📋'), tx, el('span','ls-n',String(all.length)), el('span','sw-chev','▾'));
+  sw.onclick=openListPicker;
+  box.appendChild(sw);
+  if (cur && ed){
+    const e=document.createElement('button'); e.type='button'; e.className='ltab-edit'; e.id='editListBtn';
+    e.setAttribute('aria-label', t('editListAria',{name:cur.name})); e.innerHTML=ICON.pencil;
+    e.onclick=()=>openListSheet(cur); box.appendChild(e);
   }
-  if (listSearchOpen){ sc.appendChild(el('span','ls-none hidden',t('noListMatches'))); filterListTabs(); }
   if (ed){
-    const n=el('button','ltab new',t('newAny')); n.type='button'; n.id='newBtn'; n.setAttribute('aria-haspopup','dialog'); n.onclick=openNewMenu; box.appendChild(n);
+    const n=el('button','ltab new'); n.type='button'; n.id='newBtn'; n.setAttribute('aria-haspopup','dialog'); n.setAttribute('aria-label',t('newAny')); n.title=t('newAny');
+    n.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    n.onclick=openNewMenu; box.appendChild(n);
   }
-  const act = box.querySelector('.ltab.on'); if (!listSearchOpen && act && act.scrollIntoView) try{ act.scrollIntoView({block:'nearest', inline:'center'}); }catch(e){}
-  if (listSearchOpen && hadFocus){ const i=$('listSearch'); if(i){ i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} } }
+  updateSwitchSub();
 }
 
 // ---- create / rename / delete a list ----
@@ -1511,6 +1557,7 @@ function saveList(){
   lists=[...lists.filter(l=>l.id!==ref.id),{id:ref.id,...data}];
   closeListSheet();
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
+  homeView=false;   // a new list opens straight away, wherever it was made from
   openList(o, ref.id);
   setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : 'listCreated',{name})); readyHint=true;
 }
@@ -1519,7 +1566,7 @@ function deleteList(l){
   const o=owner, isMain=l.id==='main';
   closeListSheet();
   if (isMain) mainInfo={...mainInfo, deleted:true}; else lists=lists.filter(x=>x.id!==l.id);
-  openList(o, firstListId());
+  openList(o, firstListId()); goHome();
   setStatus(t(l.type==='notes' ? 'notebookDeleted' : l.type==='budget' ? 'budgetDeleted' : 'listDeleted'));
   // the server removes its items, history and suggestions, and takes it out of everyone's access;
   // changes still on their way are sent first. The main list's record is kept, marked deleted.
@@ -1562,7 +1609,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=80'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=81'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -1687,6 +1734,9 @@ async function saveProfile(){
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 function openList(o, lid){
+  // no list named, on opening the app or another person's lists: the home page; a list named: that list
+  if (lid===undefined){ if (o!==owner || !openedOnce) homeView=true; } else if (lid!==listId || o!==owner) homeView=false;
+  openedOnce=true;
   if (noteEd) closeNote(true);   // sends what was typed to the list it belongs to
   unsubs.forEach(f=>{ try{f()}catch(e){} }); unsubs=[];
   clearTimeout(reachTimer);   // the "can't reach" warning was for the list we're leaving
@@ -1711,7 +1761,7 @@ function openList(o, lid){
       const gone = listId==='none' ? allLists().length>0 : !allLists().some(l=>l.id===listId);
       if (gone){
         const wasReal = listId!=='none' && listId!=='main';
-        closeListSheet(); openList(o, firstListId()); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : 'listGone'), true); return;
+        const wasHome=homeView; closeListSheet(); openList(o, firstListId()); if (wasReal || wasHome) goHome(); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : 'listGone'), true); return;
       }
     }
     renderLists(); updateTitle(); if (!editing) render(); if (shareOpen) renderSharing();

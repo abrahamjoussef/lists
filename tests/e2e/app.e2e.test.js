@@ -5,7 +5,7 @@
 // Case ids match the "Tickwise — Test Cases" doc.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium, BASE, phone, register, openShared, sleep } from '../../tools/demo-video/app-harness.js';
+import { chromium, BASE, phone, register, openShared, switchList, sleep } from '../../tools/demo-video/app-harness.js';
 
 let browser;
 before(async () => {
@@ -35,7 +35,7 @@ async function newList(p, name, type = 'shopping'){
 }
 const close = async (...ps) => { for (const p of ps) await p.context().close(); };
 // the + New menu: the tab-row button, or the big Create button when there is nothing yet
-const openNew = p => p.locator('#newBtn:visible, #createFirstList:visible').first().click();
+const openNew = p => p.locator('#newBtn:visible, #createFirstList:visible, #homeNewBtn:visible').first().click();
 const text = (p, sel) => p.locator(sel).innerText();
 async function addItems(p, list){ for (const it of list){ await p.fill('#addInput', it); await p.press('#addInput', 'Enter'); await sleep(150); } }
 const item = (p, name) => p.locator('#main .item').filter({ hasText: new RegExp(name, 'i') }).first();
@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=80$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=81$/);
   await close(p);
 });
 
@@ -369,6 +369,9 @@ test('SHARE-03 view-only access shows a banner and hides the add bar', async () 
   await share(sara, omar.email, { role: 'view' }); await closeShare(sara);
   await omar.reload(); await omar.locator('#main').waitFor();
   await omar.locator('.person[data-uid]', { hasText: 'Maha Yousef' }).click();
+  // their home page marks it view only; opening it shows the banner
+  await omar.locator('.home-row', { hasText: 'Groceries' }).locator('.tag').waitFor();
+  await switchList(omar, 'Groceries');
   await omar.locator('#main .viewonly').waitFor();
   assert.equal(await omar.locator('#main .item .check').first().isDisabled(), true);
   await close(sara, omar);
@@ -454,9 +457,45 @@ test('RAIL-01 a long list: the title shrinks to one line, a coloured section rai
   await p.click('#title'); await sleep(900);
   assert.equal(await p.locator('body.slim').count(), 0);
   assert.equal(await p.locator('header .mode').isVisible(), true);
+  // a list with one section still has the rail
+  await newList(p, 'Odd jobs');
+  await addItems(p, ['tissues']);
+  assert.equal(await p.locator('#main .cat-rail .rail-btn').count(), 1);
+  await switchList(p, 'Week shop');
   // searching shows plain results, without the rail
   await p.click('#searchBtn'); await p.fill('#itemSearch', 'tea'); await sleep(300);
   assert.equal(await p.locator('#main .cat-rail').count(), 0);
+  await close(p);
+});
+
+test('HOME-01 the home page lists every list, notebook and budget; a tap opens one, ‹ comes back, ✎ manages it', async () => {
+  const p = await person('Lama Fahad', { list: 'Groceries' });
+  await newList(p, 'Weekend jobs', 'todo');
+  await newNotebook(p, 'Recipes');
+  await newBudget(p, 'December');
+  // ‹ goes to the home page: grouped, with + New, and no list bar or list title
+  await p.click('#homeBtn');
+  await p.locator('body.home').waitFor();
+  assert.match(await text(p, '#main'), /My Lists[\s\S]*Lists · 2[\s\S]*Groceries[\s\S]*Weekend jobs[\s\S]*Notebooks · 1[\s\S]*Recipes[\s\S]*Budgets · 1[\s\S]*December/i);
+  assert.equal(await p.locator('header').isVisible(), false);
+  assert.equal(await p.locator('#listbar').isVisible(), false);
+  assert.equal(await p.locator('#homeNewBtn').isVisible(), true);
+  // the search box narrows it down
+  await p.fill('#homeSearch', 'week');
+  assert.equal(await p.locator('.home-row').count(), 1);
+  await p.fill('#homeSearch', '');
+  // ✎ opens that list's settings without opening it
+  await p.locator('.home-row', { hasText: 'Weekend jobs' }).locator('.home-edit').click();
+  await p.locator('#lName').waitFor();
+  assert.equal(await p.inputValue('#lName'), 'Weekend jobs');
+  await p.keyboard.press('Escape'); await p.locator('#lName').waitFor({ state: 'detached' });
+  // a tap opens it, with the switcher showing its kind
+  await p.locator('.home-row', { hasText: 'Weekend jobs' }).locator('.home-open').click();
+  await p.locator('#listSearchBtn.on', { hasText: 'Weekend jobs' }).waitFor();
+  assert.match(await text(p, '#listSearchBtn'), /To-do/);
+  assert.equal(await p.locator('body.home').count(), 0);
+  // opening the app again starts on the home page
+  await p.reload(); await p.locator('body.home').waitFor();
   await close(p);
 });
 
@@ -471,7 +510,7 @@ test('SRCH-01 search finds items in the open list and lists by name', async () =
   await p.click('#searchBtn');
   await newNotebook(p, 'Birthday plans');
   // All lists: one sheet with every list, notebook and budget, and a search box
-  await p.locator('.ltab[data-list]', { hasText: 'Groceries' }).click(); await p.locator('.ltab.on', { hasText: 'Groceries' }).waitFor();
+  await switchList(p, 'Groceries');
   await p.click('#listSearchBtn');
   assert.match(await text(p, '#listPicker'), /Lists · 1[\s\S]*Notebooks · 1/i);
   await p.fill('#listSearch', 'birth');
@@ -493,13 +532,13 @@ test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu'
   await close(p);
 });
 
-test('THEME-01 the account menu offers five colours; the choice changes the app and stays after a reload', async () => {
+test('THEME-01 the account menu offers ten colours; the choice changes the app and stays after a reload', async () => {
   const p = await person('Lina Haddad', { list: 'Groceries' });
   const accent = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
   assert.equal(await accent(), '#0284c7');                          // Ocean is the default
   await p.click('#userBtn');
   const names = await p.locator('#userSheet .theme-swatch').allInnerTexts();
-  assert.deepEqual(names.map(s => s.trim()), ['Ocean', 'Indigo', 'Sunset', 'Plum', 'Green']);
+  assert.deepEqual(names.map(s => s.trim()), ['Ocean', 'Indigo', 'Sunset', 'Plum', 'Green', 'Teal', 'Rose', 'Amber', 'Slate', 'Cocoa']);
   assert.equal(await p.getAttribute('#userSheet .theme-swatch[data-theme="ocean"]', 'aria-checked'), 'true');
   await p.click('#userSheet .theme-swatch[data-theme="green"]');
   assert.equal(await accent(), '#1f8a5b');
@@ -511,12 +550,13 @@ test('THEME-01 the account menu offers five colours; the choice changes the app 
   await close(p);
 });
 
-test('MENU-01 the account menu: edit the name in place, pick a language; Sharing and + New stay put beside the scrolling list tabs', async () => {
+test('MENU-01 the account menu: edit the name in place, pick a language; Sharing and + New stay put beside the list switcher', async () => {
   const p = await person('Rana Saeed', { list: 'Groceries' });
   for (const n of ['Weekend jobs', 'Trip ideas', 'Birthday party']) await newList(p, n);
-  // 🔍 and + New sit outside the part that scrolls
+  // one switcher shows the open list and how many there are; + New sits beside it
   assert.equal(await p.locator('#listbar > #newBtn').count(), 1);
-  assert.equal(await p.locator('#listbar .ltabs .ltab[data-list]').count(), 4);
+  assert.equal(await p.locator('#listbar .ltab[data-list]').count(), 1);
+  assert.match(await text(p, '#listSearchBtn'), /Birthday party[\s\S]*Shopping/);
   await p.click('#userBtn');
   assert.equal(await p.locator('#uName').count(), 0);
   await p.click('#uEdit'); await p.fill('#uName', 'Rana S. Saeed'); await p.click('#uSave');
@@ -741,7 +781,8 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   await entry(p, 'Coffee').locator('.body').click(); await p.click('#eDel');
   await p.locator('#summary', { hasText: '292.50 SAR left' }).waitFor();
   // still there after a reload (saved on the server)
-  await p.reload(); await p.locator('#summary', { hasText: '292.50 SAR left of 500 SAR' }).waitFor();
+  await p.reload(); await switchList(p, 'Pocket money');   // the app opens on the home page
+  await p.locator('#summary', { hasText: '292.50 SAR left of 500 SAR' }).waitFor();
   assert.equal(await p.locator('#main .item.entry').count(), 3);
   await close(p);
 });
@@ -758,7 +799,7 @@ test('BUD-02 starting a new month keeps the amounts in History with their total'
   const card = p.locator('#main details.period').first(); await card.waitFor();
   assert.match(await text(p, '#main details.period summary'), /850\.25 \/ 1,000/);
   assert.match(await text(p, '#main details.period summary'), /2 amounts/);
-  await p.reload(); await p.click('#mHist');
+  await p.reload(); await switchList(p, 'December'); await p.click('#mHist');
   await p.locator('#main details.period').first().waitFor();
   await close(p);
 });
