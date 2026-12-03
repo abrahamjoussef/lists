@@ -116,6 +116,7 @@ html[lang=ar] h2{letter-spacing:0;line-height:1.3}
 .panel p{font-size:17px}
 .panel ul{list-style:none;margin-top:18px;display:grid;gap:10px}
 .panel li{display:flex;gap:10px;font-weight:700}
+.panel li > a{display:contents}
 .panel li::before{content:"✓";color:var(--amber);font-weight:900}
 .ar-sample{margin-top:22px;background:rgba(255,255,255,.12);border-radius:16px;padding:16px 20px;font-family:Tajawal,sans-serif;font-size:22px;font-weight:700;direction:rtl;text-align:right}
 /* faq */
@@ -134,6 +135,83 @@ details p{padding:0 0 18px;color:var(--muted)}
 .share{margin-top:16px;font-size:14px;color:#C9D8CE}
 .share button{background:none;border:0;color:var(--amber);font:inherit;font-weight:800;cursor:pointer;text-decoration:underline}
 footer{padding:28px 0 40px;text-align:center;color:var(--muted);font-size:14px}
+/* v74 layout: menu links, phone screens, three tools, feature rows, grouped FAQ, footer columns */
+.navlinks{display:flex;gap:4px;margin-inline-start:18px}
+.navlink{padding:8px 10px;border-radius:999px}
+.navlink:hover{background:var(--green-l)}
+.kicker{display:inline-block;font-size:12.5px;font-weight:900;letter-spacing:1.6px;color:var(--green);margin-bottom:10px;text-transform:uppercase}
+html[lang=ar] .kicker{letter-spacing:0;font-size:14px}
+.hero{padding:64px 0 56px;background:radial-gradient(1200px 500px at 85% 20%,color-mix(in srgb,var(--green) 12%,transparent),transparent 70%)}
+.hero .wrap{grid-template-columns:1.1fr .9fr}
+.hero-art{position:relative;height:560px}
+.phone{border-radius:40px;padding:9px;background:#0f1512;box-shadow:0 30px 70px rgba(20,35,27,.28),0 0 0 1px rgba(255,255,255,.06) inset;width:270px;aspect-ratio:390/844}
+.phone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:32px;background:#fff}
+.hero-art .phone{position:absolute;top:0}
+.hero-art .front{inset-inline-start:62%;top:24px;z-index:2;transform:translateX(-50%) rotate(3deg)}
+.hero-art .back{inset-inline-start:30%;transform:translateX(-50%) rotate(-6deg);opacity:.92;width:240px;top:40px}
+[dir=rtl] .hero-art .front{transform:translateX(50%) rotate(-3deg)}
+[dir=rtl] .hero-art .back{transform:translateX(50%) rotate(6deg)}
+.facts{padding:0 0 8px}
+.facts .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 10px 30px rgba(20,35,27,.06)}
+.fact{display:flex;align-items:center;gap:12px;padding:16px 18px}
+.fact + .fact{border-inline-start:1px solid var(--line)}
+.fact .fi{width:42px;height:42px;border-radius:12px;background:var(--green-l);color:var(--green-d);display:grid;place-items:center;font-size:19px;font-weight:900;flex:none}
+.fact b{display:block;font-size:16px;font-weight:900}
+.fact small{display:block;font-size:13.5px;color:var(--muted)}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px;display:flex;flex-direction:column}
+.tool .ic{width:56px;height:56px;border-radius:16px;background:var(--green-l);display:grid;place-items:center;font-size:28px;margin-bottom:16px}
+.tool h3{font-size:23px;font-weight:900;margin-bottom:6px}
+.tool p{color:var(--muted);font-size:16px;margin-bottom:16px}
+.tool ul{list-style:none;display:grid;gap:9px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
+.tool li{display:flex;gap:9px;font-weight:700;font-size:15px}
+.tool li::before{content:"✓";color:var(--green);font-weight:900}
+.show{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding:36px 0}
+.row + .row{border-top:1px solid var(--line)}
+.row.flip .row-copy{order:2}
+.row-copy h3{font-size:clamp(26px,3vw,34px);font-weight:900;line-height:1.15;letter-spacing:-.3px;margin-bottom:12px}
+html[lang=ar] .row-copy h3{letter-spacing:0;line-height:1.35}
+.row-copy p{color:var(--muted);font-size:18px;margin-bottom:18px;max-width:30em}
+.row-copy ul{list-style:none;display:grid;gap:10px}
+.row-copy li{display:flex;gap:10px;font-weight:700;font-size:16px}
+.row-copy li::before{content:"✓";width:22px;height:22px;flex:none;border-radius:50%;background:var(--green-l);color:var(--green-d);display:grid;place-items:center;font-size:12px;font-weight:900}
+.row-art{display:flex;justify-content:center;padding:10px;border-radius:32px;background:linear-gradient(160deg,var(--green-l),transparent 70%)}
+.row-art .phone{width:250px;margin:24px 0}
+.more-h{text-align:center;font-size:24px;font-weight:900;margin:44px 0 20px}
+.more{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mini{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px}
+.mini span{width:38px;height:38px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:18px;flex:none}
+.mini b{display:block;font-size:15px;font-weight:800;margin-bottom:2px}
+.mini small{display:block;font-size:13.5px;color:var(--muted);line-height:1.45}
+.tint{background:var(--paper2)}
+.step{position:relative}
+.faq{max-width:1040px;grid-template-columns:1fr 1fr;gap:28px 24px;align-items:start}
+.faq-g{display:grid;gap:10px}
+.faq-g h3{font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 4px 4px}
+html[lang=ar] .faq-g h3{letter-spacing:0;font-size:17px}
+details{border-radius:16px}
+summary{font-size:16px;padding:16px 0}
+footer{text-align:start;padding:48px 0 32px;border-top:1px solid var(--line);background:var(--card)}
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px}
+.foot-brand p{color:var(--muted);margin-top:10px;max-width:22em;font-size:15px}
+footer h4{font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--ink);margin-bottom:10px}
+html[lang=ar] footer h4{letter-spacing:0;font-size:15px}
+footer .foot-grid a:not(.logo){display:block;color:var(--muted);text-decoration:none;padding:4px 0;font-size:15px}
+footer .foot-grid a:not(.logo):hover{color:var(--green)}
+.foot-bottom{margin-top:32px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
+@media (max-width:1168px){ .facts .wrap{margin:0 24px} }
+@media (max-width:420px){ .facts .wrap{margin:0 16px} }
+@media (max-width:1000px){ .navlinks{display:none} .more{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:900px){
+  .hero-art{height:440px} .hero-art .phone{width:210px} .hero-art .back{width:190px}
+  .facts .wrap{grid-template-columns:1fr 1fr} .fact:nth-child(3){border-inline-start:0} .fact:nth-child(n+3){border-top:1px solid var(--line)}
+  .tools{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr;gap:24px;padding:28px 0} .row.flip .row-copy{order:0}
+  .faq{grid-template-columns:1fr}
+  .foot-grid{grid-template-columns:1fr 1fr} .foot-brand{grid-column:1/-1}
+}
+@media (max-width:520px){ .hero-art{height:380px;margin-bottom:12px} .hero-art .phone{width:165px;border-radius:28px;padding:6px} .hero-art .phone img{border-radius:23px} .hero-art .back{width:150px;top:30px} .hero-art .front{top:10px} .facts .wrap{grid-template-columns:1fr} .fact + .fact{border-inline-start:0;border-top:1px solid var(--line)} .more{grid-template-columns:1fr} .tool{padding:24px} .row-art .phone{width:220px} }
 /* rtl */
 [dir=rtl] .play i::after{margin-left:6px;margin-right:0}
 /* responsive */
@@ -149,38 +227,110 @@ footer{padding:28px 0 40px;text-align:center;color:var(--muted);font-size:14px}
 @media (max-width:420px){ .panel{padding:28px} .final .box{padding:48px 22px} }
 video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 </style>
-<script src="../scripts/themes.js?v=73"></script>
+<script src="../scripts/themes.js?v=74"></script>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#top"><img data-theme-icon src="../icons/icon.svg" alt="" width="34" height="34"><b data-i="brand">Tickwise</b></a>
+  <div class="navlinks">
+    <a class="navlink" href="#features" data-i="navFeatures">Features</a>
+    <a class="navlink" href="#how" data-i="navHow">How it works</a>
+    <a class="navlink" href="#demo" data-i="navDemo">Demo</a>
+    <a class="navlink" href="slides/" data-i="navSlides">Guide</a>
+    <a class="navlink" href="#faq" data-i="navFaq">FAQ</a>
+  </div>
   <div class="grow"></div>
-  <a class="navlink" href="slides/" data-i="navSlides">Slides</a>
   <button class="lang" id="lang" type="button">عربي</button>
   <a class="btn btn-primary" href="../" data-i="openApp">Open the app</a>
 </div></nav>
 
 <header class="hero" id="top"><div class="wrap">
-  <div>
+  <div class="hero-copy">
     <span class="eyebrow" data-i="eyebrow">FREE · ARABIC &amp; ENGLISH</span>
     <h1 data-i-html="h1">Lists and notes you share with <em>the people you choose</em>.</h1>
-    <p class="lead" data-i="lead">Shopping, to-dos, packing, events — notebooks for everything you write down, and budgets that add up what you spend. Add from anywhere, tick things off as they’re done, and every phone you share with updates instantly. Every note keeps its history, so nothing is ever lost.</p>
+    <p class="lead" data-i="lead">Shopping lists, to-dos, notebooks and budgets, shared with family, friends or your team. Everyone sees each change the moment it happens, on any phone.</p>
     <div class="cta">
       <a class="btn btn-primary" href="../" data-i="start">Start your first list</a>
       <a class="btn btn-ghost" href="#demo" data-i="watch">▶ Watch the demo</a>
     </div>
     <div class="trust"><span><b>✓</b> <span data-i="t1">Free</span></span><span><b>✓</b> <span data-i="t2">Any phone, no app store</span></span><span><b>✓</b> <span data-i="t3">Private, list by list</span></span></div>
   </div>
-  <div>
-    <div class="player" id="heroPlayer">
-      <video id="heroVid" src="demo.mp4" poster="poster.jpg" muted playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback></video>
-      <button class="play" type="button" aria-label="Play demo"><i></i></button>
-    </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="phone back"><img data-shot="notebook" src="shots/en/notebook.jpg" alt="" width="390" height="844"></div>
+    <div class="phone front"><img data-shot="items" src="shots/en/items.jpg" alt="" width="390" height="844"></div>
   </div>
 </div></header>
 
+<section class="facts"><div class="wrap">
+  <div class="fact"><span class="fi">✓</span><div><b data-i="k1h">Free</b><small data-i="k1p">No ads, nothing to buy</small></div></div>
+  <div class="fact"><span class="fi">📱</span><div><b data-i="k2h">Any phone</b><small data-i="k2p">iPhone, Android or computer</small></div></div>
+  <div class="fact"><span class="fi">🌐</span><div><b data-i="k3h">Arabic &amp; English</b><small data-i="k3p">Full right-to-left layout</small></div></div>
+  <div class="fact"><span class="fi">🔐</span><div><b data-i="k4h">Private</b><small data-i="k4p">Only who you choose sees it</small></div></div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="sec-head"><span class="kicker" data-i="toolsK">ONE APP, THREE TOOLS</span><h2 data-i="toolsTitle">Lists, notebooks and budgets, all shared</h2><p data-i="toolsSub">Make as many as you like with + New, and share each one with exactly the people who need it.</p></div>
+  <div class="tools">
+    <div class="tool"><div class="ic">📋</div><h3 data-i="tl">Lists</h3><p data-i="tlp">For shopping, to-dos, packing and events. Items sort themselves into sections and tick off with one tap.</p>
+      <ul><li data-i="tl1">Sections and suggestions for each type</li><li data-i="tl2">Tick-off mode with a progress bar</li><li data-i="tl3">History you can repeat in one tap</li></ul></div>
+    <div class="tool"><div class="ic">📓</div><h3 data-i="tn">Notebooks</h3><p data-i="tnp">For recipes, plans, schedules and meeting notes you write together.</p>
+      <ul><li data-i="tn1">Each note shows who changed it last</li><li data-i="tn2">Every version kept, restore any of them</li><li data-i="tn3">A log of who did what</li></ul></div>
+    <div class="tool"><div class="ic">💰</div><h3 data-i="tb">Budgets</h3><p data-i="tbp">For household, trip or team spending, with an optional monthly limit.</p>
+      <ul><li data-i="tb1">The total and what’s left at a glance</li><li data-i="tb2">Turns red when you go over</li><li data-i="tb3">Start a new month and keep the old one</li></ul></div>
+  </div>
+</div></section>
+
+<section class="show"><div class="wrap">
+  <div class="sec-head"><span class="kicker" data-i="showK">IN DETAIL</span><h2 data-i="showTitle">Built for doing things together</h2></div>
+  <div class="row">
+    <div class="row-copy"><span class="kicker" data-i="r1k">LIVE</span><h3 data-i="r1h">Tick things off together, as it happens</h3><p data-i="r1p">Whoever is at the shop ticks items off, and everyone else sees it on their phone within seconds. Ticked items wait in the cart, then move to History.</p>
+      <ul><li data-i="r1a">Changes appear on every phone in seconds</li><li data-i="r1b">Big tick targets and a progress bar</li><li data-i="r1c">Keeps working with no signal and syncs later</li></ul></div>
+    <div class="row-art"><div class="phone"><img data-shot="tick" src="shots/en/tick.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+  </div>
+  <div class="row flip">
+    <div class="row-copy"><span class="kicker" data-i="r2k">NOTEBOOKS</span><h3 data-i="r2h">Write together, and never lose a word</h3><p data-i="r2p">Every save becomes a version. See who changed what, and bring back any earlier version in one tap.</p>
+      <ul><li data-i="r2a">Who changed each note, and when</li><li data-i="r2b">Restore any earlier version</li><li data-i="r2c">A notebook log of every change</li></ul></div>
+    <div class="row-art"><div class="phone"><img data-shot="notebook" src="shots/en/notebook.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+  </div>
+  <div class="row">
+    <div class="row-copy"><span class="kicker" data-i="r3k">BUDGETS</span><h3 data-i="r3h">Know what you’ve spent, and what’s left</h3><p data-i="r3p">Add each amount with what it was for. The total and the rest of your limit update for everyone you share the budget with.</p>
+      <ul><li data-i="r3a">Any currency, with an optional limit</li><li data-i="r3b">A bar that turns red when you go over</li><li data-i="r3c">Each month kept in History</li></ul></div>
+    <div class="row-art"><div class="phone"><img data-shot="budget" src="shots/en/budget.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+  </div>
+  <div class="row flip">
+    <div class="row-copy"><span class="kicker" data-i="r4k">SHARING</span><h3 data-i="r4h">You decide who sees what</h3><p data-i="r4p">Share each list, notebook and budget on its own: None, View or Edit for each person. Invite people by email, even before they sign up.</p>
+      <ul><li data-i="r4a">View or edit, one by one</li><li data-i="r4b">Invite people who haven’t signed up yet</li><li data-i="r4c">Remove someone’s access in one tap</li></ul></div>
+    <div class="row-art"><div class="phone"><img data-shot="share-access" src="shots/en/share-access.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+  </div>
+  <div class="row">
+    <div class="row-copy"><span class="kicker" data-i="r5k">NOTIFICATIONS</span><h3 data-i="r5h">See what others changed</h3><p data-i="r5p">The bell gathers what others added, ticked off or wrote, and who shared with you. Tap one to go straight to it.</p>
+      <ul><li data-i="r5a">An unread count on the bell</li><li data-i="r5b">Your own changes never show there</li><li data-i="r5c">Mark all as read, or clear them</li></ul></div>
+    <div class="row-art"><div class="phone"><img data-shot="inbox" src="shots/en/inbox.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+  </div>
+  <h3 class="more-h" data-i="moreTitle">And plenty more</h3>
+  <div class="more">
+    <div class="mini"><span>🗂️</span><div><b data-i="f2h">Sorted into sections</b><small data-i="f2p">Items group themselves — aisles, chores, bags and more.</small></div></div>
+    <div class="mini"><span>🧾</span><div><b data-i="f4h">Automatic history</b><small data-i="f4p">Everything you finish is saved — repeat it in one tap.</small></div></div>
+    <div class="mini"><span>🔍</span><div><b data-i="f8h">Search</b><small data-i="f8p">Find any list or notebook, or anything inside it.</small></div></div>
+    <div class="mini"><span>📶</span><div><b data-i="f11h">Works offline</b><small data-i="f11p">Keep adding with no signal — it syncs when you’re back online.</small></div></div>
+    <div class="mini"><span>📲</span><div><b data-i="f12h">Install as an app</b><small data-i="f12p">Add it to your home screen for one-tap access, full screen. It opens at once, straight from your phone.</small></div></div>
+    <div class="mini"><span>💬</span><div><b data-i="f13h">Help when you need it</b><small data-i="f13p">Tap 💬 and ask how to do anything — in English or Arabic.</small></div></div>
+    <div class="mini"><span>🎨</span><div><b data-i="f16h">Five colours</b><small data-i="f16p">Ocean, Indigo, Sunset, Plum or Green, in light and dark mode.</small></div></div>
+    <div class="mini"><span>🌐</span><div><b data-i="f7h">Arabic &amp; English</b><small data-i="f7p">Full right-to-left layout and Arabic input.</small></div></div>
+  </div>
+</div></section>
+
+<section id="how" class="tint"><div class="wrap">
+  <div class="sec-head"><span class="kicker" data-i="howK">GET STARTED</span><h2 data-i="howTitle">Up and running in three steps</h2><p data-i="howSub">No download, no setup. It works in the browser on iPhone and Android.</p></div>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3 data-i="s1h">Sign up</h3><p data-i="s1p">Open the app on your phone — the short welcome screen sums it up. Tap Get started, enter your name, email and password, tick “I agree” to the Terms of use and Privacy note, and add it to your home screen.</p></div>
+    <div class="step"><div class="n">2</div><h3 data-i="s2h">Share your lists</h3><p data-i="s2p">Tap + New for a list, a notebook or a budget. In Sharing (👥 at the top), add anyone by email — friends, flatmates, colleagues or your team — tick what they can open, and choose Can edit or View only.</p></div>
+    <div class="step"><div class="n">3</div><h3 data-i="s3h">Add &amp; tick</h3><p data-i="s3p">Anyone who can edit adds items or writes notes. Whoever is out ticks things off. Everyone sees it live.</p></div>
+  </div>
+</div></section>
+
 <section class="demo-sec" id="demo"><div class="wrap">
-  <div class="sec-head"><h2 data-i="demoTitle">See it in under two minutes</h2><p data-i="demoSub">The welcome screen, adding items, ticking off, history, the + New menu, notebooks, budgets, sharing, live changes, the notifications bell, version history and Arabic — the whole app in under two minutes.</p></div>
+  <div class="sec-head"><span class="kicker" data-i="demoK">DEMO</span><h2 data-i="demoTitle">See it in under two minutes</h2><p data-i="demoSub">The welcome screen, adding items, ticking off, history, the + New menu, notebooks, budgets, sharing, live changes, the notifications bell, version history and Arabic — the whole app in under two minutes.</p></div>
   <div class="player" id="demoPlayer"><video id="demoVid" src="demo.mp4" poster="poster.jpg" muted controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback playsinline preload="metadata"></video>
     <button class="play" type="button" aria-label="Play demo"><i></i></button></div>
   <p class="vnote" id="vnote"></p>
@@ -189,6 +339,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
 <section id="slides"><div class="wrap deck">
   <a class="thumb" href="slides/" aria-label="Open the slides"><img src="slides/slide-01.jpg" alt="First slide: Tickwise — business overview and user guide" width="1600" height="900" loading="lazy"></a>
   <div>
+    <span class="kicker" data-i="slK">USER GUIDE</span>
     <h2 data-i="slTitle">Presentation &amp; user guide</h2>
     <p data-i="slSub">Want the full picture? 23 slides explain why we built it and walk through every feature, step by step — in English and Arabic.</p>
     <ul><li data-i="sl1">The idea and what you gain</li><li data-i="sl2">How it’s built on Azure and kept private</li><li data-i="sl3">A step-by-step guide with real screens</li></ul>
@@ -196,37 +347,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
   </div>
 </div></section>
 
-<section id="how"><div class="wrap">
-  <div class="sec-head"><h2 data-i="howTitle">Up and running in three steps</h2><p data-i="howSub">No download, no setup. It works in the browser on iPhone and Android.</p></div>
-  <div class="steps">
-    <div class="step"><div class="n">1</div><h3 data-i="s1h">Sign up</h3><p data-i="s1p">Open the app on your phone — the short welcome screen sums it up. Tap Get started, enter your name, email and password, tick “I agree” to the Terms of use and Privacy note, and add it to your home screen.</p></div>
-    <div class="step"><div class="n">2</div><h3 data-i="s2h">Share your lists</h3><p data-i="s2p">Tap + New for a list, a notebook or a budget. In Sharing (👥 at the top), add anyone by email — friends, flatmates, colleagues or your team — tick what they can open, and choose Can edit or View only.</p></div>
-    <div class="step"><div class="n">3</div><h3 data-i="s3h">Add &amp; tick</h3><p data-i="s3p">Anyone who can edit adds items or writes notes. Whoever is out ticks things off. Everyone sees it live.</p></div>
-  </div>
-</div></section>
-
-<section id="features" style="padding-top:0"><div class="wrap">
-  <div class="sec-head"><h2 data-i="featTitle">Everything you need to share lists and notes</h2></div>
-  <div class="features">
-    <div class="feat"><div class="ic">⚡</div><h3 data-i="f1h">Live sync</h3><p data-i="f1p">Changes appear on every phone in seconds.</p></div>
-    <div class="feat"><div class="ic">🔔</div><h3 data-i="f14h">Notifications</h3><p data-i="f14p">The bell shows what others added, ticked off or wrote, and who shared with you. Tap one to open it.</p></div>
-    <div class="feat"><div class="ic">📋</div><h3 data-i="f5h">Lists of every kind</h3><p data-i="f5p">Shopping, to-do, packing and events — each with its own sections and suggestions.</p></div>
-    <div class="feat"><div class="ic">📓</div><h3 data-i="f9h">Shared notebooks</h3><p data-i="f9p">Recipes, trip plans, meeting notes — write them together. Each note shows who changed it last, and when.</p></div>
-    <div class="feat"><div class="ic">💰</div><h3 data-i="f15h">Budgets</h3><p data-i="f15p">Write down what you spend and see the total, what’s left of your limit and a bar that turns red when you go over. Start a new month and the last one is kept in History.</p></div>
-    <div class="feat"><div class="ic">🕘</div><h3 data-i="f10h">Every version kept</h3><p data-i="f10p">See who changed a note, what changed, and bring back any earlier version.</p></div>
-    <div class="feat"><div class="ic">🗂️</div><h3 data-i="f2h">Sorted into sections</h3><p data-i="f2p">Items group themselves — aisles, chores, bags and more.</p></div>
-    <div class="feat"><div class="ic">✅</div><h3 data-i="f3h">Tick-off mode</h3><p data-i="f3p">Big tick targets and a progress bar.</p></div>
-    <div class="feat"><div class="ic">🧾</div><h3 data-i="f4h">Automatic history</h3><p data-i="f4p">Everything you finish is saved — repeat it in one tap.</p></div>
-    <div class="feat"><div class="ic">🔐</div><h3 data-i="f6h">Share each one</h3><p data-i="f6p">Choose who can view or edit each list and notebook — even people who haven’t signed up yet — and remove anyone in one tap.</p></div>
-    <div class="feat"><div class="ic">🔍</div><h3 data-i="f8h">Search</h3><p data-i="f8p">Find any list or notebook, or anything inside it.</p></div>
-    <div class="feat"><div class="ic">📶</div><h3 data-i="f11h">Works offline</h3><p data-i="f11p">Keep adding with no signal — it syncs when you’re back online.</p></div>
-    <div class="feat"><div class="ic">📲</div><h3 data-i="f12h">Install as an app</h3><p data-i="f12p">Add it to your home screen for one-tap access, full screen. It opens at once, straight from your phone.</p></div>
-    <div class="feat"><div class="ic">💬</div><h3 data-i="f13h">Help when you need it</h3><p data-i="f13p">Tap 💬 and ask how to do anything — in English or Arabic.</p></div>
-    <div class="feat"><div class="ic">🌐</div><h3 data-i="f7h">Arabic &amp; English</h3><p data-i="f7p">Full right-to-left layout and Arabic input.</p></div>
-  </div>
-</div></section>
-
-<section style="padding-top:0"><div class="wrap split">
+<section class="trust-sec"><div class="wrap split">
   <div class="panel dark">
     <h3 data-i="privH">Private by design</h3>
     <p data-i="privP">Each list, notebook and budget is visible only to the people you share it with — the server checks every request, so nobody else can open it.</p>
@@ -239,25 +360,33 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
   </div>
 </div></section>
 
-<section id="faq" style="padding-top:0"><div class="wrap">
-  <div class="sec-head"><h2 data-i="faqTitle">Questions</h2></div>
+<section id="faq"><div class="wrap">
+  <div class="sec-head"><span class="kicker" data-i="faqK">FAQ</span><h2 data-i="faqTitle">Questions</h2></div>
   <div class="faq">
-    <details><summary data-i="q1">Is it really free?</summary><p data-i="a1">Yes. There’s nothing to buy and no ads.</p></details>
-    <details><summary data-i="q2">Do I need to install anything?</summary><p data-i="a2">No. Open the link in Safari or Chrome. Tap Share › Add to Home Screen to keep it one tap away.</p></details>
-    <details><summary data-i="q3">Does it work on iPhone and Android?</summary><p data-i="a3">Yes — any modern phone browser, and on computers too.</p></details>
-    <details><summary data-i="q4">Who can see my lists?</summary><p data-i="a4">Only you, and the people you share each list or notebook with. For each one you choose None, View or Edit for each person, and you can change it any time. The red Remove button on a person takes away all their access at once.</p></details>
-    <details><summary data-i="q5">What if there’s no signal?</summary><p data-i="a5">Keep going. The app saves changes on your phone and syncs them when you are back online.</p></details>
-    <details><summary data-i="q13">Why does it sometimes say “Loading…” or that the server is waking up?</summary><p data-i="a13">After a quiet spell the server sleeps and takes a few seconds, at most about 30, to wake. The app still opens straight away from your phone, a small “Loading…” or “Saving…” pill at the top shows it is working, and buttons that are busy show a spinner. Nothing you type is lost while you wait.</p></details>
-    <details><summary data-i="q6">Can I delete lists and notebooks?</summary><p data-i="a6">Yes. Tap ✎ on any list or notebook, then the red Delete button. Only its owner can do this. A short message at the bottom confirms what went (“List deleted.”, “Notebook deleted.” or “Note deleted.”) and fades away by itself. Budgets are deleted the same way. You can delete everything and start fresh with “+ Create a list, notebook or budget”.</p></details>
-    <details><summary data-i="q7">What kinds of lists can I make?</summary><p data-i="a7">Shopping, to-do, packing and event lists. Each type has its own sections and suggestions, and you can change a list’s type any time with ✎. For things you write rather than tick off, make a notebook: tap + New, then Notebook. To add up amounts, make a budget: tap + New, then Budget.</p></details>
-    <details><summary data-i="q14">Can I keep track of what we spend?</summary><p data-i="a14">Yes, with a budget. Tap + New, then Budget, give it a name and, if you like, a limit and a currency. Add each amount with what it was for, like “Coffee 12.5”. The top shows the total, what’s left of the limit and a bar that turns red when you go over. Tap an amount to change or delete it. Share a budget like a list, and the bell tells you when someone adds an amount.</p></details>
-    <details><summary data-i="q15">What happens to a budget at the end of the month?</summary><p data-i="a15">Tap “Start a new month”. The amounts so far are kept in the budget’s History with their total and limit, and the budget starts again from 0. Only the budget’s owner can do this.</p></details>
-    <details><summary data-i="q8">Can I get back an older version of a note?</summary><p data-i="a8">Yes. Open the note and tap History. You’ll see every saved version, who made it and what changed, and you can restore any of them. The notebook’s History tab shows who created, changed, restored or deleted each note.</p></details>
-    <details><summary data-i="q9">Where is my data kept?</summary><p data-i="a9">On Microsoft Azure: the app runs on Azure App Service and your account, lists and notes are stored in an Azure SQL database in Sweden. Passwords are stored only as secure hashes.</p></details>
-    <details><summary data-i="q10">Do I have to agree to anything?</summary><p data-i-html="a10">Yes, once, when you create an account: you tick “I agree” to the short <a href="../terms/">Terms of use</a> and <a href="../terms/#privacy">Privacy note</a>. They say your lists stay yours, only the people you choose can see them, and there are no ads or selling of data. You need to be 13 or older.</p></details>
-    <details><summary data-i="q11">Where can I get help inside the app?</summary><p data-i="a11">Tap 💬 at the top of the app, or Help in your name menu. The help chat answers questions about using Tickwise — lists, notebooks, budgets, sharing and your account — in English or Arabic, and suggests common questions to tap.</p></details>
-    <details><summary data-i="q12">How do I know what others changed?</summary><p data-i="a12">Tap the bell 🔔 at the top of the app. A red number shows how many are new. It lists when someone shares a list or notebook with you, adds or ticks off items, writes, edits, restores or deletes a note, or stops sharing. Tap one to open that list, notebook or note, or use Mark all as read and Clear all. Your own changes never show there. Something new that arrives while the app is open also shows in a short message at the bottom.</p></details>
-    <details><summary data-i="q16">Can I change the app’s colour?</summary><p data-i="a16">Yes. Tap your name at the top of the app and pick a colour under “App colour”: Ocean (the default), Indigo, Sunset, Plum or Green. The app, its logo and this site change to match, in light and dark mode. The choice is kept on that phone or computer.</p></details>
+    <div class="faq-g"><h3 data-i="g1">The basics</h3>
+        <details><summary data-i="q1">Is it really free?</summary><p data-i="a1">Yes. There’s nothing to buy and no ads.</p></details>
+        <details><summary data-i="q2">Do I need to install anything?</summary><p data-i="a2">No. Open the link in Safari or Chrome. Tap Share › Add to Home Screen to keep it one tap away.</p></details>
+        <details><summary data-i="q3">Does it work on iPhone and Android?</summary><p data-i="a3">Yes — any modern phone browser, and on computers too.</p></details>
+        <details><summary data-i="q5">What if there’s no signal?</summary><p data-i="a5">Keep going. The app saves changes on your phone and syncs them when you are back online.</p></details>
+        <details><summary data-i="q13">Why does it sometimes say “Loading…” or that the server is waking up?</summary><p data-i="a13">After a quiet spell the server sleeps and takes a few seconds, at most about 30, to wake. The app still opens straight away from your phone, a small “Loading…” or “Saving…” pill at the top shows it is working, and buttons that are busy show a spinner. Nothing you type is lost while you wait.</p></details>
+        <details><summary data-i="q10">Do I have to agree to anything?</summary><p data-i-html="a10">Yes, once, when you create an account: you tick “I agree” to the short <a href="../terms/">Terms of use</a> and <a href="../terms/#privacy">Privacy note</a>. They say your lists stay yours, only the people you choose can see them, and there are no ads or selling of data. You need to be 13 or older.</p></details>
+    </div>
+    <div class="faq-g"><h3 data-i="g2">Lists, notebooks and budgets</h3>
+        <details><summary data-i="q7">What kinds of lists can I make?</summary><p data-i="a7">Shopping, to-do, packing and event lists. Each type has its own sections and suggestions, and you can change a list’s type any time with ✎. For things you write rather than tick off, make a notebook: tap + New, then Notebook. To add up amounts, make a budget: tap + New, then Budget.</p></details>
+        <details><summary data-i="q6">Can I delete lists and notebooks?</summary><p data-i="a6">Yes. Tap ✎ on any list or notebook, then the red Delete button. Only its owner can do this. A short message at the bottom confirms what went (“List deleted.”, “Notebook deleted.” or “Note deleted.”) and fades away by itself. Budgets are deleted the same way. You can delete everything and start fresh with “+ Create a list, notebook or budget”.</p></details>
+        <details><summary data-i="q8">Can I get back an older version of a note?</summary><p data-i="a8">Yes. Open the note and tap History. You’ll see every saved version, who made it and what changed, and you can restore any of them. The notebook’s History tab shows who created, changed, restored or deleted each note.</p></details>
+        <details><summary data-i="q14">Can I keep track of what we spend?</summary><p data-i="a14">Yes, with a budget. Tap + New, then Budget, give it a name and, if you like, a limit and a currency. Add each amount with what it was for, like “Coffee 12.5”. The top shows the total, what’s left of the limit and a bar that turns red when you go over. Tap an amount to change or delete it. Share a budget like a list, and the bell tells you when someone adds an amount.</p></details>
+        <details><summary data-i="q15">What happens to a budget at the end of the month?</summary><p data-i="a15">Tap “Start a new month”. The amounts so far are kept in the budget’s History with their total and limit, and the budget starts again from 0. Only the budget’s owner can do this.</p></details>
+    </div>
+    <div class="faq-g"><h3 data-i="g3">Sharing and privacy</h3>
+        <details><summary data-i="q4">Who can see my lists?</summary><p data-i="a4">Only you, and the people you share each list or notebook with. For each one you choose None, View or Edit for each person, and you can change it any time. The red Remove button on a person takes away all their access at once.</p></details>
+        <details><summary data-i="q12">How do I know what others changed?</summary><p data-i="a12">Tap the bell 🔔 at the top of the app. A red number shows how many are new. It lists when someone shares a list or notebook with you, adds or ticks off items, writes, edits, restores or deletes a note, or stops sharing. Tap one to open that list, notebook or note, or use Mark all as read and Clear all. Your own changes never show there. Something new that arrives while the app is open also shows in a short message at the bottom.</p></details>
+        <details><summary data-i="q9">Where is my data kept?</summary><p data-i="a9">On Microsoft Azure: the app runs on Azure App Service and your account, lists and notes are stored in an Azure SQL database in Sweden. Passwords are stored only as secure hashes.</p></details>
+    </div>
+    <div class="faq-g"><h3 data-i="g4">Help and settings</h3>
+        <details><summary data-i="q11">Where can I get help inside the app?</summary><p data-i="a11">Tap 💬 at the top of the app, or Help in your name menu. The help chat answers questions about using Tickwise — lists, notebooks, budgets, sharing and your account — in English or Arabic, and suggests common questions to tap.</p></details>
+        <details><summary data-i="q16">Can I change the app’s colour?</summary><p data-i="a16">Yes. Tap your name at the top of the app and pick a colour under “App colour”: Ocean (the default), Indigo, Sunset, Plum or Green. The app, its logo and this site change to match, in light and dark mode. The choice is kept on that phone or computer.</p></details>
+    </div>
   </div>
 </div></section>
 
@@ -268,7 +397,14 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
   <div class="share"><button type="button" id="shareBtn" data-i="share">Share this page with a friend</button> <span id="shareMsg"></span></div>
 </div></div></section>
 
-<footer><div class="wrap" data-i-html="foot">Tickwise · Made with care · <a href="../terms/">Terms of use</a> · <a href="../terms/#privacy">Privacy note</a></div></footer>
+<footer><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a class="logo" href="#top"><img data-theme-icon src="../icons/icon.svg" alt="" width="30" height="30"><b data-i="brand">Tickwise</b></a><p data-i="footTag">Lists, notebooks and budgets you share with the people you choose.</p></div>
+    <div><h4 data-i="fProd">Product</h4><a href="../" data-i="openApp">Open the app</a><a href="#features" data-i="navFeatures">Features</a><a href="#demo" data-i="navDemo">Demo</a><a href="slides/" data-i="navSlides">Guide</a></div>
+    <div><h4 data-i="fHelp">Help</h4><a href="#faq" data-i="navFaq">FAQ</a><a href="../terms/" data-i="fTerms">Terms of use</a><a href="../terms/#privacy" data-i="fPriv">Privacy note</a></div>
+  </div>
+  <div class="foot-bottom" data-i="footCopy">© 2026 Tickwise · Made with care</div>
+</div></footer>
 
 <script>
 // discourage saving media: no right-click / long-press / drag on videos and slides
@@ -279,8 +415,8 @@ document.addEventListener('dragstart',e=>{ if(e.target.closest('video,img')) e.p
 const AR = {
   brand:'تيكوايز', openApp:'افتح التطبيق', eyebrow:'مجاني · عربي وإنجليزي',
   h1:'قوائم وملاحظات تشاركها مع <em>من تختار</em>.',
-  lead:'للتسوق والمهام وتجهيز السفر والمناسبات — ودفاتر ملاحظات لكل ما تكتبه، وميزانيات تجمع ما تصرفه. أضف من أي مكان، وعلّم على ما تم إنجازه، وكل جوال تشاركه يتحدّث فورًا. وكل ملاحظة تحتفظ بسجلها، فلا يضيع شيء.',
-  navSlides:'الشرائح', slTitle:'العرض التقديمي ودليل الاستخدام', slSub:'تريد الصورة الكاملة؟ ٢٣ شريحة تشرح فكرة التطبيق وتمر على كل ميزة خطوة بخطوة — بالعربي والإنجليزي.', sl1:'الفكرة وما تكسبه منها', sl2:'كيف بُني على Azure وكيف يحافظ على الخصوصية', sl3:'دليل خطوة بخطوة بشاشات حقيقية', slView:'عرض الشرائح',
+  lead:'قوائم تسوق ومهام ودفاتر ملاحظات وميزانيات، تشاركها مع العائلة أو الأصدقاء أو فريقك. يرى الجميع كل تغيير لحظة حدوثه، على أي جوال.',
+  navSlides:'الدليل', slTitle:'العرض التقديمي ودليل الاستخدام', slSub:'تريد الصورة الكاملة؟ ٢٣ شريحة تشرح فكرة التطبيق وتمر على كل ميزة خطوة بخطوة — بالعربي والإنجليزي.', sl1:'الفكرة وما تكسبه منها', sl2:'كيف بُني على Azure وكيف يحافظ على الخصوصية', sl3:'دليل خطوة بخطوة بشاشات حقيقية', slView:'عرض الشرائح',
   playL:'تشغيل', pauseL:'إيقاف مؤقت', fullL:'ملء الشاشة', seekL:'موضع الفيديو',
   voice:'🔊 الصوت', subs:'الترجمة', noVoice:'لا يوجد صوت عربي على هذا الجهاز — تظهر الترجمة بدلًا منه.', voiceHint:'التعليق الصوتي بالعربية — يمكنك إيقافه من زر الصوت.',
   start:'ابدأ أول قائمة', watch:'▶ شاهد العرض', t1:'مجاني', t2:'أي جوال، بدون متجر تطبيقات', t3:'خصوصية لكل قائمة',
@@ -324,6 +460,21 @@ const AR = {
   q11:'أين أجد المساعدة داخل التطبيق؟', a11:'اضغط 💬 في أعلى التطبيق، أو «المساعدة» من قائمة اسمك. محادثة المساعدة تجيب عن أسئلة استخدام تيكوايز — القوائم والدفاتر والميزانيات والمشاركة وحسابك — بالعربي أو بالإنجليزي، وتقترح أسئلة شائعة تضغط عليها.',
   q12:'كيف أعرف ما غيّره الآخرون؟', a12:'اضغط الجرس 🔔 في أعلى التطبيق. الرقم الأحمر يبيّن عدد الجديد. يعرض متى شاركك أحد قائمة أو دفترًا، أو أضاف أو شطب أغراضًا، أو كتب أو عدّل أو استعاد أو حذف ملاحظة، أو أوقف المشاركة. اضغط على أي إشعار لفتح القائمة أو الدفتر أو الملاحظة، أو استخدم «تعليم الكل كمقروء» و«مسح الكل». تغييراتك أنت لا تظهر هناك. وما يصل والتطبيق مفتوح يظهر أيضًا في رسالة قصيرة في الأسفل.',
   q13:'لماذا يظهر أحيانًا «جارٍ التحميل…» أو أن الخادم يستيقظ؟', a13:'بعد فترة هدوء ينام الخادم ويحتاج بضع ثوانٍ، حتى ٣٠ ثانية تقريبًا، ليستيقظ. يفتح التطبيق فورًا من جوالك، وتظهر في الأعلى علامة صغيرة «جارٍ التحميل…» أو «جارٍ الحفظ…» لتبيّن أنه يعمل، والأزرار المشغولة تُظهر دائرة انتظار. لا يضيع شيء مما تكتبه وأنت تنتظر.',
+  navFeatures:'المزايا', navHow:'طريقة الاستخدام', navDemo:'العرض', navFaq:'الأسئلة',
+  k1h:'مجاني', k1p:'بدون إعلانات أو مشتريات', k2h:'أي جوال', k2p:'آيفون أو أندرويد أو كمبيوتر', k3h:'عربي وإنجليزي', k3p:'واجهة كاملة من اليمين لليسار', k4h:'خاص', k4p:'لا يراه إلا من تختار',
+  toolsK:'تطبيق واحد، ثلاث أدوات', toolsTitle:'قوائم ودفاتر ملاحظات وميزانيات، كلها مشتركة', toolsSub:'أنشئ منها ما تشاء من «+ جديد»، وشارك كل واحدة مع من يحتاجها فقط.',
+  tl:'القوائم', tlp:'للتسوق والمهام وتجهيز السفر والمناسبات. تترتب الأغراض في أقسام وحدها، وتعلّم عليها بلمسة.', tl1:'أقسام واقتراحات لكل نوع', tl2:'وضع الإنجاز مع شريط تقدّم', tl3:'سجل تعيد منه أي شيء بلمسة',
+  tn:'دفاتر الملاحظات', tnp:'للوصفات والخطط والجداول وملاحظات الاجتماعات التي تكتبونها معًا.', tn1:'كل ملاحظة تعرض آخر من عدّلها', tn2:'كل نسخة محفوظة، واسترجع أيًا منها', tn3:'سجل بمن فعل ماذا',
+  tb:'الميزانيات', tbp:'لمصاريف البيت أو السفر أو الفريق، مع حدّ شهري إن أردت.', tb1:'المجموع والمتبقي بنظرة واحدة', tb2:'تصبح حمراء إذا تجاوزت الحد', tb3:'ابدأ شهرًا جديدًا واحتفظ بالسابق',
+  showK:'بالتفصيل', showTitle:'مصمم لإنجاز الأمور معًا',
+  r1k:'مباشر', r1h:'أنجزوا معًا، لحظة بلحظة', r1p:'من في السوق يعلّم على الأغراض، والبقية يرون ذلك على جوالاتهم خلال ثوانٍ. ما تعلّم عليه ينتظر في السلة ثم ينتقل إلى السجل.', r1a:'التغييرات تظهر على كل الجوالات خلال ثوانٍ', r1b:'أزرار كبيرة للتعليم وشريط تقدّم', r1c:'يعمل بلا شبكة ويتزامن لاحقًا',
+  r2k:'دفاتر الملاحظات', r2h:'اكتبوا معًا، ولا تضيع كلمة', r2p:'كل حفظ يصبح نسخة. اعرف من غيّر ماذا، واسترجع أي نسخة سابقة بلمسة.', r2a:'من عدّل كل ملاحظة ومتى', r2b:'استرجع أي نسخة سابقة', r2c:'سجل الدفتر لكل تغيير',
+  r3k:'الميزانيات', r3h:'اعرف كم صرفت وكم تبقّى', r3p:'أضف كل مبلغ مع ما صُرف عليه. المجموع والمتبقي من حدّك يتحدّثان لكل من تشاركه الميزانية.', r3a:'أي عملة، مع حدّ اختياري', r3b:'شريط يصبح أحمر إذا تجاوزت الحد', r3c:'كل شهر محفوظ في السجل',
+  r4k:'المشاركة', r4h:'أنت تقرر من يرى ماذا', r4p:'شارك كل قائمة ودفتر وميزانية على حدة: لا شيء أو عرض أو تعديل لكل شخص. وادعُ الناس بالبريد حتى قبل أن يسجّلوا.', r4a:'عرض أو تعديل، لكل واحدة', r4b:'ادعُ من لم يسجّل بعد', r4c:'ألغِ صلاحيات أي شخص بلمسة',
+  r5k:'الإشعارات', r5h:'اعرف ما غيّره الآخرون', r5p:'الجرس يجمع ما أضافه الآخرون أو شطبوه أو كتبوه، ومن شاركك. اضغط على أي إشعار لتنتقل إليه مباشرة.', r5a:'عدد غير المقروء على الجرس', r5b:'تغييراتك أنت لا تظهر هناك', r5c:'علّم الكل كمقروء أو امسحها',
+  moreTitle:'والمزيد', f16h:'خمسة ألوان', f16p:'أزرق ونيلي ومرجاني وبنفسجي وأخضر، في الوضع الفاتح والداكن.',
+  howK:'ابدأ الآن', demoK:'العرض', slK:'دليل الاستخدام', faqK:'الأسئلة', g1:'الأساسيات', g2:'القوائم والدفاتر والميزانيات', g3:'المشاركة والخصوصية', g4:'المساعدة والإعدادات',
+  footTag:'قوائم ودفاتر ملاحظات وميزانيات تشاركها مع من تختار.', fProd:'المنتج', fHelp:'المساعدة', fTerms:'شروط الاستخدام', fPriv:'ملاحظة الخصوصية', footCopy:'© ٢٠٢٦ تيكوايز · صُنعت بعناية',
   finalH:'أنشئ أول قائمة مشتركة هذا الأسبوع', finalP:'سجّل في ٣٠ ثانية، أنشئ قائمة أو دفترًا أو ميزانية، وشاركها مع من يحتاجها.',
   share:'شارك هذه الصفحة مع صديق', foot:'تيكوايز · صُنعت بعناية · <a href="../terms/">شروط الاستخدام</a> · <a href="../terms/#privacy">ملاحظة الخصوصية</a>', copied:'تم نسخ الرابط ✓'
 };
@@ -361,11 +512,11 @@ const CUE_SETS={
   [55.2, "Budgets add up what you spend. Set a limit, and it shows how much is left."],
   [63.6, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
   [72.8, "When Omar adds to the note on his phone, it updates on yours straight away."],
-  [80.7, "And the bell tells you what others changed. Tap one to go straight to it."],
-  [91.6, "Every change is kept. See who changed what, and bring back any earlier version."],
+  [80.6, "And the bell tells you what others changed. Tap one to go straight to it."],
+  [91.5, "Every change is kept. See who changed what, and bring back any earlier version."],
   [102.6, "It speaks Arabic and English, too."],
-  [107.6, "And pick the colour you like. Ocean, indigo, sunset, plum or green."],
-  [114.8, "It’s free. Give it a try!"]
+  [107.5, "And pick the colour you like. Ocean, indigo, sunset, plum or green."],
+  [114.7, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «تيكوايز». قوائم ودفاتر ملاحظات وميزانيات تشاركها مع اللي تختارهم."],
@@ -376,13 +527,13 @@ const CUE_SETS={
   [34.5, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية."],
   [41.1, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
   [51, "والميزانية تجمع لك مصاريفك. حط لها حد، وتقول لك كم باقي."],
-  [58.9, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
-  [67.6, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
-  [74.6, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
-  [85.5, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [96.6, "ويدعم العربي والإنجليزي."],
-  [101.6, "واختر اللون اللي يعجبك: أزرق، نيلي، مرجاني، بنفسجي أو أخضر."],
-  [108.8, "وهو مجاني. جرّبه الحين!"]
+  [58.8, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
+  [67.5, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
+  [74.5, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
+  [85.4, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
+  [96.4, "ويدعم العربي والإنجليزي."],
+  [101.4, "واختر اللون اللي يعجبك: أزرق، نيلي، مرجاني، بنفسجي أو أخضر."],
+  [108.6, "وهو مجاني. جرّبه الحين!"]
  ]
 };
 let CUES=CUE_SETS[lang]||CUE_SETS.en;
@@ -521,10 +672,12 @@ document.querySelectorAll('.player').forEach(setupPlayer);
 function setVideos(l){ const V=VIDEOS[l]||VIDEOS.en; CUES=CUE_SETS[l]||CUE_SETS.en;
   players.forEach(p=>{ if(p.v.getAttribute('src')===V.src) return; if(!p.v.paused) p.v.pause(); stopVoice(); p.v.setAttribute('poster',V.poster); p.v.src=V.src; p.v.load(); p.reset(); }); }
 setVideos(lang);
+function setShots(l){ document.querySelectorAll('img[data-shot]').forEach(im=>{ im.src='shots/'+(l==='ar'?'ar':'en')+'/'+im.dataset.shot+'.jpg'; }); }
+setShots(lang);
 function setThumb(l){ const im=document.querySelector('#slides .thumb img'); if(im) im.src = l==='ar' ? 'slides/ar/slide-01.jpg' : 'slides/slide-01.jpg'; }
 setThumb(lang);
 updateNote();
-const _apply=apply; apply=function(l){ _apply(l); setVideos(l); setThumb(l); players.forEach(p=>{ p.sync(); if(!p.v.paused) restart(p,p.cur,true); showSub(p,p.cur); }); updateNote(); };
+const _apply=apply; apply=function(l){ _apply(l); setVideos(l); setThumb(l); setShots(l); players.forEach(p=>{ p.sync(); if(!p.v.paused) restart(p,p.cur,true); showSub(p,p.cur); }); updateNote(); };
 // share
 document.getElementById('shareBtn').onclick=async()=>{
   const url=location.href.split('#')[0], m=document.getElementById('shareMsg');

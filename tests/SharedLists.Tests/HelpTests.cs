@@ -28,6 +28,19 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Topics_list_every_question_in_the_language_asked()
+    {
+        var http = await SignedIn();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.CreateClient().GetAsync("/api/help/topics?lang=en")).StatusCode);
+        var en = JsonNode.Parse(await http.GetStringAsync("/api/help/topics?lang=en"))!["topics"]!.AsArray();
+        var ar = JsonNode.Parse(await http.GetStringAsync("/api/help/topics?lang=ar"))!["topics"]!.AsArray();
+        Assert.Equal(HelpTopics.All.Length, en.Count);
+        Assert.Equal("share", (string)en.First(t => (string)t!["id"]! == "share")!["id"]!);
+        Assert.Equal(HelpService.Topic("share")!.QEn, (string)en.First(t => (string)t!["id"]! == "share")!["question"]!);
+        Assert.Equal(HelpService.Topic("share")!.QAr, (string)ar.First(t => (string)t!["id"]! == "share")!["question"]!);
+    }
+
+    [Fact]
     public async Task Needs_sign_in()
     {
         var res = await f.CreateClient().PostAsJsonAsync("/api/help", new { question = "How do I share?" });

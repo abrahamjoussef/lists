@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=73$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=74$/);
   await close(p);
 });
 
@@ -607,6 +607,42 @@ async function spend(p, name, amount){
   await p.press(amount != null ? '#addAmount' : '#addInput', 'Enter'); await sleep(150);
 }
 const entry = (p, name) => p.locator('#main .item.entry').filter({ hasText: name }).first();
+
+test('HELP-08 the help panel: ask box, popular questions, topics by area, then a conversation with a way back', async () => {
+  const p = await person('Hana Saleh');
+  await p.click('#helpBtn');
+  await p.locator('.help-area-h[data-area="share"]').waitFor();
+  assert.match(await text(p, '#helpSheet'), /How can we help\?[\s\S]*Popular questions[\s\S]*Browse by topic[\s\S]*Getting started[\s\S]*Sharing and access[\s\S]*3 questions/i);
+  await p.click('.help-area-h[data-area="share"]');
+  assert.equal(await p.locator('.help-area.open .help-q').count(), 3);
+  await p.click('.help-area.open .help-q[data-topic="access"]');
+  await p.locator('.help-msg.bot', { hasText: /Sharing/ }).waitFor();
+  assert.match(await text(p, '.help-msg.me'), /access/i);
+  await p.fill('#helpInput', 'how do I change the colour'); await p.click('#helpSend');
+  await p.locator('.help-msg.bot', { hasText: /App colour/ }).waitFor();
+  assert.equal(await p.inputValue('#helpInput'), '');
+  await p.click('#helpBack');
+  await p.locator('.help-hero').waitFor();
+  await close(p);
+});
+
+test('SITE-01 the website: menu, the three tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
+  const p = await phone(browser, { lang: 'en' });
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(BASE + '/about/');
+  assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
+  assert.equal(await p.locator('#features .tool').count(), 3);
+  assert.equal(await p.locator('.show .row').count(), 5);
+  assert.equal(await p.locator('#faq .faq-g').count(), 4);
+  assert.equal(await p.locator('#faq details').count(), 16);
+  assert.match(await text(p, 'footer'), /Product[\s\S]*Help[\s\S]*Terms of use/i);
+  assert.match(await p.getAttribute('.hero-art .front img', 'src'), /shots\/en\/items\.jpg$/);
+  await p.click('#lang');
+  assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
+  assert.match(await p.getAttribute('.hero-art .front img', 'src'), /shots\/ar\/items\.jpg$/);
+  assert.match(await text(p, '#features h2'), /قوائم ودفاتر ملاحظات وميزانيات/);
+  await close(p);
+});
 
 test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns red when over', async () => {
   const p = await person('Huda Saleh');
