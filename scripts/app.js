@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=79";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=79";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=79";
-import { openHelp } from "./help-chat.js?v=79";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=79";
-import { startInbox, bellButton } from "./notifications.js?v=79";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=79";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=79";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=80";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=80";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=80";
+import { openHelp } from "./help-chat.js?v=80";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=80";
+import { startInbox, bellButton } from "./notifications.js?v=80";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=80";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=80";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=79'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=80'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -316,6 +316,67 @@ let readyHint=false;
 let shownType='';
 // who added an item is shown only when more than one person writes on the list
 const showWho = () => owner!==uid || new Set([...items.values()].map(i=>i.addedBy).filter(Boolean)).size>1;
+// v80: each section has its own colour (by its place in the list type's sections; "other" is grey)
+const CAT_COLORS = ['#2e9e6a','#e8833a','#d9534f','#3b82c4','#a0703c','#d4a017','#8b5cf6','#14a3a3','#d6578f','#5c6ac4','#7a9a2e'];
+function catColor(c){
+  if (c.id==='other') return '#7d8a93';
+  const i = curCats().findIndex(x=>x.id===c.id);
+  return CAT_COLORS[Math.max(i,0)%CAT_COLORS.length];
+}
+// where the pinned top bar + list title end, once the title has stuck
+function pinnedBottom(){
+  const bar=document.querySelector('.toolbar.topbar'), h=document.querySelector('header');
+  return (bar ? bar.getBoundingClientRect().bottom : 0) + (h ? h.offsetHeight : 0);
+}
+// the rail button of the section now at the top of the screen is lit, and kept in view in the rail
+let railPick=null, railPickSeen=false;
+function markRail(){
+  const rail=document.querySelector('#main .cat-rail'); if (!rail) return;
+  const gs=[...document.querySelectorAll('#main .rail-body .group[data-cat]')]; if (!gs.length) return;
+  const lim=pinnedBottom()+48; let cur=0;
+  gs.forEach((g,i)=>{ if (g.getBoundingClientRect().top<=lim) cur=i; });
+  // at the end of the page a short last section can't reach the top: keep the one that was tapped
+  const atEnd = window.innerHeight+window.scrollY >= document.documentElement.scrollHeight-4;
+  if (railPick && atEnd){ railPickSeen=true; const k=gs.findIndex(g=>g.dataset.cat===railPick); if (k>=0) cur=k; }
+  else if (railPick && (railPickSeen || gs[cur].dataset.cat===railPick)) railPick=null;   // reached it, or scrolled away from the end again
+  [...rail.children].forEach((b,i)=>{ b.classList.toggle('on', i===cur); if (i===cur) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); });
+  const b=rail.children[cur];
+  if (b && rail.scrollHeight>rail.clientHeight){
+    const top=b.offsetTop, bot=top+b.offsetHeight;
+    if (top<rail.scrollTop) rail.scrollTop=top-8; else if (bot>rail.scrollTop+rail.clientHeight) rail.scrollTop=bot-rail.clientHeight+8;
+  }
+}
+// tapping a rail button brings that section to just under the pinned title
+function jumpToGroup(g){
+  railPick=g.dataset.cat; railPickSeen=false;
+  const slim=document.body.classList.contains('slim');
+  if (!slim && window.scrollY+g.getBoundingClientRect().top>200) document.body.classList.add('slim');
+  const top=Math.max(0, window.scrollY + g.getBoundingClientRect().top - pinnedBottom() - 2);
+  const smooth=!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  window.scrollTo({top, behavior: smooth?'smooth':'auto'});
+  markRail();   // already at the end of the page: nothing scrolls, so light it now
+}
+// v80: once the list is scrolled, the title shrinks to one slim line (styles.css body.slim) so the items get
+// the screen; at the very top the full title, List/Shop/History tabs and summary come back
+function slimHeader(){
+  const h=document.querySelector('header'), b=document.body; if (!h) return;
+  const slim=b.classList.contains('slim');
+  const want = slim ? window.scrollY>8 : window.scrollY>140;   // two limits so it doesn't flicker
+  if (want===slim) return;
+  const before=h.offsetHeight; b.classList.toggle('slim', want);
+  if (want){ const d=before-h.offsetHeight; if (d>0) window.scrollBy(0,-d); }   // the items stay where they were
+}
+// in the slim title, tapping the name goes back to the top (where the List/Shop/History tabs are)
+$('title').addEventListener('click', ()=>{ if (document.body.classList.contains('slim')) window.scrollTo({top:0, behavior:'smooth'}); });
+let scrollRaf=0;
+window.addEventListener('scroll', ()=>{ if (scrollRaf) return; scrollRaf=requestAnimationFrame(()=>{ scrollRaf=0; slimHeader(); markRail(); }); }, {passive:true});
+// the rail fits between the pinned title and the add bar (--hdh, --abh)
+if (window.ResizeObserver){
+  const hdr=document.querySelector('header'), ab=$('addbar');
+  new ResizeObserver(()=>document.documentElement.style.setProperty('--hdh', hdr.offsetHeight+'px')).observe(hdr);
+  new ResizeObserver(()=>document.documentElement.style.setProperty('--abh', ab.offsetHeight+'px')).observe(ab);
+}
+
 function render(){
   if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
   if (hasList()) shownType=curType();
@@ -331,6 +392,7 @@ function render(){
   $('bar').parentElement.classList.toggle('hidden', nl);
   $('addAmount').classList.toggle('hidden', !bl);
   // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
+  $('titleCount').textContent='';
   if (bl) return renderBudget();
   if (nl){
     if (mode==='tick') mode='plan';
@@ -344,6 +406,7 @@ function render(){
   const allTodo = every.filter(i=>!i.done), allDone = every.filter(i=>i.done);
   const waiting = !itemsSeen && !every.length;   // the list hasn't arrived yet (nothing kept on this phone)
   $('summary').textContent = every.length ? tw('summary',{todo:allTodo.length, done:allDone.length}) : t(waiting ? 'loading' : 'nothingYet');
+  $('titleCount').textContent = every.length ? $('summary').textContent.split(' · ')[0] : '';
   $('mTick').textContent = tw('tabTick'); $('addInput').placeholder = tw('addPlaceholder');
   $('bar').style.width = every.length ? (allDone.length/every.length*100)+'%' : '0'; $('bar').parentElement.classList.remove('over');
   $('mPlan').classList.toggle('on', mode==='plan');
@@ -353,71 +416,89 @@ function render(){
   $('addbar').classList.toggle('hidden', mode!=='plan' || ro);
   document.body.style.paddingBottom = (mode!=='plan' || ro) ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
 
-  const main = $('main'); main.innerHTML=''; main.className = mode==='tick'?'tick':'';
-  if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); main.appendChild(v); }
-  if (waiting && !itemQuery){ main.appendChild(loadingBlock(t('loadingList'))); return; }
+  // v80: with two or more sections, a rail of coloured section buttons sits beside the items (styles.css "cat-rail")
+  const groups = todo.length ? groupBySection(todo, curCats(), lang) : [];
+  const railed = (mode==='plan' || mode==='tick') && !itemQuery && !waiting && groups.length>1;
+  const main = $('main'); main.innerHTML=''; main.className = (mode==='tick'?'tick':'') + (railed?' railed':'');
+  let box = main, rail = null;
+  if (railed){
+    rail = el('nav','cat-rail'); rail.setAttribute('aria-label', t('catRail'));
+    box = el('div','rail-body'); main.append(rail, box);
+  }
+  if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); box.appendChild(v); }
+  if (waiting && !itemQuery){ box.appendChild(loadingBlock(t('loadingList'))); return; }
   if (mode==='trips'){ renderHistory(main); return; }
   if (itemQuery){
-    main.appendChild(el('div','label search-count', t('searchCount',{n:all.length, q:itemQuery})));
-    const oh=otherHitsEl(); if(oh) main.appendChild(oh);
-    if (!all.length){ const e=el('div','empty'); e.innerHTML='<b>🔍</b>'; e.appendChild(document.createTextNode(t('noMatches'))); main.appendChild(e); return; }
+    box.appendChild(el('div','label search-count', t('searchCount',{n:all.length, q:itemQuery})));
+    const oh=otherHitsEl(); if(oh) box.appendChild(oh);
+    if (!all.length){ const e=el('div','empty'); e.innerHTML='<b>🔍</b>'; e.appendChild(document.createTextNode(t('noMatches'))); box.appendChild(e); return; }
   }
 
   if (mode==='plan' && !ro && !itemQuery){
     const inList = new Set(todo.map(i=>i.name.toLowerCase()));
     const quick = recent.filter(r=>!inList.has(r.name.toLowerCase())).slice(0,15);
     if (quick.length){
-      main.appendChild(el('div','label',t('addAgain')));
+      box.appendChild(el('div','label',t('addAgain')));
       const chips = el('div','chips');
       for (const r of quick){
         const c=el('button','chip','+ '+r.name);
         c.onclick=()=>{ const keep=pickedCat; pickedCat=r.cat; addItem(r.name); pickedCat=keep; };
         chips.appendChild(c);
       }
-      main.appendChild(chips);
+      box.appendChild(chips);
     }
     // suggested items for this kind of list (hidden once the list is well under way)
     const shown = new Set([...inList, ...quick.map(r=>r.name.toLowerCase())]);
     const sug = typeSuggestions().filter(([n])=>!shown.has(n.toLowerCase())).slice(0,10);
     if (!quick.length && sug.length && todo.length<8){
-      main.appendChild(el('div','label',tl('suggestions')));
+      box.appendChild(el('div','label',tl('suggestions')));
       const chips = el('div','chips sug');
       for (const [n,c] of sug){
         const b=el('button','chip','+ '+n);
         b.onclick=()=>{ const keep=pickedCat; pickedCat=c; addItem(n); pickedCat=keep; };
         chips.appendChild(b);
       }
-      main.appendChild(chips);
+      box.appendChild(chips);
     }
   }
 
   if (!all.length){
     const e = el('div','empty'); e.innerHTML='<b>🧺</b>';
     e.appendChild(document.createTextNode(ro ? t('emptyRo') : mode==='tick' ? t('emptyTick') : t('emptyPlan')));
-    main.appendChild(e); return;
+    box.appendChild(e); return;
   }
 
   if (todo.length){
-    for (const {cat:c, items:list} of groupBySection(todo, curCats(), lang)){
+    for (const {cat:c, items:list} of groups){
       const g = el('div','group');
-      const gh = el('div','gh', c.e+' '+catLabel(c)); gh.appendChild(el('span','n',String(list.length)));
+      const gh = el('div','gh');
+      gh.append(el('span','gh-ic',c.e), el('span','gh-nm',catLabel(c)), el('span','n',String(list.length)));
       g.appendChild(gh);
       list.forEach(i=>g.appendChild(itemRow(i)));
-      main.appendChild(g);
+      box.appendChild(g);
+      if (rail){
+        g.style.setProperty('--c', catColor(c)); g.dataset.cat=c.id;
+        const b = el('button','rail-btn'); b.type='button'; b.style.setProperty('--c', catColor(c));
+        b.append(el('span','rail-ic',c.e), el('span','rail-nm',catLabel(c)), el('b','rail-n',String(list.length)));
+        b.setAttribute('aria-label', t('catRailGo',{name:catLabel(c), n:list.length}));
+        b.onclick=()=>jumpToGroup(g);
+        rail.appendChild(b);
+      }
     }
   } else if (mode==='tick' && !itemQuery){
     const e = el('div','empty'); e.innerHTML='<b>🎉</b>'; e.appendChild(document.createTextNode(tw('allDone')));
-    main.appendChild(e);
+    box.appendChild(e);
   }
 
   if (done.length){
-    main.appendChild(el('div','label',tw('inCart',{n:done.length})));
+    box.appendChild(el('div','label',tw('inCart',{n:done.length})));
     const g = el('div','group');
     done.sort(byName(lang)).forEach(i=>g.appendChild(itemRow(i)));
-    main.appendChild(g);
+    box.appendChild(g);
     const clr = el('button','clear',t('clearChecked')); clr.onclick=clearDone;
-    if (!ro && !itemQuery) main.appendChild(clr);
+    if (!ro && !itemQuery) box.appendChild(clr);
   }
+  if (rail) markRail();
 }
 
 function fmtDate(ts){
@@ -1481,7 +1562,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=79'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=80'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){

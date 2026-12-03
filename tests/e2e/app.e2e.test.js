@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=79$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=80$/);
   await close(p);
 });
 
@@ -415,6 +415,48 @@ test('TOP-01 the top bar stays at the top of the screen while a long list scroll
   assert.ok(r.y > 200, JSON.stringify(r));                              // the page really scrolled
   assert.ok(r.barTop >= -1 && r.barTop < 2 && r.ubTop > 0, JSON.stringify(r)); // bar pinned and visible
   assert.ok(Math.abs(r.hdrTop - r.barBottom) < 2, JSON.stringify(r));   // title sits right under it
+  await close(p);
+});
+
+test('RAIL-01 a long list: the title shrinks to one line, a coloured section rail follows the scroll and jumps on tap', async () => {
+  const p = await person('Hala Nasser', { list: 'Week shop' });
+  await addItems(p, ['apples','bananas','2 milk','cheese','yogurt','chicken','bread','rice','olive oil','tea','sugar','water','dish soap','tissues','toothpaste']);
+  await p.evaluate(() => document.activeElement.blur());
+  // two or more sections: the rail is there, one button per section, each with its own colour and count
+  const rail = await p.evaluate(() => [...document.querySelectorAll('#main .cat-rail .rail-btn')].map(b => ({ n: b.querySelector('.rail-n').textContent, c: b.style.getPropertyValue('--c'), on: b.classList.contains('on') })));
+  assert.ok(rail.length >= 5, JSON.stringify(rail));
+  assert.equal(new Set(rail.map(r => r.c)).size, rail.length);           // every section has its own colour
+  assert.ok(rail[0].on, 'the first section is lit at the top');
+  assert.equal(await p.locator('body.slim').count(), 0);
+  // scroll: the title becomes one slim line with the count, the List/Shop/History tabs step aside
+  await p.mouse.wheel(0, 700); await sleep(500);
+  assert.equal(await p.locator('body.slim').count(), 1);
+  assert.match(await text(p, '#titleCount'), /15 to get/);
+  assert.equal(await p.locator('header .mode').isVisible(), false);
+  // tapping a section's button brings its heading just under the title and lights its button
+  const tap = async k => {
+    await p.locator('#main .cat-rail .rail-btn').nth(k).click(); await sleep(900);
+    return p.evaluate(k => {
+      const g = [...document.querySelectorAll('#main .rail-body .group[data-cat]')][k];
+      const bs = [...document.querySelectorAll('#main .cat-rail .rail-btn')];
+      return { gh: g.querySelector('.gh').getBoundingClientRect().top, hdr: document.querySelector('header').getBoundingClientRect().bottom,
+        lit: bs.findIndex(b => b.classList.contains('on')), atEnd: innerHeight + scrollY >= document.documentElement.scrollHeight - 4 };
+    }, k);
+  };
+  let r = await tap(2);
+  assert.equal(r.lit, 2, JSON.stringify(r));
+  assert.ok(Math.abs(r.gh - r.hdr) < 12, JSON.stringify(r));
+  // the last section can't reach the top at the end of the page, but its button still lights
+  r = await tap(rail.length - 1);
+  assert.equal(r.lit, rail.length - 1, JSON.stringify(r));
+  assert.ok(r.atEnd || Math.abs(r.gh - r.hdr) < 12, JSON.stringify(r));
+  // tapping the slim title goes back to the top, where the tabs are again
+  await p.click('#title'); await sleep(900);
+  assert.equal(await p.locator('body.slim').count(), 0);
+  assert.equal(await p.locator('header .mode').isVisible(), true);
+  // searching shows plain results, without the rail
+  await p.click('#searchBtn'); await p.fill('#itemSearch', 'tea'); await sleep(300);
+  assert.equal(await p.locator('#main .cat-rail').count(), 0);
   await close(p);
 });
 

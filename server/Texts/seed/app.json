@@ -116,6 +116,8 @@
  "emptyPlan": {"en": "Add your first item below. Anything you add shows up on both phones.", "ar": "أضف أول عنصر بالأسفل. كل ما تضيفه يظهر على جوالات من تشاركهم."},
  "allDone": {"en": "All done! Everything is in the cart.", "ar": "تم! كل شيء في السلة."},
  "inCart": {"en": "In the cart ({n})", "ar": "في السلة ({n})"},
+ "catRail": {"en": "Sections", "ar": "الأقسام"},
+ "catRailGo": {"en": "{name}, {n} items", "ar": "{name}، {n} عناصر"},
  "clearChecked": {"en": "Clear checked items (they stay in History)", "ar": "مسح الأغراض المحددة (تبقى في السجل)"},
  "today": {"en": "Today", "ar": "اليوم"},
  "yesterday": {"en": "Yesterday", "ar": "أمس"},
