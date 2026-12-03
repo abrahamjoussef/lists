@@ -199,7 +199,7 @@ await hold(said, 600);
 
 // 9 share the notebook with Omar
 said = await step('share');
-await tap(app.locator('.ltab[data-list]', { hasText: C.notebook }), { wait: 700 });
+await tap(app.locator('#listSearchBtn'), { wait: 500 }); await tap(app.locator('#listPicker .lp-row', { hasText: C.notebook }), { wait: 700 });
 await tap(app.locator('#shareBtn'), { wait: 700 });
 await type(app.locator('#shareEmail'), who.otherEmail, 40);
 await sleep(600);

@@ -32,6 +32,11 @@ const APP_SHELL = [
   'icons/theme-sunset.svg?v=81',
   'icons/theme-plum.svg?v=81',
   'icons/theme-green.svg?v=81',
+  'icons/theme-teal.svg?v=81',
+  'icons/theme-rose.svg?v=81',
+  'icons/theme-amber.svg?v=81',
+  'icons/theme-slate.svg?v=81',
+  'icons/theme-cocoa.svg?v=81',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;
