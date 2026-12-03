@@ -3,35 +3,35 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v77';
+const VERSION = 'v78';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=77',
-  'scripts/app.js?v=77',
-  'scripts/translations.js?v=77',
-  'scripts/list-types.js?v=77',
-  'scripts/list-logic.js?v=77',
-  'scripts/data-store.js?v=77',
-  'scripts/account.js?v=77',
-  'scripts/help-chat.js?v=77',
-  'scripts/loading-feedback.js?v=77',
-  'scripts/notifications.js?v=77',
-  'scripts/themes.js?v=77',
+  'styles.css?v=78',
+  'scripts/app.js?v=78',
+  'scripts/translations.js?v=78',
+  'scripts/list-types.js?v=78',
+  'scripts/list-logic.js?v=78',
+  'scripts/data-store.js?v=78',
+  'scripts/account.js?v=78',
+  'scripts/help-chat.js?v=78',
+  'scripts/loading-feedback.js?v=78',
+  'scripts/notifications.js?v=78',
+  'scripts/themes.js?v=78',
   'manifest.webmanifest',
-  'icons/icon-192.png?v=77',
-  'icons/icon-512.png?v=77',
-  'icons/apple-touch-icon.png?v=77',
-  'icons/favicon-32.png?v=77',
-  'icons/icon.svg?v=77',
-  'icons/theme-ocean.svg?v=77',
-  'icons/theme-ocean.svg?v=77',
-  'icons/theme-sunset.svg?v=77',
-  'icons/theme-plum.svg?v=77',
-  'icons/theme-green.svg?v=77',
+  'icons/icon-192.png?v=78',
+  'icons/icon-512.png?v=78',
+  'icons/apple-touch-icon.png?v=78',
+  'icons/favicon-32.png?v=78',
+  'icons/icon.svg?v=78',
+  'icons/theme-ocean.svg?v=78',
+  'icons/theme-indigo.svg?v=78',
+  'icons/theme-sunset.svg?v=78',
+  'icons/theme-plum.svg?v=78',
+  'icons/theme-green.svg?v=78',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;
@@ -41,6 +41,9 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(APP_SHELL);
+    // never keep a half-made app page (one without its words) as the copy that opens on the phone
+    const page = await cache.match('index.html');
+    if (!page || !wholePage(await page.text())) { await cache.delete('index.html'); throw new Error('app page without its texts'); }
     // CDN files are cached on a best-effort basis so a flaky network can't block install
     await Promise.all(CDN.map(u => cache.add(new Request(u, { mode: 'cors' })).catch(() => {})));
     await self.skipWaiting();
@@ -57,6 +60,13 @@ self.addEventListener('activate', event => {
 const isFont = url => url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 const isVersionedLib = url => url.href === SIGNALR;
 
+// The server fills the app page's words into <script id="texts">. During a deploy the old server can still answer
+// with the bare template (empty texts), which would show a page of key names, so such a page is never kept.
+const wholePage = html => html.includes('id="texts">{');
+async function keepIfWhole(cache, res){
+  if (wholePage(await res.clone().text())) await cache.put('index.html', res);
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -72,7 +82,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const fresh = fetch(req).then(res => {
-        if (res.ok && !res.redirected) return cache.put('index.html', res.clone()).then(() => res);
+        if (res.ok && !res.redirected) return keepIfWhole(cache, res.clone()).then(() => res);
         return res;
       });
       const hit = await cache.match('index.html');
