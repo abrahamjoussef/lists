@@ -629,8 +629,10 @@ test('HELP-08 the help panel: ask box, popular questions, topics by area, then a
   assert.equal(await p.inputValue('#helpInput'), '');
   // the new question stays in view with its answer under it (no jump past it to the bottom)
   const pos = await p.evaluate(() => { const log = document.getElementById('helpLog'), me = [...log.querySelectorAll('.help-msg.me')].pop();
-    const a = log.getBoundingClientRect(), b = me.getBoundingClientRect(); return { top: b.top - a.top, h: a.height }; });
-  assert.ok(pos.top >= 0 && pos.top < pos.h / 2, JSON.stringify(pos));
+    const a = log.getBoundingClientRect(), b = me.getBoundingClientRect();
+    return { top: b.top - a.top, atEnd: log.scrollTop + log.clientHeight >= log.scrollHeight - 2 }; });
+  // at the top of the panel, or as high as it can go when the answer is short
+  assert.ok(pos.top >= 0 && (pos.top < 40 || pos.atEnd), JSON.stringify(pos));
   await p.click('#helpBack');
   await p.locator('.help-hero').waitFor();
   await close(p);
