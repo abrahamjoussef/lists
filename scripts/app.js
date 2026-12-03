@@ -1256,7 +1256,9 @@ function renderSwitcher(){
     const b=el('button','person'+(on?' on':'')); b.type='button'; b.dataset.uid=p.uid;
     b.setAttribute('aria-pressed', on?'true':'false');
     const av=el('span','av',initialsOf(p.name)); av.style.background=avatarColor(p.uid); av.setAttribute('aria-hidden','true');
-    b.append(av, el('span','pn', mine ? t('me') : p.name));
+    const pn=el('span','pn', mine ? t('me') : p.name); pn.dir='auto';
+    if (!mine){ pn.appendChild(el('small',null,t('sharedWithYouShort'))); b.title=t('sharedByName',{name:p.name}); }
+    b.append(av, pn);
     b.onclick=()=>{ if(!on) openList(p.uid); };
     box.appendChild(b);
   }
@@ -1335,64 +1337,187 @@ function updateSwitchSub(){
 function goHome(){
   if (noteEd) closeNote(true);
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
-  homeView=true; document.body.classList.remove('slim'); renderLists(); render(); window.scrollTo(0,0);
+  homeView=true; if (homeStats) homeStats.at=0; document.body.classList.remove('slim'); renderLists(); render(); window.scrollTo(0,0);
 }
 function openFromHome(l){
   homeView=false; homeQuery='';
   if (l.id===listId){ renderLists(); render(); } else openList(owner, l.id);
   window.scrollTo(0,0);
 }
+// v82: what's in each list, notebook and budget, for the home page (counts, progress, search inside them).
+// The open list uses what is already on screen; the others are read once and kept for 30 seconds.
+let homeStats=null, homeStatsBusy=false, homeFilter='all';
+function homeStatsKey(){ return owner+'|'+allLists().map(l=>l.id).join(','); }
+async function loadHomeStats(){
+  const key=homeStatsKey();
+  if (homeStatsBusy || (homeStats && homeStats.key===key && Date.now()-homeStats.at<30000)) return;
+  homeStatsBusy=true; const o=owner, data=new Map();
+  await Promise.all(allLists().map(async l=>{
+    try{
+      const s=await readCollection(collection(listBase(o,l.id)+(l.type==='notes'?'notes':'items')));
+      data.set(l.id, s.docs.map(d=>d.data()||{}));
+    }catch(e){}
+  }));
+  homeStatsBusy=false;
+  if (o!==owner) return;
+  homeStats={key, at:Date.now(), data};
+  if (homeView && hasList()) render();
+}
+function homeDocs(l){
+  if (l.id===listId && db && (l.type==='notes' ? notesSeen : itemsSeen)) return l.type==='notes' ? [...notes.values()] : [...items.values()];
+  return homeStats && homeStats.key===homeStatsKey() ? homeStats.data.get(l.id) || null : null;
+}
+const KIND_TINT = { notes:'#e0912b', budget:'#16a34a' };
+// one line that says where a list stands: "4 to get · 2 in cart", "3 notes", "120 SAR left of 500 SAR"
+function homeStatus(l, docs){
+  if (!docs) return {text:'', ratio:null};
+  if (l.type==='notes') return {text: docs.length ? notesCount(docs.length) : t('homeEmptyNb'), ratio:null};
+  if (l.type==='budget'){
+    const S=budgetSummary(docs, l.limit), m=v=>money(v,l);
+    if (!docs.length) return {text:t('homeEmptyBudget'), ratio:S.limit===null?null:0};
+    return {text: S.limit===null ? t('bSummary',{n:entriesCount(docs.length), total:m(S.total)})
+      : S.over ? t('bSummaryOver',{over:m(-S.left), limit:m(S.limit)}) : t('bSummaryLeft',{left:m(S.left), limit:m(S.limit)}),
+      ratio: S.limit===null ? null : S.ratio, over:S.over};
+  }
+  const todo=docs.filter(i=>!i.done).length, done=docs.length-todo;
+  if (!docs.length) return {text:t('homeEmptyList'), ratio:null};
+  if (!todo) return {text:t('homeAllDone',{n:done}), ratio:1};
+  const ty=TYPES[l.type] ? l.type : 'shopping', k=ty!=='shopping' && has('summary_'+ty) ? 'summary_'+ty : 'summary';
+  return {text:t(k,{todo, done}), ratio: done/docs.length};
+}
+// things inside a list that match the search: item names and notes, note titles and text
+function homeHits(l, docs, q){
+  if (!q || !docs) return [];
+  return docs.filter(d=> l.type==='notes' ? noteMatches(parseNote('', d), q) : matches(String(d.name||'')+' '+String(d.note||''), q))
+    .map(d=> l.type==='notes' ? noteTitle(parseNote('', d)) : String(d.name||''));
+}
+// who else has this list: the people I share it with (my lists) shown as small avatars
+function homeSharedWith(l){
+  if (owner!==uid) return [];
+  return sharePeople().filter(p=>p.access && p.access[l.id]);
+}
+const homeLook = () => { try{ return localStorage.getItem('homeLookMock')||'A'; }catch(e){ return 'A'; } };
+function homeRow(l, ed){
+  const ty=TYPES[l.type] ? l.type : 'shopping', docs=homeDocs(l), st=homeStatus(l, docs);
+  const row=el('div','home-row k-'+(l.type==='notes'?'notes':l.type==='budget'?'budget':'list')); row.dataset.list=l.id;
+  if (KIND_TINT[l.type]) row.style.setProperty('--kind', KIND_TINT[l.type]);
+  const open=el('button','home-open'); open.type='button';
+  const tx=el('span','home-t'); const nm=el('b',null,l.name); nm.dir='auto'; tx.appendChild(nm);
+  const kind=has('type_'+ty) ? t('type_'+ty) : '';
+  const hits=homeHits(l, docs, homeQuery);
+  const meta=el('small','home-meta');
+  if (homeQuery && hits.length) meta.textContent=t('homeHits',{n:hits.length, names:hits.slice(0,3).join(', ')});
+  else {
+    // the section already says notebook or budget; for lists the kind (Shopping, Packing…) helps. Done count shows as the bar.
+    const showKind = homeLook()==='C' || (l.type!=='notes' && l.type!=='budget');
+    const stx = st.ratio!==null && l.type!=='budget' && l.type!=='notes' && st.ratio<1 ? st.text.split(' · ')[0] : st.text;
+    meta.textContent=[showKind?kind:'', stx || (docs ? '' : '…')].filter(Boolean).join(' · ');
+  }
+  tx.appendChild(meta);
+  if (l.description && !(homeQuery && hits.length)){ const d=el('small','home-desc',l.description); d.dir='auto'; tx.appendChild(d); }
+  if (st.ratio!==null && st.ratio!==undefined){ const bar=el('span','home-bar'+(st.over?' over':'')); const i=document.createElement('i'); i.style.width=Math.round(st.ratio*100)+'%'; bar.appendChild(i); tx.appendChild(bar); }
+  open.append(el('span','home-em',l.emoji), tx);
+  const side=el('span','home-side');
+  if (!ed){
+    const r=myRoleOn(owner,l.id); side.appendChild(el('span','tag'+(r==='view'?'':' tag-edit'), t(r==='view'?'viewOnly':'canEditShort')));
+  } else {
+    const ppl=homeSharedWith(l);
+    if (ppl.length){
+      const avs=el('span','home-avs'); avs.title=t('homeSharedWith',{names:ppl.map(p=>p.name).join(', ')});
+      avs.setAttribute('aria-label', avs.title);
+      for (const p of ppl.slice(0,3)){ const a=el('span','av',initialsOf(p.name)); a.style.background=p.pending?'#9aa5a0':avatarColor(p.uid); avs.appendChild(a); }
+      if (ppl.length>3) avs.appendChild(el('span','av more','+'+(ppl.length-3)));
+      side.appendChild(avs);
+    }
+  }
+  open.append(side); if (!ed) open.appendChild(el('span','home-chev','›'));
+  open.onclick=()=>openFromHome(l);
+  row.appendChild(open);
+  if (ed){
+    const e=document.createElement('button'); e.type='button'; e.className='home-edit'; e.setAttribute('aria-label',t('editListAria',{name:l.name})); e.title=t('homeManage');
+    e.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+    e.onclick=()=>openListSheet(l); row.appendChild(e);
+  }
+  return row;
+}
 function renderHome(){
   $('addbar').classList.add('hidden');
   document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
-  const main=$('main'); main.className='home-page';
+  const look=homeLook();
+  const main=$('main'); main.className='home-page look-'+look;
   const keepFocus = document.activeElement && document.activeElement.id==='homeSearch';
+  const caret = keepFocus ? document.activeElement.selectionStart : null;
   main.innerHTML='';
   const ed = owner===uid;
   const op = sharedWithMe.find(x=>x.uid===owner);
+  loadHomeStats();
   const top=el('div','home-top');
-  top.appendChild(el('h1','home-title', ed || !op ? t('myLists') : t('listsOf',{name:op.name})));
-  if (ed){ const n=el('button','btn btn-primary home-new',t('newAny')); n.type='button'; n.id='homeNewBtn'; n.setAttribute('aria-haspopup','dialog'); n.onclick=openNewMenu; top.appendChild(n); }
-  main.appendChild(top);
+  const hd=el('div','home-hd');
+  hd.appendChild(el('h1','home-title', ed || !op ? t('myLists') : t('listsOf',{name:op.name})));
   const all=allLists();
-  if (all.length>3){
-    const i=document.createElement('input'); i.id='homeSearch'; i.type='search'; i.className='home-search'; i.enterKeyHint='search'; i.autocomplete='off';
-    i.placeholder=t('searchLists'); i.setAttribute('aria-label',t('searchLists')); i.value=homeQuery;
-    i.oninput=()=>{ homeQuery=i.value; renderHome(); };
-    main.appendChild(i);
+  const cnt=k=>all.filter(k).length;
+  const nL=cnt(l=>l.type!=='notes' && l.type!=='budget'), nN=cnt(l=>l.type==='notes'), nB=cnt(l=>l.type==='budget');
+  if (ed) hd.appendChild(el('div','home-sub', t('homeTagline')));
+  top.appendChild(hd);
+  if (ed){
+    const n=el('button','btn btn-primary home-new'); n.type='button'; n.id='homeNewBtn'; n.setAttribute('aria-haspopup','dialog');
+    n.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    n.appendChild(el('span',null,t('newShort'))); n.setAttribute('aria-label',t('newAny')); n.onclick=openNewMenu; top.appendChild(n);
   }
-  const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery));
-  const groups=[['grpLists', l=>l.type!=='notes' && l.type!=='budget'], ['grpNotebooks', l=>l.type==='notes'], ['grpBudgets', l=>l.type==='budget']];
-  let n=0;
-  for (const [key,test] of groups){
-    const ls=shown.filter(test); if (!ls.length) continue;
-    main.appendChild(el('div','label home-label',t(key)+' · '+ls.length));
-    const card=el('div','home-card');
-    for (const l of ls){
-      const ty=TYPES[l.type] ? l.type : 'shopping';
-      const row=el('div','home-row'+(l.id===listId?' last':'')); row.dataset.list=l.id;
-      const open=el('button','home-open'); open.type='button';
-      const tx=el('span','home-t'); tx.appendChild(el('b',null,l.name));
-      tx.appendChild(el('small',null, l.description || (has('type_'+ty) ? t('type_'+ty) : '')));
-      open.append(el('span','home-em',l.emoji), tx);
-      if (!ed && myRoleOn(owner,l.id)==='view') open.appendChild(el('span','tag',t('viewOnly')));
-      open.appendChild(el('span','home-chev','›'));
-      open.onclick=()=>openFromHome(l);
-      row.appendChild(open);
-      if (ed){
-        const e=document.createElement('button'); e.type='button'; e.className='home-edit'; e.setAttribute('aria-label',t('editListAria',{name:l.name}));
-        e.innerHTML=ICON.pencil; e.onclick=()=>openListSheet(l); row.appendChild(e);
-      }
-      card.appendChild(row); n++;
+  main.appendChild(top);
+  // search: names, descriptions and what's inside (items, notes, budget entries)
+  const sw=el('label','home-search');
+  sw.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  const i=document.createElement('input'); i.id='homeSearch'; i.type='search'; i.enterKeyHint='search'; i.autocomplete='off';
+  i.placeholder=t('homeSearchPh'); i.setAttribute('aria-label',t('homeSearchPh')); i.value=homeQuery;
+  i.oninput=()=>{ homeQuery=i.value; renderHome(); };
+  i.onkeydown=e=>{ if (e.key==='Escape' && homeQuery){ e.preventDefault(); homeQuery=''; renderHome(); } if (e.key==='Enter'){ e.preventDefault(); const f=$('main').querySelector('.home-open'); if (f) f.click(); } };
+  sw.appendChild(i); main.appendChild(sw);
+  const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
+  const groups=[['grpLists', l=>l.type!=='notes' && l.type!=='budget', 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget']];
+  if (look==='C'){
+    const f=el('div','home-filter'); f.setAttribute('role','tablist');
+    for (const [k,key,n] of [['all','homeAll',all.length], ['list','grpLists',nL], ['notes','grpNotebooks',nN], ['budget','grpBudgets',nB]]){
+      if (k!=='all' && !n) continue;
+      const b=el('button','chip'+(homeFilter===k?' on':'')); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
+      b.append(document.createTextNode(t(key)+' '), el('span','n',String(n)));
+      b.onclick=()=>{ homeFilter=k; renderHome(); }; f.appendChild(b);
     }
-    main.appendChild(card);
+    main.appendChild(f);
+    const ls=shown.filter(l=> homeFilter==='all' || (homeFilter==='list' ? groups[0][1](l) : l.type===homeFilter));
+    if (ls.length){ const card=el('div','home-card'); for (const l of ls) card.appendChild(homeRow(l, ed)); main.appendChild(card); }
+    else main.appendChild(el('div','empty',t('noListMatches')));
+  } else {
+    let n=0;
+    for (const [key,test,k] of groups){
+      const ls=shown.filter(test); if (!ls.length) continue;
+      const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(ls.length)));
+      main.appendChild(lab);
+      const card=el('div','home-card');
+      for (const l of ls){ card.appendChild(homeRow(l, ed)); n++; }
+      main.appendChild(card);
+    }
+    if (!n) main.appendChild(el('div','empty',t('noListMatches')));
   }
-  if (!n) main.appendChild(el('div','empty',t('noListMatches')));
-  if (keepFocus){ const i=$('homeSearch'); if (i){ i.focus(); try{ i.setSelectionRange(i.value.length,i.value.length); }catch(e){} } }
+  if (keepFocus){ const j=$('homeSearch'); if (j){ j.focus(); try{ j.setSelectionRange(caret,caret); }catch(e){} } }
+}
+// v82: when the lists on screen are someone else's, say so plainly under the people row
+function renderOwnerStrip(){
+  const s=$('ownerStrip'); if (!s) return;
+  const op = owner!==uid ? sharedWithMe.find(x=>x.uid===owner) : null;
+  s.classList.toggle('hidden', !op); s.innerHTML='';
+  if (!op) return;
+  const av=el('span','av',initialsOf(op.name)); av.style.background=avatarColor(op.uid); av.setAttribute('aria-hidden','true');
+  const tx=el('span','os-t');
+  const b=el('b',null,t('sharedByName',{name:op.name})); b.dir='auto';
+  const home = homeView && hasList(), cur=allLists().find(l=>l.id===listId);
+  tx.append(b, el('small',null, home ? t('sharedByHome',{name:op.name}) : t('sharedByList',{name:op.name})));
+  s.append(av, tx);
+  if (!home && cur){ const r=myRoleOn(owner,cur.id); s.appendChild(el('span','tag'+(r==='view'?'':' tag-edit'), t(r==='view'?'viewOnly':'canEditShort'))); }
 }
 
 function renderLists(){
-  renderListDesc();
+  renderListDesc(); renderOwnerStrip();
   const box=$('listbar'); if(!box) return; box.innerHTML='';
   const ed = owner===uid;   // only the owner creates, edits or deletes lists
   const all = allLists();
@@ -1598,7 +1723,8 @@ function addToolbar(){
   sw.setAttribute('aria-label', t('peopleNav'));
   const lb=el('div','listbar'); lb.id='listbar'; lb.setAttribute('aria-label', t('listsNav'));
   const ld=el('div','list-desc hidden'); ld.id='listDesc';
-  const nav=el('nav','navcard'); nav.append(sw, lb);
+  const os=el('div','owner-strip hidden'); os.id='ownerStrip'; os.setAttribute('role','note');
+  const nav=el('nav','navcard'); nav.append(sw, os, lb);
   // the user menu sits at the very top of the page, above the title
   bar.classList.add('topbar'); const hdr=document.querySelector('header'); hdr.before(bar);
   // keep the pinned title just under the pinned top bar (styles.css --tbh)
@@ -1816,7 +1942,10 @@ function openList(o, lid){
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
   }, err=>{ clearTimeout(timer); itemsSeen=true; if (!editing) render();
-    if (err.code==='permission-denied'){ setStatus(t('noAccess'), true); if(o!==uid) setTimeout(()=>openList(uid), 1500); }
+    if (err.code==='permission-denied'){
+      // the list may already have changed (someone's list record arrived, or the person opened another one): only leave if still here
+      if (o!==owner || listId!==curListAt) return;
+      setStatus(t('noAccess'), true); if(o!==uid) setTimeout(()=>{ if (owner===o && listId===curListAt) openList(uid); }, 1500); }
     else setStatus(t('liveStopped'), true, true); }));
   const myList=listId;
   unsubs.push(db.collection('trips').listen(snap=>{
@@ -2259,7 +2388,7 @@ renderCatPick(); render();
     serverAct('profile.ensure', {}).catch(()=>{});
     addToolbar();
     startInbox({ uid, open: openFromInbox, toast: msg=>{ if (msg) setStatus(msg); }, showing: (o, l)=>o===owner && l===listId });
-    listen(doc('users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); settleInvites(); }, ()=>{});
+    listen(doc('users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); if (homeView && hasList() && owner===uid) render(); settleInvites(); }, ()=>{});
     const parseShare = d => { const v=d.data()||{}; const ls={}; for (const [k,r] of Object.entries(v.lists||{})) if(r==='edit'||r==='view') ls[k]=r;
       return {uid:d.id, name:String(v.name||t('someone')), email:String(v.email||''), lists:ls}; };
     listen(collection('users/'+uid+'/sharedWithMe'), s=>{ swDocs=s.docs.map(parseShare); swLoaded=true; swCache=!!(s.metadata && s.metadata.fromCache); applyShared(); }, ()=>{ swLoaded=true; applyShared(); });
