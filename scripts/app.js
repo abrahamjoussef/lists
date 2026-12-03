@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=82";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=82";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=82";
-import { openHelp } from "./help-chat.js?v=82";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=82";
-import { startInbox, bellButton } from "./notifications.js?v=82";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=82";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=82";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=83";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=83";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=83";
+import { openHelp } from "./help-chat.js?v=83";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=83";
+import { startInbox, bellButton } from "./notifications.js?v=83";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=83";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=83";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=82'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=83'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1337,7 +1337,7 @@ function updateSwitchSub(){
 function goHome(){
   if (noteEd) closeNote(true);
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
-  homeView=true; if (homeStats) homeStats.at=0; document.body.classList.remove('slim'); renderLists(); render(); window.scrollTo(0,0);
+  homeView=true; if (homeStats) homeStats.at=0; if (sharedHome) sharedHome.at=0; document.body.classList.remove('slim'); renderLists(); render(); window.scrollTo(0,0);
 }
 function openFromHome(l){
   homeView=false; homeQuery='';
@@ -1397,9 +1397,36 @@ function homeSharedWith(l){
   if (owner!==uid) return [];
   return sharePeople().filter(p=>p.access && p.access[l.id]);
 }
-function homeRow(l, ed){
-  const ty=TYPES[l.type] ? l.type : 'shopping', docs=homeDocs(l), st=homeStatus(l, docs);
-  const row=el('div','home-row k-'+(l.type==='notes'?'notes':l.type==='budget'?'budget':'list')); row.dataset.list=l.id;
+// v83: lists, notebooks and budgets other people share with me, shown on My space under "Shared with you"
+let sharedHome=null, sharedHomeBusy=false;
+function sharedHomeKey(){ return sharedWithMe.filter(sharesWithMe).map(p=>p.uid+':'+Object.keys(p.lists).sort().join(',')).join('|'); }
+async function loadSharedHome(){
+  const key=sharedHomeKey();
+  if (sharedHomeBusy || (sharedHome && sharedHome.key===key && Date.now()-sharedHome.at<30000)) return;
+  sharedHomeBusy=true; const rows=[];
+  await Promise.all(sharedWithMe.filter(sharesWithMe).flatMap(p=>Object.entries(p.lists).map(async ([id, role])=>{
+    try{
+      const s=await readDoc(doc('ulists/'+p.uid+'/lists/'+id));
+      const v=s.exists() ? (s.data()||{}) : (id==='main' ? {} : null);
+      if (!v || (id==='main' && v.deleted)) return;
+      const l = id==='main' ? {id:'main', ...parseMain(v), name:parseMain(v).name||t('mainList')} : parseList(id, v);
+      let docs=null;
+      try{ const c=await readCollection(collection(listBase(p.uid,id)+(l.type==='notes'?'notes':'items'))); docs=c.docs.map(d=>d.data()||{}); }catch(e){}
+      rows.push({l, sh:{o:p.uid, name:p.name, role, docs}});
+    }catch(e){}
+  })));
+  sharedHomeBusy=false;
+  rows.sort((a,b)=>a.sh.name.localeCompare(b.sh.name, lang) || a.l.name.localeCompare(b.l.name, lang));
+  sharedHome={key, at:Date.now(), rows};
+  if (homeView && hasList() && owner===uid) render();
+}
+function openShared(o, lid){ homeQuery=''; homePage=0; openList(o, lid); window.scrollTo(0,0); }
+// sh: a list someone shares with me, shown on My space ({o, name, role, docs})
+function homeRow(l, ed, sh){
+  if (sh) ed=false;
+  const ty=TYPES[l.type] ? l.type : 'shopping', docs=sh ? sh.docs : homeDocs(l), st=homeStatus(l, docs);
+  const row=el('div','home-row k-'+(l.type==='notes'?'notes':l.type==='budget'?'budget':'list')+(sh?' shared':'')); row.dataset.list=l.id;
+  if (sh) row.dataset.owner=sh.o;
   if (KIND_TINT[l.type]) row.style.setProperty('--kind', KIND_TINT[l.type]);
   const open=el('button','home-open'); open.type='button';
   const tx=el('span','home-t'); const nm=el('b',null,l.name); nm.dir='auto'; tx.appendChild(nm);
@@ -1411,14 +1438,19 @@ function homeRow(l, ed){
     // the section already says notebook or budget; for lists the kind (Shopping, Packing…) helps. Done count shows as the bar.
     const showKind = l.type!=='notes' && l.type!=='budget';
     const stx = st.ratio!==null && l.type!=='budget' && l.type!=='notes' && st.ratio<1 ? st.text.split(' · ')[0] : st.text;
-    meta.textContent=[showKind?kind:'', stx || (docs ? '' : '…')].filter(Boolean).join(' · ');
+    meta.textContent=[sh?sh.name:'', showKind?kind:'', stx || (docs ? '' : '…')].filter(Boolean).join(' · ');
   }
   tx.appendChild(meta);
   if (l.description && !(homeQuery && hits.length)){ const d=el('small','home-desc',l.description); d.dir='auto'; tx.appendChild(d); }
   if (st.ratio!==null && st.ratio!==undefined){ const bar=el('span','home-bar'+(st.over?' over':'')); const i=document.createElement('i'); i.style.width=Math.round(st.ratio*100)+'%'; bar.appendChild(i); tx.appendChild(bar); }
   open.append(el('span','home-em',l.emoji), tx);
   const side=el('span','home-side');
-  if (!ed){
+  if (sh){
+    const a=el('span','av home-owner',initialsOf(sh.name)); a.style.background=avatarColor(sh.o); a.title=t('sharedByName',{name:sh.name}); a.setAttribute('aria-label',a.title);
+    // only "View only" is called out here: editing is the usual case and the row needs the room for the name
+    if (sh.role==='view') side.appendChild(el('span','tag',t('viewOnly')));
+    side.appendChild(a);
+  } else if (!ed){
     const r=myRoleOn(owner,l.id); side.appendChild(el('span','tag'+(r==='view'?'':' tag-edit'), t(r==='view'?'viewOnly':'canEditShort')));
   } else {
     const ppl=homeSharedWith(l);
@@ -1431,7 +1463,7 @@ function homeRow(l, ed){
     }
   }
   open.append(side); if (!ed) open.appendChild(el('span','home-chev','›'));
-  open.onclick=()=>openFromHome(l);
+  open.onclick=()=> sh ? openShared(sh.o, l.id) : openFromHome(l);
   row.appendChild(open);
   if (ed){
     const e=document.createElement('button'); e.type='button'; e.className='home-edit'; e.setAttribute('aria-label',t('editListAria',{name:l.name})); e.title=t('homeManage');
@@ -1476,28 +1508,33 @@ function renderHome(){
   const groups=[['grpLists', l=>l.type!=='notes' && l.type!=='budget', 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
   const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
-  const counts={all:shown.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length};
+  // on My space, what other people share with me comes last, in its own section
+  if (ed) loadSharedHome();
+  const shRows = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
+  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, shared:shRows.length};
   if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery) homeFilter='all';
-  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets']]){
+  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['shared','grpShared']]){
     if (k!=='all' && !counts[k] && homeFilter!==k) continue;
     const b=el('button','chip'+(homeFilter===k?' on':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
     b.append(document.createTextNode(t(key)+' '), el('span','n',String(counts[k])));
     b.onclick=()=>{ homeFilter=k; homePage=0; renderHome(); }; f.appendChild(b);
   }
   main.appendChild(f);
+  { const on=f.querySelector('.chip.on'); if (on && homeFilter!=='all') f.scrollLeft = isAr ? -(f.scrollWidth) : on.offsetLeft-16; }   // keep the chosen chip in view
   const ordered=[];
   for (const [key,test,k] of groups) if (homeFilter==='all' || homeFilter===k) for (const l of shown.filter(test)) ordered.push({l, key, k});
+  if (homeFilter==='all' || homeFilter==='shared') for (const {l,sh} of shRows) ordered.push({l, sh, key:'grpShared', k:'shared'});
   const pages=Math.max(1, Math.ceil(ordered.length/HOME_PAGE_SIZE));
   if (homePage>=pages) homePage=pages-1;
   const from=homePage*HOME_PAGE_SIZE, page=ordered.slice(from, from+HOME_PAGE_SIZE);
   let card=null, curK=null;
-  for (const {l,key,k} of page){
+  for (const {l,key,k,sh} of page){
     if (k!==curK){
       curK=k;
       const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k])));
       main.appendChild(lab); card=el('div','home-card'); main.appendChild(card);
     }
-    card.appendChild(homeRow(l, ed));
+    card.appendChild(homeRow(l, ed, sh));
   }
   if (!page.length) main.appendChild(el('div','empty',t('noListMatches')));
   if (pages>1){
@@ -1745,7 +1782,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=82'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=83'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -1869,6 +1906,8 @@ async function saveProfile(){
   }catch(e){ U.busy=false; U.err=t('errSave'); renderUserMenu(); }
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
+const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:''});
+const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6)});
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
   if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }
@@ -1903,8 +1942,6 @@ function openList(o, lid){
     }
     renderLists(); updateTitle(); if (!editing) render(); if (shareOpen) renderSharing();
   };
-  const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:''});
-  const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6)});
   if (o===uid){
     unsubs.push(listen(collection('ulists/'+o+'/lists'), snap=>{
       if (o!==owner) return;

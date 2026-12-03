@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=82$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=83$/);
   await close(p);
 });
 
@@ -513,6 +513,22 @@ test('HOME-01 the home page (My space) lists every list, notebook and budget wit
   // opening the app again starts on the home page
   await p.reload(); await p.locator('body.home').waitFor();
   await close(p);
+});
+
+test('HOME-03 lists other people share with me show on My space under Shared with you, and open in their space', async () => {
+  const amira = await person('Amira Saleh', { list: 'Weekly groceries' }), me = await person('Hadi Omar', { list: 'Mine' });
+  await newList(amira, 'Eid party', 'event');
+  await share(amira, me.email, { role: 'edit', open: ['Weekly groceries', 'Eid party'] }); await closeShare(amira);
+  await me.reload(); await me.locator('body.home').waitFor();
+  await me.locator('.home-label.k-shared').waitFor();
+  assert.deepEqual((await me.locator('.home-row.shared b').allTextContents()).sort(), ['Eid party', 'Weekly groceries']);
+  assert.match(await text(me, '.home-row.shared >> nth=0'), /Amira Saleh/);
+  await me.click('.home-filter .chip[data-filter="shared"]');
+  assert.equal(await me.locator('.home-row').count(), 2);
+  await me.locator('.home-row.shared', { hasText: 'Eid party' }).locator('.home-open').click();
+  await me.locator('#listSearchBtn.on', { hasText: 'Eid party' }).waitFor();
+  await me.locator('#ownerStrip', { hasText: 'Shared with you by Amira Saleh' }).waitFor();
+  await close(amira, me);
 });
 
 test('HOME-02 the home page shows 20 at a time with Previous and Next', async () => {
