@@ -151,6 +151,7 @@
  "pagePrev": {"en": "‹ Previous", "ar": "السابق ›"},
  "pageNext": {"en": "Next ›", "ar": "‹ التالي"},
  "pageRange": {"en": "{from}–{to} of {n}", "ar": "{from}–{to} من {n}"},
+ "grpShared": {"en": "Shared with you", "ar": "مشتركة معك"},
  "homeManage": {"en": "Manage", "ar": "إدارة"},
  "homeAll": {"en": "All", "ar": "الكل"},
  "sharedByName": {"en": "Shared with you by {name}", "ar": "شاركها معك {name}"},
