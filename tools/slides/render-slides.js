@@ -10,7 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
 // The Tickwise logo, shown on the title and closing slides
 const LOGO = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, 'icons/icon.svg')).toString('base64');
-const brand = lang => `<div class="brandmark"><img src="${LOGO}" alt="">${lang === 'ar' ? 'تيكوايز' : 'Tickwise'}</div>`;
+const brand = lang => `<div class="brandmark"><img src="${LOGO}" alt="">${lang === 'ar' ? 'تيك وايز' : 'Tickwise'}</div>`;
 const tests = JSON.parse(fs.readFileSync(path.join(here, 'test-counts.json'), 'utf8'));
 
 const ICONS = {
