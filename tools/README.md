@@ -14,6 +14,7 @@ cd server && dotnet run            # http://localhost:5080 (restart it before ea
 | Slide screenshots | `node tools/slides/take-screenshots.js en` and `... ar` | `tools/slides/shots/<lang>/` (not committed) |
 | Logo and app icons | `node tools/make-icons.js` (colours from `scripts/themes.js`) | `icons/theme-*.svg`, `icons/icon.svg`, `icons/icon-maskable.svg`, the PNG icons |
 | Slides | `node tools/slides/render-slides.js` | `about/slides/slide-NN.jpg`, `about/slides/ar/slide-NN.jpg` |
+| Website phone screens | `node tools/slides/site-shots.js` (after the slide screenshots) | `about/shots/<lang>/*.jpg` |
 | Browser tests | `npm run test:e2e` (server started with `Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com`) | — |
 
 - **What the video says** (captions and narration, both languages) is in `tools/demo-video/video-script.js`; what it does on screen is in `record-video.js`.

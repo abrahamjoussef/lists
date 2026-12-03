@@ -183,7 +183,9 @@ const EN = {
   nMore: '{names} and {n} more', nAnd: ' and ', nSep: ', ', nNow: 'just now',
   // help chat
   themeTitle: 'App colour', themeHint: 'Saved on this device.', themeIndigo: 'Indigo', themeOcean: 'Ocean', themeSunset: 'Sunset', themePlum: 'Plum', themeGreen: 'Green', themeSet: '{name} colour is on.',
-  helpTitle: 'Help', helpHello: 'Hi! Ask me anything about using Tickwise: lists, notebooks, sharing, your account.',
+  helpHow: 'How can we help?', helpPopular: 'Popular questions', helpBrowse: 'Browse by topic', helpBack: '‹ Topics', helpMore: 'Related questions', helpCount: '{n} questions', helpCount1: '1 question', helpCount2: '2 questions',
+  helpArea_start: 'Getting started', helpArea_lists: 'Lists and ticking off', helpArea_notes: 'Notebooks', helpArea_budget: 'Budgets', helpArea_share: 'Sharing and access', helpArea_notif: 'Notifications', helpArea_app: 'App, account and settings',
+  helpTitle: 'Help', helpHello: 'Ask a question in your own words, or pick a topic below.',
   helpQ1: 'How do I share a list?', helpQ2: 'How do I tick things off?', helpQ3: 'How do I get back an older note?', helpQ4: 'How do I install the app?',
   helpPh: 'Ask a question about the app…', helpSend: 'Send', helpThinking: 'Writing an answer…',
   // loading feedback (loading-feedback.js): the pill at the top, busy buttons and first-load states
@@ -373,7 +375,9 @@ const AR = {
   nMore: '{names} و{n} غيرها', nAnd: ' و', nSep: '، ', nNow: 'الآن',
   // help chat
   themeTitle: 'لون التطبيق', themeHint: 'يُحفظ على هذا الجهاز.', themeIndigo: 'نيلي', themeOcean: 'أزرق', themeSunset: 'مرجاني', themePlum: 'بنفسجي', themeGreen: 'أخضر', themeSet: 'تم تفعيل اللون {name}.',
-  helpTitle: 'المساعدة', helpHello: 'أهلًا! اسألني أي شيء عن استخدام تيكوايز: القوائم، الدفاتر، المشاركة، حسابك.',
+  helpHow: 'كيف نساعدك؟', helpPopular: 'أسئلة شائعة', helpBrowse: 'تصفّح حسب الموضوع', helpBack: '› المواضيع', helpMore: 'أسئلة ذات صلة', helpCount: '{n} أسئلة', helpCount1: 'سؤال واحد', helpCount2: 'سؤالان',
+  helpArea_start: 'البداية', helpArea_lists: 'القوائم والتأشير', helpArea_notes: 'دفاتر الملاحظات', helpArea_budget: 'الميزانيات', helpArea_share: 'المشاركة والصلاحيات', helpArea_notif: 'الإشعارات', helpArea_app: 'التطبيق والحساب والإعدادات',
+  helpTitle: 'المساعدة', helpHello: 'اكتب سؤالك بكلماتك، أو اختر موضوعًا من الأسفل.',
   helpQ1: 'كيف أشارك قائمة؟', helpQ2: 'كيف أحدد ما أنجزته؟', helpQ3: 'كيف أسترجع نسخة سابقة من ملاحظة؟', helpQ4: 'كيف أثبّت التطبيق؟',
   helpPh: 'اكتب سؤالك عن التطبيق…', helpSend: 'إرسال', helpThinking: 'جارٍ كتابة الإجابة…',
   busySave: 'جارٍ الحفظ…', busyLoad: 'جارٍ التحميل…', busyWork: 'ما زال العمل جاريًا…', busySlow: 'الخادم يستيقظ الآن، وقد يستغرق ذلك حتى 30 ثانية.',

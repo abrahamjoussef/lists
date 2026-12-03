@@ -135,6 +135,9 @@ public static class Api
             if (question.Length == 0 || question.Length > HelpService.MaxQuestion) return Err("invalid-argument");
             return Results.Ok(HelpJson(HelpService.Ask(question, q.Lang), HelpService.UseArabic(question, q.Lang)));
         }).RequireRateLimiting("help");
+        // every topic's question, in the person's language, for the help panel's "Browse topics"
+        data.MapGet("/help/topics", (string? lang) =>
+            Results.Ok(new { topics = HelpTopics.All.Select(t => new { id = t.Id, question = lang == "ar" ? t.QAr : t.QEn }) }));
 
         // changes go through named actions (Actions.cs); records can only be read here
         Actions.Map(app);
