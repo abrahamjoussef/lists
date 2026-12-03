@@ -67,6 +67,8 @@ export async function openShared(p, ownerName, listName){
 // open one of the lists, notebooks or budgets: from the home page, or the switcher's "All lists" sheet (v81)
 export async function switchList(p, name){
   if (await p.locator('body:not(.home) #listSearchBtn.on', { hasText: name }).count()) return;
+  // after switching person the page may still be loading: wait until either the home page or a list is showing
+  await p.locator('body.home .home-row, body:not(.home) #listSearchBtn').first().waitFor();
   if (await p.locator('body.home').count()) await p.locator('.home-row', { hasText: name }).first().locator('.home-open').click();
   else { await p.locator('#listSearchBtn').click(); await p.locator('#listPicker .lp-row', { hasText: name }).first().click(); }
   await p.locator('#listSearchBtn.on', { hasText: name }).waitFor();
