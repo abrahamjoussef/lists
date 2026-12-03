@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=80$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=81$/);
   await close(p);
 });
 
@@ -454,6 +454,11 @@ test('RAIL-01 a long list: the title shrinks to one line, a coloured section rai
   await p.click('#title'); await sleep(900);
   assert.equal(await p.locator('body.slim').count(), 0);
   assert.equal(await p.locator('header .mode').isVisible(), true);
+  // a list with one section still has the rail
+  await newList(p, 'Odd jobs');
+  await addItems(p, ['tissues']);
+  assert.equal(await p.locator('#main .cat-rail .rail-btn').count(), 1);
+  await p.locator('.ltab[data-list]', { hasText: 'Week shop' }).click(); await p.locator('.ltab.on', { hasText: 'Week shop' }).waitFor();
   // searching shows plain results, without the rail
   await p.click('#searchBtn'); await p.fill('#itemSearch', 'tea'); await sleep(300);
   assert.equal(await p.locator('#main .cat-rail').count(), 0);
