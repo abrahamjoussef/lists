@@ -146,8 +146,9 @@ html[lang=ar] .kicker{letter-spacing:0;font-size:14px}
 .hero{padding:64px 0 56px;background:radial-gradient(1200px 500px at 85% 20%,color-mix(in srgb,var(--green) 12%,transparent),transparent 70%)}
 .hero .wrap{grid-template-columns:1.1fr .9fr}
 .hero-art{position:relative;height:560px}
-.phone{border-radius:40px;padding:9px;background:#0f1512;box-shadow:0 30px 70px rgba(20,35,27,.28),0 0 0 1px rgba(255,255,255,.06) inset;width:270px;aspect-ratio:390/844}
-.phone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:32px;background:#fff}
+.phone{position:relative;border-radius:40px;padding:26px 8px 10px;background:#0f1512;box-shadow:0 30px 70px rgba(20,35,27,.28),0 0 0 1px rgba(255,255,255,.06) inset;width:270px}
+.phone::before{content:'';position:absolute;top:10px;left:50%;width:34%;height:7px;transform:translateX(-50%);border-radius:9px;background:#2a332e}
+.phone img{display:block;width:100%;height:auto;aspect-ratio:390/844;object-fit:cover;object-position:top;border-radius:14px 14px 30px 30px;background:#fff}
 .hero-art .phone{position:absolute;top:0}
 .hero-art .front{inset-inline-start:62%;top:24px;z-index:2;transform:translateX(-50%) rotate(3deg)}
 .hero-art .back{inset-inline-start:30%;transform:translateX(-50%) rotate(-6deg);opacity:.92;width:240px;top:40px}
@@ -213,7 +214,7 @@ footer .foot-grid a:not(.logo):hover{color:var(--green)}
   .faq{grid-template-columns:1fr}
   .foot-grid{grid-template-columns:1fr 1fr} .foot-brand{grid-column:1/-1}
 }
-@media (max-width:520px){ .hero-art{height:380px;margin-bottom:12px} .hero-art .phone{width:165px;border-radius:28px;padding:6px} .hero-art .phone img{border-radius:23px} .hero-art .back{width:150px;top:30px} .hero-art .front{top:10px} .facts .wrap{grid-template-columns:1fr} .fact + .fact{border-inline-start:0;border-top:1px solid var(--line)} .more{grid-template-columns:1fr} .tool{padding:24px} .row-art .phone{width:220px} }
+@media (max-width:520px){ .hero-art{height:380px;margin-bottom:12px} .hero-art .phone{width:165px;border-radius:28px;padding:19px 6px 7px} .hero-art .phone::before{top:7px;height:5px} .hero-art .phone img{border-radius:10px 10px 22px 22px} .hero-art .back{width:150px;top:30px} .hero-art .front{top:10px} .facts .wrap{grid-template-columns:1fr} .fact + .fact{border-inline-start:0;border-top:1px solid var(--line)} .more{grid-template-columns:1fr} .tool{padding:24px} .row-art .phone{width:220px} }
 /* rtl */
 [dir=rtl] .play i::after{margin-left:6px;margin-right:0}
 /* responsive */
@@ -229,7 +230,7 @@ footer .foot-grid a:not(.logo):hover{color:var(--green)}
 @media (max-width:420px){ .panel{padding:28px} .final .box{padding:48px 22px} }
 video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 </style>
-<script src="../scripts/themes.js?v=76"></script>
+<script src="../scripts/themes.js?v=77"></script>
 </head>
 <body>
 <nav><div class="wrap">

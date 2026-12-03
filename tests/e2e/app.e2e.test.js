@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=76$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=77$/);
   await close(p);
 });
 
@@ -399,6 +399,23 @@ test('SHARE-05 per-person None / View / Edit changes and Remove take effect', as
   await sara.locator('#shareSheet .confirm .btn-danger-solid').click();
   await sara.locator('#shareSheet .member', { hasText: 'Tariq Wael' }).waitFor({ state: 'detached' });
   await close(sara, omar);
+});
+
+test('TOP-01 the top bar stays at the top of the screen while a long list scrolls, with the list title just under it', async () => {
+  const p = await person('Rami Saleh', { list: 'Big shop' });
+  await addItems(p, ['apples','bananas','carrots','dates','eggs','flour','grapes','honey','ice','jam','kale','lemons','mango','nuts','oats','pears','quinoa','rice','salt','tea','udon','vinegar','water','yogurt']);
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await sleep(300);
+  const r = await p.evaluate(() => {
+    const bar = document.querySelector('.toolbar.topbar').getBoundingClientRect();
+    const hdr = document.querySelector('header').getBoundingClientRect();
+    const ub = document.querySelector('#userBtn').getBoundingClientRect();
+    return { y: scrollY, barTop: bar.top, barBottom: bar.bottom, hdrTop: hdr.top, ubTop: ub.top };
+  });
+  assert.ok(r.y > 200, JSON.stringify(r));                              // the page really scrolled
+  assert.ok(r.barTop >= -1 && r.barTop < 2 && r.ubTop > 0, JSON.stringify(r)); // bar pinned and visible
+  assert.ok(Math.abs(r.hdrTop - r.barBottom) < 2, JSON.stringify(r));   // title sits right under it
+  await close(p);
 });
 
 test('SRCH-01 search finds items in the open list and lists by name', async () => {
