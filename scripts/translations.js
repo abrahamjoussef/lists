@@ -8,6 +8,14 @@ export const LANGS = ['en', 'ar'];
 // work offline from the copy kept on the phone. The default wording is in server/Texts/seed/app.json.
 const TEXTS = (() => {
   try { const x = JSON.parse(document.getElementById('texts').textContent); if (x && x.en) return x; } catch(e){}
+  // A page without its words (kept from a half-finished deploy): drop the kept copy and load it again, once
+  try {
+    if (!sessionStorage.getItem('textsRetry')){
+      sessionStorage.setItem('textsRetry', '1');
+      Promise.resolve(self.caches && caches.keys()).then(ks => Promise.all((ks || []).map(k => caches.open(k).then(c => c.delete('index.html')))))
+        .finally(() => location.reload());
+    }
+  } catch(e){}
   return { en: {}, ar: {} };
 })();
 
