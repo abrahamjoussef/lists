@@ -183,10 +183,19 @@ test('ADM-06 an admin changes a text in the Texts tab, visitors see it, and it g
   const a = await adminPhone(); await a.goto(BASE + '/admin/#texts');
   await a.locator('#texts-list .xrow').first().waitFor();
   assert.ok(await a.locator('#xChips .chip').count() >= 7);
+  // long lists come in pages of 50
+  assert.match(await a.locator('#xRange').textContent(), /^1–50 of /);
+  await a.click('#xNext');
+  assert.match(await a.locator('#xRange').textContent(), /^51–100 of /);
+  assert.equal(await a.locator('#texts-list .xrow').count(), 50);
   await a.fill('#xq', 'getStarted');
   const row = textRow(a, 'getStarted');
   await a.waitForFunction(() => document.querySelectorAll('#texts-list .xrow').length === 1);
   await row.waitFor();
+  // the counts follow the search, and one page needs no pager
+  assert.equal((await a.locator('#xChips .chip[data-x="all"] .n').textContent()).trim(), '1');
+  assert.equal((await a.locator('#xChips .chip[data-x="site"] .n').textContent()).trim(), '0');
+  assert.equal(await a.locator('#xRange').count(), 0);
   await row.click();
   const en = a.locator('#xEnIn'), ar = a.locator('#xArIn');
   const was = await en.inputValue();

@@ -279,6 +279,8 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .sheet .xorig{font-size:12.5px;margin:6px 0 0;color:var(--muted)}
 .sheet label .sub{font-weight:600}
 .sheet .row .grow{flex:1}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
+.pager .pg{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center}
 .admins{padding:0;overflow:hidden}
 .arow{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 .arow:first-child{border-top:0}
@@ -291,7 +293,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .addrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font-size:16px;color:var(--ink);direction:ltr}
 .addadmin .err{color:var(--red-ink);font-size:13.5px;margin-top:8px;min-height:1em}
 </style>
-<script src="../scripts/themes.js?v=78"></script>
+<script src="../scripts/themes.js?v=79"></script>
 </head>
 <body>
 <header><div class="in">
@@ -375,7 +377,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drName" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=78';
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=79';
 // Every text is kept in the database (server/Texts/TextStore.cs) and can be changed in the Texts tab below.
 // The server puts this page's English and Arabic texts into the page (<script id="texts">); defaults: server/Texts/seed/admin.json.
 const T = (() => { try { const x = JSON.parse(document.getElementById('texts').textContent); if (x && x.en) return x; } catch (e) {} return { en: {}, ar: {} }; })();
@@ -446,7 +448,7 @@ async function send(path, body) {
 // until the server has said this account is an admin (null).
 const TABS = ['overview', 'people', 'texts', 'admins', 'log'];
 const S = {
-  me: null, stats: null, users: null, texts: null, xPage: 'all', xq: '', admins: null, total: 0, counts: null, log: [], sel: null, q: '', filter: 'all', sort: 'joined', gate: 'loading',
+  me: null, stats: null, users: null, texts: null, xPage: 'all', xPageNo: 1, xq: '', admins: null, total: 0, counts: null, log: [], sel: null, q: '', filter: 'all', sort: 'joined', gate: 'loading',
   tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', metric: 'signups',
 };
 
@@ -729,7 +731,7 @@ function renderLog() {
 
 // ---- texts: every English and Arabic word of the app, website, terms, help chat and this page ----
 const X_PAGES = ['app', 'site', 'terms', 'help', 'admin'];
-const X_SHOWN = 150;
+const X_PER_PAGE = 50;
 // the texts and admins tabs load when first opened (and again after Refresh)
 async function loadTab() {
   try {
@@ -739,15 +741,16 @@ async function loadTab() {
   } catch (e) { toast(t('failed'), true); }
 }
 const xNorm = v => String(v).toLowerCase();
-function xRows() {
+const xEdited = e => e.en !== e.defaultEn || e.ar !== e.defaultAr;
+const xMatch = (e, q) => !q || xNorm(e.key).includes(q) || xNorm(e.en).includes(q) || xNorm(e.ar).includes(q);
+// the texts that match the search, in one group ('all', a page, or 'edited')
+function xRows(group = S.xPage) {
   const q = xNorm(S.xq), rows = [];
   for (const p of S.texts || []) {
-    if (S.xPage !== 'all' && S.xPage !== 'edited' && S.xPage !== p.page) continue;
+    if (group !== 'all' && group !== 'edited' && group !== p.page) continue;
     for (const e of p.texts) {
-      const edited = e.en !== e.defaultEn || e.ar !== e.defaultAr;
-      if (S.xPage === 'edited' && !edited) continue;
-      if (q && !(xNorm(e.key).includes(q) || xNorm(e.en).includes(q) || xNorm(e.ar).includes(q))) continue;
-      rows.push({ ...e, page: p.page, edited });
+      if (group === 'edited' && !xEdited(e)) continue;
+      if (xMatch(e, q)) rows.push({ ...e, page: p.page, edited: xEdited(e) });
     }
   }
   return rows;
@@ -755,21 +758,28 @@ function xRows() {
 function renderTexts() {
   const chips = $('xChips'), box = $('texts-list');
   if (!S.texts) return;
-  const all = S.texts.reduce((n, p) => n + p.texts.length, 0);
-  const editedN = S.texts.reduce((n, p) => n + p.texts.filter(e => e.en !== e.defaultEn || e.ar !== e.defaultAr).length, 0);
-  const chip = (id, label, n) => `<button type="button" class="chip" data-x="${id}" aria-pressed="${S.xPage === id}">${esc(label)}<span class="n">${num(n)}</span></button>`;
-  chips.innerHTML = chip('all', t('xAll'), all) + X_PAGES.map(p => chip(p, t('xPage.' + p), S.texts.find(x => x.page === p)?.texts.length || 0)).join('')
-    + chip('edited', t('xEditedOnly'), editedN);
-  for (const b of chips.querySelectorAll('.chip')) b.onclick = () => { S.xPage = b.dataset.x; renderTexts(); };
+  // every count follows the search, so "All 12" means 12 texts match
+  const chip = id => `<button type="button" class="chip" data-x="${id}" aria-pressed="${S.xPage === id}">${esc(id === 'all' ? t('xAll') : id === 'edited' ? t('xEditedOnly') : t('xPage.' + id))}<span class="n">${num(xRows(id).length)}</span></button>`;
+  chips.innerHTML = ['all', ...X_PAGES, 'edited'].map(chip).join('');
+  for (const b of chips.querySelectorAll('.chip')) b.onclick = () => { S.xPage = b.dataset.x; S.xPageNo = 1; renderTexts(); };
   const rows = xRows();
   if (!rows.length) { box.innerHTML = `<div class="empty">${esc(t('xNone'))}</div>`; return; }
-  box.innerHTML = rows.slice(0, X_SHOWN).map((e, i) => `<button type="button" class="xrow" data-i="${i}">
+  const pages = Math.ceil(rows.length / X_PER_PAGE);
+  S.xPageNo = Math.min(Math.max(1, S.xPageNo || 1), pages);
+  const from = (S.xPageNo - 1) * X_PER_PAGE, shown = rows.slice(from, from + X_PER_PAGE);
+  box.innerHTML = shown.map((e, i) => `<button type="button" class="xrow" data-i="${from + i}">
       <span class="xkey"><span class="ltr">${esc(e.key)}</span><span class="xpg">${esc(t('xPage.' + e.page))}</span>${e.edited ? `<span class="tag">${esc(t('xEdited'))}</span>` : ''}</span>
       <span class="xen" dir="ltr" lang="en">${esc(e.en)}</span>
       <span class="xar" dir="rtl" lang="ar">${esc(e.ar || e.en)}</span>
     </button>`).join('')
-    + (rows.length > X_SHOWN ? `<div class="more">${esc(t('xShownOf', { shown: num(X_SHOWN), total: num(rows.length) }))}</div>` : '');
+    + (pages > 1 ? `<nav class="pager" aria-label="${esc(t('xPages'))}">
+        <button type="button" class="btn" id="xPrev" ${S.xPageNo === 1 ? 'disabled' : ''}>${esc(t('xPrev'))}</button>
+        <span class="pg" id="xRange">${esc(t('xRange', { from: num(from + 1), to: num(from + shown.length), total: num(rows.length) }))}</span>
+        <button type="button" class="btn" id="xNext" ${S.xPageNo === pages ? 'disabled' : ''}>${esc(t('xNext'))}</button>
+      </nav>` : '');
   for (const b of box.querySelectorAll('.xrow')) b.onclick = () => editText(rows[+b.dataset.i]);
+  const go = d => { S.xPageNo += d; renderTexts(); $('textsTab').scrollIntoView({ block: 'start' }); };
+  if (pages > 1) { $('xPrev').onclick = () => go(-1); $('xNext').onclick = () => go(1); }
 }
 const placeholders = s => [...new Set((String(s).match(/\{\w+\}/g) || []))];
 function editText(e) {
@@ -818,8 +828,8 @@ function editText(e) {
   en.focus();
 }
 let xTimer;
-$('xq').oninput = ev => { clearTimeout(xTimer); xTimer = setTimeout(() => { S.xq = ev.target.value.trim(); renderTexts(); }, 150); };
-$('xSearchForm').onsubmit = ev => { ev.preventDefault(); S.xq = $('xq').value.trim(); renderTexts(); };
+$('xq').oninput = ev => { clearTimeout(xTimer); xTimer = setTimeout(() => { S.xq = ev.target.value.trim(); S.xPageNo = 1; renderTexts(); }, 150); };
+$('xSearchForm').onsubmit = ev => { ev.preventDefault(); S.xq = $('xq').value.trim(); S.xPageNo = 1; renderTexts(); };
 
 // ---- admins: kept in the database; a super admin adds and removes them ----
 function renderAdmins() {

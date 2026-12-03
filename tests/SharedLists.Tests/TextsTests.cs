@@ -108,7 +108,7 @@ public class TextsTests(AppFactory f) : IClassFixture<AppFactory>
     [Theory]
     [InlineData("app", "hi", "Hello!", "مرحبًا {name}", "placeholders")]          // {name} dropped from the English
     [InlineData("app", "hi", "Hi {name} {extra}", "مرحبًا {name}", "placeholders")]
-    [InlineData("app", "docTitle", "", "تيكوايز", "invalid-argument")]
+    [InlineData("app", "docTitle", "", "تيك وايز", "invalid-argument")]
     [InlineData("app", "docTitle", "<img src=x onerror=alert(1)>", "", "html")]
     [InlineData("site", "pv5", "<a href=\"javascript:alert(1)\">Terms</a>", "", "html")]
     [InlineData("app", "no-such-key", "x", "x", "not-found")]
