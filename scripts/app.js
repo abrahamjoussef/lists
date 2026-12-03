@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=81";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=81";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=81";
-import { openHelp } from "./help-chat.js?v=81";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=81";
-import { startInbox, bellButton } from "./notifications.js?v=81";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=81";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=81";
+import { collection, doc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=82";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=82";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=82";
+import { openHelp } from "./help-chat.js?v=82";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=82";
+import { startInbox, bellButton } from "./notifications.js?v=82";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=82";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=82";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=81'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=82'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1346,7 +1346,8 @@ function openFromHome(l){
 }
 // v82: what's in each list, notebook and budget, for the home page (counts, progress, search inside them).
 // The open list uses what is already on screen; the others are read once and kept for 30 seconds.
-let homeStats=null, homeStatsBusy=false, homeFilter='all';
+let homeStats=null, homeStatsBusy=false, homeFilter='all', homePage=0;
+const HOME_PAGE_SIZE=20;
 function homeStatsKey(){ return owner+'|'+allLists().map(l=>l.id).join(','); }
 async function loadHomeStats(){
   const key=homeStatsKey();
@@ -1396,7 +1397,6 @@ function homeSharedWith(l){
   if (owner!==uid) return [];
   return sharePeople().filter(p=>p.access && p.access[l.id]);
 }
-const homeLook = () => { try{ return localStorage.getItem('homeLookMock')||'A'; }catch(e){ return 'A'; } };
 function homeRow(l, ed){
   const ty=TYPES[l.type] ? l.type : 'shopping', docs=homeDocs(l), st=homeStatus(l, docs);
   const row=el('div','home-row k-'+(l.type==='notes'?'notes':l.type==='budget'?'budget':'list')); row.dataset.list=l.id;
@@ -1409,7 +1409,7 @@ function homeRow(l, ed){
   if (homeQuery && hits.length) meta.textContent=t('homeHits',{n:hits.length, names:hits.slice(0,3).join(', ')});
   else {
     // the section already says notebook or budget; for lists the kind (Shopping, Packing…) helps. Done count shows as the bar.
-    const showKind = homeLook()==='C' || (l.type!=='notes' && l.type!=='budget');
+    const showKind = l.type!=='notes' && l.type!=='budget';
     const stx = st.ratio!==null && l.type!=='budget' && l.type!=='notes' && st.ratio<1 ? st.text.split(' · ')[0] : st.text;
     meta.textContent=[showKind?kind:'', stx || (docs ? '' : '…')].filter(Boolean).join(' · ');
   }
@@ -1443,8 +1443,7 @@ function homeRow(l, ed){
 function renderHome(){
   $('addbar').classList.add('hidden');
   document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
-  const look=homeLook();
-  const main=$('main'); main.className='home-page look-'+look;
+  const main=$('main'); main.className='home-page';
   const keepFocus = document.activeElement && document.activeElement.id==='homeSearch';
   const caret = keepFocus ? document.activeElement.selectionStart : null;
   main.innerHTML='';
@@ -1470,34 +1469,45 @@ function renderHome(){
   sw.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   const i=document.createElement('input'); i.id='homeSearch'; i.type='search'; i.enterKeyHint='search'; i.autocomplete='off';
   i.placeholder=t('homeSearchPh'); i.setAttribute('aria-label',t('homeSearchPh')); i.value=homeQuery;
-  i.oninput=()=>{ homeQuery=i.value; renderHome(); };
-  i.onkeydown=e=>{ if (e.key==='Escape' && homeQuery){ e.preventDefault(); homeQuery=''; renderHome(); } if (e.key==='Enter'){ e.preventDefault(); const f=$('main').querySelector('.home-open'); if (f) f.click(); } };
+  i.oninput=()=>{ homeQuery=i.value; homePage=0; renderHome(); };
+  i.onkeydown=e=>{ if (e.key==='Escape' && homeQuery){ e.preventDefault(); homeQuery=''; homePage=0; renderHome(); } if (e.key==='Enter'){ e.preventDefault(); const f=$('main').querySelector('.home-open'); if (f) f.click(); } };
   sw.appendChild(i); main.appendChild(sw);
   const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
   const groups=[['grpLists', l=>l.type!=='notes' && l.type!=='budget', 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget']];
-  if (look==='C'){
-    const f=el('div','home-filter'); f.setAttribute('role','tablist');
-    for (const [k,key,n] of [['all','homeAll',all.length], ['list','grpLists',nL], ['notes','grpNotebooks',nN], ['budget','grpBudgets',nB]]){
-      if (k!=='all' && !n) continue;
-      const b=el('button','chip'+(homeFilter===k?' on':'')); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
-      b.append(document.createTextNode(t(key)+' '), el('span','n',String(n)));
-      b.onclick=()=>{ homeFilter=k; renderHome(); }; f.appendChild(b);
+  // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
+  const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
+  const counts={all:shown.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length};
+  if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery) homeFilter='all';
+  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets']]){
+    if (k!=='all' && !counts[k] && homeFilter!==k) continue;
+    const b=el('button','chip'+(homeFilter===k?' on':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
+    b.append(document.createTextNode(t(key)+' '), el('span','n',String(counts[k])));
+    b.onclick=()=>{ homeFilter=k; homePage=0; renderHome(); }; f.appendChild(b);
+  }
+  main.appendChild(f);
+  const ordered=[];
+  for (const [key,test,k] of groups) if (homeFilter==='all' || homeFilter===k) for (const l of shown.filter(test)) ordered.push({l, key, k});
+  const pages=Math.max(1, Math.ceil(ordered.length/HOME_PAGE_SIZE));
+  if (homePage>=pages) homePage=pages-1;
+  const from=homePage*HOME_PAGE_SIZE, page=ordered.slice(from, from+HOME_PAGE_SIZE);
+  let card=null, curK=null;
+  for (const {l,key,k} of page){
+    if (k!==curK){
+      curK=k;
+      const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k])));
+      main.appendChild(lab); card=el('div','home-card'); main.appendChild(card);
     }
-    main.appendChild(f);
-    const ls=shown.filter(l=> homeFilter==='all' || (homeFilter==='list' ? groups[0][1](l) : l.type===homeFilter));
-    if (ls.length){ const card=el('div','home-card'); for (const l of ls) card.appendChild(homeRow(l, ed)); main.appendChild(card); }
-    else main.appendChild(el('div','empty',t('noListMatches')));
-  } else {
-    let n=0;
-    for (const [key,test,k] of groups){
-      const ls=shown.filter(test); if (!ls.length) continue;
-      const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(ls.length)));
-      main.appendChild(lab);
-      const card=el('div','home-card');
-      for (const l of ls){ card.appendChild(homeRow(l, ed)); n++; }
-      main.appendChild(card);
-    }
-    if (!n) main.appendChild(el('div','empty',t('noListMatches')));
+    card.appendChild(homeRow(l, ed));
+  }
+  if (!page.length) main.appendChild(el('div','empty',t('noListMatches')));
+  if (pages>1){
+    const pg=el('nav','home-pager'); pg.setAttribute('aria-label',t('homePagerAria'));
+    const prev=el('button','btn home-prev',t('pagePrev')); prev.type='button'; prev.disabled=homePage===0;
+    prev.onclick=()=>{ homePage--; renderHome(); window.scrollTo(0,0); };
+    const next=el('button','btn home-next',t('pageNext')); next.type='button'; next.disabled=homePage>=pages-1;
+    next.onclick=()=>{ homePage++; renderHome(); window.scrollTo(0,0); };
+    pg.append(prev, el('span','home-range',t('pageRange',{from:from+1, to:from+page.length, n:ordered.length})), next);
+    main.appendChild(pg);
   }
   if (keepFocus){ const j=$('homeSearch'); if (j){ j.focus(); try{ j.setSelectionRange(caret,caret); }catch(e){} } }
 }
@@ -1735,7 +1745,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=81'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=82'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -1861,6 +1871,7 @@ async function saveProfile(){
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
+  if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }
   if (lid===undefined){ if (o!==owner || !openedOnce) homeView=true; } else if (lid!==listId || o!==owner) homeView=false;
   openedOnce=true;
   if (noteEd) closeNote(true);   // sends what was typed to the list it belongs to

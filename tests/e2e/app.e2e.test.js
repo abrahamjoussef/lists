@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=81$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=82$/);
   await close(p);
 });
 
@@ -363,15 +363,18 @@ test('SHARE-02 the share box ticks the open list, and lists and notebooks are gr
   await close(p);
 });
 
-test('SHARE-03 view-only access shows a banner and hides the add bar', async () => {
+test('SHARE-03 view-only access says whose it is, shows a banner and hides the add bar', async () => {
   const sara = await person('Maha Yousef', { list: 'Groceries' }), omar = await person('Bilal Saad');
   await addItems(sara, ['milk']);
   await share(sara, omar.email, { role: 'view' }); await closeShare(sara);
   await omar.reload(); await omar.locator('#main').waitFor();
   await omar.locator('.person[data-uid]', { hasText: 'Maha Yousef' }).click();
-  // their home page marks it view only; opening it shows the banner
-  await omar.locator('.home-row', { hasText: 'Groceries' }).locator('.tag').waitFor();
+  // their home page says whose it is and marks it view only; opening it shows the banner
+  await omar.locator('#ownerStrip', { hasText: 'Shared with you by Maha Yousef' }).waitFor();
+  assert.match(await text(omar, '#main'), /Maha Yousef's space/);
+  await omar.locator('.home-row', { hasText: 'Groceries' }).locator('.tag', { hasText: 'View only' }).waitFor();
   await switchList(omar, 'Groceries');
+  await omar.locator('#ownerStrip .tag', { hasText: 'View only' }).waitFor();
   await omar.locator('#main .viewonly').waitFor();
   assert.equal(await omar.locator('#main .item .check').first().isDisabled(), true);
   await close(sara, omar);
@@ -468,7 +471,7 @@ test('RAIL-01 a long list: the title shrinks to one line, a coloured section rai
   await close(p);
 });
 
-test('HOME-01 the home page lists every list, notebook and budget; a tap opens one, ‹ comes back, ✎ manages it', async () => {
+test('HOME-01 the home page (My space) lists every list, notebook and budget with filter chips and search inside; a tap opens one, ‹ comes back, ⋯ manages it', async () => {
   const p = await person('Lama Fahad', { list: 'Groceries' });
   await newList(p, 'Weekend jobs', 'todo');
   await newNotebook(p, 'Recipes');
@@ -476,12 +479,25 @@ test('HOME-01 the home page lists every list, notebook and budget; a tap opens o
   // ‹ goes to the home page: grouped, with + New, and no list bar or list title
   await p.click('#homeBtn');
   await p.locator('body.home').waitFor();
-  assert.match(await text(p, '#main'), /My Lists[\s\S]*Lists · 2[\s\S]*Groceries[\s\S]*Weekend jobs[\s\S]*Notebooks · 1[\s\S]*Recipes[\s\S]*Budgets · 1[\s\S]*December/i);
+  assert.match(await text(p, '#main'), /My space[\s\S]*Lists\s*2[\s\S]*Groceries[\s\S]*Weekend jobs[\s\S]*Notebooks\s*1[\s\S]*Recipes[\s\S]*Budgets\s*1[\s\S]*December/i);
+  // filter chips narrow it to one kind
+  await p.click('.home-filter .chip[data-filter="notes"]');
+  assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Recipes']);
+  await p.click('.home-filter .chip[data-filter="all"]');
+  assert.equal(await p.locator('.home-row').count(), 4);
   assert.equal(await p.locator('header').isVisible(), false);
   assert.equal(await p.locator('#listbar').isVisible(), false);
   assert.equal(await p.locator('#homeNewBtn').isVisible(), true);
   // the search box narrows it down
   await p.fill('#homeSearch', 'week');
+  assert.equal(await p.locator('.home-row').count(), 1);
+  await p.fill('#homeSearch', '');
+  // …and looks inside: an item name finds the list it is in
+  await p.locator('.home-row', { hasText: 'Groceries' }).locator('.home-open').click();
+  await addItems(p, ['Saffron']);
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  await p.fill('#homeSearch', 'saffron');
+  await p.locator('.home-row', { hasText: /Groceries[\s\S]*1 found: Saffron/ }).waitFor();
   assert.equal(await p.locator('.home-row').count(), 1);
   await p.fill('#homeSearch', '');
   // ✎ opens that list's settings without opening it
@@ -497,6 +513,23 @@ test('HOME-01 the home page lists every list, notebook and budget; a tap opens o
   // opening the app again starts on the home page
   await p.reload(); await p.locator('body.home').waitFor();
   await close(p);
+});
+
+test('HOME-02 the home page shows 20 at a time with Previous and Next', async () => {
+  const p = await person('Nour Saleh', { list: 'List 01' });
+  for (let k = 2; k <= 22; k++) await newList(p, 'List ' + String(k).padStart(2, '0'), 'general');
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  assert.equal(await p.locator('.home-row').count(), 20);
+  assert.match(await text(p, '.home-range'), /1–20 of 22/);
+  assert.equal(await p.locator('.home-prev').isDisabled(), true);
+  await p.click('.home-next');
+  assert.equal(await p.locator('.home-row').count(), 2);
+  assert.match(await text(p, '.home-range'), /21–22 of 22/);
+  assert.equal(await p.locator('.home-next').isDisabled(), true);
+  // a search starts again from the first page
+  await p.fill('#homeSearch', '21');
+  assert.equal(await p.locator('.home-pager').count(), 0);
+  assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['List 21']);
 });
 
 test('SRCH-01 search finds items in the open list and lists by name', async () => {
