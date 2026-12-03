@@ -780,3 +780,62 @@ header #title{overflow-wrap:anywhere}
    and the list title sticks just below it (--tbh = the bar's height, set in app.js) */
 .toolbar.topbar{position:sticky;top:env(safe-area-inset-top);z-index:7;background:var(--bg);margin:0;padding:12px 16px 6px}
 header{top:calc(env(safe-area-inset-top) + var(--tbh,0px))}
+/* v80: scrolling a list. Once scrolled, the title shrinks to one slim line with a shadow (body.slim, app.js
+   slimHeader); with two or more sections a rail of coloured section buttons sits beside the items (main.railed),
+   each section heading stays pinned under the title, and the add bar fades the items out under it */
+.title-count{display:none}
+body.slim header{padding-top:4px;padding-bottom:8px;box-shadow:0 8px 16px -12px rgba(0,0,0,.35)}
+body.slim header .sub,body.slim header .list-desc,body.slim header .mode{display:none}
+body.slim header .top{flex-wrap:nowrap;align-items:center;gap:8px}
+body.slim header .top > div:first-child{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:8px}
+body.slim header #title{font-size:18px;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+body.slim header #title{cursor:pointer}
+body.slim .title-count{display:inline;flex:none;font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+body.slim header .top-acts{flex:none;margin-inline-start:auto}
+body.slim header .top-acts .search-btn{width:36px;height:36px;font-size:15px}
+body.slim header .progress{height:4px;margin-top:8px}
+.addbar::before{content:'';position:absolute;left:0;right:0;top:-24px;height:24px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
+.addbar.hidden::before{display:none}
+.gh-nm{min-width:0}
+/* the rail */
+main.railed{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:10px;align-items:start;padding-inline-start:0}
+.cat-rail{--top:calc(env(safe-area-inset-top) + var(--tbh,0px) + var(--hdh,0px));position:sticky;top:var(--top);
+  height:calc(100vh - var(--top) - var(--abh,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  display:flex;flex-direction:column;gap:2px;padding:8px 6px 24px;background:var(--card);border-inline-end:1px solid var(--line);
+  border-start-end-radius:18px;border-end-end-radius:18px}
+@supports (height:100dvh){ .cat-rail{height:calc(100dvh - var(--top) - var(--abh,0px))} }
+body:has(#addbar.hidden) .cat-rail{height:calc(100vh - var(--top))}
+.cat-rail::-webkit-scrollbar{display:none}
+.rail-btn{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;border:0;background:none;
+  font:inherit;font-size:11px;font-weight:700;line-height:1.15;color:var(--muted);padding:8px 2px;border-radius:14px;cursor:pointer;text-align:center}
+.rail-ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.rail-nm{max-width:100%;overflow-wrap:break-word;hyphens:auto}
+.rail-n{position:absolute;top:3px;inset-inline-end:7px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--c);color:#fff;
+  font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
+.rail-btn.on{color:var(--ink);background:color-mix(in srgb,var(--c) 13%,var(--card))}
+.rail-btn.on::before{content:'';position:absolute;inset-inline-start:-6px;top:14px;bottom:14px;width:4px;border-radius:4px;background:var(--c)}
+.rail-btn:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+/* the items beside it: sections as coloured headings over rounded blocks */
+.rail-body{min-width:0;padding-inline-end:2px}
+.rail-body > .chips{margin-inline-end:-12px}
+main.railed .group{background:none;border:0;border-radius:0;overflow:visible;margin-bottom:4px}
+main.railed .group .gh{position:sticky;top:calc(env(safe-area-inset-top) + var(--tbh,0px) + var(--hdh,0px));z-index:3;background:var(--bg);border:0;
+  padding:12px 4px 6px;font-size:15px;color:color-mix(in srgb,var(--c,var(--green)) 72%,var(--ink))}
+main.railed .group .gh-ic{display:none}
+main.railed .group .gh .n{color:var(--muted)}
+main.railed .group .item{background:var(--card);border-bottom:0;position:relative;gap:10px;padding:8px 12px;min-height:50px}
+main.railed .group .item:first-child,main.railed .group .gh + .item{border-start-start-radius:14px;border-start-end-radius:14px}
+main.railed .group .item:last-child{border-end-start-radius:14px;border-end-end-radius:14px}
+main.railed .group .item + .item::before{content:'';position:absolute;top:0;inset-inline-start:48px;inset-inline-end:0;border-top:1px solid var(--line)}
+main.railed .group[data-cat] .check{border-color:var(--c)}
+main.railed .group[data-cat] .item.done .check{background:var(--c)}
+main.railed .check{width:26px;height:26px;border-width:2px}
+main.railed .name{font-size:16px}
+main.railed .qty{gap:2px}
+main.railed .qty button{width:28px;height:28px;border-radius:9px;font-size:16px}
+main.railed .qty span{min-width:18px;font-size:14px}
+main.railed.tick .check{width:30px;height:30px}
+main.railed.tick .name{font-size:17.5px}
+main.railed.tick .item{min-height:58px}
+main.railed .label{margin-inline:4px}
+@media (prefers-color-scheme: dark){ main.railed .group .gh{color:color-mix(in srgb,var(--c,var(--green)) 75%,#fff)} }
