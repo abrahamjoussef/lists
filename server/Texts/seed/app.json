@@ -332,6 +332,7 @@
  "tabEntries": {"en": "Spending", "ar": "المصاريف"},
  "bSpent": {"en": "Spent", "ar": "المصروف"},
  "bLimit": {"en": "Limit", "ar": "الحد"},
+ "bPctSpent": {"en": "{n}% spent", "ar": "تم صرف {n}%"},
  "bLeft": {"en": "Left", "ar": "المتبقي"},
  "bOver": {"en": "Over by", "ar": "تجاوزت بـ"},
  "bTotal": {"en": "Total", "ar": "المجموع"},

@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=83";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=83";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=83";
-import { openHelp } from "./help-chat.js?v=83";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=83";
-import { startInbox, bellButton } from "./notifications.js?v=83";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=83";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount } from "./list-logic.js?v=83";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=84";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=84";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, setLang, applyStatic } from "./translations.js?v=84";
+import { openHelp } from "./help-chat.js?v=84";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=84";
+import { startInbox, bellButton } from "./notifications.js?v=84";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=84";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, sortEntries, fmtAmount } from "./list-logic.js?v=84";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=83'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=84'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -673,7 +673,8 @@ function renderBudget(){
     : S.limit===null ? t('bSummary',{n:entriesCount(every.length), total:money(S.total)})
     : S.over ? t('bSummaryOver',{over:money(-S.left), limit:money(S.limit)})
     : t('bSummaryLeft',{left:money(S.left), limit:money(S.limit)});
-  const prog=$('bar').parentElement; prog.classList.toggle('hidden', S.limit===null); prog.classList.toggle('over', S.over);
+  const prog=$('bar').parentElement, B=budgetLevel(S); prog.classList.toggle('hidden', S.limit===null); prog.classList.toggle('over', S.over);
+  for (const k of ['ok','warn','high']) prog.classList.toggle('lvl-'+k, !!B && B.level===k);
   $('bar').style.width=(S.ratio*100)+'%';
   $('mPlan').classList.toggle('on', mode!=='trips'); $('mHist').classList.toggle('on', mode==='trips');
   $('addInput').placeholder=t('addEntryPh'); $('addAmount').placeholder=t('addAmountPh');
@@ -686,7 +687,7 @@ function renderBudget(){
   if (mode==='trips') return renderPeriods(main);
 
   // the totals: spent, and with a limit also what's left (or how much over) with a bar
-  const card=el('section','budget-card'+(S.over?' over':'')); card.setAttribute('aria-label', $('summary').textContent);
+  const card=el('section','budget-card'+(S.over?' over':'')+(B?' lvl-'+B.level:'')); card.setAttribute('aria-label', $('summary').textContent);
   const top=el('div','bc-top');
   const sp=el('div','bc-spent'); sp.append(el('span',null,t(S.limit===null?'bTotal':'bSpent')), el('b',null,money(S.total))); sp.lastChild.dir='ltr';
   top.appendChild(sp);
@@ -697,7 +698,10 @@ function renderBudget(){
   card.appendChild(top);
   if (S.limit!==null){
     const bar=el('div','bc-bar'); const fill=el('i'); fill.style.width=(S.ratio*100)+'%'; bar.appendChild(fill); card.appendChild(bar);
-    const lim=el('div','bc-limit', t('bLimit')+': '); const lb=el('b',null,money(S.limit)); lb.dir='ltr'; lim.appendChild(lb); card.appendChild(lim);
+    const lim=el('div','bc-limit'), ll=el('span',null,t('bLimit')+': '); const lb=el('b',null,money(S.limit)); lb.dir='ltr'; ll.appendChild(lb); lim.appendChild(ll);
+    // "12% spent", coloured like the bar (green, orange near the limit, red near or over it)
+    const pc=el('span','bc-pct', t('bPctSpent',{n:B.pct})); pc.id='budgetPct'; lim.appendChild(pc);
+    card.appendChild(lim);
   } else if (owner===uid){
     const b=el('button','bc-set',t('bSetLimit')); b.type='button'; b.id='setLimitBtn'; b.onclick=()=>{ openListSheet(curList()); setTimeout(()=>{ const i=$('lLimit'); if(i) i.focus(); },160); };
     card.appendChild(b);
@@ -1378,7 +1382,7 @@ function homeStatus(l, docs){
     if (!docs.length) return {text:t('homeEmptyBudget'), ratio:S.limit===null?null:0};
     return {text: S.limit===null ? t('bSummary',{n:entriesCount(docs.length), total:m(S.total)})
       : S.over ? t('bSummaryOver',{over:m(-S.left), limit:m(S.limit)}) : t('bSummaryLeft',{left:m(S.left), limit:m(S.limit)}),
-      ratio: S.limit===null ? null : S.ratio, over:S.over};
+      ratio: S.limit===null ? null : S.ratio, over:S.over, level:(budgetLevel(S)||{}).level};
   }
   const todo=docs.filter(i=>!i.done).length, done=docs.length-todo;
   if (!docs.length) return {text:t('homeEmptyList'), ratio:null};
@@ -1442,7 +1446,7 @@ function homeRow(l, ed, sh){
   }
   tx.appendChild(meta);
   if (l.description && !(homeQuery && hits.length)){ const d=el('small','home-desc',l.description); d.dir='auto'; tx.appendChild(d); }
-  if (st.ratio!==null && st.ratio!==undefined){ const bar=el('span','home-bar'+(st.over?' over':'')); const i=document.createElement('i'); i.style.width=Math.round(st.ratio*100)+'%'; bar.appendChild(i); tx.appendChild(bar); }
+  if (st.ratio!==null && st.ratio!==undefined){ const bar=el('span','home-bar'+(st.over?' over':'')+(st.level?' lvl-'+st.level:'')); const i=document.createElement('i'); i.style.width=Math.round(st.ratio*100)+'%'; bar.appendChild(i); tx.appendChild(bar); }
   open.append(el('span','home-em',l.emoji), tx);
   const side=el('span','home-side');
   if (sh){
@@ -1782,7 +1786,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=83'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=84'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
