@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=87";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=87";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=87";
-import { openHelp } from "./help-chat.js?v=87";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=87";
-import { startInbox, bellButton } from "./notifications.js?v=87";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=87";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=87";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=88";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=88";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=88";
+import { openHelp } from "./help-chat.js?v=88";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=88";
+import { startInbox, bellButton } from "./notifications.js?v=88";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=88";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=88";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=87'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=88'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -892,7 +892,7 @@ function closeNote(force){
   if (noteEd.unV) noteEd.unV();
   clearTimeout(noteEd.timer); noteEd=null;
   const s=$('noteSheet'); if(s) s.remove();
-  document.body.style.overflow='';
+ 
   render();
 }
 function noteKeys(e){ if (e.key==='Escape' && noteEd){ if (noteEd.view!=='edit'){ noteEd.view = noteEd.view==='version' ? 'history' : 'edit'; renderNoteSheet(); } else closeNote(); } }
@@ -1011,7 +1011,7 @@ function deleteNote(){
   const id=E.id;
   E.dirty=false; if (E.unV) E.unV(); E.unV=null;
   if (!E.isNew){ notes.delete(id); change('note.delete', {...here(), id}, [{path:P('notes/'+id), op:'delete'}]); }
-  noteEd=null; const s=$('noteSheet'); if(s) s.remove(); document.body.style.overflow='';
+  noteEd=null; const s=$('noteSheet'); if(s) s.remove();
   render();
   if (!E.isNew) setStatus(t('noteDeleted'));
 }
@@ -1019,7 +1019,7 @@ function renderNoteSheet(){
   const E=noteEd; if(!E) return;
   const ro=!canEdit();
   let wrap=$('noteSheet');
-  if (!wrap){ wrap=el('div','sheet note-sheet'); wrap.id='noteSheet'; document.body.appendChild(wrap); document.body.style.overflow='hidden'; }
+  if (!wrap){ wrap=el('div','sheet note-sheet'); wrap.id='noteSheet'; document.body.appendChild(wrap); }
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
   const head=el('div','n-head');
@@ -1300,11 +1300,11 @@ function renderListDesc(){
 }
 // ---- all lists: a sheet with every list, notebook and budget, grouped, with a search box ----
 let pickQuery='';
-function closeListPicker(){ const s=$('listPicker'); if(s) s.remove(); document.body.style.overflow=''; }
+function closeListPicker(){ const s=$('listPicker'); if(s) s.remove(); }
 function openListPicker(){ pickQuery=''; renderListPicker(true); }
 function renderListPicker(first){
   let wrap=$('listPicker');
-  if (!wrap){ wrap=el('div','sheet list-picker'); wrap.id='listPicker'; wrap.onclick=e=>{ if(e.target===wrap) closeListPicker(); }; document.body.appendChild(wrap); document.body.style.overflow='hidden'; }
+  if (!wrap){ wrap=el('div','sheet list-picker'); wrap.id='listPicker'; wrap.onclick=e=>{ if(e.target===wrap) closeListPicker(); }; document.body.appendChild(wrap); }
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('allLists'));
   const top=el('div','sheet-top'); top.appendChild(el('h3',null,t('allLists')));
@@ -1799,7 +1799,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=87'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=88'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -2082,9 +2082,9 @@ function sharePeople(){
   for (const [em,inv] of Object.entries(myInvites||{})){ if(!inv) continue; const id='invite:'+em; map.set(id,{uid:id, name:em, email:'', inviteEmail:em, pending:true, canEditMine:true, access:inv.lists||{}, sharedWithMe:false}); }
   return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name, lang));
 }
-function closeSharing(){ shareOpen=false; shareMsg=''; shareConfirm=null; const s=$('shareSheet'); if(s) s.remove(); document.body.style.overflow=''; document.removeEventListener('keydown', shareKeys); }
+function closeSharing(){ shareOpen=false; shareMsg=''; shareConfirm=null; const s=$('shareSheet'); if(s) s.remove(); document.removeEventListener('keydown', shareKeys); }
 function shareKeys(e){ if(e.key==='Escape') closeSharing(); }
-function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() ? [listId] : []); loadMyLists(); document.body.style.overflow='hidden'; document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
+function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() ? [listId] : []); loadMyLists(); document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();

@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=87$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=88$/);
   await close(p);
 });
 
@@ -906,4 +906,56 @@ test('BUD-03 a shared budget: an editor adds an amount, the owner sees the new t
   assert.equal(await viewer.locator('#addbar').isVisible(), false);
   assert.equal(await viewer.locator('#newMonthBtn').count(), 0);
   await close(owner, editor, viewer);
+});
+
+test('SCROLL-01 with a pop-up open the page behind it does not scroll; the pop-up itself still does', async () => {
+  const p = await person('Hala Nasser', { list: 'Big shop' });
+  await addItems(p, [...'ABCDEFGHIJKLMNOPQRSTUVWX'].map(c => 'Thing ' + c));
+  await p.evaluate(() => scrollTo(0, 400)); await sleep(200);
+  assert.ok(await p.evaluate(() => scrollY) > 100, 'the page should be long enough to scroll');
+  // headless Chromium does not scroll on touch, so for touch we check what an iPhone would be told:
+  // a finger drag on the dim backdrop is cancelled, a drag on a pop-up that can still scroll is not
+  const cdp = await p.context().newCDPSession(p);
+  await p.evaluate(() => document.addEventListener('touchmove', e => { window.lastDragCancelled = e.defaultPrevented; }));
+  const drag = async (x, y, dy) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy * i / 5 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    return p.evaluate(() => window.lastDragCancelled);
+  };
+  const wheel = async (x, y, dy) => { await p.mouse.move(x, y); await p.mouse.wheel(0, dy); await sleep(400); };
+  const scrollY = () => p.evaluate(() => window.scrollY);
+  // the account menu, the list settings sheet and the All lists sheet all hold the page still
+  for (const [open, sheet, shut] of [
+    ['#userBtn', '#userSheet', '#userSheet .u-close'],
+    ['#editListBtn', '#listSheet', null],
+    ['#listSearchBtn', '#listPicker', '#listPicker .sheet-x'],
+  ]){
+    await p.click(open); await p.locator(sheet).waitFor();
+    await p.waitForFunction(() => document.documentElement.classList.contains('scroll-locked'));
+    const y = await scrollY();   // (tapping a button may first bring it into view)
+    await wheel(195, 30, -300);
+    assert.equal(await scrollY(), y, sheet + ': the page behind moved');
+    assert.equal(await drag(195, 30, 200), true, sheet + ': a drag on the backdrop should be cancelled');
+    if (sheet === '#userSheet'){
+      // the menu is taller than the phone: it scrolls under the wheel and the finger, and the page stays put
+      const box = p.locator('#userSheet .box');
+      assert.ok(await box.evaluate(b => b.scrollHeight > b.clientHeight + 1));
+      await wheel(195, 600, 300);
+      assert.ok(await box.evaluate(b => b.scrollTop) > 0, 'the menu itself should scroll');
+      assert.equal(await scrollY(), y, 'scrolling the menu moved the page');
+      assert.equal(await drag(195, 600, 150), false, 'a drag on the menu back up should scroll it');
+      await box.evaluate(b => { b.scrollTop = 0; });
+      assert.equal(await drag(195, 600, 150), true, 'at its top, pulling the menu down should not move the page');
+    }
+    if (shut) await p.click(shut); else await p.keyboard.press('Escape');
+    await p.locator(sheet).waitFor({ state: 'hidden' });
+    await p.waitForFunction(() => !document.documentElement.classList.contains('scroll-locked'));
+    assert.equal(await scrollY(), y, sheet + ': the page should stay where it was');
+  }
+  // with nothing open the page scrolls again
+  await p.evaluate(() => scrollTo(0, 300)); await sleep(200);
+  await wheel(195, 400, -200);
+  assert.ok(await scrollY() < 300);
+  await close(p);
 });

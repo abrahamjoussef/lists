@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const FILES = ['index.html', 'sw.js', 'admin/index.html', ...['app', 'data-store', 'list-logic', 'account', 'translations', 'list-types', 'help-chat', 'loading-feedback', 'notifications', 'themes'].map(n => 'scripts/' + n + '.js')];
+const FILES = ['index.html', 'sw.js', 'admin/index.html', ...['app', 'data-store', 'list-logic', 'account', 'translations', 'list-types', 'help-chat', 'loading-feedback', 'notifications', 'themes', 'scroll-lock'].map(n => 'scripts/' + n + '.js')];
 
 test('every ?v= on app files matches the service worker VERSION', () => {
   const version = read('sw.js').match(/const VERSION = 'v(\d+)'/)[1];
