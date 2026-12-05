@@ -338,6 +338,8 @@
  "bPaceNormal": {"en": "Normal spending by today:", "ar": "المصروف الطبيعي حتى اليوم:"},
  "bPaceDaily": {"en": "To stay within your limit, keep to about", "ar": "لتبقى ضمن الحد، اصرف نحو"},
  "bPaceDailyEnd": {"en": "a day.", "ar": "في اليوم."},
+ "bPaceOkTitle": {"en": "✅ Your spending is on track", "ar": "✅ مصروفك ضمن المعدل الطبيعي"},
+ "bPaceOkDaily": {"en": "You can spend about", "ar": "يمكنك أن تصرف نحو"},
  "bPctSpent": {"en": "{n}% spent", "ar": "تم صرف {n}%"},
  "bLeft": {"en": "Left", "ar": "المتبقي"},
  "bOver": {"en": "Over by", "ar": "تجاوزت بـ"},
