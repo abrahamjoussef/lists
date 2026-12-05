@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=88$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=89$/);
   await close(p);
 });
 
@@ -850,17 +850,22 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   await close(p);
 });
 
-test('BUD-04 spending faster than the month: a note gives the normal spend by today and a daily amount', async () => {
+test('BUD-04 on track the note says spending is normal; faster than the month it gives the normal spend by today and a daily amount', async () => {
   const p = await person('Hiba Saleh');
   await p.clock.setFixedTime(new Date(2026, 11, 5, 12));   // 5 December: 5 of 31 days gone
   await p.reload(); await p.locator('#main').waitFor();
   await newBudget(p, 'December spending', { limit: '10000', currency: 'SAR' });
   await spend(p, 'Groceries', '1155.50');
   await p.locator('#budgetPct', { hasText: '12% spent' }).waitFor();
-  assert.equal(await p.locator('#budgetPace').count(), 0, 'no note while on track');
+  // on track: a green note says spending is normal
+  const ok = await text(p, '#budgetPace');
+  assert.match(ok, /Your spending is normal/);
+  assert.match(ok, /spent 12% of your budget, and 27 of the 31 days of December are still left/);
+  assert.match(ok, /Normal spending by today: 1,612\.90 SAR \(16%\)/);
+  assert.ok((await p.locator('#budgetPace').getAttribute('class')).includes('ok'));
   assert.equal(await text(p, '#budgetDays'), '🗓️ 27 days left in December');
   await spend(p, 'Rent', '3344.50');
-  await p.locator('#budgetPace').waitFor();
+  await p.locator('#budgetPace:not(.ok)').waitFor();
   // the bars turn orange with the note, even under 70%
   assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-warn'));
   assert.ok((await p.locator('#bar').evaluate(b => b.parentElement.className)).includes('lvl-warn'));
