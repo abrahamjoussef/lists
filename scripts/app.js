@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=88";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=88";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=88";
-import { openHelp } from "./help-chat.js?v=88";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=88";
-import { startInbox, bellButton } from "./notifications.js?v=88";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=88";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=88";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=89";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=89";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=89";
+import { openHelp } from "./help-chat.js?v=89";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=89";
+import { startInbox, bellButton } from "./notifications.js?v=89";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=89";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=89";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=88'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=89'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -709,13 +709,17 @@ function renderBudget(){
   // how long this month still runs: "26 days left in December" (budgets start again each month)
   // spending faster than the month is going: say so, with what normal spending would be by today and a daily amount to stay within the limit
   const pace=budgetPace(S);
-  if (pace && pace.ahead){
-    const w=el('div','bc-pace'); w.id='budgetPace'; w.setAttribute('role','status');
-    w.appendChild(el('b',null,t('bPaceTitle')));
+  // the note: green when on track, orange when spending faster than planned, red once over the limit
+  if (pace){
+    const kind = S.over ? 'over' : pace.ahead ? 'ahead' : 'ok';
+    const w=el('div','bc-pace'+(kind==='ahead'?'':' '+kind)); w.id='budgetPace'; w.setAttribute('role','status');
+    w.appendChild(el('b',null,t({over:'bPaceOverTitle', ahead:'bPaceTitle', ok:'bPaceOkTitle'}[kind])));
+    if (kind==='over'){ const ov=el('p',null); ov.append(t('bPaceOverBy')+' '); const ob=el('b',null,money(-S.left)); ob.dir='ltr'; ov.appendChild(ob); w.appendChild(ov); }
     const month=new Date().toLocaleDateString(dateLocale,{month:'long'});
     w.appendChild(el('p',null,t('bPaceText',{pct:pace.spentPct, left:pace.left, days:pace.days, month})));
     const n=el('p',null); n.append(t('bPaceNormal')+' '); const nb=el('b',null,money(pace.normal)+' ('+pace.normalPct+'%)'); nb.dir='ltr'; n.appendChild(nb); w.appendChild(n);
-    const dd=el('p',null); dd.append(t('bPaceDaily')+' '); const db=el('b',null,money(pace.daily)); db.dir='ltr'; dd.append(db, ' '+t('bPaceDailyEnd')); w.appendChild(dd);
+    if (kind==='over') w.appendChild(el('p',null,t('bPaceOverTip')));
+    else { const dd=el('p',null); dd.append(t(kind==='ahead'?'bPaceDaily':'bPaceOkDaily')+' '); const db=el('b',null,money(pace.daily)); db.dir='ltr'; dd.append(db, ' '+t('bPaceDailyEnd')); w.appendChild(dd); }
     card.appendChild(w);
   }
   const dl=el('div','bc-days', '🗓️ '+daysLeftText(daysLeftInMonth(), new Date().toLocaleDateString(dateLocale,{month:'long'}))); dl.id='budgetDays'; card.appendChild(dl);
@@ -1799,7 +1803,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=88'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=89'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
