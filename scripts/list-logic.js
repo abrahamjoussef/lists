@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=86";
-import { TYPES } from "./list-types.js?v=86";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=87";
+import { TYPES } from "./list-types.js?v=87";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -205,13 +205,16 @@ export function budgetSummary(entries, limit){
   return { total, limit: lim, left, over: left < 0, ratio: Math.max(0, Math.min(1, total / lim)) };
 }
 // how much of a budget's limit is used: the percentage (rounded, can pass 100) and a level for the bar's colour:
-// "ok" (green) under 70%, "warn" (orange) from 70% to 90%, "high" (red) above 90% or over the limit. No limit → null.
+// "ok" (green) under 70%, "warn" (orange) from 70% to 90% or when spending runs ahead of the month (see budgetPace),
+// "high" (red) above 90% or over the limit. No limit → null.
 export const BUDGET_WARN = 70, BUDGET_HIGH = 90;
-export function budgetLevel(S){
+export function budgetLevel(S, now = new Date()){
   if (!S || S.limit === null || !(S.limit > 0)) return null;
   const exact = S.total * 100 / S.limit;
   const pct = Math.max(0, Math.round(exact));
-  const level = (S.over || exact > BUDGET_HIGH) ? 'high' : exact >= BUDGET_WARN ? 'warn' : 'ok';
+  let level = (S.over || exact > BUDGET_HIGH) ? 'high' : exact >= BUDGET_WARN ? 'warn' : 'ok';
+  // spending faster than the month is going (the warning note shows): orange even under 70%
+  if (level === 'ok' && budgetPace(S, now).ahead) level = 'warn';
   return { pct, level };
 }
 // days left in the calendar month, counting today (1 on its last day), by the device's clock
