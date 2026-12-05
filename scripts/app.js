@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=85";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=85";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=85";
-import { openHelp } from "./help-chat.js?v=85";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=85";
-import { startInbox, bellButton } from "./notifications.js?v=85";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=85";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, sortEntries, fmtAmount } from "./list-logic.js?v=85";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=86";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=86";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=86";
+import { openHelp } from "./help-chat.js?v=86";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=86";
+import { startInbox, bellButton } from "./notifications.js?v=86";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=86";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=86";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -237,7 +237,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=85'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=86'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -707,6 +707,17 @@ function renderBudget(){
     card.appendChild(b);
   }
   // how long this month still runs: "26 days left in December" (budgets start again each month)
+  // spending faster than the month is going: say so, with what normal spending would be by today and a daily amount to stay within the limit
+  const pace=budgetPace(S);
+  if (pace && pace.ahead){
+    const w=el('div','bc-pace'); w.id='budgetPace'; w.setAttribute('role','status');
+    w.appendChild(el('b',null,t('bPaceTitle')));
+    const month=new Date().toLocaleDateString(dateLocale,{month:'long'});
+    w.appendChild(el('p',null,t('bPaceText',{pct:pace.spentPct, left:pace.left, days:pace.days, month})));
+    const n=el('p',null); n.append(t('bPaceNormal')+' '); const nb=el('b',null,money(pace.normal)+' ('+pace.normalPct+'%)'); nb.dir='ltr'; n.appendChild(nb); w.appendChild(n);
+    const dd=el('p',null); dd.append(t('bPaceDaily')+' '); const db=el('b',null,money(pace.daily)); db.dir='ltr'; dd.append(db, ' '+t('bPaceDailyEnd')); w.appendChild(dd);
+    card.appendChild(w);
+  }
   const dl=el('div','bc-days', '🗓️ '+daysLeftText(daysLeftInMonth(), new Date().toLocaleDateString(dateLocale,{month:'long'}))); dl.id='budgetDays'; card.appendChild(dl);
   main.appendChild(card);
 
@@ -1788,7 +1799,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=85'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=86'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){

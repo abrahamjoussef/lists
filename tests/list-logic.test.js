@@ -7,7 +7,7 @@ import {
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
   inboxEvents, inboxUnread, inboxWhat, inboxFresh,
-  parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, sortEntries, fmtAmount,
+  parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount,
 } from '../scripts/list-logic.js';
 import { TYPES } from '../scripts/list-types.js';
 
@@ -350,6 +350,22 @@ describe('budgets: amounts, totals and what is left', () => {
     assert.equal(daysLeftInMonth(new Date(2027, 1, 1)), 28);
     assert.equal(daysLeftInMonth(new Date(2028, 1, 1)), 29);
     assert.equal(daysLeftInMonth(new Date(2026, 3, 30)), 1);
+  });
+  test('budgetPace compares spending with how far the month has gone', () => {
+    const P = (spent, lim, when) => budgetPace(budgetSummary([{ amount: spent }], lim), when);
+    const dec5 = new Date(2026, 11, 5, 17);
+    assert.equal(P(10, null, dec5), null);
+    // 5 Dec: 5 of 31 days gone → normal 1,612.90 of 10,000 (16%); 4,500 spent (45%) is ahead
+    assert.deepEqual(P(4500, 10000, dec5), { days: 31, left: 27, normal: 1612.9, normalPct: 16, spentPct: 45, daily: 203.7, ahead: true });
+    // 12% spent on 5 Dec is fine
+    assert.equal(P(1155.5, 10000, dec5).ahead, false);
+    // just under 10 points ahead → no warning; 10 or more → warning
+    assert.equal(P(2500, 10000, dec5).ahead, false);
+    assert.equal(P(2613, 10000, dec5).ahead, true);
+    // over the limit already shows red, not this note; daily is 0
+    const o = P(12000, 10000, dec5); assert.equal(o.ahead, false); assert.equal(o.daily, 0);
+    // last day: everything may be spent
+    assert.equal(P(9900, 10000, new Date(2026, 11, 31)).ahead, false);
   });
   test('budgetSummary adds up without float drift and says what is left', () => {
     const es = [{ amount: 0.1 }, { amount: 0.2 }, { amount: 10 }];

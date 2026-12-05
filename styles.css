@@ -581,6 +581,10 @@ html[lang=ar] h1{font-size:22px}
 .budget-card[class*="lvl-"] .bc-bar i,.progress[class*="lvl-"] i,.home-bar[class*="lvl-"] i{background:var(--lvl)}
 .bc-pct{font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;color:var(--lvl-ink,var(--ink));background:color-mix(in srgb,var(--lvl,var(--line)) 15%,transparent);white-space:nowrap}
 .bc-limit b{color:var(--ink)}
+.bc-pace{margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--lvl-warn) 12%,var(--card));border:1px solid color-mix(in srgb,var(--lvl-warn) 45%,transparent);font-size:13.5px;line-height:1.45}
+.bc-pace>b{display:block;color:var(--lvl-warn-ink);font-size:14px;margin-bottom:4px}
+.bc-pace p{margin:2px 0 0}
+.bc-pace p b{color:var(--ink);white-space:nowrap}
 .bc-days{font-size:13px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .bc-set{margin-top:10px;border:1px dashed var(--green);background:var(--green-l);color:var(--green-d);font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer}
 @media (prefers-color-scheme: dark){ .bc-set{color:var(--green-hi)} }

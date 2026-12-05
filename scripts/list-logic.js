@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=85";
-import { TYPES } from "./list-types.js?v=85";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=86";
+import { TYPES } from "./list-types.js?v=86";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -218,6 +218,20 @@ export function budgetLevel(S){
 export function daysLeftInMonth(now = new Date()){
   const d = new Date(now), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
   return last - d.getDate() + 1;
+}
+// how a budget's spending compares with how far the month has gone (today counts as a day gone and a day left).
+// normal = what spending evenly over the month would come to by the end of today; daily = what can still be spent
+// each day left, today included. ahead = spending is at least BUDGET_PACE points (of the limit) ahead of normal,
+// and not over the limit yet (that already shows in red). No limit → null.
+export const BUDGET_PACE = 10;
+export function budgetPace(S, now = new Date()){
+  if (!S || S.limit === null || !(S.limit > 0)) return null;
+  const d = new Date(now), days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), left = days - d.getDate() + 1;
+  const normal = Math.round(S.limit * d.getDate() / days * 100) / 100;
+  const spentPct = Math.round(S.total * 100 / S.limit), normalPct = Math.round(d.getDate() * 100 / days);
+  const daily = Math.max(0, Math.floor(Math.max(0, S.left) * 100 / left) / 100);
+  const ahead = !S.over && S.total * 100 / S.limit - d.getDate() * 100 / days >= BUDGET_PACE;
+  return { days, left, normal, normalPct, spentPct, daily, ahead };
 }
 // entries newest first (by when they were added)
 export const sortEntries = es => es.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || String(a.name).localeCompare(String(b.name)));
