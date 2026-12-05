@@ -7,7 +7,7 @@ import {
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
   inboxEvents, inboxUnread, inboxWhat, inboxFresh,
-  parseAmount, splitEntryText, budgetSummary, sortEntries, fmtAmount,
+  parseAmount, splitEntryText, budgetSummary, budgetLevel, sortEntries, fmtAmount,
 } from '../scripts/list-logic.js';
 import { TYPES } from '../scripts/list-types.js';
 
@@ -331,6 +331,18 @@ describe('budgets: amounts, totals and what is left', () => {
     assert.deepEqual(splitEntryText('Rent'), { name: 'Rent', amount: null });
     assert.deepEqual(splitEntryText('7up 3'), { name: '7up', amount: 3 });
     assert.equal(splitEntryText('  '), null);
+  });
+  test('budgetLevel gives the spent percentage and green/orange/red level (under 70, 70-90, above 90 or over)', () => {
+    const L = (spent, lim) => budgetLevel(budgetSummary([{ amount: spent }], lim));
+    assert.equal(L(10, null), null);
+    assert.deepEqual(L(1155.5, 10000), { pct: 12, level: 'ok' });
+    assert.deepEqual(L(69.9, 100), { pct: 70, level: 'ok' });
+    assert.deepEqual(L(70, 100), { pct: 70, level: 'warn' });
+    assert.deepEqual(L(90, 100), { pct: 90, level: 'warn' });
+    assert.deepEqual(L(90.5, 100), { pct: 91, level: 'high' });
+    assert.deepEqual(L(125, 100), { pct: 125, level: 'high' });
+    assert.deepEqual(L(0, 100), { pct: 0, level: 'ok' });
+    assert.deepEqual(budgetLevel(budgetSummary([{ amount: -20 }], 100)), { pct: 0, level: 'ok' });
   });
   test('budgetSummary adds up without float drift and says what is left', () => {
     const es = [{ amount: 0.1 }, { amount: 0.2 }, { amount: 10 }];

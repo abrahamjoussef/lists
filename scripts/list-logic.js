@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=83";
-import { TYPES } from "./list-types.js?v=83";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=84";
+import { TYPES } from "./list-types.js?v=84";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -203,6 +203,16 @@ export function budgetSummary(entries, limit){
   if (lim === null) return { total, limit: null, left: null, over: false, ratio: 0 };
   const left = Math.round(lim * 100 - cents) / 100;
   return { total, limit: lim, left, over: left < 0, ratio: Math.max(0, Math.min(1, total / lim)) };
+}
+// how much of a budget's limit is used: the percentage (rounded, can pass 100) and a level for the bar's colour:
+// "ok" (green) under 70%, "warn" (orange) from 70% to 90%, "high" (red) above 90% or over the limit. No limit → null.
+export const BUDGET_WARN = 70, BUDGET_HIGH = 90;
+export function budgetLevel(S){
+  if (!S || S.limit === null || !(S.limit > 0)) return null;
+  const exact = S.total * 100 / S.limit;
+  const pct = Math.max(0, Math.round(exact));
+  const level = (S.over || exact > BUDGET_HIGH) ? 'high' : exact >= BUDGET_WARN ? 'warn' : 'ok';
+  return { pct, level };
 }
 // entries newest first (by when they were added)
 export const sortEntries = es => es.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || String(a.name).localeCompare(String(b.name)));

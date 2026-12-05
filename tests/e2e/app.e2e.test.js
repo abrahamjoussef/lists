@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=83$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=84$/);
   await close(p);
 });
 
@@ -813,6 +813,10 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   await p.locator('#main .item.entry').nth(2).waitFor();
   assert.equal(await text(p, '#summary'), '377.50 SAR left of 500 SAR');
   assert.match(await text(p, '.budget-card'), /122\.50 SAR/);
+  // the spent percentage, and the bars are green under 70%
+  assert.equal(await text(p, '#budgetPct'), '25% spent');
+  assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-ok'));
+  assert.ok((await p.locator('#bar').evaluate(b => b.parentElement.className)).includes('lvl-ok'));
   assert.match(await entry(p, 'Cinema tickets').locator('.amt').innerText(), /^45 SAR$/);
   // a name without an amount waits for the amount
   await spend(p, 'Book');
@@ -820,6 +824,8 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   await p.fill('#addAmount', '400'); await p.press('#addAmount', 'Enter');
   await entry(p, 'Book').waitFor();
   assert.equal(await text(p, '#summary'), '22.50 SAR over the 500 SAR limit');
+  assert.equal(await text(p, '#budgetPct'), '105% spent');
+  assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-high'));
   assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('over'));
   // change an amount, then delete one
   await entry(p, 'Book').locator('.body').click();
@@ -827,6 +833,7 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   assert.equal(await p.locator('#eCatsBox').isVisible(), false);
   await p.fill('#eAmount', '100'); await p.click('#eSave');
   await p.locator('#summary', { hasText: '277.50 SAR left' }).waitFor();
+  assert.equal(await text(p, '#budgetPct'), '45% spent');
   await entry(p, 'Coffee').locator('.body').click(); await p.click('#eDel');
   await p.locator('#summary', { hasText: '292.50 SAR left' }).waitFor();
   // still there after a reload (saved on the server)
