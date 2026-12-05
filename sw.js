@@ -3,40 +3,40 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v86';
+const VERSION = 'v87';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=86',
-  'scripts/app.js?v=86',
-  'scripts/translations.js?v=86',
-  'scripts/list-types.js?v=86',
-  'scripts/list-logic.js?v=86',
-  'scripts/data-store.js?v=86',
-  'scripts/account.js?v=86',
-  'scripts/help-chat.js?v=86',
-  'scripts/loading-feedback.js?v=86',
-  'scripts/notifications.js?v=86',
-  'scripts/themes.js?v=86',
+  'styles.css?v=87',
+  'scripts/app.js?v=87',
+  'scripts/translations.js?v=87',
+  'scripts/list-types.js?v=87',
+  'scripts/list-logic.js?v=87',
+  'scripts/data-store.js?v=87',
+  'scripts/account.js?v=87',
+  'scripts/help-chat.js?v=87',
+  'scripts/loading-feedback.js?v=87',
+  'scripts/notifications.js?v=87',
+  'scripts/themes.js?v=87',
   'manifest.webmanifest',
-  'icons/icon-192.png?v=86',
-  'icons/icon-512.png?v=86',
-  'icons/apple-touch-icon.png?v=86',
-  'icons/favicon-32.png?v=86',
-  'icons/icon.svg?v=86',
-  'icons/theme-ocean.svg?v=86',
-  'icons/theme-indigo.svg?v=86',
-  'icons/theme-sunset.svg?v=86',
-  'icons/theme-plum.svg?v=86',
-  'icons/theme-green.svg?v=86',
-  'icons/theme-teal.svg?v=86',
-  'icons/theme-rose.svg?v=86',
-  'icons/theme-amber.svg?v=86',
-  'icons/theme-slate.svg?v=86',
-  'icons/theme-cocoa.svg?v=86',
+  'icons/icon-192.png?v=87',
+  'icons/icon-512.png?v=87',
+  'icons/apple-touch-icon.png?v=87',
+  'icons/favicon-32.png?v=87',
+  'icons/icon.svg?v=87',
+  'icons/theme-ocean.svg?v=87',
+  'icons/theme-indigo.svg?v=87',
+  'icons/theme-sunset.svg?v=87',
+  'icons/theme-plum.svg?v=87',
+  'icons/theme-green.svg?v=87',
+  'icons/theme-teal.svg?v=87',
+  'icons/theme-rose.svg?v=87',
+  'icons/theme-amber.svg?v=87',
+  'icons/theme-slate.svg?v=87',
+  'icons/theme-cocoa.svg?v=87',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;

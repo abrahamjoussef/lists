@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=86$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=87$/);
   await close(p);
 });
 
@@ -806,6 +806,8 @@ test('SITE-01 the website: menu, the three tools, feature rows with app screens,
 
 test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns red when over', async () => {
   const p = await person('Huda Saleh');
+  await p.clock.setFixedTime(new Date(2026, 11, 28, 12));   // late in the month, so the bar colour follows only the percentage
+  await p.reload(); await p.locator('#main').waitFor();
   await newBudget(p, 'Pocket money', { limit: '500', currency: 'SAR' });
   assert.equal(await p.locator('#mTick').isVisible(), false, 'no tick tab');
   assert.equal(await text(p, '#mPlan'), 'Spending');
@@ -859,6 +861,9 @@ test('BUD-04 spending faster than the month: a note gives the normal spend by to
   assert.equal(await text(p, '#budgetDays'), '🗓️ 27 days left in December');
   await spend(p, 'Rent', '3344.50');
   await p.locator('#budgetPace').waitFor();
+  // the bars turn orange with the note, even under 70%
+  assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-warn'));
+  assert.ok((await p.locator('#bar').evaluate(b => b.parentElement.className)).includes('lvl-warn'));
   const note = await text(p, '#budgetPace');
   assert.match(note, /spending faster than planned/);
   assert.match(note, /spent 45% of your budget, and 27 of the 31 days of December are still left/);

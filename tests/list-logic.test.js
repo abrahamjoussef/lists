@@ -333,7 +333,8 @@ describe('budgets: amounts, totals and what is left', () => {
     assert.equal(splitEntryText('  '), null);
   });
   test('budgetLevel gives the spent percentage and green/orange/red level (under 70, 70-90, above 90 or over)', () => {
-    const L = (spent, lim) => budgetLevel(budgetSummary([{ amount: spent }], lim));
+    const end = new Date(2026, 11, 31);   // last day of the month: never ahead, so only the percentage counts
+    const L = (spent, lim) => budgetLevel(budgetSummary([{ amount: spent }], lim), end);
     assert.equal(L(10, null), null);
     assert.deepEqual(L(1155.5, 10000), { pct: 12, level: 'ok' });
     assert.deepEqual(L(69.9, 100), { pct: 70, level: 'ok' });
@@ -342,7 +343,12 @@ describe('budgets: amounts, totals and what is left', () => {
     assert.deepEqual(L(90.5, 100), { pct: 91, level: 'high' });
     assert.deepEqual(L(125, 100), { pct: 125, level: 'high' });
     assert.deepEqual(L(0, 100), { pct: 0, level: 'ok' });
-    assert.deepEqual(budgetLevel(budgetSummary([{ amount: -20 }], 100)), { pct: 0, level: 'ok' });
+    assert.deepEqual(budgetLevel(budgetSummary([{ amount: -20 }], 100), end), { pct: 0, level: 'ok' });
+    // on 5 December 45% spent is ahead of the month (normal 16%): orange; 12% is fine: green
+    const dec5 = new Date(2026, 11, 5, 17);
+    assert.equal(budgetLevel(budgetSummary([{ amount: 4500 }], 10000), dec5).level, 'warn');
+    assert.equal(budgetLevel(budgetSummary([{ amount: 1155.5 }], 10000), dec5).level, 'ok');
+    assert.equal(budgetLevel(budgetSummary([{ amount: 9500 }], 10000), dec5).level, 'high');
   });
   test('daysLeftInMonth counts the days left in the calendar month, today included', () => {
     assert.equal(daysLeftInMonth(new Date(2026, 11, 5, 17)), 27);
