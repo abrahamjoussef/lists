@@ -344,12 +344,12 @@ describe('budgets: amounts, totals and what is left', () => {
     assert.deepEqual(L(0, 100), { pct: 0, level: 'ok' });
     assert.deepEqual(budgetLevel(budgetSummary([{ amount: -20 }], 100)), { pct: 0, level: 'ok' });
   });
-  test('daysLeftInMonth counts the days after today to the end of the calendar month', () => {
-    assert.equal(daysLeftInMonth(new Date(2026, 11, 5, 17)), 26);
-    assert.equal(daysLeftInMonth(new Date(2026, 11, 31, 23)), 0);
-    assert.equal(daysLeftInMonth(new Date(2027, 1, 1)), 27);
-    assert.equal(daysLeftInMonth(new Date(2028, 1, 1)), 28);
-    assert.equal(daysLeftInMonth(new Date(2026, 3, 30)), 0);
+  test('daysLeftInMonth counts the days left in the calendar month, today included', () => {
+    assert.equal(daysLeftInMonth(new Date(2026, 11, 5, 17)), 27);
+    assert.equal(daysLeftInMonth(new Date(2026, 11, 31, 23)), 1);
+    assert.equal(daysLeftInMonth(new Date(2027, 1, 1)), 28);
+    assert.equal(daysLeftInMonth(new Date(2028, 1, 1)), 29);
+    assert.equal(daysLeftInMonth(new Date(2026, 3, 30)), 1);
   });
   test('budgetSummary adds up without float drift and says what is left', () => {
     const es = [{ amount: 0.1 }, { amount: 0.2 }, { amount: 10 }];

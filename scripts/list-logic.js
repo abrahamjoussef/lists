@@ -214,10 +214,10 @@ export function budgetLevel(S){
   const level = (S.over || exact > BUDGET_HIGH) ? 'high' : exact >= BUDGET_WARN ? 'warn' : 'ok';
   return { pct, level };
 }
-// whole days left in the calendar month after today (0 on its last day), by the device's clock
+// days left in the calendar month, counting today (1 on its last day), by the device's clock
 export function daysLeftInMonth(now = new Date()){
   const d = new Date(now), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  return last - d.getDate();
+  return last - d.getDate() + 1;
 }
 // entries newest first (by when they were added)
 export const sortEntries = es => es.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || String(a.name).localeCompare(String(b.name)));
