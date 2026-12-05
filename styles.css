@@ -576,9 +576,12 @@ html[lang=ar] h1{font-size:22px}
 .lvl-ok{--lvl:var(--lvl-ok);--lvl-ink:var(--lvl-ok-ink)}
 .lvl-warn{--lvl:var(--lvl-warn);--lvl-ink:var(--lvl-warn-ink)}
 .lvl-high{--lvl:var(--lvl-high);--lvl-ink:var(--lvl-high-ink)}
+/* the amount left takes the bar's colour (a slightly deeper shade so it reads well as text) */
+.budget-card[class*="lvl-"] .bc-left b,.budget-card[class*="lvl-"].over .bc-left span{color:var(--lvl-ink)}
 .budget-card[class*="lvl-"] .bc-bar i,.progress[class*="lvl-"] i,.home-bar[class*="lvl-"] i{background:var(--lvl)}
 .bc-pct{font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;color:var(--lvl-ink,var(--ink));background:color-mix(in srgb,var(--lvl,var(--line)) 15%,transparent);white-space:nowrap}
 .bc-limit b{color:var(--ink)}
+.bc-days{font-size:13px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .bc-set{margin-top:10px;border:1px dashed var(--green);background:var(--green-l);color:var(--green-d);font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer}
 @media (prefers-color-scheme: dark){ .bc-set{color:var(--green-hi)} }
 .item.entry .body{cursor:pointer}

@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=84$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=85$/);
   await close(p);
 });
 
@@ -815,6 +815,8 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   assert.match(await text(p, '.budget-card'), /122\.50 SAR/);
   // the spent percentage, and the bars are green under 70%
   assert.equal(await text(p, '#budgetPct'), '25% spent');
+  assert.equal(await p.locator('.bc-left b').evaluate(b => getComputedStyle(b).color), await p.locator('#budgetPct').evaluate(b => getComputedStyle(b).color));
+  assert.match(await text(p, '#budgetDays'), /^🗓️ (\d+ days? left in|Last day of) [A-Z][a-z]+$/);
   assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-ok'));
   assert.ok((await p.locator('#bar').evaluate(b => b.parentElement.className)).includes('lvl-ok'));
   assert.match(await entry(p, 'Cinema tickets').locator('.amt').innerText(), /^45 SAR$/);
@@ -825,6 +827,8 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   await entry(p, 'Book').waitFor();
   assert.equal(await text(p, '#summary'), '22.50 SAR over the 500 SAR limit');
   assert.equal(await text(p, '#budgetPct'), '105% spent');
+  // the amount left/over takes the bar's colour
+  assert.equal(await p.locator('.bc-left b').evaluate(b => getComputedStyle(b).color), await p.locator('#budgetPct').evaluate(b => getComputedStyle(b).color));
   assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-high'));
   assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('over'));
   // change an amount, then delete one

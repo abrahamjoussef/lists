@@ -56,12 +56,14 @@ export function has(key){ return TEXTS.en?.[key] != null; }
 function plural(what, n){
   const form = !isAr ? (n === 1 ? 'one' : 'other') : n === 0 ? 'zero' : n === 1 ? 'one' : n === 2 ? 'two' : n >= 3 && n <= 10 ? 'few' : 'other';
   const k = 'n_' + what + '_' + form;
-  return t(has(k) ? k : 'n_' + what + '_other', { n });
+  return t(has(k) ? k : 'n_' + what + '_other', { n, month: '{month}' });
 }
 export const itemsCount = n => plural('items', n);
 export const itemsAdded = n => plural('added', n);
 export const notesCount = n => plural('notes', n);
 export const entriesCount = n => plural('entries', n);
+// "27 days left in December" (today counts), "Last day of December" on the last day
+export const daysLeftText = (n, month) => n <= 1 ? t('bLastDay', { month }) : plural('daysLeft', n).replace('{month}', month);
 
 export function setLang(l){
   try { localStorage.setItem('listsLang', l); } catch(e){}
