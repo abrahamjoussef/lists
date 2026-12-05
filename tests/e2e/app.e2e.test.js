@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=85$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=86$/);
   await close(p);
 });
 
@@ -839,11 +839,31 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   await p.locator('#summary', { hasText: '277.50 SAR left' }).waitFor();
   assert.equal(await text(p, '#budgetPct'), '45% spent');
   await entry(p, 'Coffee').locator('.body').click(); await p.click('#eDel');
+  await p.evaluate(() => window.scrollTo(0, 0));   // the line under the title hides once the page is scrolled (slim header)
   await p.locator('#summary', { hasText: '292.50 SAR left' }).waitFor();
   // still there after a reload (saved on the server)
   await p.reload(); await switchList(p, 'Pocket money');   // the app opens on the home page
   await p.locator('#summary', { hasText: '292.50 SAR left of 500 SAR' }).waitFor();
   assert.equal(await p.locator('#main .item.entry').count(), 3);
+  await close(p);
+});
+
+test('BUD-04 spending faster than the month: a note gives the normal spend by today and a daily amount', async () => {
+  const p = await person('Hiba Saleh');
+  await p.clock.setFixedTime(new Date(2026, 11, 5, 12));   // 5 December: 5 of 31 days gone
+  await p.reload(); await p.locator('#main').waitFor();
+  await newBudget(p, 'December spending', { limit: '10000', currency: 'SAR' });
+  await spend(p, 'Groceries', '1155.50');
+  await p.locator('#budgetPct', { hasText: '12% spent' }).waitFor();
+  assert.equal(await p.locator('#budgetPace').count(), 0, 'no note while on track');
+  assert.equal(await text(p, '#budgetDays'), '🗓️ 27 days left in December');
+  await spend(p, 'Rent', '3344.50');
+  await p.locator('#budgetPace').waitFor();
+  const note = await text(p, '#budgetPace');
+  assert.match(note, /spending faster than planned/);
+  assert.match(note, /spent 45% of your budget, and 27 of the 31 days of December are still left/);
+  assert.match(note, /Normal spending by today: 1,612\.90 SAR \(16%\)/);
+  assert.match(note, /keep to about 203\.70 SAR a day/);
   await close(p);
 });
 
