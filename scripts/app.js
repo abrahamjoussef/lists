@@ -709,14 +709,17 @@ function renderBudget(){
   // how long this month still runs: "26 days left in December" (budgets start again each month)
   // spending faster than the month is going: say so, with what normal spending would be by today and a daily amount to stay within the limit
   const pace=budgetPace(S);
-  // on track (spending at or under the normal pace) the note says so in green; over the limit the red card says it all
-  if (pace && !S.over){
-    const w=el('div','bc-pace'+(pace.ahead?'':' ok')); w.id='budgetPace'; w.setAttribute('role','status');
-    w.appendChild(el('b',null,t(pace.ahead?'bPaceTitle':'bPaceOkTitle')));
+  // the note: green when on track, orange when spending faster than planned, red once over the limit
+  if (pace){
+    const kind = S.over ? 'over' : pace.ahead ? 'ahead' : 'ok';
+    const w=el('div','bc-pace'+(kind==='ahead'?'':' '+kind)); w.id='budgetPace'; w.setAttribute('role','status');
+    w.appendChild(el('b',null,t({over:'bPaceOverTitle', ahead:'bPaceTitle', ok:'bPaceOkTitle'}[kind])));
+    if (kind==='over'){ const ov=el('p',null); ov.append(t('bPaceOverBy')+' '); const ob=el('b',null,money(-S.left)); ob.dir='ltr'; ov.appendChild(ob); w.appendChild(ov); }
     const month=new Date().toLocaleDateString(dateLocale,{month:'long'});
     w.appendChild(el('p',null,t('bPaceText',{pct:pace.spentPct, left:pace.left, days:pace.days, month})));
     const n=el('p',null); n.append(t('bPaceNormal')+' '); const nb=el('b',null,money(pace.normal)+' ('+pace.normalPct+'%)'); nb.dir='ltr'; n.appendChild(nb); w.appendChild(n);
-    const dd=el('p',null); dd.append(t(pace.ahead?'bPaceDaily':'bPaceOkDaily')+' '); const db=el('b',null,money(pace.daily)); db.dir='ltr'; dd.append(db, ' '+t('bPaceDailyEnd')); w.appendChild(dd);
+    if (kind==='over') w.appendChild(el('p',null,t('bPaceOverTip')));
+    else { const dd=el('p',null); dd.append(t(kind==='ahead'?'bPaceDaily':'bPaceOkDaily')+' '); const db=el('b',null,money(pace.daily)); db.dir='ltr'; dd.append(db, ' '+t('bPaceDailyEnd')); w.appendChild(dd); }
     card.appendChild(w);
   }
   const dl=el('div','bc-days', '🗓️ '+daysLeftText(daysLeftInMonth(), new Date().toLocaleDateString(dateLocale,{month:'long'}))); dl.id='budgetDays'; card.appendChild(dl);

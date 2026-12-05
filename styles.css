@@ -586,6 +586,8 @@ html[lang=ar] h1{font-size:22px}
 .bc-pace p{margin:2px 0 0}
 .bc-pace.ok{background:color-mix(in srgb,var(--lvl-ok) 10%,var(--card));border-color:color-mix(in srgb,var(--lvl-ok) 40%,transparent)}
 .bc-pace.ok>b{color:var(--lvl-ok-ink)}
+.bc-pace.over{background:color-mix(in srgb,var(--lvl-high) 10%,var(--card));border-color:color-mix(in srgb,var(--lvl-high) 40%,transparent)}
+.bc-pace.over>b{color:var(--lvl-high-ink)}
 .bc-pace p b{color:var(--ink);white-space:nowrap}
 .bc-days{font-size:13px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .bc-set{margin-top:10px;border:1px dashed var(--green);background:var(--green-l);color:var(--green-d);font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer}
