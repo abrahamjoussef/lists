@@ -1,5 +1,5 @@
 // Sign-in against the app's own server (accounts live in Azure SQL).
-import { track } from './loading-feedback.js?v=84';
+import { track } from './loading-feedback.js?v=85';
 const TOKEN = 'sl.token', USER = 'sl.user';
 const state = { user: null };
 const listeners = new Set();

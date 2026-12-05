@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=84";
-import { TYPES } from "./list-types.js?v=84";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=85";
+import { TYPES } from "./list-types.js?v=85";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -213,6 +213,11 @@ export function budgetLevel(S){
   const pct = Math.max(0, Math.round(exact));
   const level = (S.over || exact > BUDGET_HIGH) ? 'high' : exact >= BUDGET_WARN ? 'warn' : 'ok';
   return { pct, level };
+}
+// whole days left in the calendar month after today (0 on its last day), by the device's clock
+export function daysLeftInMonth(now = new Date()){
+  const d = new Date(now), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return last - d.getDate();
 }
 // entries newest first (by when they were added)
 export const sortEntries = es => es.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || String(a.name).localeCompare(String(b.name)));

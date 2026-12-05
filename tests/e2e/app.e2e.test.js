@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=84$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=85$/);
   await close(p);
 });
 
@@ -815,6 +815,7 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   assert.match(await text(p, '.budget-card'), /122\.50 SAR/);
   // the spent percentage, and the bars are green under 70%
   assert.equal(await text(p, '#budgetPct'), '25% spent');
+  assert.match(await text(p, '#budgetDays'), /^🗓️ (\d+ days? left in|Last day of) [A-Z][a-z]+$/);
   assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-ok'));
   assert.ok((await p.locator('#bar').evaluate(b => b.parentElement.className)).includes('lvl-ok'));
   assert.match(await entry(p, 'Cinema tickets').locator('.amt').innerText(), /^45 SAR$/);
