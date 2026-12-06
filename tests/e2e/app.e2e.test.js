@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=91$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=92$/);
   await close(p);
 });
 
@@ -548,6 +548,7 @@ test('DATE-01 creation dates: on each My space row, on items, budget entries and
   const p = await person('Dana Khalid', { list: 'Groceries' });
   await p.clock.setFixedTime(new Date('2026-12-06T09:30:00'));
   const today = /Created 6 Dec/;
+  assert.match(await text(p, '#listCreated'), today);   // under the list's title
   await addItems(p, ['Milk']);
   assert.match(await item(p, 'Milk').locator('.meta .when').innerText(), /6 Dec/);
   await item(p, 'Milk').locator('.body').click();
@@ -556,8 +557,10 @@ test('DATE-01 creation dates: on each My space row, on items, budget entries and
   await p.click('#eCancel');
   await newNotebook(p, 'Ideas'); await writeNote(p, 'Trip', 'Book the hotel');
   assert.match(await p.locator('.note-card .nc').innerText(), today);
+  assert.match(await text(p, '#listCreated'), today);
   await newBudget(p, 'December'); await spend(p, 'Lunch', '40');
   assert.match(await entry(p, 'Lunch').locator('.meta .when').innerText(), /6 Dec/);
+  assert.match(await text(p, '#listCreated'), today);
   await p.click('#homeBtn'); await p.locator('body.home').waitFor();
   for (const name of ['Groceries', 'Ideas', 'December'])
     assert.match(await p.locator('.home-row', { hasText: name }).locator('.home-date').innerText(), today);
