@@ -374,13 +374,18 @@ function setSlim(want){
 }
 function slimHeader(){
   if (!document.querySelector('header')) return;
-  const slim=document.body.classList.contains('slim');
-  setSlim(slim ? window.scrollY>8 : window.scrollY>140);   // two limits so it doesn't flicker
+  const slim=document.body.classList.contains('slim'), h=document.querySelector('header');
+  // how far the page could scroll with the full title: when it could hardly scroll at all (a list was
+  // emptied, a new month started), the full title comes back, as scrolling could never bring it back otherwise
+  const room=document.documentElement.scrollHeight-(parseFloat(h.style.marginBottom)||0)-window.innerHeight;
+  setSlim(slim ? window.scrollY>8 && room>8 : window.scrollY>140);   // two limits so it doesn't flicker
 }
 // in the slim title, tapping the name goes back to the top (where the List/Shop/History tabs are)
 $('title').addEventListener('click', ()=>{ if (document.body.classList.contains('slim')) window.scrollTo({top:0, behavior:'smooth'}); });
 let scrollRaf=0;
 window.addEventListener('scroll', ()=>{ if (scrollRaf) return; scrollRaf=requestAnimationFrame(()=>{ scrollRaf=0; slimHeader(); markRail(); }); }, {passive:true});
+// the page grew or shrank (items added, a list emptied): check the title again
+if (window.ResizeObserver) new ResizeObserver(()=>{ if (!scrollRaf) scrollRaf=requestAnimationFrame(()=>{ scrollRaf=0; slimHeader(); markRail(); }); }).observe(document.body);
 // the rail fits between the pinned title and the add bar (--hdh, --abh)
 if (window.ResizeObserver){
   const hdr=document.querySelector('header'), ab=$('addbar');
