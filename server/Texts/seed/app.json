@@ -163,6 +163,8 @@
  "signOut": {"en": "Sign out", "ar": "تسجيل الخروج"},
  "hi": {"en": "Hi, {name}", "ar": "مرحبًا، {name}"},
  "createdOn": {"en": "Created {date} at {time}", "ar": "أُنشئت في {date} الساعة {time}"},
+ "createdAt": {"en": "Created {date} at {time}", "ar": "تاريخ الإنشاء {date} الساعة {time}"},
+ "createdShort": {"en": "Created {date}", "ar": "تاريخ الإنشاء {date}"},
  "userMenu": {"en": "Your account", "ar": "حسابك"},
  "editName": {"en": "Edit name", "ar": "تعديل الاسم"},
  "appearance": {"en": "Appearance", "ar": "المظهر"},

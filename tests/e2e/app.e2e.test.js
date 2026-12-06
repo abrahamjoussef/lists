@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=90$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=91$/);
   await close(p);
 });
 
@@ -541,6 +541,26 @@ test('HOME-01 the home page (My space) lists every list, notebook and budget wit
   assert.equal(await p.locator('body.home').count(), 0);
   // opening the app again starts on the home page
   await p.reload(); await p.locator('body.home').waitFor();
+  await close(p);
+});
+
+test('DATE-01 creation dates: on each My space row, on items, budget entries and note cards, and in full when an item is opened', async () => {
+  const p = await person('Dana Khalid', { list: 'Groceries' });
+  await p.clock.setFixedTime(new Date('2026-12-06T09:30:00'));
+  const today = /Created 6 Dec/;
+  await addItems(p, ['Milk']);
+  assert.match(await item(p, 'Milk').locator('.meta .when').innerText(), /6 Dec/);
+  await item(p, 'Milk').locator('.body').click();
+  await p.locator('#sheet:not(.hidden)').waitFor();
+  assert.match(await text(p, '#eCreated'), /Created 6 December 2026 at/);
+  await p.click('#eCancel');
+  await newNotebook(p, 'Ideas'); await writeNote(p, 'Trip', 'Book the hotel');
+  assert.match(await p.locator('.note-card .nc').innerText(), today);
+  await newBudget(p, 'December'); await spend(p, 'Lunch', '40');
+  assert.match(await entry(p, 'Lunch').locator('.meta .when').innerText(), /6 Dec/);
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  for (const name of ['Groceries', 'Ideas', 'December'])
+    assert.match(await p.locator('.home-row', { hasText: name }).locator('.home-date').innerText(), today);
   await close(p);
 });
 
