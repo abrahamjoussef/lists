@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=89";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=89";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=89";
-import { openHelp } from "./help-chat.js?v=89";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=89";
-import { startInbox, bellButton } from "./notifications.js?v=89";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=89";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=89";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=90";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=90";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=90";
+import { openHelp } from "./help-chat.js?v=90";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=90";
+import { startInbox, bellButton } from "./notifications.js?v=90";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=90";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=90";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -161,6 +161,7 @@ function openEdit(id){
   $('eTitle').textContent=t(bl?'editEntryTitle':'editTitle');
   $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', bl);
   $('eAmount').value = bl ? String(it.amount) : '';
+  $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
   renderEditCats(); $('sheet').classList.remove('hidden');
 }
 function renderEditCats(){
@@ -208,6 +209,7 @@ function itemRow(it){
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta = el('div','meta');
   if (mode==='plan' && showWho() && it.addedBy && names[it.addedBy]) { const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
+  if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
   if (it.done && it.doneBy && names[it.doneBy]) meta.appendChild(el('span',null,'✓ '+(it.doneBy===me?t('you'):names[it.doneBy].split(' ')[0])));
   if (meta.childNodes.length) body.appendChild(meta);
   if (!ro) body.onclick = ()=> mode==='tick' ? toggle(it.id) : openEdit(it.id);
@@ -237,7 +239,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=89'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=90'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -655,7 +657,7 @@ function entryRow(it){
   body.appendChild(el('div','name',it.name));
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta=el('div','meta');
-  if (it.createdAt) meta.appendChild(el('span',null,fmtShortDate(it.createdAt)));
+  if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
   if (it.addedBy && names[it.addedBy]){ const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
   if (meta.childNodes.length) body.appendChild(meta);
   if (!ro){ body.onclick=()=>openEdit(it.id); body.tabIndex=0; body.setAttribute('role','button'); body.onkeydown=e=>{ if(e.key==='Enter') openEdit(it.id); }; }
@@ -851,6 +853,7 @@ function renderNotes(){
     const c=el('button','note-card'); c.type='button'; c.dataset.note=n.id;
     const nt=el('div','nt', noteTitle(n) || t('untitled')); nt.dir='auto'; c.appendChild(nt);
     const sn=noteSnippet(n); if (sn){ const ns=el('div','ns', sn); ns.dir='auto'; c.appendChild(ns); }
+    if (n.createdAt){ const cd=el('div','nc',t('createdShort',{date:fmtShortDate(n.createdAt)})); cd.title=fmtCreated(n.createdAt,'createdAt'); c.appendChild(cd); }
     if (n.updatedAt) c.appendChild(noteByline(n.updatedBy||n.createdBy||t('someone'), n.updatedAt));
     c.onclick=()=>openNote(n.id);
     grid.appendChild(c);
@@ -1261,7 +1264,8 @@ let reachTimer=0, newAccount=false, listId='main', lists=[], tripIds=[], curBase
 const pendingLists = new Set();
 const mainCustom = () => !!(mainInfo.name || mainInfo.emoji!=='🛒' || (mainInfo.type && mainInfo.type!=='shopping'));
 const mainEntry = () => ({id:'main', name:mainInfo.name||t('mainList'), emoji:mainInfo.emoji||'🛒', description:mainInfo.description||'', type:mainInfo.type||'shopping', createdAt:mainInfo.createdAt||0});
-const fmtCreated = ts => { if(!ts) return ''; const d=new Date(ts); return t('createdOn',{date:d.toLocaleDateString(dateLocale,{day:'numeric', month:'long', year:'numeric'}), time:d.toLocaleTimeString(dateLocale,{hour:'numeric', minute:'2-digit'})}); };
+// key createdAt: neutral wording for items, entries and notes (the Arabic createdOn agrees with "list")
+const fmtCreated = (ts, key='createdOn') => { if(!ts) return ''; const d=new Date(ts); return t(key,{date:d.toLocaleDateString(dateLocale,{day:'numeric', month:'long', year:'numeric'}), time:d.toLocaleTimeString(dateLocale,{hour:'numeric', minute:'2-digit'})}); };
 const curList = () => listId==='main' ? (mainCustom() ? mainEntry() : null) : (lists.find(l=>l.id===listId) || null);
 // the main list can be deleted too; 'none' means the person has no lists at all
 const mainAlive = () => !mainInfo.deleted;
@@ -1463,6 +1467,7 @@ function homeRow(l, ed, sh){
   }
   tx.appendChild(meta);
   if (l.description && !(homeQuery && hits.length)){ const d=el('small','home-desc',l.description); d.dir='auto'; tx.appendChild(d); }
+  if (l.createdAt){ const cd=el('small','home-date',t('createdShort',{date:fmtShortDate(l.createdAt)})); cd.title=fmtCreated(l.createdAt); tx.appendChild(cd); }
   if (st.ratio!==null && st.ratio!==undefined){ const bar=el('span','home-bar'+(st.over?' over':'')+(st.level?' lvl-'+st.level:'')); const i=document.createElement('i'); i.style.width=Math.round(st.ratio*100)+'%'; bar.appendChild(i); tx.appendChild(bar); }
   open.append(el('span','home-em',l.emoji), tx);
   const side=el('span','home-side');
@@ -1803,7 +1808,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=89'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=90'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
