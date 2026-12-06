@@ -195,11 +195,21 @@ await tap(app.locator('#lSave'), { wait: 800 });
 await app.locator('#addAmount:not(.hidden)').waitFor();
 for (const it of C.spend){ await type(add, it, 45); await add.press('Enter'); await sleep(700); }
 await frame().evaluate(() => document.activeElement && document.activeElement.blur());
+await sleep(800); await scrollApp(330); await sleep(1800); await scrollApp(0);   // the % spent, the note and the days left
 await hold(said, 600);
 
-// 9 share the notebook with Omar
+// 9 My space: everything on one page, then a search that finds an item inside a list
+said = await step('home');
+await tap(app.locator('#homeBtn'), { wait: 1400 });
+await tap(app.locator('#homeSearch'), { wait: 200 });
+await type(app.locator('#homeSearch'), C.homeSearch, 90); await sleep(1600);
+await app.locator('#homeSearch').fill(''); await sleep(500);
+await frame().evaluate(() => document.activeElement && document.activeElement.blur());
+await hold(said);
+
+// 10 share the notebook with Omar
 said = await step('share');
-await tap(app.locator('#listSearchBtn'), { wait: 500 }); await tap(app.locator('#listPicker .lp-row', { hasText: C.notebook }), { wait: 700 });
+await tap(app.locator('.home-row', { hasText: C.notebook }).first().locator('.home-open'), { wait: 700 });
 await tap(app.locator('#shareBtn'), { wait: 700 });
 await type(app.locator('#shareEmail'), who.otherEmail, 40);
 await sleep(600);
@@ -210,7 +220,7 @@ await sleep(1600);
 await hold(said, -800);
 await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
 
-// 10 Omar adds to the note; it arrives live
+// 11 Omar adds to the note; it arrives live
 said = await step('live');
 await omar.reload(); await omar.locator('#main').waitFor(); await sleep(800);
 await openShared(omar, who.me, C.notebook);
@@ -222,7 +232,7 @@ await omar.locator('#nBack').click();
 await app.locator('.note-card', { hasText: C.otherAdds.trim().split('\n').pop() }).waitFor({ timeout: 15000 });
 await hold(said, 600);
 
-// 11 the bell: Omar also writes a new note; Sara opens the edited one from her notifications
+// 12 the bell: Omar also writes a new note; Sara opens the edited one from her notifications
 said = await step('bell');
 await omar.locator('#newNoteBtn').click(); await omar.locator('#nTitle').fill(C.otherNote); await omar.locator('#nBody').fill(C.otherNoteBody);
 await sleep(2200); await omar.locator('#nBack').click();
@@ -232,7 +242,7 @@ await tap(app.locator('#bellBtn'), { wait: 2200 });
 await tap(app.locator('#inboxSheet .n-row[data-kind="noteEdited"]'), { wait: 1200 });
 await hold(said, -600);
 
-// 12 version history (the note is open from the bell)
+// 13 version history (the note is open from the bell)
 said = await step('versions');
 await tap(app.locator('#nHist'), { wait: 1100 });
 await tap(app.locator('.ver-row').first(), { wait: 2200 });
@@ -244,24 +254,24 @@ await tap(app.locator('#nBack'), { wait: 600 });
 await tap(app.locator('#mHist'), { wait: 1500 });
 await hold(said);
 
-// 13 the other language
+// 14 the other language
 said = await step('lang');
 await tap(app.locator('#userBtn'), { wait: 600 });
 await tap(app.locator('#uLang'), { wait: 300 });
-await sleep(1500); await app.locator('#mPlan').waitFor({ timeout: 15000 }); await sleep(800);
-await tap(app.locator('#mPlan'), { wait: 800 });
+await sleep(1500); await app.locator('body.home .home-row').first().waitFor({ timeout: 15000 }); await sleep(800);   // the app comes back on My space, in the other language
+await scrollApp(300); await sleep(1200); await scrollApp(0);
 await hold(said, 800);
 
-// 14 the app colour: open the account menu and try a few colours, then back to the default
+// 15 the app colour: open the account menu and try a few colours, then back to the default
 said = await step('theme');
 await tap(app.locator('#userBtn'), { wait: 700 });
 await app.locator('#userSheet .theme-pick').scrollIntoViewIfNeeded();
-for (const n of ['indigo', 'sunset', 'plum']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
+for (const n of ['teal', 'rose', 'amber', 'plum']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
 await tap(app.locator('#userSheet .theme-swatch[data-theme="ocean"]'), { wait: 900 });
 await tap(app.locator('#userSheet .u-close'), { wait: 400 });
 await hold(said, 600);
 
-// 15 outro
+// 16 outro
 said = await step('outro');
 await hold(said, 1200);
 

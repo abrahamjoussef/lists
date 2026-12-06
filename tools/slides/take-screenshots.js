@@ -12,8 +12,8 @@ const out = path.join(here, 'shots', lang);
 fs.mkdirSync(out, { recursive: true });
 const who = PEOPLE[lang], C = CONTENT[lang];
 const X = lang === 'ar'
-  ? { todo: 'أعمال نهاية الأسبوع', todoDesc: 'قبل وصول الضيوف', search: 'حليب', typing: 'عصير برتقال ٣ - بدون سكر', note2: 'وصفة الكبسة', note2Body: 'أرز بسمتي\nدجاج\nبهارات الكبسة', notebookEdit: 'تعديل' }
-  : { todo: 'Weekend jobs', todoDesc: 'Before the guests arrive', search: 'milk', typing: '3 orange juice - no sugar', note2: 'Dinner on Friday', note2Body: 'Book a table for six\nAsk about the kids menu' };
+  ? { todo: 'أعمال نهاية الأسبوع', todoDesc: 'قبل وصول الضيوف', search: 'حليب', typing: 'عصير برتقال ٣ - بدون سكر', note2: 'وصفة الكبسة', note2Body: 'أرز بسمتي\nدجاج\nبهارات الكبسة', notebookEdit: 'تعديل', omarList: 'مهام العمل', omarItems: ['الاتصال بالبنك', 'تجديد الرخصة'] }
+  : { todo: 'Weekend jobs', todoDesc: 'Before the guests arrive', search: 'milk', typing: '3 orange juice - no sugar', note2: 'Dinner on Friday', note2Body: 'Book a table for six\nAsk about the kids menu', omarList: 'Work tasks', omarItems: ['Call the bank', 'Renew licence'] };
 
 const browser = await chromium.launch();
 const sara = await phone(browser, { lang, scale: 2 });
@@ -21,6 +21,10 @@ const omar = await phone(browser, { lang, scale: 2 });
 const shot = async (p, name) => { await sleep(700); await p.screenshot({ path: path.join(out, name + '.png') }); };
 
 await omar.goto(BASE + '/'); await register(omar, who.other, who.otherEmail);
+// Omar has one list of his own, so his My space shows it above what Sara shares with him
+await omar.click('#createFirstList'); await omar.click('#newListBtn'); await omar.click('.type-pick .chip[data-type="todo"]');
+await omar.fill('#lName', X.omarList); await omar.click('#lSave'); await omar.locator('#listSearchBtn.on', { hasText: X.omarList }).waitFor();
+for (const it of X.omarItems){ await omar.fill('#addInput', it); await omar.press('#addInput', 'Enter'); await sleep(250); }
 await sara.goto(BASE + '/'); await sleep(800);
 await shot(sara, 'welcome');
 // the sign-up form, filled in with the terms ticked
@@ -36,7 +40,7 @@ await sara.locator('#auth.hidden').waitFor({ state: 'attached' }); await sara.lo
 await shot(sara, 'empty');
 // a new account starts empty: make the first list
 await sara.click('#createFirstList'); await sara.click('#newListBtn'); await sara.fill('#lName', C.list); await sara.click('#lSave');
-await sara.locator('.ltab.on', { hasText: C.list }).waitFor(); await sleep(500);
+await sara.locator('#listSearchBtn.on', { hasText: C.list }).waitFor(); await sleep(500);
 
 // items
 for (const it of C.items){ await sara.fill('#addInput', it); await sara.press('#addInput', 'Enter'); await sleep(250); }
@@ -115,8 +119,8 @@ await sara.click('#mHist'); await shot(sara, 'activity');
 await sara.click('#mPlan'); await sara.click('#userBtn'); await shot(sara, 'usermenu');
 await sara.keyboard.press('Escape'); await sleep(300);
 // a budget: the new-budget form, then amounts with a limit
-await sara.reload(); await sara.locator('#main').waitFor(); await sleep(600);
-await sara.click('#newBtn'); await sara.click('#newBudgetBtn');
+await sara.reload(); await sara.locator('#homeNewBtn').waitFor(); await sleep(600);
+await sara.click('#homeNewBtn'); await sara.click('#newBudgetBtn');
 await sara.fill('#lName', C.budget); await sara.fill('#lLimit', C.budgetLimit); await sara.fill('#lCurrency', C.budgetCurrency);
 await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'newbudget');
@@ -125,6 +129,19 @@ for (const it of C.spend){ await sara.fill('#addInput', it); await sara.press('#
 await sara.locator('#main .item.entry').nth(C.spend.length - 1).waitFor();
 await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'budget');
+
+// My space (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made
+await sara.click('#homeBtn'); await sara.locator('body.home .home-row').nth(3).waitFor(); await sleep(900);
+await shot(sara, 'home');
+await sara.fill('#homeSearch', X.search); await sleep(1500);
+await sara.evaluate(() => document.activeElement.blur());
+await shot(sara, 'home-search');
+await sara.fill('#homeSearch', ''); await sleep(300);
+// Omar's My space: what Sara shared with him, in "Shared with you"
+await omar.locator('.person[data-uid]').first().click(); await sleep(800);
+await omar.locator('#homeBtn').click().catch(() => {});
+await omar.locator('body.home .home-row.shared').first().waitFor(); await sleep(900);
+await shot(omar, 'omar-home');
 
 // the app colour: Ocean picked in the account menu
 await sara.click('#userBtn'); await sara.locator('#userSheet .theme-swatch').first().waitFor();
