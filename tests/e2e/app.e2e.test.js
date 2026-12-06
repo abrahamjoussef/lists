@@ -471,6 +471,35 @@ test('RAIL-01 a long list: the title shrinks to one line, a coloured section rai
   await close(p);
 });
 
+test('FLICK-01 scrolling down a short list on an iPhone: the title shrinks once and the page keeps going down, no jumping back to the top', async () => {
+  // iPhone 15 shape, with the notch and home-bar spaces that headless Chromium leaves at 0
+  const p = await phone(browser, { viewport: { width: 393, height: 852 } });
+  const notch = async r => { const res = await r.fetch(); const body = (await res.text()).replaceAll('env(safe-area-inset-top)', '59px').replaceAll('env(safe-area-inset-bottom)', '34px'); await r.fulfill({ response: res, body }); };
+  await p.route(/styles\.css/, notch); await p.route(/\/(index\.html)?(\?.*)?$/, notch);
+  await p.goto(BASE + '/');
+  await register(p, 'Rana Saad', email('rana'));
+  await newList(p, '6 December', 'todo');
+  await addItems(p, ['Add the creation date for the item', 'Call Liva for car', 'Call neighbor', 'Call Rajhi for hasm visa', 'Pay electricity bill', 'Check server payment']);
+  await p.evaluate(() => document.activeElement.blur()); await sleep(300);
+  await p.evaluate(() => { window.__slim = []; new MutationObserver(() => window.__slim.push(document.body.classList.contains('slim'))).observe(document.body, { attributes: true, attributeFilter: ['class'] }); });
+  const at = () => p.evaluate(() => ({ y: scrollY, top: document.querySelector('#main .item').getBoundingClientRect().top }));
+  let last = await at();
+  for (let i = 0; i < 20; i++){
+    await p.mouse.wheel(0, 15); await sleep(80);
+    const now = await at();
+    assert.ok(now.y >= last.y, `the page jumped back up: ${JSON.stringify(last)} -> ${JSON.stringify(now)}`);
+    assert.ok(now.top <= last.top, `the items jumped down: ${JSON.stringify(last)} -> ${JSON.stringify(now)}`);
+    last = now;
+  }
+  assert.deepEqual(await p.evaluate(() => window.__slim), [true], 'the title shrank once and stayed slim');
+  // back at the top the full title and the List/Do/History tabs return
+  for (let i = 0; i < 25; i++){ await p.mouse.wheel(0, -15); await sleep(40); }
+  await sleep(300);
+  assert.equal(await p.locator('body.slim').count(), 0);
+  assert.equal(await p.locator('header .mode').isVisible(), true);
+  await close(p);
+});
+
 test('HOME-01 the home page (My space) lists every list, notebook and budget with filter chips and search inside; a tap opens one, ‹ comes back, ⋯ manages it', async () => {
   const p = await person('Lama Fahad', { list: 'Groceries' });
   await newList(p, 'Weekend jobs', 'todo');

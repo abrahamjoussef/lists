@@ -354,26 +354,40 @@ function markRail(){
 function jumpToGroup(g){
   railPick=g.dataset.cat; railPickSeen=false;
   const slim=document.body.classList.contains('slim');
-  if (!slim && window.scrollY+g.getBoundingClientRect().top>200) document.body.classList.add('slim');
+  if (!slim && window.scrollY+g.getBoundingClientRect().top>200) setSlim(true);
   const top=Math.max(0, window.scrollY + g.getBoundingClientRect().top - pinnedBottom() - 2);
   const smooth=!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   window.scrollTo({top, behavior: smooth?'smooth':'auto'});
   markRail();   // already at the end of the page: nothing scrolls, so light it now
 }
 // v80: once the list is scrolled, the title shrinks to one slim line (styles.css body.slim) so the items get
-// the screen; at the very top the full title, List/Shop/History tabs and summary come back
-function slimHeader(){
+// the screen; at the very top the full title, List/Shop/History tabs and summary come back.
+// v90: the space the title gives up stays under it as a margin (it scrolls away with the page), so nothing
+// below moves and the page keeps its length. Before, a short list got shorter when the title shrank, the
+// browser pulled the page back to the top, the full title came back, and it flickered over and over (iPhone).
+function setSlim(want){
   const h=document.querySelector('header'), b=document.body; if (!h) return;
-  const slim=b.classList.contains('slim');
-  const want = slim ? window.scrollY>8 : window.scrollY>140;   // two limits so it doesn't flicker
-  if (want===slim) return;
-  const before=h.offsetHeight; b.classList.toggle('slim', want);
-  if (want){ const d=before-h.offsetHeight; if (d>0) window.scrollBy(0,-d); }   // the items stay where they were
+  if (want===b.classList.contains('slim')) return;
+  if (want){
+    const before=h.offsetHeight; b.classList.add('slim');
+    h.style.marginBottom=Math.max(0, before-h.offsetHeight)+'px';
+  } else { b.classList.remove('slim'); h.style.marginBottom=''; }
+  document.documentElement.style.setProperty('--hdh', h.offsetHeight+'px');   // pinned headings and the rail follow now, not a frame later
+}
+function slimHeader(){
+  if (!document.querySelector('header')) return;
+  const slim=document.body.classList.contains('slim'), h=document.querySelector('header');
+  // how far the page could scroll with the full title: when it could hardly scroll at all (a list was
+  // emptied, a new month started), the full title comes back, as scrolling could never bring it back otherwise
+  const room=document.documentElement.scrollHeight-(parseFloat(h.style.marginBottom)||0)-window.innerHeight;
+  setSlim(slim ? window.scrollY>8 && room>8 : window.scrollY>140);   // two limits so it doesn't flicker
 }
 // in the slim title, tapping the name goes back to the top (where the List/Shop/History tabs are)
 $('title').addEventListener('click', ()=>{ if (document.body.classList.contains('slim')) window.scrollTo({top:0, behavior:'smooth'}); });
 let scrollRaf=0;
 window.addEventListener('scroll', ()=>{ if (scrollRaf) return; scrollRaf=requestAnimationFrame(()=>{ scrollRaf=0; slimHeader(); markRail(); }); }, {passive:true});
+// the page grew or shrank (items added, a list emptied): check the title again
+if (window.ResizeObserver) new ResizeObserver(()=>{ if (!scrollRaf) scrollRaf=requestAnimationFrame(()=>{ scrollRaf=0; slimHeader(); markRail(); }); }).observe(document.body);
 // the rail fits between the pinned title and the add bar (--hdh, --abh)
 if (window.ResizeObserver){
   const hdr=document.querySelector('header'), ab=$('addbar');
@@ -1362,7 +1376,7 @@ function updateSwitchSub(){
 function goHome(){
   if (noteEd) closeNote(true);
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
-  homeView=true; if (homeStats) homeStats.at=0; if (sharedHome) sharedHome.at=0; document.body.classList.remove('slim'); renderLists(); render(); window.scrollTo(0,0);
+  homeView=true; if (homeStats) homeStats.at=0; if (sharedHome) sharedHome.at=0; setSlim(false); renderLists(); render(); window.scrollTo(0,0);
 }
 function openFromHome(l){
   homeView=false; homeQuery='';
