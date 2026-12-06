@@ -230,7 +230,7 @@ footer .foot-grid a:not(.logo):hover{color:var(--green)}
 @media (max-width:420px){ .panel{padding:28px} .final .box{padding:48px 22px} }
 video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 </style>
-<script src="../scripts/themes.js?v=92"></script>
+<script src="../scripts/themes.js?v=93"></script>
 </head>
 <body>
 <nav><div class="wrap">
@@ -310,11 +310,16 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
       <ul><li data-i="r5a"></li><li data-i="r5b"></li><li data-i="r5c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="inbox" src="shots/en/inbox.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
+  <div class="row flip">
+    <div class="row-copy"><span class="kicker" data-i="r6k"></span><h3 data-i="r6h"></h3><p data-i="r6p"></p>
+      <ul><li data-i="r6a"></li><li data-i="r6b"></li><li data-i="r6c"></li></ul></div>
+    <div class="row-art"><div class="phone"><img data-shot="home" src="shots/en/home.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+  </div>
   <h3 class="more-h" data-i="moreTitle"></h3>
   <div class="more">
     <div class="mini"><span>🗂️</span><div><b data-i="f2h"></b><small data-i="f2p"></small></div></div>
     <div class="mini"><span>🧾</span><div><b data-i="f4h"></b><small data-i="f4p"></small></div></div>
-    <div class="mini"><span>🔍</span><div><b data-i="f8h"></b><small data-i="f8p"></small></div></div>
+    <div class="mini"><span>📅</span><div><b data-i="f8h"></b><small data-i="f8p"></small></div></div>
     <div class="mini"><span>📶</span><div><b data-i="f11h"></b><small data-i="f11p"></small></div></div>
     <div class="mini"><span>📲</span><div><b data-i="f12h"></b><small data-i="f12p"></small></div></div>
     <div class="mini"><span>💬</span><div><b data-i="f13h"></b><small data-i="f13p"></small></div></div>
@@ -375,11 +380,13 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
         <details><summary data-i="q10"></summary><p data-i-html="a10"></p></details>
     </div>
     <div class="faq-g"><h3 data-i="g2"></h3>
+        <details><summary data-i="q18"></summary><p data-i="a18"></p></details>
         <details><summary data-i="q7"></summary><p data-i="a7"></p></details>
         <details><summary data-i="q6"></summary><p data-i="a6"></p></details>
         <details><summary data-i="q8"></summary><p data-i="a8"></p></details>
         <details><summary data-i="q14"></summary><p data-i="a14"></p></details>
         <details><summary data-i="q15"></summary><p data-i="a15"></p></details>
+        <details><summary data-i="q17"></summary><p data-i="a17"></p></details>
     </div>
     <div class="faq-g"><h3 data-i="g3"></h3>
         <details><summary data-i="q4"></summary><p data-i="a4"></p></details>
@@ -449,31 +456,33 @@ const CUE_SETS={
   [32.4, "Everything you finish is saved in History, so nothing gets lost."],
   [38, "One New button makes everything. A list to tick off, a notebook to write in, or a budget."],
   [45.2, "Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type."],
-  [55.2, "Budgets add up what you spend. Set a limit, and it shows how much is left."],
-  [63.6, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
-  [72.8, "When Omar adds to the note on his phone, it updates on yours straight away."],
-  [80.6, "And the bell tells you what others changed. Tap one to go straight to it."],
-  [91.5, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [102.6, "It speaks Arabic and English, too."],
-  [107.5, "And pick the colour you like. Ocean, indigo, sunset, plum or green."],
-  [114.7, "It’s free. Give it a try!"]
+  [55.2, "Budgets add up what you spend. Set a limit, and it shows how much is left, and warns you if you spend too fast."],
+  [66.8, "My space shows everything on one page. Search any list, and even what’s inside."],
+  [73.6, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
+  [82.9, "When Omar adds to the note on his phone, it updates on yours straight away."],
+  [90.7, "And the bell tells you what others changed. Tap one to go straight to it."],
+  [101.5, "Every change is kept. See who changed what, and bring back any earlier version."],
+  [112.5, "It speaks Arabic and English, too."],
+  [117.6, "And pick the colour you like, from ten to choose from."],
+  [126.1, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «تيك وايز». قوائم ودفاتر ملاحظات وميزانيات تشاركها مع اللي تختارهم."],
   [7, "كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز."],
-  [16.5, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
-  [22.8, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
-  [29.7, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
-  [35.1, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية."],
-  [41.7, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
-  [51.7, "والميزانية تجمع لك مصاريفك. حط لها حد، وتقول لك كم باقي."],
-  [59.6, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
-  [68.3, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
-  [75.3, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
-  [86.2, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [97.3, "ويدعم العربي والإنجليزي."],
-  [102.3, "واختر اللون اللي يعجبك: أزرق، نيلي، مرجاني، بنفسجي أو أخضر."],
-  [109.6, "وهو مجاني. جرّبه الحين!"]
+  [16.3, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. والباقي عليه."],
+  [22.6, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
+  [29.5, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
+  [34.9, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية."],
+  [41.5, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب."],
+  [51.4, "والميزانية تجمع لك مصاريفك. حط لها حد، وتقول لك كم باقي، وتنبهك إذا صرفت بسرعة."],
+  [62.4, "و«مساحتي» تعرض كل شي في صفحة وحدة. ابحث بأي قائمة، وحتى باللي داخلها."],
+  [69.7, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
+  [78.4, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
+  [85.4, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
+  [96.3, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
+  [107.3, "ويدعم العربي والإنجليزي."],
+  [112.3, "واختر اللون اللي يعجبك، من عشرة ألوان."],
+  [120.9, "وهو مجاني. جرّبه الحين!"]
  ]
 };
 let CUES=CUE_SETS[lang]||CUE_SETS.en;

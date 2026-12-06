@@ -7,7 +7,7 @@ import { chromium } from '../demo-video/app-harness.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-export const SITE_SHOTS = ['items', 'notebook', 'tick', 'versions', 'budget', 'share-access', 'inbox'];
+export const SITE_SHOTS = ['home', 'items', 'notebook', 'tick', 'versions', 'budget', 'share-access', 'inbox'];
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });

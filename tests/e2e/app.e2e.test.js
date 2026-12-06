@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=92$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=93$/);
   await close(p);
 });
 
@@ -844,9 +844,9 @@ test('SITE-01 the website: menu, the three tools, feature rows with app screens,
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
   assert.equal(await p.locator('#features .tool').count(), 3);
-  assert.equal(await p.locator('.show .row').count(), 5);
+  assert.equal(await p.locator('.show .row').count(), 6);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 16);
+  assert.equal(await p.locator('#faq details').count(), 18);
   assert.match(await text(p, 'footer'), /Product[\s\S]*Help[\s\S]*Terms of use/i);
   assert.match(await p.getAttribute('.hero-art .front img', 'src'), /shots\/en\/items\.jpg$/);
   await p.click('#lang');
