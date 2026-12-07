@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
+  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
@@ -72,6 +72,20 @@ describe('recipe → shopping items', () => {
   });
   test('a word that starts with a measure is a name', () => {
     assert.deepEqual(parseRecipe('cupcake liners').map(x=>x.name), ['Cupcake liners']);
+  });
+});
+
+describe('budget categories and who paid', () => {
+  test('spending per category, biggest first; money back and unknown categories handled', () => {
+    assert.deepEqual(spendByCat([{amount:30,cat:'b_food'},{amount:10,cat:'b_fun'},{amount:-5,cat:'b_fun'},{amount:20,cat:'nope'}]),
+      [{cat:'b_food',amount:30,pct:50},{cat:'other',amount:20,pct:33.3},{cat:'b_fun',amount:10,pct:16.7}]);
+    assert.deepEqual(spendByCat([]), []);
+  });
+  test('an equal share for each person and the fewest payments to settle', () => {
+    const r = splitBudget([{amount:90,addedBy:'Ann'},{amount:30,addedBy:'Bob'},{amount:15,addedBy:'Ann',paidBy:'Bob'}], [{name:'Ann'},{name:'Bob'},{name:'Cy'}]);
+    assert.equal(r.total, 135); assert.equal(r.share, 45);
+    assert.deepEqual(r.rows.map(x=>[x.name,x.paid,x.balance]), [['Ann',90,45],['Bob',45,0],['Cy',0,-45]]);
+    assert.deepEqual(r.moves, [{from:'Cy', to:'Ann', amount:45}]);
   });
 });
 

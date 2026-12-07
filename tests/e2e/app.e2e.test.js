@@ -1019,7 +1019,7 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   // change an amount, then delete one
   await entry(p, 'Book').locator('.body').click();
   assert.equal(await text(p, '#eTitle'), 'Edit amount');
-  assert.equal(await p.locator('#eCatsBox').isVisible(), false);
+  assert.equal(await p.locator('#eCatsBox label').innerText(), 'Category');   // budgets have spending categories
   await p.fill('#eAmount', '100'); await p.click('#eSave');
   await p.evaluate(() => window.scrollTo(0, 0));   // the line under the title hides once the page is scrolled (slim header)
   await p.locator('#summary', { hasText: '277.50 SAR left' }).waitFor();
@@ -1085,6 +1085,36 @@ test('BUD-02 starting a new month keeps the amounts in History with their total'
   await p.reload(); await switchList(p, 'December'); await p.click('#mHist');
   await p.locator('#main details.period').first().waitFor();
   await close(p);
+});
+
+test('BUD-07 categories with a pie chart, who paid with an even split, and export to Excel', async () => {
+  const owner = await person('Maha Saleh'), sami = await person('Sami Saleh');
+  await newBudget(owner, 'Home costs', { currency: 'SAR' });
+  await share(owner, sami.email, { role: 'edit' }); await closeShare(owner);
+  await spend(owner, 'Groceries at the supermarket', '300'); await spend(owner, 'Electricity bill', '200'); await spend(owner, 'Cinema', '100');
+  // categories are guessed from the name, and shown on each entry
+  assert.match(await entry(owner, 'Electricity').innerText(), /💡/);
+  await owner.locator('#budgetCats .cl-row').nth(2).waitFor();
+  assert.deepEqual(await owner.locator('#budgetCats .cl-row').evaluateAll(rs => rs.map(r => r.dataset.cat)), ['b_food', 'b_bills', 'b_fun']);
+  assert.match(await text(owner, '#budgetCats'), /Groceries\s*300 SAR\s*50%[\s\S]*Bills\s*200 SAR\s*33.3%[\s\S]*Fun\s*100 SAR\s*16.7%/);
+  assert.equal(await owner.locator('#budgetCats svg circle').count(), 3);
+  // change a category and who paid
+  await entry(owner, 'Cinema').locator('.body').click();
+  await owner.locator('#ePaidBox:not(.hidden)').waitFor();
+  await owner.click('#eCats .chip >> text=Eating out'); await owner.click('#ePaid .chip >> text=Sami Saleh'); await owner.click('#eSave');
+  await entry(owner, 'Cinema').locator('.paid-by', { hasText: 'paid by Sami' }).waitFor();
+  await owner.locator('#budgetCats .cl-row[data-cat="b_dining"]').waitFor();
+  // 600 between two: 300 each; Maha paid 500, Sami 100, so Sami pays Maha 200
+  await owner.locator('#budgetPaid', { hasText: 'Sami Saleh pays you 200 SAR' }).waitFor();
+  assert.match(await text(owner, '#budgetPaid'), /300 SAR each for 2 people/);
+  // the Excel file
+  const [dl] = await Promise.all([owner.waitForEvent('download'), owner.click('#exportBtn')]);
+  assert.match(dl.suggestedFilename(), /^Home costs \d{4}-\d{2}-\d{2}\.xlsx$/);
+  const fs = await import('node:fs'); const buf = fs.readFileSync(await dl.path());
+  assert.equal(buf.subarray(0, 2).toString(), 'PK');
+  const xml = buf.toString('latin1');
+  for (const w of ['Electricity bill', 'Eating out', 'Sami Saleh', 'Amount (SAR)']) assert.ok(xml.includes(w), w);
+  await close(owner, sami);
 });
 
 test('BUD-03 a shared budget: an editor adds an amount, the owner sees the new total and is told; a viewer cannot add', async () => {

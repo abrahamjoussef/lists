@@ -5,10 +5,11 @@ import { collection, doc, readDoc, readCollection, removeField, listen, act as s
 import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=95";
 import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=95";
 import { openHelp } from "./help-chat.js?v=95";
+import { makeXlsx } from "./xlsx.js?v=95";
 import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=95";
 import { startInbox, bellButton } from "./notifications.js?v=95";
 import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=95";
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=95";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=95";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -182,7 +183,9 @@ function openEdit(id){
   // a budget entry has an amount instead of a section
   const bl=isBudget();
   $('eTitle').textContent=t(bl?'editEntryTitle':'editTitle');
-  $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', bl);
+  $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', false);
+  editPaid = bl ? (it.paidByUid||null) : null;
+  $('eCatsBox').querySelector('label').textContent = t(bl?'bCategory':'section');
   $('eAmount').value = bl ? String(it.amount) : '';
   // quantity and unit (lists that count things)
   const hq = !bl && TYPES[curType()].qty;
@@ -201,7 +204,7 @@ function openEdit(id){
   }
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
   renderEditCats(); renderEditWho(); $('sheet').classList.remove('hidden');
-  if (!bl && !localOnly()) loadPeople().then(()=>{ if (editing===id) renderEditWho(); });
+  if (!localOnly()) loadPeople().then(()=>{ if (editing===id) renderEditWho(); });
 }
 // ---- who gets an item: the owner and the people who may edit this list ----
 const peopleCache=new Map();   // owner/list -> {at, people:[{uid,name}]}
@@ -215,10 +218,22 @@ function renderEditWho(){
   const c=peopleCache.get(owner+'/'+listId), people=(c&&c.people)||[], box=$('eWho');
   // only lists that someone else can edit too
   $('eWhoBox').classList.toggle('hidden', isBudget() || people.length<2);
+  renderEditPaid(people);
   box.innerHTML='';
   const chip=(uid, label)=>{ const b=el('button','chip'+((editWho||null)===uid?' on':''), label); b.type='button'; b.dataset.uid=uid||''; b.onclick=()=>{ editWho=uid; renderEditWho(); }; box.appendChild(b); };
   chip(null, t('whoNobody'));
   for (const x of people) chip(x.uid, x.uid===uid ? t('me') : x.name || '•');
+}
+// budgets: who paid for an entry (shared budgets only); nobody picked = whoever added it
+let editPaid=null;
+function renderEditPaid(people){
+  const box=$('ePaid'), it=items.get(editing);
+  $('ePaidBox').classList.toggle('hidden', !isBudget() || people.length<2);
+  box.innerHTML='';
+  if (!it) return;
+  const chip=(uid, label)=>{ const b=el('button','chip'+((editPaid||null)===uid?' on':''), label); b.type='button'; b.dataset.uid=uid||''; b.onclick=()=>{ editPaid=uid; renderEditPaid(people); }; box.appendChild(b); };
+  chip(null, t('paidByAdder',{name:it.addedBy===me?t('me'):(it.addedBy||t('someone'))}));
+  for (const x of people) if (x.name!==it.addedBy) chip(x.uid, x.uid===uid ? t('me') : x.name || '•');
 }
 function whoLabel(it){ return it.assignee===uid ? t('me') : String(it.assigneeName||'').split(' ')[0]; }
 function renderEditCats(){
@@ -800,11 +815,12 @@ function addEntry(name, amount){
   if (!hasList()) return;
   if (!canEdit()) return viewOnly();
   name=String(name||'').trim().slice(0,120); if (!name) return;
-  const data={name, amount, note:'', qty:1, cat:'other', done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()};
+  const cat=guessCat(name);
+  const data={name, amount, note:'', qty:1, cat, done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()};
   if (localOnly()){ const id='l'+Date.now(); items.set(id,{id,...data}); render(); return; }
   const ref=db.collection('items').doc();
   items.set(ref.id,{id:ref.id,...data}); render();
-  change('entry.add', {...here(), id:ref.id, name, amount}, [{path:P('items/'+ref.id), op:'set', data}]);
+  change('entry.add', {...here(), id:ref.id, name, amount, cat}, [{path:P('items/'+ref.id), op:'set', data}]);
 }
 // the add bar of a budget: a name and an amount ("Coffee 12.5" typed in the name box works too)
 function submitEntry(){
@@ -821,18 +837,23 @@ function saveEntryEdit(){
   const id=editing, it=items.get(id); if(!it) return closeEdit();
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim(), amount=parseAmount($('eAmount').value);
   if (amount===null){ setStatus(t('badAmount'), true); $('eAmount').focus(); return; }
+  const cat=editCat||'other', paid=editPaid||null;
   closeEdit();
-  if (name===it.name && note===(it.note||'') && amount===it.amount) return;
-  items.set(id,{...it,name,note,amount}); render();
-  if (!localOnly()) change('entry.update', {...here(), id, name, note, amount}, [{path:P('items/'+id), op:'update', data:{name,note,amount}}]);
+  if (name===it.name && note===(it.note||'') && amount===it.amount && cat===it.cat && paid===(it.paidByUid||null)) return;
+  const p=((peopleCache.get(owner+'/'+listId)||{}).people||[]).find(x=>x.uid===paid);
+  const paidBy = paid ? (p?p.name:'') : '';
+  items.set(id,{...it,name,note,amount,cat,paidBy,paidByUid:paid}); render();
+  const args={...here(), id, name, note, amount, cat}, data={name,note,amount,cat};
+  if (paid!==(it.paidByUid||null)){ args.paidBy=paid; data.paidBy=paidBy||removeField(); data.paidByUid=paid||removeField(); }
+  if (!localOnly()) change('entry.update', args, [{path:P('items/'+id), op:'update', data}]);
 }
 function startNewMonth(){
   if (!canEdit()) return viewOnly();
   const all=[...items.values()]; if (!all.length) return;
   const l=curList()||{}, S=budgetSummary(all, l.limit), now=Date.now(), pid=String(now), key='p-'+pid;
-  const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now};
+  const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||null};
   const data={kind:'period', day:dayKey(now), at:now, from:Math.min(...all.map(i=>i.createdAt||now)), total:S.total, limit:S.limit, closedBy:me||null, items:kept};
-  trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now}))}, ...trips];
+  trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||''}))}, ...trips];
   for (const i of all) items.delete(i.id);
   budgetConfirm=false; render(); setStatus(t('newMonthDone'));
   if (localOnly()) return;
@@ -842,9 +863,11 @@ function fmtShortDate(ts){ const d=new Date(ts); return d.toLocaleDateString(dat
 function entryRow(it){
   const ro=!canEdit(), row=el('div','item entry'+(ro?' ro':'')+(it.amount<0?' money-in':''));
   const body=el('div','body');
-  body.appendChild(el('div','name',it.name));
+  const c=catOf(it.cat);
+  const nm=el('div','name'); nm.append(el('span','e-cat',c.e), ' '+it.name); body.appendChild(nm);
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta=el('div','meta');
+  if (it.paidBy && it.paidBy!==it.addedBy) meta.appendChild(el('span','paid-by',t('paidByShort',{name:it.paidByUid===uid?t('you'):it.paidBy.split(' ')[0]})));
   if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
   if (it.addedBy && names[it.addedBy]){ const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
   if (meta.childNodes.length) body.appendChild(meta);
@@ -932,10 +955,12 @@ function renderBudget(){
     }
   }
   if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>💰</b>'; e.appendChild(document.createTextNode(t(ro?'emptyBudgetRo':'emptyBudget'))); main.appendChild(e); return; }
+  if (!itemQuery){ const cc=budgetCatsCard(every); if (cc) main.appendChild(cc); const pc=budgetPaidCard(every); if (pc) main.appendChild(pc); }
   const g=el('div','group');
   const gh=el('div','gh', '💰 '+t('tabEntries')); gh.appendChild(el('span','n',entriesCount(shown.length))); g.appendChild(gh);
   for (const it of sortEntries(shown)) g.appendChild(entryRow(it));
   main.appendChild(g);
+  if (!itemQuery){ const xb=el('button','clear export-btn','⬇️ '+t('exportExcel')); xb.type='button'; xb.id='exportBtn'; xb.onclick=exportBudget; main.appendChild(xb); }
   if (ro || itemQuery) return;
   if (budgetConfirm){
     const c=el('div','confirm budget-confirm'); c.appendChild(el('div',null,t('newMonthConfirm',{n:entriesCount(every.length), total:money(S.total)})));
@@ -947,6 +972,95 @@ function renderBudget(){
     const b=el('button','clear new-month','🗓️ '+t('newMonth')); b.type='button'; b.id='newMonthBtn'; b.onclick=()=>{ budgetConfirm=true; render(); const y=$('newMonthYes'); if(y) y.focus(); };
     main.appendChild(b);
   }
+}
+// ---- budget extras: spending by category (donut), who paid what, export to Excel ----
+const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const catColor_ = id => (BUDGET_COLORS[id]||BUDGET_COLORS.other)[dark()?1:0];
+function budgetCatsCard(entries){
+  const parts=spendByCat(entries); if (!parts.length) return null;
+  const total=parts.reduce((s,p)=>s+p.amount,0);
+  const sec=el('section','bx-card cat-card'); sec.id='budgetCats';
+  sec.appendChild(el('h4',null,t('bByCat')));
+  const wrap=el('div','donut-wrap');
+  // a donut: one slice per category, a thin gap between slices, the total in the middle
+  const R=54, W=18, C=2*Math.PI*R, gap = parts.length>1 ? 2 : 0;
+  const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox','0 0 140 140'); svg.setAttribute('class','donut'); svg.setAttribute('role','img');
+  svg.setAttribute('aria-label', t('bByCat')+': '+parts.map(p=>catLabel(catOf(p.cat))+' '+p.pct+'%').join(', '));
+  let at=0;
+  for (const p of parts){
+    const len=p.amount/total*C, seg=document.createElementNS(NS,'circle');
+    seg.setAttribute('cx','70'); seg.setAttribute('cy','70'); seg.setAttribute('r',String(R));
+    seg.setAttribute('fill','none'); seg.setAttribute('stroke', catColor_(p.cat)); seg.setAttribute('stroke-width',String(W));
+    seg.setAttribute('stroke-dasharray', Math.max(0.5,len-gap)+' '+(C-Math.max(0.5,len-gap)));
+    seg.setAttribute('stroke-dashoffset', String(-at)); seg.setAttribute('transform','rotate(-90 70 70)');
+    seg.dataset.cat=p.cat;
+    const tt=document.createElementNS(NS,'title'); tt.textContent=catLabel(catOf(p.cat))+': '+money(p.amount)+' ('+p.pct+'%)'; seg.appendChild(tt);
+    svg.appendChild(seg); at+=len;
+  }
+  const mid=el('div','donut-mid'); mid.append(el('small',null,t('bTotal')), el('b',null,money(total))); mid.lastChild.dir='ltr';
+  const dw=el('div','donut-box'); dw.append(svg, mid); wrap.appendChild(dw);
+  // the legend doubles as the table of numbers
+  const lg=el('div','cat-legend');
+  for (const p of parts){
+    const r=el('div','cl-row'); r.dataset.cat=p.cat;
+    const sw=el('i','cl-sw'); sw.style.background=catColor_(p.cat);
+    const a=el('b','cl-amt',money(p.amount)); a.dir='ltr';
+    r.append(sw, el('span','cl-nm',catOf(p.cat).e+' '+catLabel(catOf(p.cat))), a, el('span','cl-pct',p.pct+'%'));
+    lg.appendChild(r);
+  }
+  wrap.appendChild(lg); sec.appendChild(wrap);
+  return sec;
+}
+// shared budgets: what each person paid, an equal share, and who should pay whom to even it out
+function budgetPaidCard(entries){
+  const c=peopleCache.get(owner+'/'+listId);
+  if (!c){ if (!localOnly()) loadPeople().then(people=>{ if (people.length>1 && isBudget()) render(); }); return null; }
+  if (c.people.length<2) return null;
+  const S=splitBudget(entries, c.people);
+  const sec=el('section','bx-card paid-card'); sec.id='budgetPaid';
+  sec.appendChild(el('h4',null,t('bWhoPaid')));
+  sec.appendChild(el('p','sub',t('bShareEach',{share:money(S.share), n:c.people.length})));
+  for (const r of S.rows){
+    const row=el('div','pp-row'+(r.balance>0?' plus':r.balance<0?' minus':''));
+    const nm=r.name===me ? t('me') : r.name;
+    const a=el('b',null,money(r.paid)); a.dir='ltr';
+    const bal=el('span','pp-bal', r.balance===0 ? t('bEven') : (r.balance>0?'+':'−')+money(Math.abs(r.balance))); bal.dir='ltr';
+    row.append(el('span','pp-nm',nm), a, bal); sec.appendChild(row);
+  }
+  if (S.moves.length){
+    const mv=el('div','pp-moves'); mv.appendChild(el('b',null,t('bSettle')));
+    for (const m of S.moves){ const l=el('div','pp-move'); l.textContent = m.to===me ? t('bPaysYou',{from:m.from, amount:money(m.amount)}) : m.from===me ? t('bYouPay',{to:m.to, amount:money(m.amount)}) : t('bPays',{from:m.from, to:m.to, amount:money(m.amount)}); mv.appendChild(l); }
+    sec.appendChild(mv);
+  }
+  return sec;
+}
+// the budget as an Excel file: this month's entries, and every past month in a second sheet
+function exportBudget(){
+  const l=curList()||{}, cur=(l.currency||'').trim(), amt=t('amount')+(cur?' ('+cur+')':'');
+  const head=[t('xDate'), t('xItem'), t('section'), t('xPaidBy'), amt, t('note')];
+  const label=c=>catLabel(catOf(c||'other'));
+  const now=[...items.values()].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  const rows=[head, ...now.map(i=>[i.createdAt?new Date(i.createdAt):'', i.name, label(i.cat), i.paidBy||i.addedBy||'', i.amount, i.note||''])];
+  const total=now.reduce((s,i)=>s+(+i.amount||0),0);
+  rows.push(['', {v:t('bTotal'), bold:true}, '', '', {v:Math.round(total*100)/100, bold:true}, '']);
+  if (l.limit) rows.push(['', t('bLimit'), '', '', l.limit, '']);
+  const sheets=[{name:t('xThisMonth'), rows, widths:[14,28,18,16,14,28], rtl:isAr}];
+  const ps=trips.filter(p=>p.period);
+  if (ps.length){
+    const hr=[[t('xMonth'), t('xDate'), t('xItem'), t('section'), t('xPaidBy'), amt, t('note')]];
+    for (const p of ps){
+      const m=(p.from && dayKey(p.from)!==dayKey(p.at) ? fmtShortDate(p.from)+' – ' : '')+fmtShortDate(p.at);
+      for (const i of p.items.slice().sort((a,b)=>(a.at||0)-(b.at||0))) hr.push([m, i.at?new Date(i.at):'', i.name, label(i.cat), i.paidBy||i.by||'', i.amount, i.note||'']);
+      hr.push([m, '', {v:t('bTotal'), bold:true}, '', '', {v:p.total, bold:true}, '']);
+    }
+    sheets.push({name:t('xHistory'), rows:hr, widths:[20,14,28,18,16,14,28], rtl:isAr});
+  }
+  const blob=new Blob([makeXlsx(sheets)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=(l.name||'Budget').replace(/[\\/:*?"<>|]/g,' ').trim()+' '+dayKey(Date.now())+'.xlsx';
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  setStatus(t('exportDone'));
 }
 // History of a budget: each month that was closed, with its total (and limit), newest first
 function renderPeriods(main){
@@ -2235,7 +2349,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -2251,7 +2365,7 @@ function openList(o, lid){
     tripIds = snap.docs.map(d=>d.id);
     trips = sortTrips(snap.docs.map(d=>{ const v=d.data()||{};
       const raw = Array.isArray(v.items) ? v.items.map((i,n)=>[String(n),i]) : Object.entries(v.items||{});
-      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:(+i.qty>0?+i.qty:1), unit:UNIT_IDS.includes(i.unit)?i.unit:'', cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0}));
+      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:(+i.qty>0?+i.qty:1), unit:UNIT_IDS.includes(i.unit)?i.unit:'', cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0, paidBy:i.paidBy?String(i.paidBy):''}));
       // a budget's past month ("Start a new month"): dated when it was closed, with its total and limit
       if (v.kind==='period') return {id:d.id, at:+v.at||0, period:true, from:+v.from||0, total:+v.total||0, limit:+v.limit>0?+v.limit:null, closedBy:v.closedBy?String(v.closedBy):'', items:list};
       const last = list.reduce((m,i)=>Math.max(m,i.at), 0) || +v.at || 0;

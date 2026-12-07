@@ -93,6 +93,40 @@ export function itemText(it){
   const u = it.unit && UNITS[it.unit] ? ' '+UNITS[it.unit][0] : '';
   return ((it.qty>1 || u) ? it.qty+u+' ' : '')+it.name+(it.note?' - '+it.note:'');
 }
+// ---- budgets: spending by category and who paid what ----
+// one fixed colour per category, so a category keeps its colour whatever else is spent (light, dark)
+export const BUDGET_COLORS = {
+  b_food:['#257de0','#338ced'], b_dining:['#f47230','#e76624'], b_transport:['#00b894','#00a888'], b_bills:['#f2a600','#d28e05'],
+  b_home:['#ee7fac','#e24d8b'], b_health:['#008a17','#0aac23'], b_shopping:['#6a4ce2','#9887ef'], b_fun:['#ec4647','#eb6263'], other:['#8a8f98','#7b8089'],
+};
+// money spent per category (money back is left out), biggest first, with the share of the total
+export function spendByCat(entries){
+  const by = new Map();
+  for (const e of entries){ const a = +e.amount||0; if (a <= 0) continue; const c = BUDGET_COLORS[e.cat] ? e.cat : 'other'; by.set(c, (by.get(c)||0) + a); }
+  const total = [...by.values()].reduce((s,v)=>s+v, 0);
+  return [...by].map(([cat, amount]) => ({cat, amount:Math.round(amount*100)/100, pct: total ? Math.round(amount/total*1000)/10 : 0})).sort((a,b)=>b.amount-a.amount);
+}
+// who paid how much, an equal share for each person, and the fewest payments that settle it
+// people: [{uid, name}] (everyone sharing the budget); payer of an entry: its paidBy name, else who added it
+export function splitBudget(entries, people){
+  const names = people.map(p=>p.name);
+  const paid = new Map(names.map(n=>[n,0]));
+  for (const e of entries){ const who = e.paidBy || e.addedBy || ''; if (!who) continue; paid.set(who, (paid.get(who)||0) + (+e.amount||0)); }
+  const total = [...paid.values()].reduce((s,v)=>s+v, 0), share = paid.size ? total/paid.size : 0;
+  const rows = [...paid].map(([name, p]) => ({name, paid:Math.round(p*100)/100, balance:Math.round((p-share)*100)/100}));
+  const owe = rows.filter(r=>r.balance<-0.004).map(r=>({...r, left:-r.balance})).sort((a,b)=>b.left-a.left);
+  const get = rows.filter(r=>r.balance>0.004).map(r=>({...r, left:r.balance})).sort((a,b)=>b.left-a.left);
+  const moves = [];
+  for (const o of owe){
+    for (const g of get){
+      if (o.left < 0.005) break; if (g.left < 0.005) continue;
+      const x = Math.min(o.left, g.left); o.left -= x; g.left -= x;
+      moves.push({from:o.name, to:g.name, amount:Math.round(x*100)/100});
+    }
+  }
+  return {total:Math.round(total*100)/100, share:Math.round(share*100)/100, rows, moves};
+}
+
 // ---- recipe → shopping items: one ingredient per line ----
 // kitchen measures stay in the note ("2 cups"); shop units (kg, g, L, ml…) become the item's amount
 const KITCHEN = ['cups','cup','tablespoons','tablespoon','tbsp','tbs','teaspoons','teaspoon','tsp','pinch','pinches','handful','handfuls','cloves','clove','slices','slice','sprigs','sprig','dash',

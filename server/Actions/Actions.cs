@@ -59,6 +59,7 @@ public static partial class Actions
         }).RequireAuthorization();
     }
 
+    public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_fun", "other"];
     const int TemplatesMax = 30, TemplateItemsMax = 300;
     /// <summary>Units an item's quantity can have (same ids as UNITS in scripts/list-logic.js).</summary>
     public static readonly HashSet<string> Units = ["kg", "g", "l", "ml", "lb", "pack", "box", "bottle", "can", "bag", "dozen", "bunch", "loaf", "piece"];
@@ -221,7 +222,7 @@ public static partial class Actions
             if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
             await a.Set(b + "items/" + id, new JsonObject
             {
-                ["name"] = name, ["amount"] = amount, ["note"] = a.Text("note", 120), ["qty"] = 1, ["cat"] = "other",
+                ["name"] = name, ["amount"] = amount, ["note"] = a.Text("note", 120), ["qty"] = 1, ["cat"] = a.Has("cat") ? a.BudgetCat() : "other",
                 ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = Now(),
             });
             await TellItem(a, "added", id, $"{name} ({FormatAmount(amount)})");
@@ -234,6 +235,18 @@ public static partial class Actions
             var patch = new JsonObject();
             if (a.Has("name")) patch["name"] = a.Text("name", 120, required: true);
             if (a.Has("amount")) patch["amount"] = a.Amount("amount");
+            if (a.Has("cat")) patch["cat"] = a.BudgetCat();
+            // who paid: one of the budget's people (owner or editors), or null for whoever added it
+            if (a.Has("paidBy"))
+            {
+                if (a.IsNull("paidBy")) { patch["paidBy"] = Del(); patch["paidByUid"] = Del(); }
+                else
+                {
+                    var puid = a.Id("paidBy");
+                    var person = (await ListPeople(a, a.Id("owner"), a.Id("list"))).FirstOrDefault(x => x.Uid == puid) ?? throw new ActionError("not-a-member");
+                    patch["paidBy"] = person.Name; patch["paidByUid"] = puid;
+                }
+            }
             if (a.Has("note")) patch["note"] = a.Text("note", 120);
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             if (await a.Get(path) is null) throw new ActionError("not-found", 404);
@@ -255,7 +268,8 @@ public static partial class Actions
             {
                 double amt = (double?)it["amount"] ?? 0; total += amt;
                 long at = (long?)it["createdAt"] ?? now; from = Math.Min(from, at);
-                kept[id] = new JsonObject { ["name"] = it["name"]?.DeepClone(), ["amount"] = amt, ["note"] = (string?)it["note"] ?? "", ["by"] = it["addedBy"]?.DeepClone(), ["at"] = at };
+                kept[id] = new JsonObject { ["name"] = it["name"]?.DeepClone(), ["amount"] = amt, ["note"] = (string?)it["note"] ?? "", ["by"] = it["addedBy"]?.DeepClone(), ["at"] = at,
+                                            ["cat"] = (string?)it["cat"] ?? "other", ["paidBy"] = (string?)it["paidBy"] ?? (string?)it["addedBy"] };
             }
             // the app names the period (so it can show it at once); without a name it is named by the time
             var pid = a.Has("id") ? a.Id("id") : now.ToString();
@@ -720,6 +734,8 @@ public static partial class Actions
         /// <summary>How many: more than 0 and up to 9999, kept to 2 decimal places ("1.5 kg").</summary>
         public double Qty() => args["qty"] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) && d > 0 && d <= 9999
             ? Math.Round(d, 2, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
+        /// <summary>A budget entry's spending category (same ids as TYPES.budget.cats in scripts/list-types.js).</summary>
+        public string BudgetCat() => args["cat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && BudgetCats.Contains(s) ? s : throw new ActionError("invalid-argument");
         /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month.</summary>
         public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && s is "" or "day" or "week" or "2weeks" or "month" ? s : throw new ActionError("invalid-argument");
         public double Num(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : throw new ActionError("invalid-argument");

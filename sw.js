@@ -18,6 +18,7 @@ const APP_SHELL = [
   'scripts/data-store.js?v=95',
   'scripts/account.js?v=95',
   'scripts/help-chat.js?v=95',
+  'scripts/xlsx.js?v=95',
   'scripts/loading-feedback.js?v=95',
   'scripts/notifications.js?v=95',
   'scripts/themes.js?v=95',

@@ -71,7 +71,27 @@ export const TYPES = {
   // notes: written notes instead of items to tick, each with its own version history (see app.js "notes")
   notes: { e:'🗒️', icon:'📝', qty:false, notes:true, cats:[ {id:'other', e:'🗒️'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} },
   // budget: amounts with a name, added up against an optional limit (see app.js "budgets")
-  budget: { e:'💰', icon:'💰', qty:false, budget:true, cats:[ {id:'other', e:'💰'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
+  // spending categories, each with its own fixed chart colour (BUDGET_COLORS in list-logic.js)
+  budget: { e:'💰', icon:'💰', qty:false, budget:true,
+    cats:[ {id:'b_food', e:'🛒'}, {id:'b_dining', e:'🍽️'}, {id:'b_transport', e:'🚗'}, {id:'b_bills', e:'💡'}, {id:'b_home', e:'🏠'}, {id:'b_health', e:'💊'}, {id:'b_shopping', e:'🛍️'}, {id:'b_fun', e:'🎉'}, {id:'other', e:'📦'} ],
+    kw:{
+      en:{ b_food:'grocer groceries supermarket market vegetables fruit meat bread milk carrefour lulu panda danube tamimi bakery',
+           b_dining:'lunch dinner breakfast coffee cafe restaurant pizza burger shawarma takeaway delivery hungerstation jahez starbucks',
+           b_transport:'fuel petrol gas taxi uber careem bus metro train parking car toll flight ticket',
+           b_bills:'bill bills electricity water internet phone mobile rent subscription netflix insurance fee fees',
+           b_home:'furniture cleaning repair plumber ikea kitchen garden maid',
+           b_health:'doctor pharmacy medicine clinic hospital dentist gym vitamins',
+           b_shopping:'clothes shoes amazon noon gift gifts electronics mall',
+           b_fun:'cinema movie trip holiday game games park concert party' },
+      ar:{ b_food:'بقالة سوبرماركت خضار فواكه لحم خبز حليب مخبز تموينات',
+           b_dining:'غداء عشاء فطور قهوة كوفي مطعم بيتزا برجر شاورما توصيل',
+           b_transport:'بنزين وقود تاكسي أوبر اوبر كريم باص مترو قطار موقف سيارة تذكرة طيران',
+           b_bills:'فاتورة فواتير كهرباء ماء مياه إنترنت انترنت جوال إيجار ايجار اشتراك تأمين رسوم',
+           b_home:'أثاث اثاث تنظيف صيانة سباك مطبخ حديقة',
+           b_health:'طبيب دكتور صيدلية دواء عيادة مستشفى أسنان اسنان نادي فيتامين',
+           b_shopping:'ملابس أحذية احذية هدية هدايا إلكترونيات الكترونيات مول',
+           b_fun:'سينما فيلم رحلة عطلة لعبة ألعاب العاب حديقة حفلة' } },
+    sug:{en:[],ar:[]} }
 };
 // the kinds of checklist offered in the list type picker (notebooks and budgets are made from their own + New choice)
 export const CHECKLIST_TYPES = Object.keys(TYPES).filter(ty => !TYPES[ty].notes && !TYPES[ty].budget);
