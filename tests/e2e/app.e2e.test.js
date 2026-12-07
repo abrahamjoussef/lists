@@ -768,6 +768,28 @@ test('NOTIF-01 sharing a list tells the other person: the bell shows 1, the pane
   await close(sara, omar);
 });
 
+test('ASSIGN-01 give an item to someone on the list: they see "Me" on it and get a notification', async () => {
+  const ann = await person('Ann Haddad', { list: 'Groceries' }), bob = await person('Bob Saleh');
+  await share(ann, bob.email, { role: 'edit' }); await closeShare(ann);
+  await addItems(ann, ['milk']);
+  await item(ann, 'milk').locator('.body').click();
+  await ann.locator('#eWhoBox:not(.hidden)').waitFor();
+  assert.deepEqual(await ann.locator('#eWho .chip').allInnerTexts(), ['Anyone', 'Me', 'Bob Saleh']);
+  await ann.click('#eWho .chip >> text=Bob Saleh'); await ann.click('#eSave');
+  await item(ann, 'milk').locator('.assignee', { hasText: 'Bob' }).waitFor();
+  await bob.locator('#bellBtn .bell-n', { hasText: '3' }).waitFor({ timeout: 15000 });
+  await bob.click('#bellBtn');
+  await bob.locator('#inboxSheet .n-row', { hasText: 'Ann Haddad gave you Milk in 🛒 Groceries' }).waitFor();
+  await bob.locator('#inboxSheet .n-row', { hasText: 'gave you' }).click();
+  await item(bob, 'milk').locator('.assignee.mine', { hasText: 'Me' }).waitFor({ timeout: 10000 });
+  // a list nobody else edits has no "Who gets it"
+  await newList(ann, 'Just me');
+  await addItems(ann, ['tea']); await item(ann, 'tea').locator('.body').click();
+  await ann.locator('#sheet:not(.hidden)').waitFor(); await sleep(800);
+  assert.ok(await ann.locator('#eWhoBox').isHidden());
+  await close(ann, bob);
+});
+
 test('NOTIF-02 sharing a notebook says notebook, and view-only says so', async () => {
   const sara = await person('Rana Odeh'), omar = await person('Sami Zaid');
   await newNotebook(sara, 'Recipes');

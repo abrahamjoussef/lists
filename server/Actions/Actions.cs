@@ -129,6 +129,30 @@ public static partial class Actions
             await a.Merge(path, patch);
             return null;
         },
+        // who can be given an item on this list: the owner and everyone who may edit it
+        ["list.people"] = async a =>
+        {
+            await a.ListBase(edit: false);
+            return new { people = await ListPeople(a, a.Id("owner"), a.Id("list")) };
+        },
+        // "Amira gets the milk": uid of one of the list's people, or null for nobody
+        ["item.assign"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var id = a.Id("id");
+            var path = b + "items/" + id;
+            var it = await a.Get(path) ?? throw new ActionError("not-found", 404);
+            if (a.IsNull("uid"))
+            {
+                await a.Merge(path, new JsonObject { ["assignee"] = Del(), ["assigneeName"] = Del() });
+                return null;
+            }
+            var uid = a.Id("uid");
+            var person = (await ListPeople(a, a.Id("owner"), a.Id("list"))).FirstOrDefault(x => x.Uid == uid) ?? throw new ActionError("not-a-member");
+            await a.Merge(path, new JsonObject { ["assignee"] = uid, ["assigneeName"] = person.Name });
+            if (uid != a.Me.Uid && (string?)it["assignee"] != uid) await TellAssigned(a, uid, id, (string?)it["name"] ?? "");
+            return null;
+        },
         // ticking also files the item in History under that day ("day" is the person's own calendar day)
         ["item.tick"] = async a =>
         {
@@ -464,6 +488,19 @@ public static partial class Actions
         },
     };
 
+    public sealed record Person(string Uid, string Name);
+    /// <summary>The owner of a list and everyone who may edit it, owner first.</summary>
+    static async Task<List<Person>> ListPeople(Act a, string owner, string lid)
+    {
+        var prof = await a.Get($"users/{owner}");
+        var ownerName = (string?)prof?["name"] ?? (owner == a.Me.Uid ? a.MyName : "");
+        var people = new List<Person> { new(owner, ownerName) };
+        foreach (var (fid, acc) in prof?["access"] as JsonObject ?? [])
+            if (IdRx().IsMatch(fid) && fid != owner && (string?)acc?[lid] == "edit")
+                people.Add(new(fid, (string?)prof?["members"]?[fid] ?? (string?)prof?["family"]?[fid] ?? ""));
+        return people;
+    }
+
     // a deleted list is taken out of everyone's access and invites
     static async Task DropListAccess(Act a, string lid)
     {
@@ -597,6 +634,7 @@ public static partial class Actions
         public List<string> Changed { get; } = [];
 
         public bool Has(string k) => args.ContainsKey(k);
+        public bool IsNull(string k) => args[k] is null;
         public string Text(string k, int max, bool required = false)
         {
             var v = args[k] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s.Trim() : (args[k] is null ? "" : throw new ActionError("invalid-argument"));

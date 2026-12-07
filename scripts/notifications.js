@@ -73,6 +73,7 @@ function sentence(e){
     case 'unshared': return [t('nUnshared'+K), null];
     case 'listDeleted': return [t('n'+K+'Deleted'), null];
     case 'removed': return [t('nRemoved'), null];
+    case 'assigned': return [t('nAssigned'), null];
   }
   return [null, null];
 }
@@ -104,7 +105,7 @@ function ago(at){
   if (s < 7*86400) return rtf.format(-Math.round(s/86400), 'day');
   return new Date(at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' });
 }
-const ICON = { added:'➕', ticked:'✔️', noteCreated:'📝', noteEdited:'✏️', noteRestored:'↩️', noteDeleted:'🗑️', shared:'🤝', unshared:'🚫', listDeleted:'🗑️', removed:'🚫' };
+const ICON = { added:'➕', ticked:'✔️', noteCreated:'📝', noteEdited:'✏️', noteRestored:'↩️', noteDeleted:'🗑️', shared:'🤝', unshared:'🚫', listDeleted:'🗑️', removed:'🚫', assigned:'👤' };
 
 // ---- marking read: shown here at once, saved by the server ----
 function markRead(ids){

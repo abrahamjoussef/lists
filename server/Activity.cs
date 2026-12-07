@@ -20,7 +20,7 @@ public sealed class Activity(IDocumentStore store, ILogger<Activity> log)
     public static readonly TimeSpan SeenEvery = TimeSpan.FromMinutes(5);
 
     /// <summary>Actions the app runs by itself or that change nothing anyone else sees: not counted as changes.</summary>
-    public static readonly IReadOnlySet<string> NotChanges = new HashSet<string> { "profile.ensure", "invites.settle", "inbox.read", "inbox.clear" };
+    public static readonly IReadOnlySet<string> NotChanges = new HashSet<string> { "profile.ensure", "invites.settle", "inbox.read", "inbox.clear", "list.people" };
 
     readonly ConcurrentDictionary<string, DateTime> lastWrite = new();
 

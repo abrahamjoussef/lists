@@ -100,6 +100,29 @@ public static partial class Actions
             });
     }
 
+    // ---- "Sam gave you Milk in Groceries" ----
+    static async Task TellAssigned(Act a, string uid, string itemId, string name)
+    {
+        string owner = a.Id("owner"), lid = a.Id("list");
+        var info = await ListInfo(a, owner, lid);
+        long now = Now();
+        await Tell(a, [uid],
+            () => { var e = NewEvent(a, "assigned", info, now); e["names"] = new JsonArray(name); e["ids"] = new JsonArray(itemId); e["n"] = 1; return e; },
+            events =>
+            {
+                var top = Foldable(events, a, "assigned", owner, lid, now);
+                if (top is null) return false;
+                var ids = (top["ids"] as JsonArray ?? []).Select(x => (string?)x).ToList();
+                if (ids.Contains(itemId)) { top["at"] = now; return true; }
+                var names = top["names"] as JsonArray ?? [];
+                if (names.Count < InboxNamesKept) names.Add(name);
+                top["ids"] = new JsonArray(ids.Append(itemId).TakeLast(50).Select(x => (JsonNode?)x).ToArray());
+                top["n"] = ((int?)top["n"] ?? names.Count) + 1; top["at"] = now;
+                events.Remove(top); events.Insert(0, top);
+                return true;
+            });
+    }
+
     // ticked by mistake and unticked soon after: take it back out of the unread "ticked" event
     static async Task UntellTick(Act a, string itemId)
     {

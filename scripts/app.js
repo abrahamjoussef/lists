@@ -28,7 +28,7 @@ const guessCat = name => guessCatFor(name, curType());
 // ---- state ----
 let db=null, user=null, me=null, items=new Map(), recent=[], mode='plan', pickedCat=null, offline=false;
 const names = {}; // id -> display name
-let editing=null, editCat=null, trips=[], itemsSeen=false;
+let editing=null, editCat=null, editWho=null, trips=[], itemsSeen=false;
 const $ = id=>document.getElementById(id);
 
 try{ mode = localStorage.getItem('listsMode')||'plan'; if (mode==='shop') mode='tick'; }catch(e){}
@@ -162,7 +162,7 @@ const normQty = v => String(v||'').replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'
 function openEdit(id){
   if(!canEdit()) return;
   const it = items.get(id); if(!it) return;
-  editing=id; editCat=it.cat;
+  editing=id; editCat=it.cat; editWho=it.assignee||null;
   $('eName').value=it.name; $('eNote').value=it.note||'';
   // a budget entry has an amount instead of a section
   const bl=isBudget();
@@ -179,8 +179,26 @@ function openEdit(id){
     sel.value = it.unit||'';
   }
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
-  renderEditCats(); $('sheet').classList.remove('hidden');
+  renderEditCats(); renderEditWho(); $('sheet').classList.remove('hidden');
+  if (!bl && !localOnly()) loadPeople().then(()=>{ if (editing===id) renderEditWho(); });
 }
+// ---- who gets an item: the owner and the people who may edit this list ----
+const peopleCache=new Map();   // owner/list -> {at, people:[{uid,name}]}
+function loadPeople(){
+  const k=owner+'/'+listId, c=peopleCache.get(k);
+  if (c && Date.now()-c.at<60e3) return Promise.resolve(c.people);
+  return serverAct('list.people', here(), []).then(r=>{ const people=(r&&r.people)||[]; peopleCache.set(k,{at:Date.now(), people}); return people; }).catch(()=>[]);
+}
+function renderEditWho(){
+  const c=peopleCache.get(owner+'/'+listId), people=(c&&c.people)||[], box=$('eWho');
+  // only lists that someone else can edit too
+  $('eWhoBox').classList.toggle('hidden', isBudget() || people.length<2);
+  box.innerHTML='';
+  const chip=(uid, label)=>{ const b=el('button','chip'+((editWho||null)===uid?' on':''), label); b.type='button'; b.dataset.uid=uid||''; b.onclick=()=>{ editWho=uid; renderEditWho(); }; box.appendChild(b); };
+  chip(null, t('whoNobody'));
+  for (const x of people) chip(x.uid, x.uid===uid ? t('me') : x.name || '•');
+}
+function whoLabel(it){ return it.assignee===uid ? t('me') : String(it.assigneeName||'').split(' ')[0]; }
 function renderEditCats(){
   const box=$('eCats'); box.innerHTML='';
   for (const c of curCats()){
@@ -201,12 +219,19 @@ $('eSave').onclick=()=>{
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim();
   const hq = !$('eQtyBox').classList.contains('hidden');
   const q0 = +normQty($('eQty').value), qty = hq && q0>0 ? Math.min(roundQty(q0), QTY_MAX) : it.qty, unit = hq ? $('eUnit').value : (it.unit||'');
-  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'')) return;
+  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null)) return;
   items.set(id,{...it,name,note,cat:editCat,qty,unit}); render();
   const args = {...here(), id, name, note, cat:editCat}, data = {name,note,cat:editCat};
   if (qty!==it.qty){ args.qty=qty; data.qty=qty; }
   if (unit!==(it.unit||'')){ args.unit=unit; data.unit=unit; }
-  if (!localOnly()) change('item.update', args, [{path:P('items/'+id), op:'update', data}]);
+  const fieldsChanged = name!==it.name || note!==(it.note||'') || editCat!==it.cat || qty!==it.qty || unit!==(it.unit||'');
+  if (!localOnly() && fieldsChanged) change('item.update', args, [{path:P('items/'+id), op:'update', data}]);
+  const who = editWho||null;
+  if (who!==(it.assignee||null)){
+    const p=((peopleCache.get(owner+'/'+listId)||{}).people||[]).find(x=>x.uid===who);
+    items.set(id,{...items.get(id), assignee:who, assigneeName:p?p.name:''}); render();
+    if (!localOnly()) change('item.assign', {...here(), id, uid:who}, [{path:P('items/'+id), op:'update', data:{assignee:who, assigneeName:p?p.name:''}}]);
+  }
 };
 
 // ---- render ----
@@ -232,6 +257,7 @@ function itemRow(it){
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta = el('div','meta');
   if (mode==='plan' && showWho() && it.addedBy && names[it.addedBy]) { const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
+  if (it.assignee){ const a=el('span','assignee'+(it.assignee===uid?' mine':''), '👤 '+whoLabel(it)); a.title=t('whoGets',{name:it.assignee===uid?t('you'):(it.assigneeName||'')}); meta.appendChild(a); }
   if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
   if (it.done && it.doneBy && names[it.doneBy]) meta.appendChild(el('span',null,'✓ '+(it.doneBy===me?t('you'):names[it.doneBy].split(' ')[0])));
   if (meta.childNodes.length) body.appendChild(meta);
@@ -2055,7 +2081,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
