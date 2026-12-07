@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=93$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=94$/);
   await close(p);
 });
 
@@ -546,20 +546,22 @@ test('HOME-01 the home page (My space) lists every list, notebook and budget wit
 
 test('DATE-01 creation dates: on each My space row, on items, budget entries and note cards, and in full when an item is opened', async () => {
   const p = await person('Dana Khalid', { list: 'Groceries' });
-  await p.clock.setFixedTime(new Date('2026-12-06T09:30:00'));
-  const today = /Created 6 Dec/;
+  // items and notes are dated by the server, so the test uses the real day (the page's clock can't move the server's)
+  const now = new Date(), day = `${now.getDate()} ${now.toLocaleDateString('en-GB', { month: 'short' })}`;
+  const full = `${now.getDate()} ${now.toLocaleDateString('en-GB', { month: 'long' })} ${now.getFullYear()}`;
+  const today = new RegExp('Created ' + day);
   assert.match(await text(p, '#listCreated'), today);   // under the list's title
   await addItems(p, ['Milk']);
-  assert.match(await item(p, 'Milk').locator('.meta .when').innerText(), /6 Dec/);
+  assert.match(await item(p, 'Milk').locator('.meta .when').innerText(), new RegExp(day));
   await item(p, 'Milk').locator('.body').click();
   await p.locator('#sheet:not(.hidden)').waitFor();
-  assert.match(await text(p, '#eCreated'), /Created 6 December 2026 at/);
+  assert.match(await text(p, '#eCreated'), new RegExp(`Created ${full} at`));
   await p.click('#eCancel');
   await newNotebook(p, 'Ideas'); await writeNote(p, 'Trip', 'Book the hotel');
   assert.match(await p.locator('.note-card .nc').innerText(), today);
   assert.match(await text(p, '#listCreated'), today);
   await newBudget(p, 'December'); await spend(p, 'Lunch', '40');
-  assert.match(await entry(p, 'Lunch').locator('.meta .when').innerText(), /6 Dec/);
+  assert.match(await entry(p, 'Lunch').locator('.meta .when').innerText(), new RegExp(day));
   assert.match(await text(p, '#listCreated'), today);
   await p.click('#homeBtn'); await p.locator('body.home').waitFor();
   for (const name of ['Groceries', 'Ideas', 'December'])
@@ -1024,5 +1026,93 @@ test('SCROLL-01 with a pop-up open the page behind it does not scroll; the pop-u
   await p.evaluate(() => scrollTo(0, 300)); await sleep(200);
   await wheel(195, 400, -200);
   assert.ok(await scrollY() < 300);
+  await close(p);
+});
+
+test('ARCH-01 the owner archives a list: it leaves My space, waits under Archived read-only, and comes back when restored', async () => {
+  const p = await person('Rana Haddad', { list: 'Groceries' });
+  await addItems(p, ['milk', 'bread']);
+  await newList(p, 'Summer trip', 'packing');
+  await addItems(p, ['sunscreen']);
+  // archive the open list from its ✎ sheet: back to My space, where only Groceries is left
+  await p.click('#editListBtn'); await p.click('#lArchive');
+  await p.locator('body.home').waitFor();
+  await p.locator('#status', { hasText: /Summer trip.*archived/ }).waitFor();
+  assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Groceries']);
+  const chip = p.locator('.home-filter .chip[data-filter="archived"]');
+  assert.match(await chip.innerText(), /Archived\s*1/);
+  await chip.click();
+  await p.locator('.home-arch-hint').waitFor();
+  assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Summer trip']);
+  assert.match(await text(p, '.home-row.archived'), /Archived \d+ \w+/);
+  // it opens read-only: archived note with Restore, no add box, items still there
+  await p.locator('.home-row.archived .home-open').click();
+  await p.locator('#archivedNote').waitFor();
+  assert.equal(await p.locator('#addbar').isHidden(), true);
+  await item(p, 'sunscreen').waitFor();
+  assert.equal(await item(p, 'sunscreen').locator('.check').isDisabled(), true);
+  assert.match(await text(p, '#listSearchBtn'), /Archived/);
+  // the All lists sheet keeps it apart too
+  await p.click('#listSearchBtn');
+  assert.deepEqual(await p.locator('#listPicker .u-label').allTextContents(), ['Lists · 1', 'Archived · 1']);
+  await p.click('#listPicker .sheet-x');
+  // after a reload it is still archived
+  await p.reload(); await p.locator('body.home').waitFor();
+  assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Groceries']);
+  await p.click('.home-filter .chip[data-filter="archived"]');
+  // restore from the row: back on My space and editable
+  await p.locator('.home-row.archived .home-restore').click();
+  await p.locator('#status', { hasText: /Summer trip.*back on My space/ }).waitFor();
+  await p.locator('.home-filter .chip[data-filter="archived"]').waitFor({ state: 'detached' });
+  assert.deepEqual((await p.locator('.home-row b').allTextContents()).sort(), ['Groceries', 'Summer trip']);
+  await p.locator('.home-row', { hasText: 'Summer trip' }).locator('.home-open').click();
+  await p.locator('#addInput').waitFor();
+  assert.equal(await p.locator('#archivedNote').count(), 0);
+  await addItems(p, ['hat']);
+  await item(p, 'hat').waitFor();
+  await close(p);
+});
+
+test('ARCH-02 a shared list the owner archives leaves the other person\'s My space too and opens read-only from Archived', async () => {
+  const owner = await person('Samir Nasser', { list: 'Party food' }), friend = await person('Lina Khoury', { list: 'Mine' });
+  await addItems(owner, ['cake']);
+  await share(owner, friend.email, { role: 'edit', open: ['Party food'] }); await closeShare(owner);
+  await friend.reload(); await friend.locator('.home-label.k-shared').waitFor();
+  await owner.click('#editListBtn'); await owner.click('#lArchive');
+  await owner.locator('body.home').waitFor();
+  // the friend is told, and the list moves to their Archived chip
+  await sleep(1000); await friend.reload(); await friend.locator('body.home').waitFor();
+  const chip = friend.locator('.home-filter .chip[data-filter="archived"]');
+  await chip.waitFor({ timeout: 15000 });
+  assert.equal(await friend.locator('.home-row.shared').count(), 0);
+  await chip.click();
+  const row = friend.locator('.home-row.shared.archived', { hasText: 'Party food' });
+  await row.waitFor();
+  assert.equal(await row.locator('.home-restore').count(), 0);   // only the owner restores
+  await row.locator('.home-open').click();
+  await friend.locator('#archivedNote', { hasText: /owner archived/ }).waitFor();
+  assert.equal(await friend.locator('#archivedRestore').count(), 0);
+  assert.equal(await friend.locator('#addbar').isHidden(), true);
+  await item(friend, 'cake').waitFor();
+  await close(owner, friend);
+});
+
+test('ARCH-03 Arabic: a notebook can be archived and restored from its sheet', async () => {
+  const p = await person('هالة يوسف', { lang: 'ar' });
+  await newNotebook(p, 'أفكار');
+  await writeNote(p, 'فكرة', 'نص');
+  await p.click('#editListBtn');
+  assert.equal(await text(p, '#lArchive'), 'أرشفة');
+  await p.click('#lArchive');
+  await p.locator('body.home').waitFor();
+  await p.click('.home-filter .chip[data-filter="archived"]');
+  await p.locator('.home-row.archived .home-open').click();
+  await p.locator('#archivedNote', { hasText: 'في الأرشيف' }).waitFor();
+  assert.equal(await p.locator('#newNoteBtn:visible').count(), 0);
+  await p.click('#editListBtn');
+  assert.equal(await text(p, '#lArchive'), 'استعادة');
+  await p.click('#lArchive');
+  await p.locator('#archivedNote').waitFor({ state: 'detached' });
+  await p.locator('#newNoteBtn').waitFor();
   await close(p);
 });

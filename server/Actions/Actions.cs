@@ -282,6 +282,27 @@ public static partial class Actions
             return null;
         },
 
+        // v94: archiving puts a list, notebook or budget away without deleting anything. It leaves My space (for the
+        // people it is shared with too) and shows under "Archived", where it can still be opened but not changed,
+        // until its owner restores it. { id, archived: true | false }
+        ["list.archive"] = async a =>
+        {
+            var id = a.Id("id");
+            var on = a.Bool("archived");
+            var path = $"ulists/{a.Me.Uid}/lists/{id}";
+            var cur = await a.Get(path);
+            if (id != "main" && cur is null) throw new ActionError("not-found", 404);
+            if (id == "main" && cur?["deleted"] is JsonValue dv && dv.TryGetValue<bool>(out var dl) && dl) throw new ActionError("not-found", 404);
+            if (IsArchived(cur) == on) return null;
+            var patch = on
+                ? new JsonObject { ["archived"] = true, ["archivedAt"] = Now(), ["archivedBy"] = a.MyName }
+                : new JsonObject { ["archived"] = Del(), ["archivedAt"] = Del(), ["archivedBy"] = Del() };
+            if (id == "main") patch["main"] = true;
+            await a.Merge(path, patch);
+            await TellArchived(a, id, on);
+            return null;
+        },
+
         // ---- notes (lists of type "notes") ----
         // a note is ulists/.../notes/{id}; each saved version is .../notes/{id}/versions/v000001, v000002, ...
         // and the list's meta/activity says who created, changed, restored or deleted which note, newest first
@@ -458,6 +479,8 @@ public static partial class Actions
             return null;
         },
     };
+
+    public static bool IsArchived(JsonObject? list) => list?["archived"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
 
     // a deleted list is taken out of everyone's access and invites
     static async Task DropListAccess(Act a, string lid)
@@ -660,6 +683,8 @@ public static partial class Actions
             var owner = Id("owner"); var lid = Id("list");
             var role = await rules.RoleAsync(me, owner, lid);
             if (role == "" || (edit && role == "view")) throw new ActionError("permission-denied", 403);
+            // an archived list is kept as it was: nobody changes it until its owner restores it
+            if (edit && IsArchived(await Get($"ulists/{owner}/lists/{lid}"))) throw new ActionError("archived", 409);
             return $"ulists/{owner}/" + (lid == "main" ? "" : $"lists/{lid}/");
         }
 

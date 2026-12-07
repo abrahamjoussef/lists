@@ -3,9 +3,9 @@
 // written, edited or deleted, sharing stopped). The server writes them (server/Actions/Actions.Inbox.cs) into
 // users/{uid}/inbox/feed; this page only reads them and marks them read. New ones that arrive while the app
 // is open also show briefly in the status toast.
-import { listen, doc, act } from "./data-store.js?v=93";
-import { t, lang, dateLocale } from "./translations.js?v=93";
-import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=93";
+import { listen, doc, act } from "./data-store.js?v=94";
+import { t, lang, dateLocale } from "./translations.js?v=94";
+import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=94";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -72,6 +72,8 @@ function sentence(e){
     case 'shared': return [t('nShared'+K), t(e.role==='edit' ? 'nRoleEdit' : 'nRoleView')];
     case 'unshared': return [t('nUnshared'+K), null];
     case 'listDeleted': return [t('n'+K+'Deleted'), null];
+    case 'listArchived': return [t('n'+K+'Archived'), null];
+    case 'listRestored': return [t('n'+K+'Restored'), null];
     case 'removed': return [t('nRemoved'), null];
   }
   return [null, null];
@@ -104,7 +106,7 @@ function ago(at){
   if (s < 7*86400) return rtf.format(-Math.round(s/86400), 'day');
   return new Date(at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' });
 }
-const ICON = { added:'➕', ticked:'✔️', noteCreated:'📝', noteEdited:'✏️', noteRestored:'↩️', noteDeleted:'🗑️', shared:'🤝', unshared:'🚫', listDeleted:'🗑️', removed:'🚫' };
+const ICON = { added:'➕', ticked:'✔️', noteCreated:'📝', noteEdited:'✏️', noteRestored:'↩️', noteDeleted:'🗑️', shared:'🤝', unshared:'🚫', listDeleted:'🗑️', removed:'🚫', listArchived:'📦', listRestored:'📤' };
 
 // ---- marking read: shown here at once, saved by the server ----
 function markRead(ids){
