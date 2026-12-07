@@ -10,6 +10,7 @@ namespace SharedLists;
 ///   noteCreated / noteEdited / noteRestored / noteDeleted   (note: id, title)
 ///   shared                    (role: edit | view, also when the role changed)
 ///   unshared / listDeleted / removed   (removed: they stopped sharing everything with you)
+///   listArchived / listRestored        (the owner put the list away under Archived, or brought it back)
 /// Nobody is told about their own changes.
 /// </summary>
 public static partial class Actions
@@ -204,6 +205,15 @@ public static partial class Actions
 
     static async Task TellRemoved(Act a, string fid) =>
         await Tell(a, [fid], () => NewEvent(a, "removed", new JsonObject { ["owner"] = a.Me.Uid }, Now()));
+
+    /// <summary>The owner archived or restored a list: everyone it is shared with is told.</summary>
+    static async Task TellArchived(Act a, string lid, bool archived)
+    {
+        var audience = await ListAudience(a, a.Me.Uid, lid);
+        if (audience.Count == 0) return;
+        var info = await ListInfo(a, a.Me.Uid, lid);
+        await Tell(a, audience, () => NewEvent(a, archived ? "listArchived" : "listRestored", info, Now()));
+    }
 
     static async Task TellListDeleted(Act a, string lid, IEnumerable<string> uids, JsonObject info) =>
         await Tell(a, uids, () => NewEvent(a, "listDeleted", info, Now()));

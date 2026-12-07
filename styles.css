@@ -1029,3 +1029,21 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .entry .e-cat{font-size:15px}
 .meta .paid-by{font-weight:700}
 .export-btn{margin-top:10px}
+/* v94: archiving — lists, notebooks and budgets put away under "Archived" on My space, read-only until restored */
+.sheet .archive-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:12px;border-radius:12px;font:inherit;font-weight:800;border:1px dashed var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.sheet .archive-btn::before{content:'📦'}
+.sheet .archive-btn.restore{border-style:solid;border-color:var(--green);color:var(--green-d);background:var(--green-l)}
+.sheet .archive-btn.restore::before{content:'📤'}
+.sheet .archive-btn + .row{margin-top:8px}
+.home-row.archived .home-em{filter:grayscale(.7);opacity:.75}
+.home-t .home-archived{opacity:1;font-weight:700}
+.home-restore{flex:none;margin-inline-end:6px;padding:7px 12px;border-radius:999px;font:inherit;font-size:13px;font-weight:800;border:1px solid var(--green);background:var(--green-l);color:var(--green-d);cursor:pointer}
+.home-restore:active{transform:scale(.97)}
+.home-label.k-archived::before{background:#8a8f98}
+.home-arch-hint{margin:-2px 6px 10px;font-size:13px;color:var(--muted);line-height:1.45}
+.chip.chip-archived:not(.on){color:var(--muted)}
+.tag.tag-archived{background:rgba(138,143,152,.18);color:var(--muted);font-weight:800;border-radius:999px;padding:2px 8px;font-size:11px}
+.viewonly.archived-note{background:rgba(138,143,152,.12);border-color:rgba(138,143,152,.35);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.viewonly.archived-note .archive-restore{margin-inline-start:auto;padding:7px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:800;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer}
+@media (prefers-color-scheme: dark){ .home-restore,.sheet .archive-btn.restore{color:var(--green-hi)} }
+.sw-t .tag-archived{align-self:flex-start;width:max-content}
