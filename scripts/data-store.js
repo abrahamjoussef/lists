@@ -207,6 +207,10 @@ function refreshAll() { for (const l of listeners) refresh(l); }
 
 // ---------- changes (server actions) ----------
 let outbox = [];
+// who wants to know how many changes are still waiting to be sent (the "Offline · 3 waiting" pill)
+const pendingWatchers = new Set();
+export function onPending(fn) { pendingWatchers.add(fn); fn(outbox.length); return () => pendingWatchers.delete(fn); }
+function tellPending() { for (const fn of pendingWatchers) try { fn(outbox.length); } catch (e) {} }
 const waiting = new Map();   // action id -> {resolve, reject}
 let flushing = false;
 
@@ -218,7 +222,7 @@ let flushing = false;
 export function act(name, args, ops) {
   start();
   const a = { n: autoId(), name, args: clone(args || {}), ops: clone(ops || []) };
-  outbox.push(a); ls.set(OUTBOX(), outbox);
+  outbox.push(a); ls.set(OUTBOX(), outbox); tellPending();
   for (const p of new Set(a.ops.map(o => o.path))) showLocal(p);
   const p = new Promise((resolve, reject) => waiting.set(a.n, { resolve, reject }));
   flush();
@@ -234,7 +238,7 @@ async function flush() {
       let failure = null, res = null;
       try { res = await api('act/' + encodeURIComponent(a.name), a.args); }
       catch (e) { if (e.code === 'unavailable' || e.code === 'unauthenticated') break; failure = e; }
-      outbox.shift(); ls.set(OUTBOX(), outbox);
+      outbox.shift(); ls.set(OUTBOX(), outbox); tellPending();
       // done (or refused): keep showing the expected result until the fresh copy arrives, then fetch it
       if (!failure) {
         try {
@@ -299,7 +303,7 @@ function unwatch(path) {
 let started = false;
 function start() {
   if (started || !currentUser()) return; started = true;
-  outbox = (ls.get(OUTBOX()) || []).filter(a => a && a.name);
+  outbox = (ls.get(OUTBOX()) || []).filter(a => a && a.name); tellPending();
   ls.del('sl.out:' + me());   // raw writes from the version before server actions can't be sent any more
   addEventListener('online', () => { flush(); refreshAll(); ensureHub(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flush(); refreshAll(); ensureHub(); } });

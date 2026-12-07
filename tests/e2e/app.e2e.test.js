@@ -256,6 +256,24 @@ test('RECIPE-01 paste a recipe: its ingredients become items, and ones you have 
   await close(p);
 });
 
+test('OFF-01 items added offline show at once, wait on the phone with an Offline pill, and reach the other person once back online', async () => {
+  const ann = await person('Noor Haddad', { list: 'Groceries' }), bob = await person('Faris Salem', { list: 'Mine' });
+  await share(ann, bob.email, { role: 'edit' }); await closeShare(ann);
+  await bob.reload(); await bob.locator('body.home').waitFor();
+  await bob.locator('.home-row.shared', { hasText: 'Groceries' }).locator('.home-open').click();
+  await ann.context().setOffline(true);
+  await addItems(ann, ['2 kg rice', 'milk']);
+  await item(ann, 'rice').waitFor(); await item(ann, 'milk').waitFor();
+  await ann.locator('#syncPill.off', { hasText: /Offline · \d saved on this phone/ }).waitFor();
+  await sleep(1500);
+  assert.equal(await bob.locator('#main .item', { hasText: /rice/i }).count(), 0);   // not up yet
+  await ann.context().setOffline(false);
+  await ann.locator('#syncPill').waitFor({ state: 'detached', timeout: 20000 });
+  await ann.locator('#status', { hasText: 'All changes sent' }).waitFor();
+  await item(bob, 'rice').waitFor({ timeout: 15000 }); await item(bob, 'milk').waitFor();
+  await close(ann, bob);
+});
+
 test('ITEM-02 tap an item to edit its name and description', async () => {
   const p = await person('Rana Aziz', { list: 'Groceries' });
   await addItems(p, ['bread']);

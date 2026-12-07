@@ -1,7 +1,7 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=95";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending } from "./data-store.js?v=95";
 import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=95";
 import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=95";
 import { openHelp } from "./help-chat.js?v=95";
@@ -208,6 +208,7 @@ const peopleCache=new Map();   // owner/list -> {at, people:[{uid,name}]}
 function loadPeople(){
   const k=owner+'/'+listId, c=peopleCache.get(k);
   if (c && Date.now()-c.at<60e3) return Promise.resolve(c.people);
+  if (navigator.onLine===false) return Promise.resolve(c ? c.people : []);
   return serverAct('list.people', here(), []).then(r=>{ const people=(r&&r.people)||[]; peopleCache.set(k,{at:Date.now(), people}); return people; }).catch(()=>[]);
 }
 function renderEditWho(){
@@ -707,6 +708,27 @@ $('addInput').addEventListener('paste', e=>{
   if (isBudget() || txt.split(/\r?\n/).filter(x=>x.trim()).length<2) return;
   e.preventDefault(); openRecipe(txt);
 });
+// ---- offline: changes wait on this phone and go up once the internet is back ----
+// a small pill says so while offline or while changes are waiting; "All changes sent" once they're up
+let pendingN=0, pendingShown=false, pendingTimer=null;
+function renderPending(){
+  let pill=$('syncPill');
+  const off = navigator.onLine===false, show = off || (pendingN>0 && pendingShown);
+  if (!show){ if (pill){ pill.remove(); if (pendingShown && !off) setStatus('✓ '+t('syncDone')); } pendingShown=false; return; }
+  pendingShown=true;
+  if (!pill){ pill=el('div','sync-pill'); pill.id='syncPill'; pill.setAttribute('role','status'); document.body.appendChild(pill); }
+  pill.classList.toggle('off', off);
+  pill.textContent = (off ? '☁️ '+t('syncOffline') : '⏳ '+t('syncSending')) + (pendingN ? ' · '+t('syncWaiting',{n:pendingN}) : '');
+}
+// a change that goes up within 3 seconds shows nothing
+function pendingChanged(n){
+  pendingN=n;
+  clearTimeout(pendingTimer);
+  if (n>0 && !pendingShown && navigator.onLine!==false){ pendingTimer=setTimeout(()=>{ if (pendingN>0){ pendingShown=true; renderPending(); } }, 3000); return; }
+  renderPending();
+}
+addEventListener('online', renderPending); addEventListener('offline', renderPending);
+
 // ---- recipe (or any pasted lines) → items, each one can be left out ----
 let recipe=null;
 function closeRecipe(){ recipe=null; const w=$('recipeSheet'); if(w) w.remove(); }
@@ -2663,6 +2685,7 @@ renderCatPick(); render();
     // make sure my profile + email lookup exist
     serverAct('profile.ensure', {}).catch(()=>{});
     addToolbar();
+    onPending(pendingChanged);
     startInbox({ uid, open: openFromInbox, toast: msg=>{ if (msg) setStatus(msg); }, showing: (o, l)=>o===owner && l===listId });
     listen(doc('users/'+uid+'/templates/all'), s=>{ const d=s.exists()?s.data():{}; templates=Object.entries(d.t||{}).filter(([,v])=>v&&v.name).map(([id,v])=>({id, name:String(v.name), emoji:String(v.emoji||'🛒'), type:TYPES[v.type]&&!TYPES[v.type].notes&&!TYPES[v.type].budget?v.type:'shopping', n:(v.items||[]).length, at:+v.at||0})).sort((a,b)=>a.name.localeCompare(b.name, lang)); if (listSheet) renderListSheet(); }, ()=>{});
     listen(doc('users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); if (homeView && hasList() && owner===uid) render(); settleInvites(); }, ()=>{});
