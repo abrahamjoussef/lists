@@ -56,6 +56,7 @@ main{padding:4px 12px}
 .qty{display:flex;align-items:center;gap:4px}
 .qty button,.del{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0}
 .qty span{min-width:22px;text-align:center;font-weight:800}
+.qty span.with-unit{font-size:13px;white-space:nowrap}
 .del{color:var(--red);font-size:16px}
 .tick .item{min-height:66px}
 .tick .name{font-size:19px}
@@ -77,7 +78,9 @@ main{padding:4px 12px}
 .sheet .box{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet h3{margin:0 0 12px}
 .sheet label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin:10px 0 4px}
-.sheet input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sheet input,.sheet select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.qty-edit{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.qty-edit select{appearance:auto;height:46px}
 .sheet .row{display:flex;gap:8px;margin-top:16px}
 .sheet .row button{flex:1;padding:13px;border-radius:12px;font:inherit;font-weight:800;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .sheet .row .primary{background:var(--green);color:#fff;border-color:var(--green)}

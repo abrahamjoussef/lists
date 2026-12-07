@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=93$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=95$/);
   await close(p);
 });
 
@@ -165,6 +165,33 @@ test('ITEM-01 quantity and description are read from what you type, and items ge
   assert.match(await text(p, '#main'), /Dairy & Eggs[\s\S]*Milk|Fruit & Veg[\s\S]*Tomatoes/);
   await milk.locator('.qty button', { hasText: '+' }).click();
   await p.locator('#main .item', { hasText: /milk/i }).locator('.qty span', { hasText: '3' }).waitFor();
+  await close(p);
+});
+
+test('ITEM-03 units: "2 kg rice" shows 2 kg, + adds 1 kg, grams step by 100, the edit sheet changes amount and unit, History keeps it', async () => {
+  const p = await person('Maya Fares', { list: 'Groceries' });
+  await addItems(p, ['2 kg rice', 'cheese 500g']);
+  const rice = () => item(p, 'rice'), cheese = () => item(p, 'cheese');
+  assert.equal((await rice().locator('.qty span').innerText()).trim(), '2 kg');
+  await rice().locator('.qty button', { hasText: '+' }).click();
+  await rice().locator('.qty span', { hasText: '3 kg' }).waitFor();
+  await cheese().locator('.qty button', { hasText: '+' }).click();
+  await cheese().locator('.qty span', { hasText: '600 g' }).waitFor();
+  await addItems(p, ['1 kg rice']);   // the same unit adds up
+  await rice().locator('.qty span', { hasText: '4 kg' }).waitFor();
+  await rice().locator('.body').click();
+  await p.locator('#eQtyBox:not(.hidden)').waitFor();
+  assert.equal(await p.inputValue('#eQty'), '4'); assert.equal(await p.inputValue('#eUnit'), 'kg');
+  await p.fill('#eQty', '1,5'); await p.selectOption('#eUnit', 'bag'); await p.click('#eSave');
+  await rice().locator('.qty span', { hasText: '1.5 bags' }).waitFor();
+  await p.click('#mTick');
+  assert.match(await rice().locator('.badge').innerText(), /1\.5 bags/);
+  await rice().locator('.check').click(); await sleep(400);
+  await p.click('#mHist');
+  await p.locator('#main .trip summary').first().click();
+  await p.locator('#main .hrow', { hasText: 'Rice 1.5 bags' }).waitFor();
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Groceries'); await p.click('#mPlan');
+  await cheese().locator('.qty span', { hasText: '600 g' }).waitFor();   // kept on the server
   await close(p);
 });
 

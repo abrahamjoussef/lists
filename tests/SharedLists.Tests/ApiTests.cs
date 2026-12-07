@@ -252,6 +252,28 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Items_can_have_a_unit_and_part_quantities()
+    {
+        var p = await Register(name: "Dana");
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "r1", name = "Rice", qty = 1.5, unit = "kg", cat = "pantry" }));
+        var it = (await Read(p, $"ulists/{p.Uid}/items/r1"))!;
+        Assert.Equal(1.5, (double)it["qty"]!); Assert.Equal("kg", (string)it["unit"]!);
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "r1", qty = 500, unit = "g" }));
+        it = (await Read(p, $"ulists/{p.Uid}/items/r1"))!;
+        Assert.Equal(500, (double)it["qty"]!); Assert.Equal("g", (string)it["unit"]!);
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "r1", done = true, day = "2026-12-07" }));
+        Assert.Equal("g", (string)(await Read(p, $"ulists/{p.Uid}/trips/d-2026-12-07"))!["items"]!["r1"]!["unit"]!);
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "r1", unit = "" }));
+        Assert.Equal("", (string)(await Read(p, $"ulists/{p.Uid}/items/r1"))!["unit"]!);
+        // a plain item has no unit field at all
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "m1", name = "Milk", qty = 1 }));
+        Assert.Null((await Read(p, $"ulists/{p.Uid}/items/m1"))!["unit"]);
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "x1", name = "x", qty = 1, unit = "barrel" })));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "x2", name = "x", qty = 10000 })));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "x3", name = "x", qty = -1 })));
+    }
+
+    [Fact]
     public async Task Actions_check_their_input()
     {
         var p = await Register();

@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=93";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=93";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=93";
-import { openHelp } from "./help-chat.js?v=93";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=93";
-import { startInbox, bellButton } from "./notifications.js?v=93";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=93";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=93";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=95";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=95";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=95";
+import { openHelp } from "./help-chat.js?v=95";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=95";
+import { startInbox, bellButton } from "./notifications.js?v=95";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=95";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=95";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -74,18 +74,23 @@ async function addItem(raw){
   if (!hasList()) return;
   if(!canEdit()) return viewOnly();
   const parsed = parseItemText(raw); if(!parsed) return;
-  const text = parsed.name, qty = parsed.qty, desc = parsed.note;
-  const existing = findOpenDuplicate(items.values(), text);
+  addParsed(parsed);
+}
+// parsed: {name, qty, unit, note} (from parseItemText, or an item from History)
+function addParsed(parsed){
+  const text = parsed.name, qty = parsed.qty, unit = parsed.unit||'', desc = parsed.note||'';
+  const existing = findOpenDuplicate(items.values(), text, unit);
   if (existing){
     if (desc && !existing.note){ items.set(existing.id,{...existing,note:desc}); if(!localOnly()) change('item.update', {...here(), id:existing.id, note:desc}, [{path:P('items/'+existing.id), op:'update', data:{note:desc}}]); }
-    return changeQty(existing.id, existing.qty+qty);
+    return changeQty(existing.id, roundQty(existing.qty+qty));
   }
   const cat = pickedCat || guessCat(text);
-  const data = {name:text, qty, cat, note:desc, done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()};
+  const data = {name:text, qty, unit, cat, note:desc, done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()};
   if (localOnly()){ const id='l'+Date.now(); items.set(id,{id,...data}); render(); return; }
   const ref = db.collection('items').doc();
   items.set(ref.id,{id:ref.id,...data}); render();
-  change('item.add', {...here(), id:ref.id, name:text, qty, cat, note:desc}, [{path:P('items/'+ref.id), op:'set', data}]);
+  const args = {...here(), id:ref.id, name:text, qty, cat, note:desc}; if (unit) args.unit = unit;
+  change('item.add', args, [{path:P('items/'+ref.id), op:'set', data}]);
 }
 function toggle(id){
   if(!canEdit()) return viewOnly();
@@ -102,12 +107,12 @@ function toggle(id){
 // ---- automatic trips: every ticked item goes into that day's trip (the server files it; this updates the screen) ----
 function logHistory(it, done, t){
   const key = 'd-'+dayKey(t||Date.now());
-  const entry = done ? {name:it.name, qty:it.qty, cat:it.cat, note:it.note||'', by:me||null, at:t} : removeField();
+  const entry = done ? {name:it.name, qty:it.qty, unit:it.unit||'', cat:it.cat, note:it.note||'', by:me||null, at:t} : removeField();
   // update local copy right away
   let trip = trips.find(h=>h.id===key);
   if (done){
     if (!trip){ trip={id:key, at:t, items:[]}; trips=[trip, ...trips]; }
-    trip.items = trip.items.filter(x=>x.key!==it.id).concat([{key:it.id, name:it.name, qty:it.qty, cat:it.cat, note:it.note||'', by:me, at:t}]);
+    trip.items = trip.items.filter(x=>x.key!==it.id).concat([{key:it.id, name:it.name, qty:it.qty, unit:it.unit||'', cat:it.cat, note:it.note||'', by:me, at:t}]);
     trip.at = Math.max(trip.at, t);
   } else if (trip){ trip.items = trip.items.filter(x=>x.key!==it.id); }
   return {path:P('trips/'+key), op:'merge', data:{day:dayKey(t||Date.now()), at:Date.now(), items:{[it.id]:entry}}};
@@ -123,7 +128,8 @@ function autoClearOld(){
 function changeQty(id, q){
   if(!canEdit()) return viewOnly();
   const it = items.get(id); if(!it) return;
-  if (q<1) return removeItem(id);
+  q = Math.min(roundQty(q), QTY_MAX);
+  if (q<=0) return removeItem(id);
   items.set(id,{...it,qty:q}); render();
   if (!localOnly()) change('item.update', {...here(), id, qty:q}, [{path:P('items/'+id), op:'update', data:{qty:q}}]);
 }
@@ -151,6 +157,8 @@ function clearDone(){
 }
 
 // ---- edit sheet ----
+// "1,5" / "١٫٥" → "1.5"
+const normQty = v => String(v||'').replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٫]/,'.').trim();
 function openEdit(id){
   if(!canEdit()) return;
   const it = items.get(id); if(!it) return;
@@ -161,6 +169,15 @@ function openEdit(id){
   $('eTitle').textContent=t(bl?'editEntryTitle':'editTitle');
   $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', bl);
   $('eAmount').value = bl ? String(it.amount) : '';
+  // quantity and unit (lists that count things)
+  const hq = !bl && TYPES[curType()].qty;
+  $('eQtyBox').classList.toggle('hidden', !hq);
+  if (hq){
+    $('eQty').value = String(it.qty);
+    const sel=$('eUnit'); sel.innerHTML='';
+    for (const u of ['', ...UNIT_IDS]){ const o=document.createElement('option'); o.value=u; o.textContent=u?unitLabel(u,2):t('unitNone'); sel.appendChild(o); }
+    sel.value = it.unit||'';
+  }
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
   renderEditCats(); $('sheet').classList.remove('hidden');
 }
@@ -182,9 +199,14 @@ $('eSave').onclick=()=>{
   if (isBudget()) return saveEntryEdit();
   const id=editing, it=items.get(id); closeEdit(); if(!it) return;
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim();
-  if (name===it.name && note===(it.note||'') && editCat===it.cat) return;
-  items.set(id,{...it,name,note,cat:editCat}); render();
-  if (!localOnly()) change('item.update', {...here(), id, name, note, cat:editCat}, [{path:P('items/'+id), op:'update', data:{name,note,cat:editCat}}]);
+  const hq = !$('eQtyBox').classList.contains('hidden');
+  const q0 = +normQty($('eQty').value), qty = hq && q0>0 ? Math.min(roundQty(q0), QTY_MAX) : it.qty, unit = hq ? $('eUnit').value : (it.unit||'');
+  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'')) return;
+  items.set(id,{...it,name,note,cat:editCat,qty,unit}); render();
+  const args = {...here(), id, name, note, cat:editCat}, data = {name,note,cat:editCat};
+  if (qty!==it.qty){ args.qty=qty; data.qty=qty; }
+  if (unit!==(it.unit||'')){ args.unit=unit; data.unit=unit; }
+  if (!localOnly()) change('item.update', args, [{path:P('items/'+id), op:'update', data}]);
 };
 
 // ---- render ----
@@ -204,7 +226,8 @@ function itemRow(it){
   chk.onclick=()=>toggle(it.id);
   const body = el('div','body');
   const nm = el('div','name'); nm.textContent = it.name;
-  if (it.qty>1 && mode==='tick'){ nm.append(' '); nm.appendChild(el('span','badge','×'+it.qty)); }
+  const qt = fmtQty(it, unitLabel, lang);
+  if (qt && mode==='tick'){ nm.append(' '); nm.appendChild(el('span','badge',qt)); }
   body.appendChild(nm);
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta = el('div','meta');
@@ -216,9 +239,14 @@ function itemRow(it){
   row.append(chk, body);
   if (mode==='plan' && !it.done && !ro && TYPES[curType()].qty){
     const q = el('div','qty');
-    const minus = el('button',null,'−'); minus.onclick=()=>changeQty(it.id,it.qty-1);
-    const plus = el('button',null,'+'); plus.onclick=()=>changeQty(it.id,it.qty+1);
-    q.append(minus, el('span',null,String(it.qty)), plus);
+    // + and − go up and down in whole steps (100 for grams and millilitres); below one step the item goes
+    const st = qtyStep(it.unit), down = it.qty>st ? (it.qty%st ? it.qty-it.qty%st : it.qty-st) : 0;
+    const minus = el('button',null,'−'); minus.onclick=()=>changeQty(it.id,down);
+    const plus = el('button',null,'+'); plus.onclick=()=>changeQty(it.id,it.qty%st ? it.qty-it.qty%st+st : it.qty+st);
+    const shown = it.unit ? fmtQty(it, unitLabel, lang) : String(it.qty);
+    const qs = el('span', it.unit?'with-unit':null, shown);
+    if (!it.unit) qs.textContent = (+it.qty).toLocaleString(isAr?'ar':'en',{maximumFractionDigits:2});
+    q.append(minus, qs, plus);
     row.appendChild(q);
   }
   return row;
@@ -239,7 +267,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=93'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=95'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -533,7 +561,7 @@ function fmtDate(ts){
 function readd(list){
   if(!canEdit()) return viewOnly();
   const keep=pickedCat; let n=0;
-  for (const it of list){ pickedCat=it.cat; addItem((it.qty>1?it.qty+' ':'')+it.name+(it.note?' - '+it.note:'')); n++; }
+  for (const it of list){ pickedCat=it.cat; addParsed({name:it.name, qty:it.qty||1, unit:it.unit||'', note:it.note||''}); n++; }
   pickedCat=keep;
   setStatus(itemsAdded(n));
 }
@@ -574,7 +602,7 @@ function renderHistory(main){
     for (const i of tr.items){
       const r = el('div','hrow');
       r.appendChild(el('span',null,catOf(i.cat).e));
-      const n = el('span','n', i.name + (i.qty>1?' ×'+i.qty:''));
+      const qt = fmtQty(i, unitLabel, lang), n = el('span','n', i.name + (qt?' '+qt:''));
       if (i.note){ n.appendChild(document.createElement('br')); n.appendChild(el('small',null,i.note)); }
       r.appendChild(n);
       if (canEdit()){ const b = el('button',null,t('addOne')); b.onclick=()=>readd([i]); r.appendChild(b); }
@@ -1824,7 +1852,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=93'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=95'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -2027,7 +2055,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:Math.max(1,+v.qty||1), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -2043,7 +2071,7 @@ function openList(o, lid){
     tripIds = snap.docs.map(d=>d.id);
     trips = sortTrips(snap.docs.map(d=>{ const v=d.data()||{};
       const raw = Array.isArray(v.items) ? v.items.map((i,n)=>[String(n),i]) : Object.entries(v.items||{});
-      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:Math.max(1,+i.qty||1), cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0}));
+      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:(+i.qty>0?+i.qty:1), unit:UNIT_IDS.includes(i.unit)?i.unit:'', cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0}));
       // a budget's past month ("Start a new month"): dated when it was closed, with its total and limit
       if (v.kind==='period') return {id:d.id, at:+v.at||0, period:true, from:+v.from||0, total:+v.total||0, limit:+v.limit>0?+v.limit:null, closedBy:v.closedBy?String(v.closedBy):'', items:list};
       const last = list.reduce((m,i)=>Math.max(m,i.at), 0) || +v.at || 0;

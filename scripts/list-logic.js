@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=93";
-import { TYPES } from "./list-types.js?v=93";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=95";
+import { TYPES } from "./list-types.js?v=95";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -31,20 +31,70 @@ export const KEYWORDS = {
   baby:'diaper diapers nappies wipes formula baby',
 };
 
-// ---- adding an item: "2 milk - full fat" → {name:'Milk', qty:2, note:'full fat'} ----
+// ---- units: "2 kg rice", "rice 500g", "1.5 L milk" ----
+// each unit has one id that is stored on the item; the words people type for it (English and Arabic) map to that id
+export const UNITS = {
+  kg:['kg','kgs','kilo','kilos','kilogram','kilograms','كيلو','كغ','كجم','كيلوغرام','كيلوجرام','كيلوغرامات'],
+  g:['g','gr','gm','gram','grams','gramme','grammes','غ','غرام','جرام','غم','جم','غرامات'],
+  l:['l','litre','litres','liter','liters','ltr','لتر','ليتر','لترات'],
+  ml:['ml','مل','ملل'],
+  lb:['lb','lbs','pound','pounds','رطل'],
+  pack:['pack','packs','packet','packets','pkt','باكيت','باكيتات','عبوة','عبوات'],
+  box:['box','boxes','علبة','علب'],
+  bottle:['bottle','bottles','زجاجة','زجاجات','قنينة','قناني'],
+  can:['can','cans','tin','tins','تنكة'],
+  bag:['bag','bags','كيس','أكياس','اكياس'],
+  dozen:['dozen','dozens','doz','دزينة','درزن'],
+  bunch:['bunch','bunches','ربطة','ربطات','حزمة'],
+  loaf:['loaf','loaves','رغيف','أرغفة'],
+  piece:['pc','pcs','piece','pieces','حبة','حبات'],
+};
+export const UNIT_IDS = Object.keys(UNITS);
+const UNIT_OF = new Map(Object.entries(UNITS).flatMap(([id,words])=>words.map(w=>[w.toLowerCase(),id])));
+const UNIT_RX = [...UNIT_OF.keys()].sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+// units with small steps: + and − change these by 100 (grams, millilitres) instead of 1
+export const qtyStep = unit => (unit==='g' || unit==='ml') ? 100 : 1;
+export const QTY_MAX = 9999;
+export const roundQty = q => Math.round(q*100)/100;
+// "1,5" or "1.5" → 1.5 (Arabic decimal comma too)
+const num = s => roundQty(+String(s).replace(/[,٫]/,'.'));
+
+// ---- adding an item: "2 milk - full fat" → {name:'Milk', qty:2, unit:'', note:'full fat'} ----
 export function parseItemText(raw){
   let text = normDigits(raw).trim(); if(!text) return null;
   let note = '';
   const dm = text.match(/^(.+?)\s+[-–—]\s+(.+)$/);
   if (dm){ text = dm[1].trim(); note = dm[2].trim().slice(0,120); }
-  let qty = 1;
-  const m = text.match(/^(\d+)\s*[x×]?\s+(.+)$/i) || text.match(/^(.+?)\s+[x×]?\s*(\d+)$/i);
-  if (m){ if (/^\d+$/.test(m[1])){ qty=+m[1]; text=m[2]; } else { text=m[1]; qty=+m[2]; } }
+  let qty = 1, unit = '';
+  const N = '(\\d+(?:[.,٫]\\d+)?)';
+  // with a unit: "2 kg rice", "2kg rice", "rice 2 kg", "rice 2kg"
+  const u = text.match(new RegExp('^'+N+'\\s*('+UNIT_RX+')\\.?\\s+(?:of\\s+)?(.+)$','iu')) || text.match(new RegExp('^(.+?)\\s+'+N+'\\s*('+UNIT_RX+')\\.?$','iu'));
+  const m = !u && (text.match(/^(\d+)\s*[x×]?\s+(.+)$/i) || text.match(/^(.+?)\s+[x×]?\s*(\d+)$/i));
+  if (u){
+    if (/^\d/.test(u[1]) && UNIT_OF.has(u[2].toLowerCase())){ qty=num(u[1]); unit=UNIT_OF.get(u[2].toLowerCase()); text=u[3]; }
+    else { text=u[1]; qty=num(u[2]); unit=UNIT_OF.get(u[3].toLowerCase()); }
+    if (!(qty>0)) { qty=1; unit=''; }
+  }
+  else if (m){ if (/^\d+$/.test(m[1])){ qty=+m[1]; text=m[2]; } else { text=m[1]; qty=+m[2]; } }
+  qty = Math.min(qty, QTY_MAX);
   text = text.charAt(0).toUpperCase()+text.slice(1);
-  return {name:text, qty, note};
+  return {name:text, qty, unit, note};
+}
+// what to show for an item's amount: "2 kg", "500 g", "×3" (no unit), '' for a single item with no unit
+// label(unitId, qty) gives the unit's word in the person's language
+export function fmtQty(it, label, lang){
+  const q = +it.qty || 1;
+  const n = q.toLocaleString(lang==='ar'?'ar':'en', {maximumFractionDigits:2});
+  if (it.unit) return n+' '+label(it.unit, q);
+  return q>1 ? '×'+n : '';
+}
+// typing an item back in the same form it was parsed from (History "add again")
+export function itemText(it){
+  const u = it.unit && UNITS[it.unit] ? ' '+UNITS[it.unit][0] : '';
+  return ((it.qty>1 || u) ? it.qty+u+' ' : '')+it.name+(it.note?' - '+it.note:'');
 }
 // an item with the same name that is not ticked yet (adding it again raises its quantity)
-export const findOpenDuplicate = (items, name) => [...items].find(i=>!i.done && i.name.toLowerCase()===name.toLowerCase());
+export const findOpenDuplicate = (items, name, unit) => [...items].find(i=>!i.done && i.name.toLowerCase()===name.toLowerCase() && (unit===undefined || (i.unit||'')===(unit||'')));
 
 // ---- guessing the section of an item ----
 // Arabic: match a word that starts with the keyword, with or without "ال" (or "وال", "بال", "لال").

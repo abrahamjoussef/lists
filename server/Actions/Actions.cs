@@ -59,6 +59,9 @@ public static partial class Actions
         }).RequireAuthorization();
     }
 
+    /// <summary>Units an item's quantity can have (same ids as UNITS in scripts/list-logic.js).</summary>
+    public static readonly HashSet<string> Units = ["kg", "g", "l", "ml", "lb", "pack", "box", "bottle", "can", "bag", "dozen", "bunch", "loaf", "piece"];
+
     static readonly Dictionary<string, Func<Act, Task<object?>>> Handlers = new()
     {
         // ---- profile ----
@@ -105,6 +108,7 @@ public static partial class Actions
                 ["note"] = a.Text("note", 120), ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null,
                 ["createdAt"] = Now(),
             };
+            if (a.Has("unit") && a.Unit() is { Length: > 0 } unit) item["unit"] = unit;
             if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
             await a.Set(b + "items/" + id, item);
             await TellItem(a, "added", id, name);
@@ -119,6 +123,7 @@ public static partial class Actions
             if (a.Has("note")) patch["note"] = a.Text("note", 120);
             if (a.Has("cat")) patch["cat"] = a.Text("cat", 30);
             if (a.Has("qty")) patch["qty"] = a.Qty();
+            if (a.Has("unit")) patch["unit"] = a.Unit();
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             if (await a.Get(path) is null) throw new ActionError("not-found", 404);
             await a.Merge(path, patch);
@@ -138,7 +143,7 @@ public static partial class Actions
                 ["done"] = done, ["doneBy"] = done ? a.MyName : null, ["doneAt"] = done ? now : null,
             });
             JsonNode entry = done
-                ? new JsonObject { ["name"] = it["name"]?.DeepClone(), ["qty"] = it["qty"]?.DeepClone(), ["cat"] = it["cat"]?.DeepClone(),
+                ? new JsonObject { ["name"] = it["name"]?.DeepClone(), ["qty"] = it["qty"]?.DeepClone(), ["unit"] = (string?)it["unit"] ?? "", ["cat"] = it["cat"]?.DeepClone(),
                                    ["note"] = (string?)it["note"] ?? "", ["by"] = a.MyName, ["at"] = now }
                 : Del();
             await a.Merge(b + "trips/d-" + day, new JsonObject { ["day"] = day, ["at"] = now, ["items"] = new JsonObject { [id] = entry } });
@@ -611,7 +616,11 @@ public static partial class Actions
         }
         public int Int(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 0 && d <= int.MaxValue && d == Math.Floor(d) ? (int)d : throw new ActionError("invalid-argument");
         public bool Bool(string k) => args[k] is JsonValue jv && jv.TryGetValue<bool>(out var b) ? b : throw new ActionError("invalid-argument");
-        public int Qty() => args["qty"] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 1 && d <= 999 ? (int)d : throw new ActionError("invalid-argument");
+        /// <summary>How many: more than 0 and up to 9999, kept to 2 decimal places ("1.5 kg").</summary>
+        public double Qty() => args["qty"] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) && d > 0 && d <= 9999
+            ? Math.Round(d, 2, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
+        /// <summary>The unit of an item's quantity: one of Units, or "" for none.</summary>
+        public string Unit() => args["unit"] is null ? "" : args["unit"] is JsonValue jv && jv.TryGetValue<string>(out var s) && (s == "" || Units.Contains(s)) ? s : throw new ActionError("invalid-argument");
         public string Day() => args["day"] is JsonValue jv && jv.TryGetValue<string>(out var s) && DayRx().IsMatch(s) ? s : throw new ActionError("invalid-argument");
         public string Email(string k)
         {
