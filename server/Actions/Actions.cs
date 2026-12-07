@@ -59,6 +59,11 @@ public static partial class Actions
         }).RequireAuthorization();
     }
 
+    public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_fun", "other"];
+    const int TemplatesMax = 30, TemplateItemsMax = 300;
+    /// <summary>Units an item's quantity can have (same ids as UNITS in scripts/list-logic.js).</summary>
+    public static readonly HashSet<string> Units = ["kg", "g", "l", "ml", "lb", "pack", "box", "bottle", "can", "bag", "dozen", "bunch", "loaf", "piece"];
+
     static readonly Dictionary<string, Func<Act, Task<object?>>> Handlers = new()
     {
         // ---- profile ----
@@ -105,6 +110,7 @@ public static partial class Actions
                 ["note"] = a.Text("note", 120), ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null,
                 ["createdAt"] = Now(),
             };
+            if (a.Has("unit") && a.Unit() is { Length: > 0 } unit) item["unit"] = unit;
             if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
             await a.Set(b + "items/" + id, item);
             await TellItem(a, "added", id, name);
@@ -119,10 +125,48 @@ public static partial class Actions
             if (a.Has("note")) patch["note"] = a.Text("note", 120);
             if (a.Has("cat")) patch["cat"] = a.Text("cat", 30);
             if (a.Has("qty")) patch["qty"] = a.Qty();
+            if (a.Has("unit")) patch["unit"] = a.Unit();
+            if (a.Has("repeat")) patch["repeat"] = a.Repeat();
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             if (await a.Get(path) is null) throw new ActionError("not-found", 404);
             await a.Merge(path, patch);
             return null;
+        },
+        // who can be given an item on this list: the owner and everyone who may edit it
+        ["list.people"] = async a =>
+        {
+            await a.ListBase(edit: false);
+            return new { people = await ListPeople(a, a.Id("owner"), a.Id("list")) };
+        },
+        // "Amira gets the milk": uid of one of the list's people, or null for nobody
+        ["item.assign"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var id = a.Id("id");
+            var path = b + "items/" + id;
+            var it = await a.Get(path) ?? throw new ActionError("not-found", 404);
+            if (a.IsNull("uid"))
+            {
+                await a.Merge(path, new JsonObject { ["assignee"] = Del(), ["assigneeName"] = Del() });
+                return null;
+            }
+            var uid = a.Id("uid");
+            var person = (await ListPeople(a, a.Id("owner"), a.Id("list"))).FirstOrDefault(x => x.Uid == uid) ?? throw new ActionError("not-a-member");
+            await a.Merge(path, new JsonObject { ["assignee"] = uid, ["assigneeName"] = person.Name });
+            if (uid != a.Me.Uid && (string?)it["assignee"] != uid) await TellAssigned(a, uid, id, (string?)it["name"] ?? "");
+            return null;
+        },
+        // a repeating item ticked some time ago is due again: back on the list, unticked (History keeps the tick)
+        ["item.renew"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var path = b + "items/" + a.Id("id");
+            var it = await a.Get(path) ?? throw new ActionError("not-found", 404);
+            bool done = it["done"] is JsonValue d && d.TryGetValue<bool>(out var dv) && dv;
+            // only the tick the phone saw: if someone ticked or unticked it since, leave it
+            if (!done || string.IsNullOrEmpty((string?)it["repeat"]) || (double?)it["doneAt"] != a.Num("doneAt")) return new { renewed = false };
+            await a.Merge(path, new JsonObject { ["done"] = false, ["doneBy"] = null, ["doneAt"] = null });
+            return new { renewed = true };
         },
         // ticking also files the item in History under that day ("day" is the person's own calendar day)
         ["item.tick"] = async a =>
@@ -138,7 +182,7 @@ public static partial class Actions
                 ["done"] = done, ["doneBy"] = done ? a.MyName : null, ["doneAt"] = done ? now : null,
             });
             JsonNode entry = done
-                ? new JsonObject { ["name"] = it["name"]?.DeepClone(), ["qty"] = it["qty"]?.DeepClone(), ["cat"] = it["cat"]?.DeepClone(),
+                ? new JsonObject { ["name"] = it["name"]?.DeepClone(), ["qty"] = it["qty"]?.DeepClone(), ["unit"] = (string?)it["unit"] ?? "", ["cat"] = it["cat"]?.DeepClone(),
                                    ["note"] = (string?)it["note"] ?? "", ["by"] = a.MyName, ["at"] = now }
                 : Del();
             await a.Merge(b + "trips/d-" + day, new JsonObject { ["day"] = day, ["at"] = now, ["items"] = new JsonObject { [id] = entry } });
@@ -178,7 +222,7 @@ public static partial class Actions
             if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
             await a.Set(b + "items/" + id, new JsonObject
             {
-                ["name"] = name, ["amount"] = amount, ["note"] = a.Text("note", 120), ["qty"] = 1, ["cat"] = "other",
+                ["name"] = name, ["amount"] = amount, ["note"] = a.Text("note", 120), ["qty"] = 1, ["cat"] = a.Has("cat") ? a.BudgetCat() : "other",
                 ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = Now(),
             });
             await TellItem(a, "added", id, $"{name} ({FormatAmount(amount)})");
@@ -191,6 +235,18 @@ public static partial class Actions
             var patch = new JsonObject();
             if (a.Has("name")) patch["name"] = a.Text("name", 120, required: true);
             if (a.Has("amount")) patch["amount"] = a.Amount("amount");
+            if (a.Has("cat")) patch["cat"] = a.BudgetCat();
+            // who paid: one of the budget's people (owner or editors), or null for whoever added it
+            if (a.Has("paidBy"))
+            {
+                if (a.IsNull("paidBy")) { patch["paidBy"] = Del(); patch["paidByUid"] = Del(); }
+                else
+                {
+                    var puid = a.Id("paidBy");
+                    var person = (await ListPeople(a, a.Id("owner"), a.Id("list"))).FirstOrDefault(x => x.Uid == puid) ?? throw new ActionError("not-a-member");
+                    patch["paidBy"] = person.Name; patch["paidByUid"] = puid;
+                }
+            }
             if (a.Has("note")) patch["note"] = a.Text("note", 120);
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             if (await a.Get(path) is null) throw new ActionError("not-found", 404);
@@ -212,7 +268,8 @@ public static partial class Actions
             {
                 double amt = (double?)it["amount"] ?? 0; total += amt;
                 long at = (long?)it["createdAt"] ?? now; from = Math.Min(from, at);
-                kept[id] = new JsonObject { ["name"] = it["name"]?.DeepClone(), ["amount"] = amt, ["note"] = (string?)it["note"] ?? "", ["by"] = it["addedBy"]?.DeepClone(), ["at"] = at };
+                kept[id] = new JsonObject { ["name"] = it["name"]?.DeepClone(), ["amount"] = amt, ["note"] = (string?)it["note"] ?? "", ["by"] = it["addedBy"]?.DeepClone(), ["at"] = at,
+                                            ["cat"] = (string?)it["cat"] ?? "other", ["paidBy"] = (string?)it["paidBy"] ?? (string?)it["addedBy"] };
             }
             // the app names the period (so it can show it at once); without a name it is named by the time
             var pid = a.Has("id") ? a.Id("id") : now.ToString();
@@ -236,6 +293,55 @@ public static partial class Actions
             await CheckListName(a, (string)data["name"]!, id);
             data["createdAt"] = Now(); data["createdBy"] = a.MyName;
             await a.Set(path, data);
+            // started from one of my templates: its items go straight in
+            if (a.Has("template") && !a.IsNull("template"))
+            {
+                var tpl = (await a.Get($"users/{a.Me.Uid}/templates/all"))?["t"]?[a.Id("template")] as JsonObject ?? throw new ActionError("not-found", 404);
+                long now = Now(); int n = 0;
+                foreach (var x in (tpl["items"] as JsonArray ?? []).OfType<JsonObject>().Take(TemplateItemsMax))
+                {
+                    var item = new JsonObject
+                    {
+                        ["name"] = (string?)x["name"] ?? "Item", ["qty"] = x["qty"]?.DeepClone() ?? 1, ["cat"] = (string?)x["cat"] ?? "other",
+                        ["note"] = (string?)x["note"] ?? "", ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = now,
+                    };
+                    if (x["unit"] is JsonValue u && Units.Contains((string?)u ?? "")) item["unit"] = (string?)u;
+                    if (x["repeat"] is JsonValue r && (string?)r is "day" or "week" or "2weeks" or "month") item["repeat"] = (string?)r;
+                    await a.Set($"ulists/{a.Me.Uid}/lists/{id}/items/t{now:x}{n++:x3}", item);
+                }
+            }
+            return null;
+        },
+        // ---- templates: a list's items kept to start new lists from (users/{me}/templates/all) ----
+        ["template.save"] = async a =>
+        {
+            var b = await a.ListBase(edit: false);
+            var lid = a.Id("list"); var tid = a.Id("id");
+            var name = a.Text("name", 40, required: true);
+            var l = await a.Get(a.ListDocPath());
+            var type = (string?)l?["type"] ?? "shopping";
+            if (type is "notes" or "budget") throw new ActionError("invalid-argument");
+            var items = new JsonArray();
+            foreach (var (_, d) in (await a.Store.ListAsync(b + "items")).OrderBy(x => (double?)x.Data["createdAt"] ?? 0).Take(TemplateItemsMax))
+            {
+                var x = new JsonObject { ["name"] = (string?)d["name"] ?? "", ["qty"] = d["qty"]?.DeepClone() ?? 1, ["cat"] = (string?)d["cat"] ?? "other", ["note"] = (string?)d["note"] ?? "" };
+                if (!string.IsNullOrEmpty((string?)d["unit"])) x["unit"] = (string?)d["unit"];
+                if (!string.IsNullOrEmpty((string?)d["repeat"])) x["repeat"] = (string?)d["repeat"];
+                items.Add(x);
+            }
+            if (items.Count == 0) throw new ActionError("empty");
+            var path = $"users/{a.Me.Uid}/templates/all";
+            var cur = (await a.Get(path))?["t"] as JsonObject;
+            if (cur is not null && cur[tid] is null && cur.Count >= TemplatesMax) throw new ActionError("too-many");
+            await a.Merge(path, new JsonObject { ["t"] = new JsonObject { [tid] = new JsonObject
+            {
+                ["name"] = name, ["emoji"] = (string?)l?["emoji"] ?? "🛒", ["type"] = type, ["items"] = items, ["at"] = Now(),
+            } } });
+            return new { n = items.Count };
+        },
+        ["template.delete"] = async a =>
+        {
+            await a.Merge($"users/{a.Me.Uid}/templates/all", new JsonObject { ["t"] = new JsonObject { [a.Id("id")] = Del() } });
             return null;
         },
         ["list.update"] = async a =>
@@ -480,6 +586,18 @@ public static partial class Actions
         },
     };
 
+    public sealed record Person(string Uid, string Name);
+    /// <summary>The owner of a list and everyone who may edit it, owner first.</summary>
+    static async Task<List<Person>> ListPeople(Act a, string owner, string lid)
+    {
+        var prof = await a.Get($"users/{owner}");
+        var ownerName = (string?)prof?["name"] ?? (owner == a.Me.Uid ? a.MyName : "");
+        var people = new List<Person> { new(owner, ownerName) };
+        foreach (var (fid, acc) in prof?["access"] as JsonObject ?? [])
+            if (IdRx().IsMatch(fid) && fid != owner && (string?)acc?[lid] == "edit")
+                people.Add(new(fid, (string?)prof?["members"]?[fid] ?? (string?)prof?["family"]?[fid] ?? ""));
+        return people;
+    }
     public static bool IsArchived(JsonObject? list) => list?["archived"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
 
     // a deleted list is taken out of everyone's access and invites
@@ -615,6 +733,7 @@ public static partial class Actions
         public List<string> Changed { get; } = [];
 
         public bool Has(string k) => args.ContainsKey(k);
+        public bool IsNull(string k) => args[k] is null;
         public string Text(string k, int max, bool required = false)
         {
             var v = args[k] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s.Trim() : (args[k] is null ? "" : throw new ActionError("invalid-argument"));
@@ -634,7 +753,16 @@ public static partial class Actions
         }
         public int Int(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 0 && d <= int.MaxValue && d == Math.Floor(d) ? (int)d : throw new ActionError("invalid-argument");
         public bool Bool(string k) => args[k] is JsonValue jv && jv.TryGetValue<bool>(out var b) ? b : throw new ActionError("invalid-argument");
-        public int Qty() => args["qty"] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 1 && d <= 999 ? (int)d : throw new ActionError("invalid-argument");
+        /// <summary>How many: more than 0 and up to 9999, kept to 2 decimal places ("1.5 kg").</summary>
+        public double Qty() => args["qty"] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) && d > 0 && d <= 9999
+            ? Math.Round(d, 2, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
+        /// <summary>A budget entry's spending category (same ids as TYPES.budget.cats in scripts/list-types.js).</summary>
+        public string BudgetCat() => args["cat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && BudgetCats.Contains(s) ? s : throw new ActionError("invalid-argument");
+        /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month.</summary>
+        public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && s is "" or "day" or "week" or "2weeks" or "month" ? s : throw new ActionError("invalid-argument");
+        public double Num(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : throw new ActionError("invalid-argument");
+        /// <summary>The unit of an item's quantity: one of Units, or "" for none.</summary>
+        public string Unit() => args["unit"] is null ? "" : args["unit"] is JsonValue jv && jv.TryGetValue<string>(out var s) && (s == "" || Units.Contains(s)) ? s : throw new ActionError("invalid-argument");
         public string Day() => args["day"] is JsonValue jv && jv.TryGetValue<string>(out var s) && DayRx().IsMatch(s) ? s : throw new ActionError("invalid-argument");
         public string Email(string k)
         {

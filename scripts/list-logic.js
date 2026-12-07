@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=94";
-import { TYPES } from "./list-types.js?v=94";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=95";
+import { TYPES } from "./list-types.js?v=95";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -31,20 +31,168 @@ export const KEYWORDS = {
   baby:'diaper diapers nappies wipes formula baby',
 };
 
-// ---- adding an item: "2 milk - full fat" → {name:'Milk', qty:2, note:'full fat'} ----
+// ---- units: "2 kg rice", "rice 500g", "1.5 L milk" ----
+// each unit has one id that is stored on the item; the words people type for it (English and Arabic) map to that id
+export const UNITS = {
+  kg:['kg','kgs','kilo','kilos','kilogram','kilograms','كيلو','كغ','كجم','كيلوغرام','كيلوجرام','كيلوغرامات'],
+  g:['g','gr','gm','gram','grams','gramme','grammes','غ','غرام','جرام','غم','جم','غرامات'],
+  l:['l','litre','litres','liter','liters','ltr','لتر','ليتر','لترات'],
+  ml:['ml','مل','ملل'],
+  lb:['lb','lbs','pound','pounds','رطل'],
+  pack:['pack','packs','packet','packets','pkt','باكيت','باكيتات','عبوة','عبوات'],
+  box:['box','boxes','علبة','علب'],
+  bottle:['bottle','bottles','زجاجة','زجاجات','قنينة','قناني'],
+  can:['can','cans','tin','tins','تنكة'],
+  bag:['bag','bags','كيس','أكياس','اكياس'],
+  dozen:['dozen','dozens','doz','دزينة','درزن'],
+  bunch:['bunch','bunches','ربطة','ربطات','حزمة'],
+  loaf:['loaf','loaves','رغيف','أرغفة'],
+  piece:['pc','pcs','piece','pieces','حبة','حبات'],
+};
+export const UNIT_IDS = Object.keys(UNITS);
+const UNIT_OF = new Map(Object.entries(UNITS).flatMap(([id,words])=>words.map(w=>[w.toLowerCase(),id])));
+const UNIT_RX = [...UNIT_OF.keys()].sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+// units with small steps: + and − change these by 100 (grams, millilitres) instead of 1
+export const qtyStep = unit => (unit==='g' || unit==='ml') ? 100 : 1;
+export const QTY_MAX = 9999;
+export const roundQty = q => Math.round(q*100)/100;
+// "1,5" or "1.5" → 1.5 (Arabic decimal comma too)
+const num = s => roundQty(+String(s).replace(/[,٫]/,'.'));
+
+// ---- adding an item: "2 milk - full fat" → {name:'Milk', qty:2, unit:'', note:'full fat'} ----
 export function parseItemText(raw){
   let text = normDigits(raw).trim(); if(!text) return null;
   let note = '';
   const dm = text.match(/^(.+?)\s+[-–—]\s+(.+)$/);
   if (dm){ text = dm[1].trim(); note = dm[2].trim().slice(0,120); }
-  let qty = 1;
-  const m = text.match(/^(\d+)\s*[x×]?\s+(.+)$/i) || text.match(/^(.+?)\s+[x×]?\s*(\d+)$/i);
-  if (m){ if (/^\d+$/.test(m[1])){ qty=+m[1]; text=m[2]; } else { text=m[1]; qty=+m[2]; } }
+  let qty = 1, unit = '';
+  const N = '(\\d+(?:[.,٫]\\d+)?)';
+  // with a unit: "2 kg rice", "2kg rice", "rice 2 kg", "rice 2kg"
+  const u = text.match(new RegExp('^'+N+'\\s*('+UNIT_RX+')\\.?\\s+(?:of\\s+)?(.+)$','iu')) || text.match(new RegExp('^(.+?)\\s+'+N+'\\s*('+UNIT_RX+')\\.?$','iu'));
+  const m = !u && (text.match(/^(\d+)\s*[x×]?\s+(.+)$/i) || text.match(/^(.+?)\s+[x×]?\s*(\d+)$/i));
+  if (u){
+    if (/^\d/.test(u[1]) && UNIT_OF.has(u[2].toLowerCase())){ qty=num(u[1]); unit=UNIT_OF.get(u[2].toLowerCase()); text=u[3]; }
+    else { text=u[1]; qty=num(u[2]); unit=UNIT_OF.get(u[3].toLowerCase()); }
+    if (!(qty>0)) { qty=1; unit=''; }
+  }
+  else if (m){ if (/^\d+$/.test(m[1])){ qty=+m[1]; text=m[2]; } else { text=m[1]; qty=+m[2]; } }
+  qty = Math.min(qty, QTY_MAX);
   text = text.charAt(0).toUpperCase()+text.slice(1);
-  return {name:text, qty, note};
+  return {name:text, qty, unit, note};
 }
+// what to show for an item's amount: "2 kg", "500 g", "×3" (no unit), '' for a single item with no unit
+// label(unitId, qty) gives the unit's word in the person's language
+export function fmtQty(it, label, lang){
+  const q = +it.qty || 1;
+  const n = q.toLocaleString(lang==='ar'?'ar':'en', {maximumFractionDigits:2});
+  if (it.unit) return n+' '+label(it.unit, q);
+  return q>1 ? '×'+n : '';
+}
+// typing an item back in the same form it was parsed from (History "add again")
+export function itemText(it){
+  const u = it.unit && UNITS[it.unit] ? ' '+UNITS[it.unit][0] : '';
+  return ((it.qty>1 || u) ? it.qty+u+' ' : '')+it.name+(it.note?' - '+it.note:'');
+}
+// ---- budgets: spending by category and who paid what ----
+// one fixed colour per category, so a category keeps its colour whatever else is spent (light, dark)
+export const BUDGET_COLORS = {
+  b_food:['#257de0','#338ced'], b_dining:['#f47230','#e76624'], b_transport:['#00b894','#00a888'], b_bills:['#f2a600','#d28e05'],
+  b_home:['#ee7fac','#e24d8b'], b_health:['#008a17','#0aac23'], b_shopping:['#6a4ce2','#9887ef'], b_fun:['#ec4647','#eb6263'], other:['#8a8f98','#7b8089'],
+};
+// money spent per category (money back is left out), biggest first, with the share of the total
+export function spendByCat(entries){
+  const by = new Map();
+  for (const e of entries){ const a = +e.amount||0; if (a <= 0) continue; const c = BUDGET_COLORS[e.cat] ? e.cat : 'other'; by.set(c, (by.get(c)||0) + a); }
+  const total = [...by.values()].reduce((s,v)=>s+v, 0);
+  return [...by].map(([cat, amount]) => ({cat, amount:Math.round(amount*100)/100, pct: total ? Math.round(amount/total*1000)/10 : 0})).sort((a,b)=>b.amount-a.amount);
+}
+// who paid how much, an equal share for each person, and the fewest payments that settle it
+// people: [{uid, name}] (everyone sharing the budget); payer of an entry: its paidBy name, else who added it
+export function splitBudget(entries, people){
+  const names = people.map(p=>p.name);
+  const paid = new Map(names.map(n=>[n,0]));
+  for (const e of entries){ const who = e.paidBy || e.addedBy || ''; if (!who) continue; paid.set(who, (paid.get(who)||0) + (+e.amount||0)); }
+  const total = [...paid.values()].reduce((s,v)=>s+v, 0), share = paid.size ? total/paid.size : 0;
+  const rows = [...paid].map(([name, p]) => ({name, paid:Math.round(p*100)/100, balance:Math.round((p-share)*100)/100}));
+  const owe = rows.filter(r=>r.balance<-0.004).map(r=>({...r, left:-r.balance})).sort((a,b)=>b.left-a.left);
+  const get = rows.filter(r=>r.balance>0.004).map(r=>({...r, left:r.balance})).sort((a,b)=>b.left-a.left);
+  const moves = [];
+  for (const o of owe){
+    for (const g of get){
+      if (o.left < 0.005) break; if (g.left < 0.005) continue;
+      const x = Math.min(o.left, g.left); o.left -= x; g.left -= x;
+      moves.push({from:o.name, to:g.name, amount:Math.round(x*100)/100});
+    }
+  }
+  return {total:Math.round(total*100)/100, share:Math.round(share*100)/100, rows, moves};
+}
+
+// ---- recipe → shopping items: one ingredient per line ----
+// kitchen measures stay in the note ("2 cups"); shop units (kg, g, L, ml…) become the item's amount
+const KITCHEN = ['cups','cup','tablespoons','tablespoon','tbsp','tbs','teaspoons','teaspoon','tsp','pinch','pinches','handful','handfuls','cloves','clove','slices','slice','sprigs','sprig','dash',
+  'كوب','أكواب','اكواب','ملعقة كبيرة','ملاعق كبيرة','ملعقة صغيرة','ملاعق صغيرة','ملعقة','ملاعق','رشة','حفنة','فص','فصوص','شريحة','شرائح'];
+const KITCHEN_RX = new RegExp('^(?:((?:\\d+\\s+)?\\d+(?:[.,/]\\d+)?|[½¼¾⅓⅔])\\s*)?('+KITCHEN.map(w=>w.replace(/ /g,'\\s+')).join('|')+')\\.?\\s+(?:of\\s+)?(.+)$','iu');
+const FRACTIONS = {'½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3'};
+// lines that start or end the ingredients part
+const RECIPE_HEAD = /^(ingredients?|for the [\w\s]+|المكونات|المقادير)\s*:?$/i;
+const RECIPE_STOP = /^(method|directions?|instructions?|steps?|preparation|how to make|الطريقة|طريقة التحضير|التحضير|الخطوات)(?=[\s:.]|$)/i;
+export function parseRecipe(raw){
+  const out = [], seen = new Set();
+  let lines = normDigits(String(raw||'')).split(/\r?\n/);
+  // a recipe with an "Ingredients" heading: what comes before it is the title and the story
+  const head = lines.findIndex(l => RECIPE_HEAD.test(l.trim()));
+  if (head > 0) lines = lines.slice(head);
+  for (let line of lines){
+    line = line.replace(/[\u200e\u200f]/g,'').trim();
+    if (!line) continue;
+    if (RECIPE_STOP.test(line)) break;
+    if (RECIPE_HEAD.test(line) || /:$/.test(line)) continue;
+    line = line.replace(/^([-*•·▪◦–—]|\d+[.)])\s+/, '').replace(/^\[\s?[x ]?\]\s*/i,'').trim();
+    for (const [k,v] of Object.entries(FRACTIONS)) line = line.replace(k, v);
+    if (!line || line.length > 120) continue;
+    // "salt and pepper to taste", "(optional)": what follows the name goes in the note
+    let note = '';
+    const extra = line.match(/^(.+?)\s*(?:[,،]\s*|\s+\(|\s+[-–—]\s+)(.+?)\)?$/);
+    if (extra){ line = extra[1].trim(); note = extra[2].trim(); }
+    line = line.replace(/\s+(to taste|as needed|optional)$/i, m => { note = (note ? note+', ' : '') + m.trim(); return ''; });
+    let it;
+    const k = line.match(KITCHEN_RX);
+    if (k){
+      const name = k[3].trim();
+      it = {name:name.charAt(0).toUpperCase()+name.slice(1), qty:1, unit:'', note:[(k[1] ? k[1]+' ' : '')+k[2], note].filter(Boolean).join(', ')};
+    } else {
+      // "1/2 onion" → one onion; "2 1/2 kg" → 2.5 kg
+      line = line.replace(/^(\d+)\s+(\d+)\/(\d+)/, (_,a,b,c)=>String(+a + b/c)).replace(/^(\d+)\/(\d+)/, (_,a,b)=>String(Math.max(1, Math.round(a/b*100)/100)));
+      it = parseItemText(line); if (!it) continue;
+      if (note) it.note = (it.note ? it.note+', ' : '') + note;
+    }
+    it.note = it.note.slice(0,120);
+    const key = it.name.toLowerCase();
+    if (!it.name || seen.has(key)) continue;
+    seen.add(key); out.push(it);
+  }
+  return out.slice(0, 60);
+}
+
+// ---- repeating items: ticked, they wait, then come back on their own ----
+export const REPEATS = ['day', 'week', '2weeks', 'month'];
+// the start of the day a repeating item ticked at doneAt comes back (local time)
+export function repeatDue(doneAt, repeat){
+  const d = new Date(doneAt); d.setHours(0,0,0,0);
+  if (repeat==='day') d.setDate(d.getDate()+1);
+  else if (repeat==='week') d.setDate(d.getDate()+7);
+  else if (repeat==='2weeks') d.setDate(d.getDate()+14);
+  else if (repeat==='month'){ const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); }
+  else return null;
+  return d.getTime();
+}
+// a ticked repeating item waiting to come back
+export const repeatWaiting = (it, now) => !!(it.done && it.repeat && it.doneAt && REPEATS.includes(it.repeat) && now < repeatDue(it.doneAt, it.repeat));
+// a ticked repeating item whose day has come
+export const repeatIsDue = (it, now) => !!(it.done && it.repeat && it.doneAt && REPEATS.includes(it.repeat) && now >= repeatDue(it.doneAt, it.repeat));
+
 // an item with the same name that is not ticked yet (adding it again raises its quantity)
-export const findOpenDuplicate = (items, name) => [...items].find(i=>!i.done && i.name.toLowerCase()===name.toLowerCase());
+export const findOpenDuplicate = (items, name, unit) => [...items].find(i=>!i.done && i.name.toLowerCase()===name.toLowerCase() && (unit===undefined || (i.unit||'')===(unit||'')));
 
 // ---- guessing the section of an item ----
 // Arabic: match a word that starts with the keyword, with or without "ال" (or "وال", "بال", "لال").

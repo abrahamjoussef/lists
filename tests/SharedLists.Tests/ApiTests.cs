@@ -252,6 +252,81 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Items_can_have_a_unit_and_part_quantities()
+    {
+        var p = await Register(name: "Dana");
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "r1", name = "Rice", qty = 1.5, unit = "kg", cat = "pantry" }));
+        var it = (await Read(p, $"ulists/{p.Uid}/items/r1"))!;
+        Assert.Equal(1.5, (double)it["qty"]!); Assert.Equal("kg", (string)it["unit"]!);
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "r1", qty = 500, unit = "g" }));
+        it = (await Read(p, $"ulists/{p.Uid}/items/r1"))!;
+        Assert.Equal(500, (double)it["qty"]!); Assert.Equal("g", (string)it["unit"]!);
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "r1", done = true, day = "2026-12-07" }));
+        Assert.Equal("g", (string)(await Read(p, $"ulists/{p.Uid}/trips/d-2026-12-07"))!["items"]!["r1"]!["unit"]!);
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "r1", unit = "" }));
+        Assert.Equal("", (string)(await Read(p, $"ulists/{p.Uid}/items/r1"))!["unit"]!);
+        // a plain item has no unit field at all
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "m1", name = "Milk", qty = 1 }));
+        Assert.Null((await Read(p, $"ulists/{p.Uid}/items/m1"))!["unit"]);
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "x1", name = "x", qty = 1, unit = "barrel" })));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "x2", name = "x", qty = 10000 })));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.add", new { owner = p.Uid, list = "main", id = "x3", name = "x", qty = -1 })));
+    }
+
+    [Fact]
+    public async Task A_repeating_item_comes_back_unticked_and_History_keeps_the_tick()
+    {
+        var p = await Register(name: "Dana");
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "m1", name = "Milk", qty = 1 }));
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = "week" }));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = "yearly" })));
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "m1", done = true, day = "2026-12-07" }));
+        var doneAt = (double)(await Read(p, $"ulists/{p.Uid}/items/m1"))!["doneAt"]!;
+        // a stale tick time changes nothing
+        var r = await Ok(Act(p, "item.renew", new { owner = p.Uid, list = "main", id = "m1", doneAt = doneAt - 5 }));
+        Assert.False((bool)r["result"]!["renewed"]!);
+        r = await Ok(Act(p, "item.renew", new { owner = p.Uid, list = "main", id = "m1", doneAt }));
+        Assert.True((bool)r["result"]!["renewed"]!);
+        var it = (await Read(p, $"ulists/{p.Uid}/items/m1"))!;
+        Assert.False((bool)it["done"]!); Assert.Equal("week", (string)it["repeat"]!);
+        Assert.Equal("Milk", (string)(await Read(p, $"ulists/{p.Uid}/trips/d-2026-12-07"))!["items"]!["m1"]!["name"]!);
+        // an item that doesn't repeat is not renewed
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "b1", name = "Bread", qty = 1 }));
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "b1", done = true, day = "2026-12-07" }));
+        var bAt = (double)(await Read(p, $"ulists/{p.Uid}/items/b1"))!["doneAt"]!;
+        Assert.False((bool)(await Ok(Act(p, "item.renew", new { owner = p.Uid, list = "main", id = "b1", doneAt = bAt })))["result"]!["renewed"]!);
+    }
+
+    [Fact]
+    public async Task A_list_saved_as_a_template_starts_a_new_list_with_its_items()
+    {
+        var p = await Register(name: "Dana");
+        await Ok(Act(p, "list.create", new { id = "pk", name = "Beach trip", emoji = "🧳", type = "packing" }));
+        Assert.Equal("empty", await Code(await Act(p, "template.save", new { owner = p.Uid, list = "pk", id = "t1", name = "Beach" })));
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "pk", id = "a", name = "Sunscreen", qty = 2, cat = "other" }));
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "pk", id = "b", name = "Water", qty = 3, unit = "bottle", cat = "other" }));
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "pk", id = "b", done = true, day = "2026-12-07" }));
+        var r = await Ok(Act(p, "template.save", new { owner = p.Uid, list = "pk", id = "t1", name = "Beach" }));
+        Assert.Equal(2, (int)r["result"]!["n"]!);
+        var tpl = (await Read(p, $"users/{p.Uid}/templates/all"))!["t"]!["t1"]!;
+        Assert.Equal("Beach", (string)tpl["name"]!); Assert.Equal("packing", (string)tpl["type"]!);
+
+        await Ok(Act(p, "list.create", new { id = "pk2", name = "Beach again", emoji = "🧳", type = "packing", template = "t1" }));
+        var docs = (await (await p.Http.GetAsync("/api/docs?collection=" + Uri.EscapeDataString($"ulists/{p.Uid}/lists/pk2/items"))).Content.ReadFromJsonAsync<JsonObject>())!["docs"]!.AsArray();
+        var copied = docs.Select(d => d!["data"]!).ToList();
+        Assert.Equal(["Sunscreen", "Water"], copied.Select(d => (string)d["name"]!).Order().ToArray());
+        var water = copied.First(d => (string)d["name"]! == "Water");
+        Assert.Equal("bottle", (string)water["unit"]!); Assert.Equal(3, (double)water["qty"]!); Assert.False((bool)water["done"]!);
+        var other = await Register(name: "Omar");
+        // someone else can't read my templates
+        Assert.NotEqual(HttpStatusCode.OK, (await other.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString($"users/{p.Uid}/templates/all"))).StatusCode);
+
+        await Ok(Act(p, "template.delete", new { id = "t1" }));
+        Assert.Null((await Read(p, $"users/{p.Uid}/templates/all"))!["t"]!["t1"]);
+        Assert.Equal("not-found", await Code(await Act(p, "list.create", new { id = "pk3", name = "Third", type = "packing", template = "t1" })));
+    }
+
+    [Fact]
     public async Task Actions_check_their_input()
     {
         var p = await Register();

@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseItemText, findOpenDuplicate, guessCat, guessShopCat, guessTypeCat,
+  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
@@ -11,41 +11,137 @@ import {
 } from '../scripts/list-logic.js';
 import { TYPES } from '../scripts/list-types.js';
 
+describe('units: "2 kg rice"', () => {
+  test('a unit before or after the name', () => {
+    assert.deepEqual(parseItemText('2 kg rice'), {name:'Rice', qty:2, unit:'kg', note:''});
+    assert.deepEqual(parseItemText('2kg rice'), {name:'Rice', qty:2, unit:'kg', note:''});
+    assert.deepEqual(parseItemText('rice 2kg'), {name:'Rice', qty:2, unit:'kg', note:''});
+    assert.deepEqual(parseItemText('milk 1.5 L'), {name:'Milk', qty:1.5, unit:'l', note:''});
+    assert.deepEqual(parseItemText('rice 1,5 kg'), {name:'Rice', qty:1.5, unit:'kg', note:''});
+  });
+  test('word forms and "of"', () => {
+    assert.deepEqual(parseItemText('2 bottles of water'), {name:'Water', qty:2, unit:'bottle', note:''});
+    assert.deepEqual(parseItemText('500 grams cheese - feta'), {name:'Cheese', qty:500, unit:'g', note:'feta'});
+  });
+  test('Arabic units and digits', () => {
+    assert.deepEqual(parseItemText('٢ كيلو رز'), {name:'رز', qty:2, unit:'kg', note:''});
+    assert.deepEqual(parseItemText('حليب ١ لتر'), {name:'حليب', qty:1, unit:'l', note:''});
+  });
+  test('a word that only starts like a unit is the name', () => {
+    assert.deepEqual(parseItemText('2 grapes'), {name:'Grapes', qty:2, unit:'', note:''});
+    assert.deepEqual(parseItemText('3 lemons'), {name:'Lemons', qty:3, unit:'', note:''});
+    assert.deepEqual(parseItemText('2 boxers'), {name:'Boxers', qty:2, unit:'', note:''});
+  });
+  test('showing the amount', () => {
+    const label = (u,q) => u+(q!==1?'s':'');
+    assert.equal(fmtQty({qty:2, unit:'kg'}, label, 'en'), '2 kgs');
+    assert.equal(fmtQty({qty:1.5, unit:'l'}, label, 'en'), '1.5 ls');
+    assert.equal(fmtQty({qty:3, unit:''}, label, 'en'), '×3');
+    assert.equal(fmtQty({qty:1, unit:''}, label, 'en'), '');
+  });
+  test('typing an item back gives the same item', () => {
+    for (const s of ['2 kg rice', '3 eggs', 'milk - full fat', '500 g cheese'])
+      assert.deepEqual(parseItemText(itemText(parseItemText(s))), parseItemText(s));
+  });
+  test('+ and − steps', () => { assert.equal(qtyStep('g'), 100); assert.equal(qtyStep('kg'), 1); assert.equal(qtyStep(''), 1); });
+  test('the same name with another unit is not a duplicate', () => {
+    const items = [{name:'Rice', unit:'kg', done:false}];
+    assert.ok(findOpenDuplicate(items, 'rice', 'kg'));
+    assert.equal(findOpenDuplicate(items, 'rice', ''), undefined);
+    assert.ok(findOpenDuplicate(items, 'rice'));
+  });
+});
+
+describe('recipe → shopping items', () => {
+  test('one item per ingredient line; kitchen measures go in the note, shop units become the amount', () => {
+    const r = parseRecipe('Ingredients:\n- 2 cups flour\n- 200 g butter, softened\n- 3 eggs\n- 1/2 onion, chopped\n- Salt and pepper to taste\n\nMethod\n1. Mix 2 eggs');
+    assert.deepEqual(r, [
+      {name:'Flour', qty:1, unit:'', note:'2 cups'},
+      {name:'Butter', qty:200, unit:'g', note:'softened'},
+      {name:'Eggs', qty:3, unit:'', note:''},
+      {name:'Onion', qty:1, unit:'', note:'chopped'},
+      {name:'Salt and pepper', qty:1, unit:'', note:'to taste'},
+    ]);
+  });
+  test('Arabic recipes, numbered lines and repeats', () => {
+    const r = parseRecipe('المقادير:\n1. ٢ كوب أرز\n2. ملعقة كبيرة زيت\n3. ٥٠٠ غرام دجاج\n4. أرز\nالطريقة\nاطبخ');
+    assert.deepEqual(r.map(x=>[x.name, x.qty, x.unit, x.note]), [['أرز',1,'','2 كوب'], ['زيت',1,'','ملعقة كبيرة'], ['دجاج',500,'g','']]);
+  });
+  test('the title before "Ingredients" is left out; an Arabic comma starts the note', () => {
+    assert.deepEqual(parseRecipe('Pancakes\nServes 4\nIngredients\n2 eggs\nزبدة، مذابة').map(x=>[x.name, x.note]), [['Eggs',''], ['زبدة','مذابة']]);
+  });
+  test('a word that starts with a measure is a name', () => {
+    assert.deepEqual(parseRecipe('cupcake liners').map(x=>x.name), ['Cupcake liners']);
+  });
+});
+
+describe('budget categories and who paid', () => {
+  test('spending per category, biggest first; money back and unknown categories handled', () => {
+    assert.deepEqual(spendByCat([{amount:30,cat:'b_food'},{amount:10,cat:'b_fun'},{amount:-5,cat:'b_fun'},{amount:20,cat:'nope'}]),
+      [{cat:'b_food',amount:30,pct:50},{cat:'other',amount:20,pct:33.3},{cat:'b_fun',amount:10,pct:16.7}]);
+    assert.deepEqual(spendByCat([]), []);
+  });
+  test('an equal share for each person and the fewest payments to settle', () => {
+    const r = splitBudget([{amount:90,addedBy:'Ann'},{amount:30,addedBy:'Bob'},{amount:15,addedBy:'Ann',paidBy:'Bob'}], [{name:'Ann'},{name:'Bob'},{name:'Cy'}]);
+    assert.equal(r.total, 135); assert.equal(r.share, 45);
+    assert.deepEqual(r.rows.map(x=>[x.name,x.paid,x.balance]), [['Ann',90,45],['Bob',45,0],['Cy',0,-45]]);
+    assert.deepEqual(r.moves, [{from:'Cy', to:'Ann', amount:45}]);
+  });
+});
+
+describe('repeating items', () => {
+  const at = new Date(2026, 0, 31, 15, 0).getTime();
+  test('they come back at the start of the day after the period', () => {
+    assert.equal(repeatDue(at, 'day'), new Date(2026, 1, 1).getTime());
+    assert.equal(repeatDue(at, 'week'), new Date(2026, 1, 7).getTime());
+    assert.equal(repeatDue(at, '2weeks'), new Date(2026, 1, 14).getTime());
+    assert.equal(repeatDue(at, 'month'), new Date(2026, 1, 28).getTime());   // 31 Jan → 28 Feb
+    assert.equal(repeatDue(at, ''), null);
+  });
+  test('waiting and due', () => {
+    const it = {done:true, repeat:'week', doneAt:at};
+    assert.ok(repeatWaiting(it, at + 864e5)); assert.ok(!repeatIsDue(it, at + 864e5));
+    assert.ok(repeatIsDue(it, new Date(2026, 1, 7, 0, 1).getTime())); assert.ok(!repeatWaiting(it, new Date(2026, 1, 7, 0, 1).getTime()));
+    assert.ok(!repeatIsDue({done:false, repeat:'week', doneAt:at}, at + 30*864e5));
+    assert.ok(!repeatIsDue({done:true, repeat:'', doneAt:at}, at + 30*864e5));
+  });
+});
+
 describe('parseItemText: turning what was typed into an item', () => {
   test('a plain name gets quantity 1 and a capital letter', () => {
-    assert.deepEqual(parseItemText('milk'), {name:'Milk', qty:1, note:''});
+    assert.deepEqual(parseItemText('milk'), {name:'Milk', qty:1, unit:'', note:''});
   });
   test('empty or blank input gives nothing', () => {
     assert.equal(parseItemText(''), null);
     assert.equal(parseItemText('   '), null);
   });
   test('quantity before the name', () => {
-    assert.deepEqual(parseItemText('3 eggs'), {name:'Eggs', qty:3, note:''});
-    assert.deepEqual(parseItemText('3x eggs'), {name:'Eggs', qty:3, note:''});
-    assert.deepEqual(parseItemText('3 × eggs'), {name:'Eggs', qty:3, note:''});
+    assert.deepEqual(parseItemText('3 eggs'), {name:'Eggs', qty:3, unit:'', note:''});
+    assert.deepEqual(parseItemText('3x eggs'), {name:'Eggs', qty:3, unit:'', note:''});
+    assert.deepEqual(parseItemText('3 × eggs'), {name:'Eggs', qty:3, unit:'', note:''});
   });
   test('quantity after the name', () => {
-    assert.deepEqual(parseItemText('eggs 12'), {name:'Eggs', qty:12, note:''});
-    assert.deepEqual(parseItemText('eggs x12'), {name:'Eggs', qty:12, note:''});
+    assert.deepEqual(parseItemText('eggs 12'), {name:'Eggs', qty:12, unit:'', note:''});
+    assert.deepEqual(parseItemText('eggs x12'), {name:'Eggs', qty:12, unit:'', note:''});
   });
   test('a note after a dash', () => {
-    assert.deepEqual(parseItemText('2 milk - full fat'), {name:'Milk', qty:2, note:'full fat'});
-    assert.deepEqual(parseItemText('Cake – chocolate, for 12'), {name:'Cake', qty:1, note:'chocolate, for 12'});
-    assert.deepEqual(parseItemText('Rent — before the 5th'), {name:'Rent', qty:1, note:'before the 5th'});
+    assert.deepEqual(parseItemText('2 milk - full fat'), {name:'Milk', qty:2, unit:'', note:'full fat'});
+    assert.deepEqual(parseItemText('Cake – chocolate, for 12'), {name:'Cake', qty:1, unit:'', note:'chocolate, for 12'});
+    assert.deepEqual(parseItemText('Rent — before the 5th'), {name:'Rent', qty:1, unit:'', note:'before the 5th'});
   });
   test('a dash inside a word is not a note', () => {
-    assert.deepEqual(parseItemText('t-shirt'), {name:'T-shirt', qty:1, note:''});
+    assert.deepEqual(parseItemText('t-shirt'), {name:'T-shirt', qty:1, unit:'', note:''});
   });
   test('notes are cut to 120 characters', () => {
     assert.equal(parseItemText('bread - '+'a'.repeat(200)).note.length, 120);
   });
   test('Arabic and Persian digits count as numbers', () => {
-    assert.deepEqual(parseItemText('٢ خبز'), {name:'خبز', qty:2, note:''});
-    assert.deepEqual(parseItemText('خبز ۳'), {name:'خبز', qty:3, note:''});
-    assert.deepEqual(parseItemText('٢ حليب - كامل الدسم'), {name:'حليب', qty:2, note:'كامل الدسم'});
+    assert.deepEqual(parseItemText('٢ خبز'), {name:'خبز', qty:2, unit:'', note:''});
+    assert.deepEqual(parseItemText('خبز ۳'), {name:'خبز', qty:3, unit:'', note:''});
+    assert.deepEqual(parseItemText('٢ حليب - كامل الدسم'), {name:'حليب', qty:2, unit:'', note:'كامل الدسم'});
   });
   test('a name that is only a number stays as it is', () => {
-    assert.deepEqual(parseItemText('7'), {name:'7', qty:1, note:''});
+    assert.deepEqual(parseItemText('7'), {name:'7', qty:1, unit:'', note:''});
   });
 });
 

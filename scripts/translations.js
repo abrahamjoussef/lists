@@ -65,6 +65,9 @@ export const entriesCount = n => plural('entries', n);
 // "27 days left in December" (today counts), "Last day of December" on the last day
 export const daysLeftText = (n, month) => n <= 1 ? t('bLastDay', { month }) : plural('daysLeft', n).replace('{month}', month);
 
+// the word for a unit ("kg", "bottles"): units_{id} when there is more than one, unit_{id} otherwise
+export const unitLabel = (id, q) => t(q !== 1 && has('units_' + id) ? 'units_' + id : 'unit_' + id);
+
 export function setLang(l){
   try { localStorage.setItem('listsLang', l); } catch(e){}
   location.reload();

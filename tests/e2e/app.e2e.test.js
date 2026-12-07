@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=94$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=95$/);
   await close(p);
 });
 
@@ -166,6 +166,112 @@ test('ITEM-01 quantity and description are read from what you type, and items ge
   await milk.locator('.qty button', { hasText: '+' }).click();
   await p.locator('#main .item', { hasText: /milk/i }).locator('.qty span', { hasText: '3' }).waitFor();
   await close(p);
+});
+
+test('ITEM-03 units: "2 kg rice" shows 2 kg, + adds 1 kg, grams step by 100, the edit sheet changes amount and unit, History keeps it', async () => {
+  const p = await person('Maya Fares', { list: 'Groceries' });
+  await addItems(p, ['2 kg rice', 'cheese 500g']);
+  const rice = () => item(p, 'rice'), cheese = () => item(p, 'cheese');
+  assert.equal((await rice().locator('.qty span').innerText()).trim(), '2 kg');
+  await rice().locator('.qty button', { hasText: '+' }).click();
+  await rice().locator('.qty span', { hasText: '3 kg' }).waitFor();
+  await cheese().locator('.qty button', { hasText: '+' }).click();
+  await cheese().locator('.qty span', { hasText: '600 g' }).waitFor();
+  await addItems(p, ['1 kg rice']);   // the same unit adds up
+  await rice().locator('.qty span', { hasText: '4 kg' }).waitFor();
+  await rice().locator('.body').click();
+  await p.locator('#eQtyBox:not(.hidden)').waitFor();
+  assert.equal(await p.inputValue('#eQty'), '4'); assert.equal(await p.inputValue('#eUnit'), 'kg');
+  await p.fill('#eQty', '1,5'); await p.selectOption('#eUnit', 'bag'); await p.click('#eSave');
+  await rice().locator('.qty span', { hasText: '1.5 bags' }).waitFor();
+  await p.click('#mTick');
+  assert.match(await rice().locator('.badge').innerText(), /1\.5 bags/);
+  await rice().locator('.check').click(); await sleep(400);
+  await p.click('#mHist');
+  await p.locator('#main .trip summary').first().click();
+  await p.locator('#main .hrow', { hasText: 'Rice 1.5 bags' }).waitFor();
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Groceries'); await p.click('#mPlan');
+  await cheese().locator('.qty span', { hasText: '600 g' }).waitFor();   // kept on the server
+  await close(p);
+});
+
+test('REPEAT-01 a weekly item waits under Coming back once ticked, then is back on the list a week later; History keeps it', async () => {
+  const p = await person('Hala Nasser', { list: 'Groceries' });
+  await addItems(p, ['milk', 'bread']);
+  await item(p, 'milk').locator('.body').click();
+  await p.selectOption('#eRepeat', 'week'); await p.click('#eSave');
+  await item(p, 'milk').locator('.repeat', { hasText: 'Every week' }).waitFor();
+  await p.click('#mTick'); await item(p, 'milk').locator('.check').click(); await item(p, 'bread').locator('.check').click();
+  await p.locator('#main .label', { hasText: 'Coming back (1)' }).waitFor();
+  assert.match(await p.locator('.repeat-wait .item').innerText(), /Milk[\s\S]*Back /);
+  await p.click('#main .clear');   // clearing the cart leaves the repeating item
+  await p.locator('.repeat-wait .item', { hasText: 'Milk' }).waitFor(); await sleep(500);
+  // a week later
+  await p.clock.setFixedTime(new Date(Date.now() + 8 * 864e5));
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Groceries'); await p.click('#mPlan');
+  await p.locator('#main .item:not(.done)', { hasText: 'Milk' }).waitFor({ timeout: 10000 });
+  assert.equal(await p.locator('.repeat-wait').count(), 0);
+  await p.click('#mHist'); await p.locator('#main .trip summary').first().click();
+  await p.locator('#main .hrow', { hasText: 'Milk' }).waitFor();
+  await close(p);
+});
+
+test('TPL-01 save a list as a template, start a new list from it with the same items, then delete the template', async () => {
+  const p = await person('Rami Khoury');
+  await newList(p, 'Beach trip', 'packing');
+  await addItems(p, ['sunscreen', '3 bottles of water', 'towel']);
+  await p.click('#editListBtn'); await p.click('#lTplSave');
+  await p.locator('#status', { hasText: 'saved as a template' }).waitFor();
+  await openNew(p); await p.click('#newListBtn');
+  await p.locator('.tpl-pick .chip', { hasText: 'Beach trip · 3' }).click();
+  assert.equal(await p.inputValue('#lName'), 'Beach trip');
+  assert.match(await p.locator('.type-pick .chip.on').getAttribute('data-type'), /packing/);
+  await p.fill('#lName', 'Beach trip July'); await p.click('#lSave');
+  await p.locator('#listSearchBtn.on', { hasText: 'Beach trip July' }).waitFor();
+  for (const n of ['Sunscreen', 'Water', 'Towel']) await item(p, n).waitFor({ timeout: 10000 });
+  assert.equal((await item(p, 'water').locator('.qty span').innerText()).trim(), '3 bottles');
+  await openNew(p); await p.click('#newListBtn');
+  await p.locator('.tpl-pick .chip', { hasText: 'Beach trip' }).click(); await p.click('.tpl-del');
+  assert.equal(await p.locator('.tpl-pick').count(), 0);
+  await close(p);
+});
+
+test('RECIPE-01 paste a recipe: its ingredients become items, and ones you have can be left out', async () => {
+  const p = await person('Lina Odeh', { list: 'Groceries' });
+  await p.click('#recipeBtn');
+  await p.fill('#recipeText', 'Ingredients\n- 2 cups flour\n- 200 g butter, softened\n- 3 eggs\n- 1 tsp salt\nMethod\nMix it all');
+  await p.locator('#recipeList .label', { hasText: '4 found' }).waitFor();
+  await p.locator('.recipe-row', { hasText: 'Salt' }).locator('input').uncheck();
+  assert.equal(await text(p, '#recipeAdd'), 'Add 3 to the list');
+  await p.click('#recipeAdd');
+  for (const n of ['Flour', 'Butter', 'Eggs']) await item(p, n).waitFor();
+  assert.equal(await p.locator('#main .item', { hasText: 'Salt' }).count(), 0);
+  assert.match(await item(p, 'flour').innerText(), /2 cups/);
+  assert.equal((await item(p, 'butter').locator('.qty span').innerText()).trim(), '200 g');
+  // pasting several lines in the add box offers them the same way
+  await p.locator('#addInput').evaluate(el => { const d = new DataTransfer(); d.setData('text/plain', 'milk\nbread\n'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+  await p.locator('#recipeList .label', { hasText: '2 found' }).waitFor();
+  await p.click('#recipeAdd');
+  await item(p, 'bread').waitFor();
+  await close(p);
+});
+
+test('OFF-01 items added offline show at once, wait on the phone with an Offline pill, and reach the other person once back online', async () => {
+  const ann = await person('Noor Haddad', { list: 'Groceries' }), bob = await person('Faris Salem', { list: 'Mine' });
+  await share(ann, bob.email, { role: 'edit' }); await closeShare(ann);
+  await bob.reload(); await bob.locator('body.home').waitFor();
+  await bob.locator('.home-row.shared', { hasText: 'Groceries' }).locator('.home-open').click();
+  await ann.context().setOffline(true);
+  await addItems(ann, ['2 kg rice', 'milk']);
+  await item(ann, 'rice').waitFor(); await item(ann, 'milk').waitFor();
+  await ann.locator('#syncPill.off', { hasText: /Offline · \d saved on this phone/ }).waitFor();
+  await sleep(1500);
+  assert.equal(await bob.locator('#main .item', { hasText: /rice/i }).count(), 0);   // not up yet
+  await ann.context().setOffline(false);
+  await ann.locator('#syncPill').waitFor({ state: 'detached', timeout: 20000 });
+  await ann.locator('#status', { hasText: 'All changes sent' }).waitFor();
+  await item(bob, 'rice').waitFor({ timeout: 15000 }); await item(bob, 'milk').waitFor();
+  await close(ann, bob);
 });
 
 test('ITEM-02 tap an item to edit its name and description', async () => {
@@ -743,6 +849,28 @@ test('NOTIF-01 sharing a list tells the other person: the bell shows 1, the pane
   await close(sara, omar);
 });
 
+test('ASSIGN-01 give an item to someone on the list: they see "Me" on it and get a notification', async () => {
+  const ann = await person('Ann Haddad', { list: 'Groceries' }), bob = await person('Bob Saleh');
+  await share(ann, bob.email, { role: 'edit' }); await closeShare(ann);
+  await addItems(ann, ['milk']);
+  await item(ann, 'milk').locator('.body').click();
+  await ann.locator('#eWhoBox:not(.hidden)').waitFor();
+  assert.deepEqual(await ann.locator('#eWho .chip').allInnerTexts(), ['Anyone', 'Me', 'Bob Saleh']);
+  await ann.click('#eWho .chip >> text=Bob Saleh'); await ann.click('#eSave');
+  await item(ann, 'milk').locator('.assignee', { hasText: 'Bob' }).waitFor();
+  await bob.locator('#bellBtn .bell-n', { hasText: '3' }).waitFor({ timeout: 15000 });
+  await bob.click('#bellBtn');
+  await bob.locator('#inboxSheet .n-row', { hasText: 'Ann Haddad gave you Milk in 🛒 Groceries' }).waitFor();
+  await bob.locator('#inboxSheet .n-row', { hasText: 'gave you' }).click();
+  await item(bob, 'milk').locator('.assignee.mine', { hasText: 'Me' }).waitFor({ timeout: 10000 });
+  // a list nobody else edits has no "Who gets it"
+  await newList(ann, 'Just me');
+  await addItems(ann, ['tea']); await item(ann, 'tea').locator('.body').click();
+  await ann.locator('#sheet:not(.hidden)').waitFor(); await sleep(800);
+  assert.ok(await ann.locator('#eWhoBox').isHidden());
+  await close(ann, bob);
+});
+
 test('NOTIF-02 sharing a notebook says notebook, and view-only says so', async () => {
   const sara = await person('Rana Odeh'), omar = await person('Sami Zaid');
   await newNotebook(sara, 'Recipes');
@@ -890,7 +1018,7 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   // change an amount, then delete one
   await entry(p, 'Book').locator('.body').click();
   assert.equal(await text(p, '#eTitle'), 'Edit amount');
-  assert.equal(await p.locator('#eCatsBox').isVisible(), false);
+  assert.equal(await p.locator('#eCatsBox label').innerText(), 'Category');   // budgets have spending categories
   await p.fill('#eAmount', '100'); await p.click('#eSave');
   await p.evaluate(() => window.scrollTo(0, 0));   // the line under the title hides once the page is scrolled (slim header)
   await p.locator('#summary', { hasText: '277.50 SAR left' }).waitFor();
@@ -956,6 +1084,36 @@ test('BUD-02 starting a new month keeps the amounts in History with their total'
   await p.reload(); await switchList(p, 'December'); await p.click('#mHist');
   await p.locator('#main details.period').first().waitFor();
   await close(p);
+});
+
+test('BUD-07 categories with a pie chart, who paid with an even split, and export to Excel', async () => {
+  const owner = await person('Maha Saleh'), sami = await person('Sami Saleh');
+  await newBudget(owner, 'Home costs', { currency: 'SAR' });
+  await share(owner, sami.email, { role: 'edit' }); await closeShare(owner);
+  await spend(owner, 'Groceries at the supermarket', '300'); await spend(owner, 'Electricity bill', '200'); await spend(owner, 'Cinema', '100');
+  // categories are guessed from the name, and shown on each entry
+  assert.match(await entry(owner, 'Electricity').innerText(), /💡/);
+  await owner.locator('#budgetCats .cl-row').nth(2).waitFor();
+  assert.deepEqual(await owner.locator('#budgetCats .cl-row').evaluateAll(rs => rs.map(r => r.dataset.cat)), ['b_food', 'b_bills', 'b_fun']);
+  assert.match(await text(owner, '#budgetCats'), /Groceries\s*300 SAR\s*50%[\s\S]*Bills\s*200 SAR\s*33.3%[\s\S]*Fun\s*100 SAR\s*16.7%/);
+  assert.equal(await owner.locator('#budgetCats svg circle').count(), 3);
+  // change a category and who paid
+  await entry(owner, 'Cinema').locator('.body').click();
+  await owner.locator('#ePaidBox:not(.hidden)').waitFor();
+  await owner.click('#eCats .chip >> text=Eating out'); await owner.click('#ePaid .chip >> text=Sami Saleh'); await owner.click('#eSave');
+  await entry(owner, 'Cinema').locator('.paid-by', { hasText: 'paid by Sami' }).waitFor();
+  await owner.locator('#budgetCats .cl-row[data-cat="b_dining"]').waitFor();
+  // 600 between two: 300 each; Maha paid 500, Sami 100, so Sami pays Maha 200
+  await owner.locator('#budgetPaid', { hasText: 'Sami Saleh pays you 200 SAR' }).waitFor();
+  assert.match(await text(owner, '#budgetPaid'), /300 SAR each for 2 people/);
+  // the Excel file
+  const [dl] = await Promise.all([owner.waitForEvent('download'), owner.click('#exportBtn')]);
+  assert.match(dl.suggestedFilename(), /^Home costs \d{4}-\d{2}-\d{2}\.xlsx$/);
+  const fs = await import('node:fs'); const buf = fs.readFileSync(await dl.path());
+  assert.equal(buf.subarray(0, 2).toString(), 'PK');
+  const xml = buf.toString('latin1');
+  for (const w of ['Electricity bill', 'Eating out', 'Sami Saleh', 'Amount (SAR)']) assert.ok(xml.includes(w), w);
+  await close(owner, sami);
 });
 
 test('BUD-03 a shared budget: an editor adds an amount, the owner sees the new total and is told; a viewer cannot add', async () => {

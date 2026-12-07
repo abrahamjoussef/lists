@@ -172,4 +172,50 @@ public class InboxTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(bob, "inbox.clear", new { });
         Assert.Empty(await Inbox(bob));
     }
+
+    static async Task<JsonObject> Call(Person p, string name, object args)
+    {
+        var res = await p.Http.PostAsJsonAsync("/api/act/" + name, args);
+        Assert.True(res.IsSuccessStatusCode, await res.Content.ReadAsStringAsync());
+        return (await res.Content.ReadFromJsonAsync<JsonObject>()) ?? [];
+    }
+    static async Task<JsonObject?> Doc(Person p, string path)
+    {
+        var res = await p.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString(path));
+        res.EnsureSuccessStatusCode();
+        return (await res.Content.ReadFromJsonAsync<JsonObject>())!["data"] as JsonObject;
+    }
+
+    [Fact]
+    public async Task Giving_an_item_to_someone_tells_them_and_only_list_editors_can_get_one()
+    {
+        var (ann, bob) = await Shared();
+        var cara = await Register("Cara");
+        await Ok(ann, "share.add", new { email = cara.Email, role = "view", list = "l1" });
+        await Ok(ann, "inbox.clear", new { }); await Ok(bob, "inbox.clear", new { });
+        // everyone on the list can see who can be given things: the owner and the editors, not viewers
+        var people = (await Call(cara, "list.people", new { owner = ann.Uid, list = "l1" }))["result"]!["people"]!.AsArray();
+        Assert.Equal([ann.Uid, bob.Uid], people.Select(x => (string?)x!["uid"]).ToArray());
+        Assert.Equal("Bob", (string?)people[1]!["name"]);
+
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "l1", id = "i1", name = "Milk", qty = 1 });
+        await Ok(bob, "inbox.clear", new { });
+        await Ok(ann, "item.assign", new { owner = ann.Uid, list = "l1", id = "i1", uid = bob.Uid });
+        var it = (await Doc(bob, $"ulists/{ann.Uid}/lists/l1/items/i1"))!;
+        Assert.Equal(bob.Uid, (string?)it["assignee"]); Assert.Equal("Bob", (string?)it["assigneeName"]);
+        var e = Assert.Single(await Inbox(bob));
+        Assert.Equal("assigned", (string?)e["kind"]); Assert.Equal("Milk", (string?)e["names"]![0]);
+
+        // a viewer can't be given an item, and can't give one
+        var res = await ann.Http.PostAsJsonAsync("/api/act/item.assign", new { owner = ann.Uid, list = "l1", id = "i1", uid = cara.Uid });
+        Assert.Contains("not-a-member", await res.Content.ReadAsStringAsync());
+        res = await cara.Http.PostAsJsonAsync("/api/act/item.assign", new { owner = ann.Uid, list = "l1", id = "i1", uid = cara.Uid });
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+
+        // taking it for yourself tells nobody; null takes it off
+        await Ok(bob, "item.assign", new { owner = ann.Uid, list = "l1", id = "i1", uid = bob.Uid });
+        Assert.Empty(await Inbox(ann));
+        await Ok(bob, "item.assign", new { owner = ann.Uid, list = "l1", id = "i1", uid = (string?)null });
+        Assert.Null((await Doc(ann, $"ulists/{ann.Uid}/lists/l1/items/i1"))!["assignee"]);
+    }
 }
