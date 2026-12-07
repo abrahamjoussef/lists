@@ -216,6 +216,26 @@ test('REPEAT-01 a weekly item waits under Coming back once ticked, then is back 
   await close(p);
 });
 
+test('TPL-01 save a list as a template, start a new list from it with the same items, then delete the template', async () => {
+  const p = await person('Rami Khoury');
+  await newList(p, 'Beach trip', 'packing');
+  await addItems(p, ['sunscreen', '3 bottles of water', 'towel']);
+  await p.click('#editListBtn'); await p.click('#lTplSave');
+  await p.locator('#status', { hasText: 'saved as a template' }).waitFor();
+  await openNew(p); await p.click('#newListBtn');
+  await p.locator('.tpl-pick .chip', { hasText: 'Beach trip · 3' }).click();
+  assert.equal(await p.inputValue('#lName'), 'Beach trip');
+  assert.match(await p.locator('.type-pick .chip.on').getAttribute('data-type'), /packing/);
+  await p.fill('#lName', 'Beach trip July'); await p.click('#lSave');
+  await p.locator('#listSearchBtn.on', { hasText: 'Beach trip July' }).waitFor();
+  for (const n of ['Sunscreen', 'Water', 'Towel']) await item(p, n).waitFor({ timeout: 10000 });
+  assert.equal((await item(p, 'water').locator('.qty span').innerText()).trim(), '3 bottles');
+  await openNew(p); await p.click('#newListBtn');
+  await p.locator('.tpl-pick .chip', { hasText: 'Beach trip' }).click(); await p.click('.tpl-del');
+  assert.equal(await p.locator('.tpl-pick').count(), 0);
+  await close(p);
+});
+
 test('ITEM-02 tap an item to edit its name and description', async () => {
   const p = await person('Rana Aziz', { list: 'Groceries' });
   await addItems(p, ['bread']);

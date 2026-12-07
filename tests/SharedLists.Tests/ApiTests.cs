@@ -298,6 +298,35 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task A_list_saved_as_a_template_starts_a_new_list_with_its_items()
+    {
+        var p = await Register(name: "Dana");
+        await Ok(Act(p, "list.create", new { id = "pk", name = "Beach trip", emoji = "🧳", type = "packing" }));
+        Assert.Equal("empty", await Code(await Act(p, "template.save", new { owner = p.Uid, list = "pk", id = "t1", name = "Beach" })));
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "pk", id = "a", name = "Sunscreen", qty = 2, cat = "other" }));
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "pk", id = "b", name = "Water", qty = 3, unit = "bottle", cat = "other" }));
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "pk", id = "b", done = true, day = "2026-12-07" }));
+        var r = await Ok(Act(p, "template.save", new { owner = p.Uid, list = "pk", id = "t1", name = "Beach" }));
+        Assert.Equal(2, (int)r["result"]!["n"]!);
+        var tpl = (await Read(p, $"users/{p.Uid}/templates/all"))!["t"]!["t1"]!;
+        Assert.Equal("Beach", (string)tpl["name"]!); Assert.Equal("packing", (string)tpl["type"]!);
+
+        await Ok(Act(p, "list.create", new { id = "pk2", name = "Beach again", emoji = "🧳", type = "packing", template = "t1" }));
+        var docs = (await (await p.Http.GetAsync("/api/docs?collection=" + Uri.EscapeDataString($"ulists/{p.Uid}/lists/pk2/items"))).Content.ReadFromJsonAsync<JsonObject>())!["docs"]!.AsArray();
+        var copied = docs.Select(d => d!["data"]!).ToList();
+        Assert.Equal(["Sunscreen", "Water"], copied.Select(d => (string)d["name"]!).Order().ToArray());
+        var water = copied.First(d => (string)d["name"]! == "Water");
+        Assert.Equal("bottle", (string)water["unit"]!); Assert.Equal(3, (double)water["qty"]!); Assert.False((bool)water["done"]!);
+        var other = await Register(name: "Omar");
+        // someone else can't read my templates
+        Assert.NotEqual(HttpStatusCode.OK, (await other.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString($"users/{p.Uid}/templates/all"))).StatusCode);
+
+        await Ok(Act(p, "template.delete", new { id = "t1" }));
+        Assert.Null((await Read(p, $"users/{p.Uid}/templates/all"))!["t"]!["t1"]);
+        Assert.Equal("not-found", await Code(await Act(p, "list.create", new { id = "pk3", name = "Third", type = "packing", template = "t1" })));
+    }
+
+    [Fact]
     public async Task Actions_check_their_input()
     {
         var p = await Register();

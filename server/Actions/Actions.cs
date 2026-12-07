@@ -59,6 +59,7 @@ public static partial class Actions
         }).RequireAuthorization();
     }
 
+    const int TemplatesMax = 30, TemplateItemsMax = 300;
     /// <summary>Units an item's quantity can have (same ids as UNITS in scripts/list-logic.js).</summary>
     public static readonly HashSet<string> Units = ["kg", "g", "l", "ml", "lb", "pack", "box", "bottle", "can", "bag", "dozen", "bunch", "loaf", "piece"];
 
@@ -278,6 +279,55 @@ public static partial class Actions
             await CheckListName(a, (string)data["name"]!, id);
             data["createdAt"] = Now(); data["createdBy"] = a.MyName;
             await a.Set(path, data);
+            // started from one of my templates: its items go straight in
+            if (a.Has("template") && !a.IsNull("template"))
+            {
+                var tpl = (await a.Get($"users/{a.Me.Uid}/templates/all"))?["t"]?[a.Id("template")] as JsonObject ?? throw new ActionError("not-found", 404);
+                long now = Now(); int n = 0;
+                foreach (var x in (tpl["items"] as JsonArray ?? []).OfType<JsonObject>().Take(TemplateItemsMax))
+                {
+                    var item = new JsonObject
+                    {
+                        ["name"] = (string?)x["name"] ?? "Item", ["qty"] = x["qty"]?.DeepClone() ?? 1, ["cat"] = (string?)x["cat"] ?? "other",
+                        ["note"] = (string?)x["note"] ?? "", ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = now,
+                    };
+                    if (x["unit"] is JsonValue u && Units.Contains((string?)u ?? "")) item["unit"] = (string?)u;
+                    if (x["repeat"] is JsonValue r && (string?)r is "day" or "week" or "2weeks" or "month") item["repeat"] = (string?)r;
+                    await a.Set($"ulists/{a.Me.Uid}/lists/{id}/items/t{now:x}{n++:x3}", item);
+                }
+            }
+            return null;
+        },
+        // ---- templates: a list's items kept to start new lists from (users/{me}/templates/all) ----
+        ["template.save"] = async a =>
+        {
+            var b = await a.ListBase(edit: false);
+            var lid = a.Id("list"); var tid = a.Id("id");
+            var name = a.Text("name", 40, required: true);
+            var l = await a.Get(a.ListDocPath());
+            var type = (string?)l?["type"] ?? "shopping";
+            if (type is "notes" or "budget") throw new ActionError("invalid-argument");
+            var items = new JsonArray();
+            foreach (var (_, d) in (await a.Store.ListAsync(b + "items")).OrderBy(x => (double?)x.Data["createdAt"] ?? 0).Take(TemplateItemsMax))
+            {
+                var x = new JsonObject { ["name"] = (string?)d["name"] ?? "", ["qty"] = d["qty"]?.DeepClone() ?? 1, ["cat"] = (string?)d["cat"] ?? "other", ["note"] = (string?)d["note"] ?? "" };
+                if (!string.IsNullOrEmpty((string?)d["unit"])) x["unit"] = (string?)d["unit"];
+                if (!string.IsNullOrEmpty((string?)d["repeat"])) x["repeat"] = (string?)d["repeat"];
+                items.Add(x);
+            }
+            if (items.Count == 0) throw new ActionError("empty");
+            var path = $"users/{a.Me.Uid}/templates/all";
+            var cur = (await a.Get(path))?["t"] as JsonObject;
+            if (cur is not null && cur[tid] is null && cur.Count >= TemplatesMax) throw new ActionError("too-many");
+            await a.Merge(path, new JsonObject { ["t"] = new JsonObject { [tid] = new JsonObject
+            {
+                ["name"] = name, ["emoji"] = (string?)l?["emoji"] ?? "🛒", ["type"] = type, ["items"] = items, ["at"] = Now(),
+            } } });
+            return new { n = items.Count };
+        },
+        ["template.delete"] = async a =>
+        {
+            await a.Merge($"users/{a.Me.Uid}/templates/all", new JsonObject { ["t"] = new JsonObject { [a.Id("id")] = Del() } });
             return null;
         },
         ["list.update"] = async a =>

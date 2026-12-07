@@ -984,3 +984,6 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 @media (prefers-color-scheme: dark){ .meta .repeat{color:var(--green-hi)} }
 .repeat-wait .item{opacity:.75}
 .repeat-wait .item.done .name{text-decoration:none}
+/* templates */
+.list-sheet .tpl-save{width:100%;margin-top:14px}
+.list-sheet .tpl-del{background:none;border:0;color:#c0392b;font:inherit;font-size:13px;font-weight:700;padding:6px 0;cursor:pointer}

@@ -1733,6 +1733,25 @@ function renderLists(){
 // ---- create / rename / delete a list ----
 const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳'];
 let listSheet=null;
+let templates=[];   // my saved list templates [{id, name, emoji, type, n}]
+// keep a list's items as a template (same name: the template is replaced)
+function saveTemplate(){
+  const S=listSheet; if(!S||!S.edit) return;
+  const name=(($('lName')||{}).value||S.edit.name||'').trim().slice(0,40) || S.edit.name;
+  const same=templates.find(x=>nameKey(x.name)===nameKey(name));
+  const id = same ? same.id : doc(collection('users/'+uid+'/templates')).id;
+  if (![...items.values()].length){ S.err=t('tplEmpty'); return renderListSheet(); }
+  closeListSheet();
+  serverAct('template.save', {owner, list:listId, id, name}, []).then(r=>setStatus(t('tplSaved',{name}))).catch(err=>{
+    setStatus(err && err.code==='too-many' ? t('tplTooMany') : err && err.code==='empty' ? t('tplEmpty') : t('errSave'), true);
+  });
+}
+function deleteTemplate(id){
+  templates=templates.filter(x=>x.id!==id);
+  if (listSheet && listSheet.template===id) listSheet.template=null;
+  renderListSheet();
+  change('template.delete', {id}, [{path:'users/'+uid+'/templates/all', op:'merge', data:{t:{[id]:removeField()}}}]);
+}
 function closeListSheet(){ listSheet=null; const s=$('listSheet'); if(s) s.remove(); }
 // "+ New": one button for both kinds, then the person picks a list (items to tick) or a notebook (notes)
 function closeNewMenu(){ const s=$('newSheet'); if(s) s.remove(); document.removeEventListener('keydown', newMenuKeys); }
@@ -1777,6 +1796,19 @@ function renderListSheet(){
   box.appendChild(el('h3',null,t((S.edit?'edit':'new')+K+'Title')));
   if(!S.edit) box.appendChild(el('p','sub',t('new'+K+'Sub')));
   if(S.edit && S.edit.createdAt) box.appendChild(el('p','sub created-on','📅 '+fmtCreated(S.edit.createdAt)));
+  // a new list can start from one of my templates
+  if (!S.edit && !S.notes && !S.budget && templates.length){
+    box.appendChild(el('label',null,t('tplStart')));
+    const tp=el('div','chips tpl-pick');
+    const none=el('button','chip'+(!S.template?' on':''),t('tplNone')); none.type='button'; none.onclick=()=>{ S.template=null; renderListSheet(); }; tp.appendChild(none);
+    for (const x of templates){
+      const b=el('button','chip'+(S.template===x.id?' on':''),x.emoji+' '+x.name+' · '+x.n); b.type='button'; b.dataset.tpl=x.id;
+      b.onclick=()=>{ S.template=x.id; S.type=x.type; if(!S.iconTouched) S.emoji=x.emoji; const i=$('lName'); if (i && !i.value.trim()){ i.value=x.name; S.name=x.name; } renderListSheet(); };
+      tp.appendChild(b);
+    }
+    box.appendChild(tp);
+    if (S.template){ const d=el('button','link-btn tpl-del',t('tplDelete')); d.type='button'; d.onclick=()=>deleteTemplate(S.template); box.appendChild(d); }
+  }
   // a notebook has no list type: notes are their own kind, never one of the checklist types
   if (!S.notes && !S.budget){
     box.appendChild(el('label',null,tl('listType')));
@@ -1816,6 +1848,7 @@ function renderListSheet(){
     const yes=el('button','btn btn-danger-solid',t('delete'+K)); yes.type='button'; yes.id='lDelYes'; yes.onclick=()=>deleteList(S.edit);
     r.append(no,yes); c.appendChild(r); box.appendChild(c);
   } else {
+    if (S.edit && !S.notes && !S.budget){ const tb=el('button','btn tpl-save','📑 '+t('tplSave')); tb.type='button'; tb.id='lTplSave'; tb.onclick=saveTemplate; box.appendChild(tb); }
     const row=el('div','row');
     if (S.edit && myRoleOn(owner)==='owner'){ const d=el('button','danger',t('delete')); d.type='button'; d.id='lDel'; d.onclick=()=>{ S.name=$('lName').value; S.confirm=true; renderListSheet(); }; row.appendChild(d); }
     const c=el('button',null,t('cancel')); c.type='button'; c.onclick=closeListSheet;
@@ -1855,7 +1888,8 @@ function saveList(){
   const ref=doc(collection('ulists/'+o+'/lists'));
   const data={name, emoji:S.emoji, description, type:S.type, ...extra, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
-  serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type, ...extra}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
+  const tplArg = S.template && !S.notes && !S.budget ? {template:S.template} : {};
+  serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type, ...extra, ...tplArg}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
   // the list's own listener may have shown it already (the change shows at once): don't add it twice
   lists=[...lists.filter(l=>l.id!==ref.id),{id:ref.id,...data}];
   closeListSheet();
@@ -2567,6 +2601,7 @@ renderCatPick(); render();
     serverAct('profile.ensure', {}).catch(()=>{});
     addToolbar();
     startInbox({ uid, open: openFromInbox, toast: msg=>{ if (msg) setStatus(msg); }, showing: (o, l)=>o===owner && l===listId });
+    listen(doc('users/'+uid+'/templates/all'), s=>{ const d=s.exists()?s.data():{}; templates=Object.entries(d.t||{}).filter(([,v])=>v&&v.name).map(([id,v])=>({id, name:String(v.name), emoji:String(v.emoji||'🛒'), type:TYPES[v.type]&&!TYPES[v.type].notes&&!TYPES[v.type].budget?v.type:'shopping', n:(v.items||[]).length, at:+v.at||0})).sort((a,b)=>a.name.localeCompare(b.name, lang)); if (listSheet) renderListSheet(); }, ()=>{});
     listen(doc('users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); if (homeView && hasList() && owner===uid) render(); settleInvites(); }, ()=>{});
     const parseShare = d => { const v=d.data()||{}; const ls={}; for (const [k,r] of Object.entries(v.lists||{})) if(r==='edit'||r==='view') ls[k]=r;
       return {uid:d.id, name:String(v.name||t('someone')), email:String(v.email||''), lists:ls}; };
