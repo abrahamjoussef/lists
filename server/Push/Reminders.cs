@@ -16,6 +16,12 @@ public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub,
     public const string QueuePath = "reminders/queue";
     public static string Key(string owner, string lid, string id) => $"{owner}|{lid}|{id}";
 
+    // the earliest reminder still to come, kept in memory so the minute timer only reads the queue when one is due.
+    // Starts at 0 (unknown: read once after start). The app runs as one instance, so this is the only copy.
+    static long nextAt;
+    /// <summary>Called when an item gets a due time (Actions.SetReminder).</summary>
+    public static void Due(long at) { long cur; while (at < (cur = Interlocked.Read(ref nextAt)) && Interlocked.CompareExchange(ref nextAt, at, cur) != cur) { } }
+
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
@@ -29,7 +35,10 @@ public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub,
     /// <summary>Sends every reminder due by now and takes it out of the queue. Returns how many were sent.</summary>
     public async Task<int> RunDueAsync(long now)
     {
+        // nothing due yet: don't touch the database (the free Azure SQL offer pauses only when nobody queries it)
+        if (Interlocked.Read(ref nextAt) > now) return 0;
         var q = (await store.GetAsync(QueuePath))?["r"] as JsonObject;
+        Interlocked.Exchange(ref nextAt, q is null ? long.MaxValue : q.Select(kv => (double?)kv.Value?["at"] ?? double.MaxValue).Where(a => a > now).DefaultIfEmpty(double.MaxValue).Min() is var m && m < long.MaxValue ? (long)m : long.MaxValue);
         if (q is null || q.Count == 0) return 0;
         var due = q.Where(kv => (double?)kv.Value?["at"] <= now).Select(kv => (kv.Key, At: (double)kv.Value!["at"]!)).ToList();
         int sent = 0;

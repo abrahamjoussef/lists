@@ -649,7 +649,7 @@ public static partial class Actions
         return a.Store.MutateAsync(Reminders.QueuePath, cur =>
         {
             var r = cur?["r"] as JsonObject ?? [];
-            if (at is double t) r[key] = new JsonObject { ["at"] = t }; else r.Remove(key);
+            if (at is double t) { r[key] = new JsonObject { ["at"] = t }; Reminders.Due((long)t); } else r.Remove(key);
             return Task.FromResult<JsonObject?>(new JsonObject { ["r"] = r.DeepClone() });
         });
     }
