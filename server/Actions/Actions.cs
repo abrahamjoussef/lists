@@ -127,9 +127,13 @@ public static partial class Actions
             if (a.Has("qty")) patch["qty"] = a.Qty();
             if (a.Has("unit")) patch["unit"] = a.Unit();
             if (a.Has("repeat")) patch["repeat"] = a.Repeat();
+            double? due = null;
+            if (a.Has("due")) { due = a.IsNull("due") ? null : a.When("due"); patch["due"] = due is null ? Del() : due; }
             if (patch.Count == 0) throw new ActionError("invalid-argument");
-            if (await a.Get(path) is null) throw new ActionError("not-found", 404);
+            var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
             await a.Merge(path, patch);
+            // a time already past is shown as overdue, but there is nothing left to remind about
+            if (a.Has("due")) await SetReminder(a, a.Id("id"), cur["done"] is JsonValue dn && dn.TryGetValue<bool>(out var dv) && dv || due <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() ? null : due);
             return null;
         },
         // who can be given an item on this list: the owner and everyone who may edit it
@@ -187,6 +191,8 @@ public static partial class Actions
                 : Del();
             await a.Merge(b + "trips/d-" + day, new JsonObject { ["day"] = day, ["at"] = now, ["items"] = new JsonObject { [id] = entry } });
             bool wasDone = it["done"] is JsonValue wd && wd.TryGetValue<bool>(out var wdv) && wdv;
+            // a ticked item needs no reminder; unticked, a due time still ahead counts again
+            if ((double?)it["due"] is double itDue) await SetReminder(a, id, done || itDue <= now ? null : itDue);
             if (done && !wasDone) await TellItem(a, "ticked", id, (string?)it["name"] ?? "");
             else if (!done && wasDone) await UntellTick(a, id);
             return new { at = done ? now : (long?)null };
@@ -203,6 +209,7 @@ public static partial class Actions
                 if (it is null) continue;
                 removed.Add(it);
                 await a.Delete(b + "items/" + id);
+                if (it["due"] is not null) await SetReminder(a, id, null);
             }
             if (removed.Count > 0)
             {
@@ -586,6 +593,18 @@ public static partial class Actions
         },
     };
 
+    /// <summary>Puts an item's due time in the reminders queue (Push/Reminders.cs), or takes it out (at null).</summary>
+    static Task SetReminder(Act a, string id, double? at)
+    {
+        var key = Reminders.Key(a.Id("owner"), a.Id("list"), id);
+        return a.Store.MutateAsync(Reminders.QueuePath, cur =>
+        {
+            var r = cur?["r"] as JsonObject ?? [];
+            if (at is double t) r[key] = new JsonObject { ["at"] = t }; else r.Remove(key);
+            return Task.FromResult<JsonObject?>(new JsonObject { ["r"] = r.DeepClone() });
+        });
+    }
+
     public sealed record Person(string Uid, string Name);
     /// <summary>The owner of a list and everyone who may edit it, owner first.</summary>
     static async Task<List<Person>> ListPeople(Act a, string owner, string lid)
@@ -760,6 +779,8 @@ public static partial class Actions
         public string BudgetCat() => args["cat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && BudgetCats.Contains(s) ? s : throw new ActionError("invalid-argument");
         /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month.</summary>
         public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && s is "" or "day" or "week" or "2weeks" or "month" ? s : throw new ActionError("invalid-argument");
+        /// <summary>A moment in time (ms since 1970), between 2020 and 2100.</summary>
+        public double When(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 1.5778368e12 && d <= 4.1024448e12 ? Math.Floor(d) : throw new ActionError("invalid-argument");
         public double Num(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : throw new ActionError("invalid-argument");
         /// <summary>The unit of an item's quantity: one of Units, or "" for none.</summary>
         public string Unit() => args["unit"] is null ? "" : args["unit"] is JsonValue jv && jv.TryGetValue<string>(out var s) && (s == "" || Units.Contains(s)) ? s : throw new ActionError("invalid-argument");

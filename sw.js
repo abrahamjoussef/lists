@@ -3,42 +3,42 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v95';
+const VERSION = 'v96';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=95',
-  'scripts/app.js?v=95',
-  'scripts/translations.js?v=95',
-  'scripts/list-types.js?v=95',
-  'scripts/list-logic.js?v=95',
-  'scripts/data-store.js?v=95',
-  'scripts/account.js?v=95',
-  'scripts/help-chat.js?v=95',
-  'scripts/xlsx.js?v=95',
-  'scripts/loading-feedback.js?v=95',
-  'scripts/notifications.js?v=95',
-  'scripts/themes.js?v=95',
-  'scripts/scroll-lock.js?v=95',
+  'styles.css?v=96',
+  'scripts/app.js?v=96',
+  'scripts/translations.js?v=96',
+  'scripts/list-types.js?v=96',
+  'scripts/list-logic.js?v=96',
+  'scripts/data-store.js?v=96',
+  'scripts/account.js?v=96',
+  'scripts/help-chat.js?v=96',
+  'scripts/xlsx.js?v=96',
+  'scripts/loading-feedback.js?v=96',
+  'scripts/notifications.js?v=96',
+  'scripts/themes.js?v=96',
+  'scripts/scroll-lock.js?v=96',
   'manifest.webmanifest',
-  'icons/icon-192.png?v=95',
-  'icons/icon-512.png?v=95',
-  'icons/apple-touch-icon.png?v=95',
-  'icons/favicon-32.png?v=95',
-  'icons/icon.svg?v=95',
-  'icons/theme-ocean.svg?v=95',
-  'icons/theme-indigo.svg?v=95',
-  'icons/theme-sunset.svg?v=95',
-  'icons/theme-plum.svg?v=95',
-  'icons/theme-green.svg?v=95',
-  'icons/theme-teal.svg?v=95',
-  'icons/theme-rose.svg?v=95',
-  'icons/theme-amber.svg?v=95',
-  'icons/theme-slate.svg?v=95',
-  'icons/theme-cocoa.svg?v=95',
+  'icons/icon-192.png?v=96',
+  'icons/icon-512.png?v=96',
+  'icons/apple-touch-icon.png?v=96',
+  'icons/favicon-32.png?v=96',
+  'icons/icon.svg?v=96',
+  'icons/theme-ocean.svg?v=96',
+  'icons/theme-indigo.svg?v=96',
+  'icons/theme-sunset.svg?v=96',
+  'icons/theme-plum.svg?v=96',
+  'icons/theme-green.svg?v=96',
+  'icons/theme-teal.svg?v=96',
+  'icons/theme-rose.svg?v=96',
+  'icons/theme-amber.svg?v=96',
+  'icons/theme-slate.svg?v=96',
+  'icons/theme-cocoa.svg?v=96',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;
@@ -141,3 +141,30 @@ async function staleWhileRevalidate(req, event) {
   if (hit) { event.waitUntil(update.catch(() => {})); return hit; }
   return update;
 }
+
+// ---- phone notifications (server/Push/WebPush.cs sends {title, body, tag, url}) ----
+self.addEventListener('push', event => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'Tickwise', {
+    body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag,
+    icon: 'icons/icon-192.png', data: { url: d.url || './' },
+  }));
+});
+
+// Tapping one opens that list: in the app if it is already open, else in a new window
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope);
+  event.waitUntil((async () => {
+    const scope = new URL(self.registration.scope).pathname;
+    for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+      if (new URL(c.url).pathname.startsWith(scope)) {
+        await c.focus().catch(() => {});
+        c.postMessage({ open: url.searchParams.get('open') || '' });
+        return;
+      }
+    }
+    await self.clients.openWindow(url.href);
+  })());
+});

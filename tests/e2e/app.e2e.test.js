@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=95$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=96$/);
   await close(p);
 });
 
@@ -1272,5 +1272,60 @@ test('ARCH-03 Arabic: a notebook can be archived and restored from its sheet', a
   await p.click('#lArchive');
   await p.locator('#archivedNote').waitFor({ state: 'detached' });
   await p.locator('#newNoteBtn').waitFor();
+  await close(p);
+});
+
+test('DUE-01 an item with a due date shows when it is due, turns red once overdue, and the date can be cleared', async () => {
+  const p = await person('Lina Haddad');
+  await newList(p, 'Jobs', 'todo');
+  await addItems(p, ['pay rent', 'call the plumber']);
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(18, 0, 0, 0);
+  const z = n => String(n).padStart(2, '0'), local = d => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+  await item(p, 'pay rent').locator('.body').click();
+  await p.fill('#eDue', local(tomorrow)); await p.click('#eSave');
+  await item(p, 'pay rent').locator('.due:not(.over)', { hasText: /Tomorrow 18:00/ }).waitFor();
+  // a time already past: Overdue, in red
+  const past = new Date(Date.now() - 2 * 3600e3);
+  await item(p, 'call the plumber').locator('.body').click();
+  await p.fill('#eDue', local(past)); await p.click('#eSave');
+  await item(p, 'call the plumber').locator('.due.over', { hasText: 'Overdue' }).waitFor();
+  // kept on the server: still there after a reload
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Jobs');
+  await item(p, 'pay rent').locator('.due', { hasText: /Tomorrow/ }).waitFor({ timeout: 10000 });
+  // a ticked item has nothing left to be due
+  await item(p, 'call the plumber').locator('.check').click();
+  await p.waitForFunction(() => ![...document.querySelectorAll('#main .item')].some(r => /plumber/i.test(r.innerText) && r.querySelector('.due')));
+  // cleared
+  await item(p, 'pay rent').locator('.body').click();
+  assert.equal(await p.inputValue('#eDue'), local(tomorrow));
+  await p.click('#eDueClear'); await p.click('#eSave');
+  await p.waitForFunction(() => !document.querySelector('#main .item .due'));
+  await close(p);
+});
+
+test('PUSH-01 phone notifications turn on and off from the account menu', async () => {
+  const p = await person('Sami Aziz');
+  // the test browser has no push service, so the browser's side is a stand-in with a real P-256 key
+  await p.evaluate(async () => {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const pub = await crypto.subtle.exportKey('raw', kp.publicKey), auth = crypto.getRandomValues(new Uint8Array(16)).buffer;
+    let sub = null;
+    const make = () => ({ endpoint: 'https://push.example.com/' + Math.random().toString(36).slice(2), getKey: k => k === 'p256dh' ? pub : auth, unsubscribe: async () => { sub = null; return true; } });
+    const pm = { getSubscription: async () => sub, subscribe: async o => { if (!(o.applicationServerKey instanceof Uint8Array) || o.applicationServerKey.length !== 65) throw new Error('bad key'); return (sub = make()); } };
+    const reg = { pushManager: pm };
+    window.PushManager = window.PushManager || function(){};
+    Object.defineProperty(navigator.serviceWorker, 'getRegistration', { value: async () => reg });
+    let perm = 'default';
+    Object.defineProperty(Notification, 'permission', { get: () => perm });
+    Notification.requestPermission = async () => (perm = 'granted');
+  });
+  await p.click('#userBtn');
+  await p.locator('#uPush .u-state', { hasText: 'Off' }).waitFor();
+  await p.click('#uPush');
+  await p.locator('#userSheet .umsg', { hasText: 'Notifications are on' }).waitFor();
+  await p.locator('#uPush .u-state.on', { hasText: 'On' }).waitFor();
+  await p.click('#uPush');
+  await p.locator('#userSheet .umsg', { hasText: 'Notifications are off' }).waitFor();
+  await p.locator('#uPush .u-state', { hasText: 'Off' }).waitFor();
   await close(p);
 });
