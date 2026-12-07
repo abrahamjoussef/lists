@@ -195,6 +195,27 @@ test('ITEM-03 units: "2 kg rice" shows 2 kg, + adds 1 kg, grams step by 100, the
   await close(p);
 });
 
+test('REPEAT-01 a weekly item waits under Coming back once ticked, then is back on the list a week later; History keeps it', async () => {
+  const p = await person('Hala Nasser', { list: 'Groceries' });
+  await addItems(p, ['milk', 'bread']);
+  await item(p, 'milk').locator('.body').click();
+  await p.selectOption('#eRepeat', 'week'); await p.click('#eSave');
+  await item(p, 'milk').locator('.repeat', { hasText: 'Every week' }).waitFor();
+  await p.click('#mTick'); await item(p, 'milk').locator('.check').click(); await item(p, 'bread').locator('.check').click();
+  await p.locator('#main .label', { hasText: 'Coming back (1)' }).waitFor();
+  assert.match(await p.locator('.repeat-wait .item').innerText(), /Milk[\s\S]*Back /);
+  await p.click('#main .clear');   // clearing the cart leaves the repeating item
+  await p.locator('.repeat-wait .item', { hasText: 'Milk' }).waitFor(); await sleep(500);
+  // a week later
+  await p.clock.setFixedTime(new Date(Date.now() + 8 * 864e5));
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Groceries'); await p.click('#mPlan');
+  await p.locator('#main .item:not(.done)', { hasText: 'Milk' }).waitFor({ timeout: 10000 });
+  assert.equal(await p.locator('.repeat-wait').count(), 0);
+  await p.click('#mHist'); await p.locator('#main .trip summary').first().click();
+  await p.locator('#main .hrow', { hasText: 'Milk' }).waitFor();
+  await close(p);
+});
+
 test('ITEM-02 tap an item to edit its name and description', async () => {
   const p = await person('Rana Aziz', { list: 'Groceries' });
   await addItems(p, ['bread']);

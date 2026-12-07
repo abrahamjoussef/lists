@@ -274,6 +274,30 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task A_repeating_item_comes_back_unticked_and_History_keeps_the_tick()
+    {
+        var p = await Register(name: "Dana");
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "m1", name = "Milk", qty = 1 }));
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = "week" }));
+        Assert.Equal("invalid-argument", await Code(await Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = "yearly" })));
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "m1", done = true, day = "2026-12-07" }));
+        var doneAt = (double)(await Read(p, $"ulists/{p.Uid}/items/m1"))!["doneAt"]!;
+        // a stale tick time changes nothing
+        var r = await Ok(Act(p, "item.renew", new { owner = p.Uid, list = "main", id = "m1", doneAt = doneAt - 5 }));
+        Assert.False((bool)r["result"]!["renewed"]!);
+        r = await Ok(Act(p, "item.renew", new { owner = p.Uid, list = "main", id = "m1", doneAt }));
+        Assert.True((bool)r["result"]!["renewed"]!);
+        var it = (await Read(p, $"ulists/{p.Uid}/items/m1"))!;
+        Assert.False((bool)it["done"]!); Assert.Equal("week", (string)it["repeat"]!);
+        Assert.Equal("Milk", (string)(await Read(p, $"ulists/{p.Uid}/trips/d-2026-12-07"))!["items"]!["m1"]!["name"]!);
+        // an item that doesn't repeat is not renewed
+        await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "b1", name = "Bread", qty = 1 }));
+        await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "b1", done = true, day = "2026-12-07" }));
+        var bAt = (double)(await Read(p, $"ulists/{p.Uid}/items/b1"))!["doneAt"]!;
+        Assert.False((bool)(await Ok(Act(p, "item.renew", new { owner = p.Uid, list = "main", id = "b1", doneAt = bAt })))["result"]!["renewed"]!);
+    }
+
+    [Fact]
     public async Task Actions_check_their_input()
     {
         var p = await Register();

@@ -980,3 +980,7 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .meta .assignee{background:var(--green-l);color:var(--green-d);border-radius:99px;padding:0 7px;font-weight:700}
 .meta .assignee.mine{background:var(--green);color:#fff}
 @media (prefers-color-scheme: dark){ .meta .assignee:not(.mine){color:var(--green-hi)} }
+.meta .repeat{font-weight:700;color:var(--green-d)}
+@media (prefers-color-scheme: dark){ .meta .repeat{color:var(--green-hi)} }
+.repeat-wait .item{opacity:.75}
+.repeat-wait .item.done .name{text-decoration:none}

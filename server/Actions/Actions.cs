@@ -124,6 +124,7 @@ public static partial class Actions
             if (a.Has("cat")) patch["cat"] = a.Text("cat", 30);
             if (a.Has("qty")) patch["qty"] = a.Qty();
             if (a.Has("unit")) patch["unit"] = a.Unit();
+            if (a.Has("repeat")) patch["repeat"] = a.Repeat();
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             if (await a.Get(path) is null) throw new ActionError("not-found", 404);
             await a.Merge(path, patch);
@@ -152,6 +153,18 @@ public static partial class Actions
             await a.Merge(path, new JsonObject { ["assignee"] = uid, ["assigneeName"] = person.Name });
             if (uid != a.Me.Uid && (string?)it["assignee"] != uid) await TellAssigned(a, uid, id, (string?)it["name"] ?? "");
             return null;
+        },
+        // a repeating item ticked some time ago is due again: back on the list, unticked (History keeps the tick)
+        ["item.renew"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var path = b + "items/" + a.Id("id");
+            var it = await a.Get(path) ?? throw new ActionError("not-found", 404);
+            bool done = it["done"] is JsonValue d && d.TryGetValue<bool>(out var dv) && dv;
+            // only the tick the phone saw: if someone ticked or unticked it since, leave it
+            if (!done || string.IsNullOrEmpty((string?)it["repeat"]) || (double?)it["doneAt"] != a.Num("doneAt")) return new { renewed = false };
+            await a.Merge(path, new JsonObject { ["done"] = false, ["doneBy"] = null, ["doneAt"] = null });
+            return new { renewed = true };
         },
         // ticking also files the item in History under that day ("day" is the person's own calendar day)
         ["item.tick"] = async a =>
@@ -657,6 +670,9 @@ public static partial class Actions
         /// <summary>How many: more than 0 and up to 9999, kept to 2 decimal places ("1.5 kg").</summary>
         public double Qty() => args["qty"] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) && d > 0 && d <= 9999
             ? Math.Round(d, 2, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
+        /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month.</summary>
+        public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && s is "" or "day" or "week" or "2weeks" or "month" ? s : throw new ActionError("invalid-argument");
+        public double Num(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : throw new ActionError("invalid-argument");
         /// <summary>The unit of an item's quantity: one of Units, or "" for none.</summary>
         public string Unit() => args["unit"] is null ? "" : args["unit"] is JsonValue jv && jv.TryGetValue<string>(out var s) && (s == "" || Units.Contains(s)) ? s : throw new ActionError("invalid-argument");
         public string Day() => args["day"] is JsonValue jv && jv.TryGetValue<string>(out var s) && DayRx().IsMatch(s) ? s : throw new ActionError("invalid-argument");

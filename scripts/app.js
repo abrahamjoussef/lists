@@ -8,7 +8,7 @@ import { openHelp } from "./help-chat.js?v=95";
 import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=95";
 import { startInbox, bellButton } from "./notifications.js?v=95";
 import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=95";
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=95";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=95";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -95,6 +95,11 @@ function addParsed(parsed){
 function toggle(id){
   if(!canEdit()) return viewOnly();
   const it = items.get(id); if(!it) return;
+  if (it.done && it.repeat && it.doneAt && dayKey(it.doneAt)!==dayKey(Date.now())){
+    items.set(id,{...it, done:false, doneBy:null, doneAt:null}); render();
+    if (!localOnly()) change('item.renew', {...here(), id, doneAt:it.doneAt}, [{path:P('items/'+id), op:'update', data:{done:false, doneBy:null, doneAt:null}}]);
+    return;
+  }
   const done = !it.done;
   if (navigator.vibrate) try{navigator.vibrate(12)}catch(e){}
   const doneAt = done ? Date.now() : null;
@@ -121,7 +126,8 @@ function logHistory(it, done, t){
 function autoClearOld(){
   if(!canEdit()) return;
   const today = dayKey(Date.now());
-  const old = [...items.values()].filter(i=>i.done && i.doneAt && dayKey(i.doneAt)!==today);
+  const old = [...items.values()].filter(i=>i.done && !i.repeat && i.doneAt && dayKey(i.doneAt)!==today);
+  renewDue();
   if (!old.length) return;
   removeItems(old);
 }
@@ -139,6 +145,15 @@ function removeItem(id){
   removeItems([it]);
   render();
 }
+// repeating items whose day has come go back on the list, unticked
+function renewDue(){
+  const now=Date.now();
+  for (const it of [...items.values()].filter(i=>repeatIsDue(i, now))){
+    items.set(it.id, {...it, done:false, doneBy:null, doneAt:null});
+    if (!localOnly()) change('item.renew', {...here(), id:it.id, doneAt:it.doneAt}, [{path:P('items/'+it.id), op:'update', data:{done:false, doneBy:null, doneAt:null}}]);
+  }
+  render();
+}
 // items leave the list; their names are kept as suggestions (the server does both)
 function removeItems(list){
   if(!list.length) return;
@@ -150,7 +165,7 @@ function removeItems(list){
 }
 function clearDone(){
   if(!canEdit()) return viewOnly();
-  const done = [...items.values()].filter(i=>i.done);
+  const done = [...items.values()].filter(i=>i.done && !i.repeat);
   if(!done.length) return;
   removeItems(done);
   render();
@@ -177,6 +192,12 @@ function openEdit(id){
     const sel=$('eUnit'); sel.innerHTML='';
     for (const u of ['', ...UNIT_IDS]){ const o=document.createElement('option'); o.value=u; o.textContent=u?unitLabel(u,2):t('unitNone'); sel.appendChild(o); }
     sel.value = it.unit||'';
+  }
+  $('eRepeatBox').classList.toggle('hidden', bl);
+  if (!bl){
+    const rs=$('eRepeat'); rs.innerHTML='';
+    for (const r of ['', ...REPEATS]){ const o=document.createElement('option'); o.value=r; o.textContent=t(r?'repeat_'+r:'repeatNever'); rs.appendChild(o); }
+    rs.value = it.repeat||'';
   }
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
   renderEditCats(); renderEditWho(); $('sheet').classList.remove('hidden');
@@ -219,12 +240,14 @@ $('eSave').onclick=()=>{
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim();
   const hq = !$('eQtyBox').classList.contains('hidden');
   const q0 = +normQty($('eQty').value), qty = hq && q0>0 ? Math.min(roundQty(q0), QTY_MAX) : it.qty, unit = hq ? $('eUnit').value : (it.unit||'');
-  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null)) return;
-  items.set(id,{...it,name,note,cat:editCat,qty,unit}); render();
+  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null) && $('eRepeat').value===(it.repeat||'')) return;
+  items.set(id,{...it,name,note,cat:editCat,qty,unit,repeat:$('eRepeat').value}); render();
   const args = {...here(), id, name, note, cat:editCat}, data = {name,note,cat:editCat};
   if (qty!==it.qty){ args.qty=qty; data.qty=qty; }
   if (unit!==(it.unit||'')){ args.unit=unit; data.unit=unit; }
-  const fieldsChanged = name!==it.name || note!==(it.note||'') || editCat!==it.cat || qty!==it.qty || unit!==(it.unit||'');
+  const repeat=$('eRepeat').value;
+  if (repeat!==(it.repeat||'')){ args.repeat=repeat; data.repeat=repeat; }
+  const fieldsChanged = name!==it.name || note!==(it.note||'') || editCat!==it.cat || qty!==it.qty || unit!==(it.unit||'') || repeat!==(it.repeat||'');
   if (!localOnly() && fieldsChanged) change('item.update', args, [{path:P('items/'+id), op:'update', data}]);
   const who = editWho||null;
   if (who!==(it.assignee||null)){
@@ -257,6 +280,11 @@ function itemRow(it){
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta = el('div','meta');
   if (mode==='plan' && showWho() && it.addedBy && names[it.addedBy]) { const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
+  if (it.repeat){
+    const due = it.done && it.doneAt ? repeatDue(it.doneAt, it.repeat) : null;
+    const r = el('span','repeat', '🔁 '+(due ? t('repeatBack',{when:new Date(due).toLocaleDateString(dateLocale,{weekday:'short', day:'numeric', month:'short'})}) : t('repeat_'+it.repeat)));
+    meta.appendChild(r);
+  }
   if (it.assignee){ const a=el('span','assignee'+(it.assignee===uid?' mine':''), '👤 '+whoLabel(it)); a.title=t('whoGets',{name:it.assignee===uid?t('you'):(it.assigneeName||'')}); meta.appendChild(a); }
   if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
   if (it.done && it.doneBy && names[it.doneBy]) meta.appendChild(el('span',null,'✓ '+(it.doneBy===me?t('you'):names[it.doneBy].split(' ')[0])));
@@ -477,14 +505,14 @@ function render(){
   if ($('catPick').dataset.type!==curType()) renderCatPick();
   const every = [...items.values()];
   const all = itemQuery ? every.filter(itemMatches) : every;
-  const todo = all.filter(i=>!i.done), done = all.filter(i=>i.done);
-  const allTodo = every.filter(i=>!i.done), allDone = every.filter(i=>i.done);
+  const todo = all.filter(i=>!i.done), done = all.filter(i=>i.done && !i.repeat), waitingBack = all.filter(i=>i.done && i.repeat);
+  const allTodo = every.filter(i=>!i.done), allDone = every.filter(i=>i.done && !i.repeat);   // ticked repeating items wait apart
   const waiting = !itemsSeen && !every.length;   // the list hasn't arrived yet (nothing kept on this phone)
   $('summary').textContent = every.length ? tw('summary',{todo:allTodo.length, done:allDone.length}) : t(waiting ? 'loading' : 'nothingYet');
   $('titleCount').textContent = every.length ? $('summary').textContent.split(' · ')[0] : '';
   updateSwitchSub();
   $('mTick').textContent = tw('tabTick'); $('addInput').placeholder = tw('addPlaceholder');
-  $('bar').style.width = every.length ? (allDone.length/every.length*100)+'%' : '0'; $('bar').parentElement.classList.remove('over');
+  $('bar').style.width = (allTodo.length+allDone.length) ? (allDone.length/(allTodo.length+allDone.length)*100)+'%' : '0'; $('bar').parentElement.classList.remove('over');
   $('mPlan').classList.toggle('on', mode==='plan');
   $('mTick').classList.toggle('on', mode==='tick');
   $('mHist').classList.toggle('on', mode==='trips');
@@ -573,6 +601,13 @@ function render(){
     box.appendChild(g);
     const clr = el('button','clear',t('clearChecked')); clr.onclick=clearDone;
     if (!ro && !itemQuery) box.appendChild(clr);
+  }
+  // ticked repeating items wait here until their day, then come back to the list
+  if (waitingBack.length){
+    box.appendChild(el('div','label',t('repeatComingBack',{n:waitingBack.length})));
+    const g = el('div','group repeat-wait');
+    waitingBack.sort((a,b)=>repeatDue(a.doneAt,a.repeat)-repeatDue(b.doneAt,b.repeat)).forEach(i=>g.appendChild(itemRow(i)));
+    box.appendChild(g);
   }
   if (rail) markRail();
 }
@@ -2081,7 +2116,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();

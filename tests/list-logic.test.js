@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, guessCat, guessShopCat, guessTypeCat,
+  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
@@ -49,6 +49,24 @@ describe('units: "2 kg rice"', () => {
     assert.ok(findOpenDuplicate(items, 'rice', 'kg'));
     assert.equal(findOpenDuplicate(items, 'rice', ''), undefined);
     assert.ok(findOpenDuplicate(items, 'rice'));
+  });
+});
+
+describe('repeating items', () => {
+  const at = new Date(2026, 0, 31, 15, 0).getTime();
+  test('they come back at the start of the day after the period', () => {
+    assert.equal(repeatDue(at, 'day'), new Date(2026, 1, 1).getTime());
+    assert.equal(repeatDue(at, 'week'), new Date(2026, 1, 7).getTime());
+    assert.equal(repeatDue(at, '2weeks'), new Date(2026, 1, 14).getTime());
+    assert.equal(repeatDue(at, 'month'), new Date(2026, 1, 28).getTime());   // 31 Jan → 28 Feb
+    assert.equal(repeatDue(at, ''), null);
+  });
+  test('waiting and due', () => {
+    const it = {done:true, repeat:'week', doneAt:at};
+    assert.ok(repeatWaiting(it, at + 864e5)); assert.ok(!repeatIsDue(it, at + 864e5));
+    assert.ok(repeatIsDue(it, new Date(2026, 1, 7, 0, 1).getTime())); assert.ok(!repeatWaiting(it, new Date(2026, 1, 7, 0, 1).getTime()));
+    assert.ok(!repeatIsDue({done:false, repeat:'week', doneAt:at}, at + 30*864e5));
+    assert.ok(!repeatIsDue({done:true, repeat:'', doneAt:at}, at + 30*864e5));
   });
 });
 

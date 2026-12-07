@@ -93,6 +93,23 @@ export function itemText(it){
   const u = it.unit && UNITS[it.unit] ? ' '+UNITS[it.unit][0] : '';
   return ((it.qty>1 || u) ? it.qty+u+' ' : '')+it.name+(it.note?' - '+it.note:'');
 }
+// ---- repeating items: ticked, they wait, then come back on their own ----
+export const REPEATS = ['day', 'week', '2weeks', 'month'];
+// the start of the day a repeating item ticked at doneAt comes back (local time)
+export function repeatDue(doneAt, repeat){
+  const d = new Date(doneAt); d.setHours(0,0,0,0);
+  if (repeat==='day') d.setDate(d.getDate()+1);
+  else if (repeat==='week') d.setDate(d.getDate()+7);
+  else if (repeat==='2weeks') d.setDate(d.getDate()+14);
+  else if (repeat==='month'){ const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); }
+  else return null;
+  return d.getTime();
+}
+// a ticked repeating item waiting to come back
+export const repeatWaiting = (it, now) => !!(it.done && it.repeat && it.doneAt && REPEATS.includes(it.repeat) && now < repeatDue(it.doneAt, it.repeat));
+// a ticked repeating item whose day has come
+export const repeatIsDue = (it, now) => !!(it.done && it.repeat && it.doneAt && REPEATS.includes(it.repeat) && now >= repeatDue(it.doneAt, it.repeat));
+
 // an item with the same name that is not ticked yet (adding it again raises its quantity)
 export const findOpenDuplicate = (items, name, unit) => [...items].find(i=>!i.done && i.name.toLowerCase()===name.toLowerCase() && (unit===undefined || (i.unit||'')===(unit||'')));
 
