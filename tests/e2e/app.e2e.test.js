@@ -67,7 +67,7 @@ test('WEL-01 welcome screen: a short intro and eight short features, notebooks a
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=96$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=97$/);
   await close(p);
 });
 
@@ -1327,5 +1327,48 @@ test('PUSH-01 phone notifications turn on and off from the account menu', async 
   await p.click('#uPush');
   await p.locator('#userSheet .umsg', { hasText: 'Notifications are off' }).waitFor();
   await p.locator('#uPush .u-state', { hasText: 'Off' }).waitFor();
+  await close(p);
+});
+
+const PHOTO = new URL('../../icons/icon-512.png', import.meta.url).pathname;
+async function pickFile(p, click){ const [fc] = await Promise.all([p.waitForEvent('filechooser'), click()]); await fc.setFiles(PHOTO); }
+
+test('PHOTO-01 a photo on an item shows as a thumbnail; it opens full size for people on the list, and can be removed', async () => {
+  const p = await person('Nora Saleh', { list: 'Groceries' });
+  await addItems(p, ['cheese']);
+  await item(p, 'cheese').locator('.body').click();
+  await pickFile(p, () => p.click('#ePhotoAdd'));
+  await p.locator('#ePhotoThumb img').waitFor({ timeout: 15000 });
+  await p.click('#eSave');
+  await item(p, 'cheese').locator('.item-photo img').waitFor();
+  // someone it's shared with (view only) sees it too, full size
+  const q = await person('Omar Fares', { list: 'Mine' });
+  await share(p, q.email, { role: 'view' }); await closeShare(p);
+  await q.reload(); await q.locator('body.home').waitFor();
+  await q.locator('.home-row.shared', { hasText: 'Groceries' }).locator('.home-open').click();
+  await item(q, 'cheese').locator('.item-photo').click();
+  await q.waitForFunction(() => { const i = document.querySelector('#photoView img'); return i && i.src.startsWith('blob:') && i.naturalWidth > 100; });
+  assert.equal(await q.locator('#photoRemove').count(), 0);   // view only: no Remove
+  await q.click('#photoClose');
+  // the owner removes it from the full-size view
+  await item(p, 'cheese').locator('.item-photo').click();
+  await p.click('#photoRemove');
+  await p.locator('#status', { hasText: 'Photo removed' }).waitFor();
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Groceries');
+  await item(p, 'cheese').waitFor(); assert.equal(await item(p, 'cheese').locator('.item-photo').count(), 0);
+  await close(p, q);
+});
+
+test('PHOTO-02 a note can have photos: they show in the note and on its card', async () => {
+  const p = await person('Huda Karim');
+  await newNotebook(p, 'Garden');
+  await writeNote(p, 'Roses', 'red ones by the fence');
+  await p.locator('.note-card', { hasText: 'Roses' }).click();
+  await pickFile(p, () => p.click('#nPhotoAdd'));
+  await p.locator('#nPhotos .photo-thumb img').waitFor({ timeout: 15000 });
+  await pickFile(p, () => p.click('#nPhotoAdd'));
+  await p.waitForFunction(() => document.querySelectorAll('#nPhotos .photo-thumb').length === 2, null, { timeout: 15000 });
+  await p.click('#nBack');
+  await p.locator('.note-card', { hasText: 'Roses' }).locator('.nc-photos img').nth(1).waitFor();
   await close(p);
 });

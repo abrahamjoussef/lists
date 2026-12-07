@@ -6,8 +6,8 @@
 //    (unsent actions are kept in localStorage and sent when the connection is back);
 //  - the last data seen is kept, so lists open offline; snapshots say fromCache until the server answers;
 //  - other people's changes arrive live (the server says which document changed; we fetch it).
-import { token, currentUser, sessionEnded } from './account.js?v=96';
-import { track } from './loading-feedback.js?v=96';
+import { token, currentUser, sessionEnded } from './account.js?v=97';
+import { track } from './loading-feedback.js?v=97';
 
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
@@ -314,6 +314,8 @@ function start() {
 
 // test hook (tests/data-store.test.js)
 // in-app help chat (server/Help/HelpService.cs)
+// an action sent straight away, not kept in the offline outbox (photos: too big for this phone's storage)
+export function sendNow(name, args) { return api('act/' + encodeURIComponent(name), args).then(r => r && r.result); }
 // phone notifications: push/key, push/subscribe, push/unsubscribe, push/test (server/Push/PushApi.cs)
 export function pushCall(path, body) { return api('push/' + path, body, true); }
 export function askHelp(question, lang, topic) { return api('help', { question, lang, topic }); }
