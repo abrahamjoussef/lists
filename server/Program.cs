@@ -41,6 +41,11 @@ services.AddSingleton<Admins>();   // who is an admin, kept in the database (see
 services.AddHostedService(sp => sp.GetRequiredService<Admins>());
 services.AddSingleton<TextStore>();   // every English and Arabic text, kept in the database (Texts/Texts.cs)
 services.AddHostedService(sp => sp.GetRequiredService<TextStore>());
+// phone notifications (Push/WebPush.cs) and due-date reminders (Push/Reminders.cs)
+services.AddHttpClient("push", c => c.Timeout = TimeSpan.FromSeconds(15));
+services.AddSingleton<WebPush>();
+services.AddSingleton<Reminders>();
+services.AddHostedService(sp => sp.GetRequiredService<Reminders>());
 services.AddSingleton<Activity>();   // who used the app and what changed, per day, for the admin page
 
 // ---- accounts ----
@@ -82,6 +87,7 @@ services.Configure<ForwardedHeadersOptions>(o =>
 });
 
 var app = builder.Build();
+WebPush.Instance = app.Services.GetRequiredService<WebPush>();
 
 app.UseForwardedHeaders();
 app.Use(async (ctx, next) =>
@@ -132,6 +138,7 @@ app.UseRateLimiter();
 app.UseAuthorization();
 Api.Map(app);
 Admin.Map(app);
+PushApi.Map(app);
 app.MapHub<ChangesHub>("/hub");
 
 app.Run();

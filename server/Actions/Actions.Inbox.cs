@@ -1,3 +1,4 @@
+using SharedLists.Texts;
 using System.Text.Json.Nodes;
 
 namespace SharedLists;
@@ -56,17 +57,47 @@ public static partial class Actions
         foreach (var uid in uids.Distinct())
         {
             if (uid == a.Me.Uid || !IdRx().IsMatch(uid)) continue;
+            JsonObject? added = null;
             await a.Mutate(InboxPath(uid), cur =>
             {
                 var events = (cur?["events"] as JsonArray ?? []).OfType<JsonObject>().Select(e => (JsonObject)e.DeepClone()).ToList();
-                if (fold is null || !fold(events)) events.Insert(0, make());
+                if (fold is null || !fold(events)) { added = make(); events.Insert(0, added); }
                 return new JsonObject
                 {
                     ["events"] = new JsonArray(events.Take(InboxKept).Select(e => (JsonNode)e).ToArray()),
                     ["at"] = Now(),
                 };
             });
+            // a new event (not one folded into an unread one) also goes to the person's phone, for the kinds worth a buzz
+            if (added is not null) PushEvent(uid, (JsonObject)added.DeepClone());
         }
+    }
+
+    // ---- phone notifications (Push/WebPush.cs) for some inbox events ----
+    static readonly HashSet<string> PushKinds = ["added", "assigned", "due", "shared", "noteCreated"];
+    public static void PushEvent(string uid, JsonObject e)
+    {
+        var push = WebPush.Instance;
+        if (push is null || !PushKinds.Contains((string?)e["kind"] ?? "")) return;
+        _ = Task.Run(() => push.SendAsync(uid, lang => new WebPush.Message(
+            TextStore.Shared.Text("app", "docTitle", lang == "ar"), PushText(e, lang == "ar"),
+            $"{e["owner"]}/{e["list"]}/{e["kind"]}", $"./?open={e["owner"]}:{e["list"]}")));
+    }
+    /// <summary>The event as one sentence in the person's language, the same words as the bell (scripts/notifications.js).</summary>
+    public static string PushText(JsonObject e, bool ar)
+    {
+        string T(string k) => TextStore.Shared.Text("app", k, ar);
+        string K = e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
+        var kind = (string?)e["kind"] ?? "";
+        var key = kind switch { "added" => "nAdded", "ticked" => "nTicked", "assigned" => "nAssigned", "due" => "nDue", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
+        if (key == "") return "";
+        var names = (e["names"] as JsonArray ?? []).Select(x => (string?)x).Where(x => !string.IsNullOrEmpty(x)).Take(3).ToList();
+        int total = Math.Max((int?)e["n"] ?? 0, names.Count);
+        string what = names.Count == 0 ? "" : total > names.Count
+            ? T("nMore").Replace("{names}", string.Join(T("nSep"), names)).Replace("{n}", (total - names.Count).ToString())
+            : names.Count == 1 ? names[0]! : string.Join(T("nSep"), names.Take(names.Count - 1)) + T("nAnd") + names[^1];
+        var list = ((string?)e["emoji"] is { Length: > 0 } em ? em + " " : "") + ((string?)e["listName"] is { Length: > 0 } ln ? ln : T("mainList"));
+        return T(key).Replace("{name}", (string?)e["by"] ?? "").Replace("{what}", what).Replace("{list}", list).Replace("{note}", (string?)e["title"] ?? "");
     }
 
     /// <summary>The newest unread event of this kind, by me, on this list, recent enough to add to.</summary>

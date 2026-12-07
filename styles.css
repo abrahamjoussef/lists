@@ -981,6 +981,15 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .meta .assignee.mine{background:var(--green);color:#fff}
 @media (prefers-color-scheme: dark){ .meta .assignee:not(.mine){color:var(--green-hi)} }
 .meta .repeat{font-weight:700;color:var(--green-d)}
+.meta .due{font-weight:700;color:var(--green-d)}
+.meta .due.over{color:#c0392b}
+@media (prefers-color-scheme: dark){ .meta .due{color:var(--green-hi)} .meta .due.over{color:#ff8a80} }
+.due-row{display:flex;gap:8px;align-items:center}
+.due-row input{flex:1;min-width:0}
+.due-row button{flex:none;white-space:nowrap;font:inherit;font-size:14px;font-weight:700;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer}
+.n-av.n-due{background:var(--green-l);font-size:20px}
+.u-state{color:var(--muted);font-size:14px;font-weight:700}
+.u-state.on{color:var(--green-d)}
 @media (prefers-color-scheme: dark){ .meta .repeat{color:var(--green-hi)} }
 .repeat-wait .item{opacity:.75}
 .repeat-wait .item.done .name{text-decoration:none}

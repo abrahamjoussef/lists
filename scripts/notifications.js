@@ -3,9 +3,9 @@
 // written, edited or deleted, sharing stopped). The server writes them (server/Actions/Actions.Inbox.cs) into
 // users/{uid}/inbox/feed; this page only reads them and marks them read. New ones that arrive while the app
 // is open also show briefly in the status toast.
-import { listen, doc, act } from "./data-store.js?v=95";
-import { t, lang, dateLocale } from "./translations.js?v=95";
-import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=95";
+import { listen, doc, act } from "./data-store.js?v=96";
+import { t, lang, dateLocale } from "./translations.js?v=96";
+import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=96";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -76,6 +76,7 @@ function sentence(e){
     case 'listRestored': return [t('n'+K+'Restored'), null];
     case 'removed': return [t('nRemoved'), null];
     case 'assigned': return [t('nAssigned'), null];
+    case 'due': return [t('nDue'), null];
   }
   return [null, null];
 }
@@ -107,7 +108,7 @@ function ago(at){
   if (s < 7*86400) return rtf.format(-Math.round(s/86400), 'day');
   return new Date(at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' });
 }
-const ICON = { added:'➕', ticked:'✔️', noteCreated:'📝', noteEdited:'✏️', noteRestored:'↩️', noteDeleted:'🗑️', shared:'🤝', unshared:'🚫', listDeleted:'🗑️', removed:'🚫', assigned:'👤', listArchived:'📦', listRestored:'📤' };
+const ICON = { added:'➕', ticked:'✔️', noteCreated:'📝', noteEdited:'✏️', noteRestored:'↩️', noteDeleted:'🗑️', shared:'🤝', unshared:'🚫', listDeleted:'🗑️', removed:'🚫', assigned:'👤', listArchived:'📦', listRestored:'📤', due:'⏰' };
 
 // ---- marking read: shown here at once, saved by the server ----
 function markRead(ids){
@@ -149,8 +150,9 @@ function render(){
   }
   for (const e of events){
     const r = el('button','n-row' + (e.read ? '' : ' unread')); r.type='button'; r.dataset.id = e.id; r.dataset.kind = e.kind;
-    const av = el('span','n-av', initialsOf(e.by)); av.style.background = avatarColor(e.byUid || e.by); av.setAttribute('aria-hidden','true');
-    const ic = el('span','n-ic', ICON[e.kind] || '•'); ic.setAttribute('aria-hidden','true'); av.appendChild(ic);
+    // a reminder comes from no one: just the clock
+    const due = e.kind==='due', av = el('span','n-av'+(due?' n-due':''), due ? '⏰' : initialsOf(e.by)); av.setAttribute('aria-hidden','true');
+    if (!due){ av.style.background = avatarColor(e.byUid || e.by); const ic = el('span','n-ic', ICON[e.kind] || '•'); ic.setAttribute('aria-hidden','true'); av.appendChild(ic); }
     const body = el('div','n-body');
     body.appendChild(richText(e));
     const tm = el('time','n-when', ago(+e.at||0)); tm.dateTime = new Date(+e.at||0).toISOString(); body.appendChild(tm);

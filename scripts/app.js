@@ -1,15 +1,15 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending } from "./data-store.js?v=95";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=95";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=95";
-import { openHelp } from "./help-chat.js?v=95";
-import { makeXlsx } from "./xlsx.js?v=95";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=95";
-import { startInbox, bellButton } from "./notifications.js?v=95";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=95";
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=95";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall } from "./data-store.js?v=96";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=96";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=96";
+import { openHelp } from "./help-chat.js?v=96";
+import { makeXlsx } from "./xlsx.js?v=96";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=96";
+import { startInbox, bellButton } from "./notifications.js?v=96";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=96";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=96";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -217,6 +217,9 @@ function openEdit(id){
     for (const r of ['', ...REPEATS]){ const o=document.createElement('option'); o.value=r; o.textContent=t(r?'repeat_'+r:'repeatNever'); rs.appendChild(o); }
     rs.value = it.repeat||'';
   }
+  // a due date and time (not budgets): a reminder goes to the person it's given to, or everyone on the list
+  $('eDueBox').classList.toggle('hidden', bl);
+  $('eDue').value = !bl && it.due ? toLocalInput(it.due) : '';
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
   renderEditCats(); renderEditWho(); $('sheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (editing===id) renderEditWho(); });
@@ -260,6 +263,18 @@ function renderEditCats(){
     box.appendChild(b);
   }
 }
+// ms <-> the value of <input type="datetime-local"> (local time, "2026-12-08T18:00")
+function toLocalInput(ms){ const d=new Date(+ms), z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; }
+function fromLocalInput(v){ if (!v) return null; const ms=new Date(v).getTime(); return isFinite(ms) ? ms : null; }
+$('eDueClear').onclick=()=>{ $('eDue').value=''; };
+// "Today 18:00", "Tomorrow 09:30", "Tue 9 Dec, 18:00"
+function fmtDue(ms){
+  const d=new Date(+ms), now=new Date(), time=d.toLocaleTimeString(dateLocale,{hour:'2-digit', minute:'2-digit'});
+  const day=x=>new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff=Math.round((day(d)-day(now))/864e5);
+  if (diff===0) return t('dueToday',{time});
+  if (diff===1) return t('dueTomorrow',{time});
+  return d.toLocaleDateString(dateLocale,{weekday:'short', day:'numeric', month:'short', ...(d.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})})+', '+time;
+}
 function closeEdit(){ editing=null; $('sheet').classList.add('hidden'); }
 $('eCancel').onclick=closeEdit;
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && listSheet) closeListSheet(); });
@@ -271,14 +286,16 @@ $('eSave').onclick=()=>{
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim();
   const hq = !$('eQtyBox').classList.contains('hidden');
   const q0 = +normQty($('eQty').value), qty = hq && q0>0 ? Math.min(roundQty(q0), QTY_MAX) : it.qty, unit = hq ? $('eUnit').value : (it.unit||'');
-  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null) && $('eRepeat').value===(it.repeat||'')) return;
-  items.set(id,{...it,name,note,cat:editCat,qty,unit,repeat:$('eRepeat').value}); render();
+  const due = fromLocalInput($('eDue').value), dueChanged = (due||null)!==(it.due||null);
+  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null) && $('eRepeat').value===(it.repeat||'') && !dueChanged) return;
+  items.set(id,{...it,name,note,cat:editCat,qty,unit,repeat:$('eRepeat').value,due}); render();
   const args = {...here(), id, name, note, cat:editCat}, data = {name,note,cat:editCat};
   if (qty!==it.qty){ args.qty=qty; data.qty=qty; }
   if (unit!==(it.unit||'')){ args.unit=unit; data.unit=unit; }
   const repeat=$('eRepeat').value;
   if (repeat!==(it.repeat||'')){ args.repeat=repeat; data.repeat=repeat; }
-  const fieldsChanged = name!==it.name || note!==(it.note||'') || editCat!==it.cat || qty!==it.qty || unit!==(it.unit||'') || repeat!==(it.repeat||'');
+  if (dueChanged){ args.due=due; data.due=due===null ? removeField() : due; }
+  const fieldsChanged = name!==it.name || note!==(it.note||'') || editCat!==it.cat || qty!==it.qty || unit!==(it.unit||'') || repeat!==(it.repeat||'') || dueChanged;
   if (!localOnly() && fieldsChanged) change('item.update', args, [{path:P('items/'+id), op:'update', data}]);
   const who = editWho||null;
   if (who!==(it.assignee||null)){
@@ -316,6 +333,10 @@ function itemRow(it){
     const r = el('span','repeat', '🔁 '+(due ? t('repeatBack',{when:new Date(due).toLocaleDateString(dateLocale,{weekday:'short', day:'numeric', month:'short'})}) : t('repeat_'+it.repeat)));
     meta.appendChild(r);
   }
+  if (it.due && !it.done){
+    const over = +it.due < Date.now(), d=el('span','due'+(over?' over':''), '⏰ '+(over ? t('dueOver')+' · ' : '')+fmtDue(it.due));
+    d.title=t('dueTitle',{when:new Date(+it.due).toLocaleString(dateLocale,{dateStyle:'full', timeStyle:'short'})}); meta.appendChild(d);
+  }
   if (it.assignee){ const a=el('span','assignee'+(it.assignee===uid?' mine':''), '👤 '+whoLabel(it)); a.title=t('whoGets',{name:it.assignee===uid?t('you'):(it.assigneeName||'')}); meta.appendChild(a); }
   if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
   if (it.done && it.doneBy && names[it.doneBy]) meta.appendChild(el('span',null,'✓ '+(it.doneBy===me?t('you'):names[it.doneBy].split(' ')[0])));
@@ -352,7 +373,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=95'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=96'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -2206,7 +2227,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=95'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=96'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -2285,15 +2306,58 @@ function renderUserMenu(){
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
     U.msg=t(ios?'installIos':'installOther'); U.err=''; renderUserMenu();
   };
+  const push=item('button','🔔',t('pushTitle'),'uPush');
+  if (U.push){ const st=push.querySelector('.u-chev'); st.textContent=t(U.push==='on'?'pushOn':'pushOff'); st.className='u-state'+(U.push==='on'?' on':''); }
+  if (U.pushBusy) busyLook(push, t('pushTitle'));
+  push.onclick=togglePush;
+  if (U.push===undefined){ U.push=null; pushState().then(s=>{ U.push=s; if (userMenu===U) renderUserMenu(); }); }
   const site=item('a','ℹ️',t('aboutApp').replace(/^ℹ️\s*/,'')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
   // only for accounts in the Admin:Emails setting (the server checks it again on every admin call)
   const admin=item('a','🛡️',t('adminPage'),'uAdmin'); admin.href='admin/';
-  menu.append(help, reset, ...(standalone?[]:[inst]), site, ...(currentUser()?.admin?[admin]:[])); box.appendChild(menu);
+  menu.append(help, push, reset, ...(standalone?[]:[inst]), site, ...(currentUser()?.admin?[admin]:[])); box.appendChild(menu);
   const out=el('button','u-out','↩ '+t('signOut')); out.type='button'; out.id='uSignOut';
   out.onclick=async()=>{ busyButton(out, t('signingOut')); try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
   box.appendChild(out);
   wrap.appendChild(box);
 }
+// ---- phone notifications (Web Push; server/Push). One subscription per device, kept by the browser ----
+const pushReady = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function pushSub(){ if (!pushReady()) return null; const reg=await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
+async function pushState(){ try{ return (await pushSub()) && Notification.permission==='granted' ? 'on' : 'off'; }catch(e){ return 'off'; } }
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unB64u = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)), c=>c.charCodeAt(0));
+const sendSub = sub => pushCall('subscribe', { endpoint: sub.endpoint, p256dh: b64u(sub.getKey('p256dh')), auth: b64u(sub.getKey('auth')), lang });
+async function togglePush(){
+  const U=userMenu; if (!U || U.pushBusy) return;
+  U.msg=''; U.err='';
+  if (!pushReady()){
+    const ios=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    U.err=t(ios && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'pushIos' : 'pushUnsupported'); return renderUserMenu();
+  }
+  U.pushBusy=true; renderUserMenu();
+  try{
+    const cur=await pushSub();
+    if (cur && U.push==='on'){
+      await pushCall('unsubscribe', { endpoint: cur.endpoint }).catch(()=>{});
+      await cur.unsubscribe().catch(()=>{});
+      U.push='off'; U.msg=t('pushOffMsg');
+    } else {
+      const perm = await Notification.requestPermission();
+      if (perm!=='granted'){ U.err=t('pushBlocked'); U.push='off'; }
+      else {
+        const { key } = await pushCall('key');
+        const reg = await navigator.serviceWorker.getRegistration() || await Promise.race([navigator.serviceWorker.ready, new Promise((_,no)=>setTimeout(()=>no(new Error('no service worker')), 8000))]);
+        const sub = cur || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unB64u(key) });
+        await sendSub(sub);
+        await pushCall('test', {}).catch(()=>{});
+        U.push='on'; U.msg=t('pushOnMsg');
+      }
+    }
+  }catch(e){ U.err=t('pushFailed'); }
+  U.pushBusy=false; renderUserMenu();
+}
+// on every start: tell the server this device's subscription again (it may have dropped it, or the language changed)
+async function refreshPush(){ try{ const sub=await pushSub(); if (sub && Notification.permission==='granted') await sendSub(sub); }catch(e){} }
 // App colour: five themes from scripts/themes.js, kept on this device
 const themeName = n => t('theme' + n[0].toUpperCase() + n.slice(1));
 function themePicker(){
@@ -2409,7 +2473,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, amount:+v.amount||0}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, amount:+v.amount||0}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -2837,6 +2901,11 @@ function openFromInbox(e){
   openList(e.owner, e.list);
 }
 
+// a phone notification tapped while the app is already open (sw.js 'notificationclick')
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev=>{
+  const m=String((ev.data&&ev.data.open)||'').match(/^([\w-]{1,128}):([\w-]{1,128})$/);
+  if (m && uid) openFromInbox({ owner:m[1], list:m[2], kind:'due' });
+});
 // ---- boot ----
 // the opening screen in index.html stays until we know whether someone is signed in
 function hideSplash(){ const s=$('splash'); if(!s) return; s.classList.add('gone'); setTimeout(()=>s.remove(),250); }
@@ -2844,6 +2913,7 @@ renderCatPick(); render();
 (async ()=>{
   const invitedEmail = (new URLSearchParams(location.search).get('invite')||'').trim().toLowerCase();
   if (invitedEmail) openInvite = true;
+  const openAsked = (new URLSearchParams(location.search).get('open')||'').match(/^([\w-]{1,128}):([\w-]{1,128})$/);
   if (location.hash || location.search) window.history.replaceState(null,'',location.pathname);
   let started = false;
 
@@ -2868,7 +2938,9 @@ renderCatPick(); render();
     listen(collection('users/'+uid+'/sharedWithMe'), s=>{ swDocs=s.docs.map(parseShare); swLoaded=true; swCache=!!(s.metadata && s.metadata.fromCache); applyShared(); }, ()=>{ swLoaded=true; applyShared(); });
     if (myEmail) listen(collection('invites/'+myEmail+'/from'), s=>{ invDocs=s.docs.map(parseShare).filter(sharesWithMe); invLoaded=true; invCache=!!(s.metadata && s.metadata.fromCache); applyShared(); }, ()=>{ invDocs=[]; invLoaded=true; applyShared(); });
     else invLoaded=true;
+    refreshPush();
     const last = store('listsOwner');
-    openList(last && last!==uid ? last : uid);
+    if (openAsked) openList(openAsked[1], openAsked[2]);
+    else openList(last && last!==uid ? last : uid);
   });
 })();
