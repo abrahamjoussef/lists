@@ -236,6 +236,26 @@ test('TPL-01 save a list as a template, start a new list from it with the same i
   await close(p);
 });
 
+test('RECIPE-01 paste a recipe: its ingredients become items, and ones you have can be left out', async () => {
+  const p = await person('Lina Odeh', { list: 'Groceries' });
+  await p.click('#recipeBtn');
+  await p.fill('#recipeText', 'Ingredients\n- 2 cups flour\n- 200 g butter, softened\n- 3 eggs\n- 1 tsp salt\nMethod\nMix it all');
+  await p.locator('#recipeList .label', { hasText: '4 found' }).waitFor();
+  await p.locator('.recipe-row', { hasText: 'Salt' }).locator('input').uncheck();
+  assert.equal(await text(p, '#recipeAdd'), 'Add 3 to the list');
+  await p.click('#recipeAdd');
+  for (const n of ['Flour', 'Butter', 'Eggs']) await item(p, n).waitFor();
+  assert.equal(await p.locator('#main .item', { hasText: 'Salt' }).count(), 0);
+  assert.match(await item(p, 'flour').innerText(), /2 cups/);
+  assert.equal((await item(p, 'butter').locator('.qty span').innerText()).trim(), '200 g');
+  // pasting several lines in the add box offers them the same way
+  await p.locator('#addInput').evaluate(el => { const d = new DataTransfer(); d.setData('text/plain', 'milk\nbread\n'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+  await p.locator('#recipeList .label', { hasText: '2 found' }).waitFor();
+  await p.click('#recipeAdd');
+  await item(p, 'bread').waitFor();
+  await close(p);
+});
+
 test('ITEM-02 tap an item to edit its name and description', async () => {
   const p = await person('Rana Aziz', { list: 'Groceries' });
   await addItems(p, ['bread']);

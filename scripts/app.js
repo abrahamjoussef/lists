@@ -8,7 +8,7 @@ import { openHelp } from "./help-chat.js?v=95";
 import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=95";
 import { startInbox, bellButton } from "./notifications.js?v=95";
 import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=95";
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=95";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=95";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -566,6 +566,11 @@ function render(){
     }
   }
 
+  // a recipe pasted in becomes items (shopping lists)
+  if (mode==='plan' && !ro && !itemQuery && curType()==='shopping'){
+    const rb=el('button','recipe-btn','🍲 '+t('recipeBtn')); rb.type='button'; rb.id='recipeBtn'; rb.onclick=()=>openRecipe('');
+    box.appendChild(rb);
+  }
   if (!all.length){
     const e = el('div','empty'); e.innerHTML='<b>🧺</b>';
     e.appendChild(document.createTextNode(ro ? t('emptyRo') : mode==='tick' ? t('emptyTick') : t('emptyPlan')));
@@ -696,6 +701,64 @@ function syncAdding(){ const bar=$('addbar'), ins=bar.contains(document.activeEl
 $('addbar').addEventListener('focusin', syncAdding);
 $('addbar').addEventListener('focusout', ()=>setTimeout(syncAdding, 300));
 $('addInput').addEventListener('input', syncAdding);
+// pasting several lines (a recipe, a list from a message) offers them as separate items
+$('addInput').addEventListener('paste', e=>{
+  const txt=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+  if (isBudget() || txt.split(/\r?\n/).filter(x=>x.trim()).length<2) return;
+  e.preventDefault(); openRecipe(txt);
+});
+// ---- recipe (or any pasted lines) → items, each one can be left out ----
+let recipe=null;
+function closeRecipe(){ recipe=null; const w=$('recipeSheet'); if(w) w.remove(); }
+function openRecipe(text){
+  if(!canEdit()) return viewOnly();
+  closeRecipe();
+  recipe={text, skip:new Set()};
+  const wrap=el('div','sheet recipe-sheet'); wrap.id='recipeSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeRecipe(); };
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
+  box.appendChild(el('h3',null,t('recipeTitle')));
+  box.appendChild(el('p','sub',t('recipeSub')));
+  const ta=document.createElement('textarea'); ta.id='recipeText'; ta.rows=6; ta.value=text; ta.placeholder=t('recipePh');
+  ta.oninput=()=>{ recipe.text=ta.value; recipe.skip.clear(); renderRecipeList(); };
+  box.appendChild(ta);
+  box.appendChild(el('div','recipe-list')).id='recipeList';
+  const row=el('div','row');
+  const c=el('button',null,t('cancel')); c.type='button'; c.onclick=closeRecipe;
+  const ok=el('button','primary',''); ok.type='button'; ok.id='recipeAdd'; ok.onclick=addRecipe;
+  row.append(c, ok); box.appendChild(row);
+  wrap.appendChild(box); document.body.appendChild(wrap);
+  renderRecipeList();
+  setTimeout(()=>{ if (!text) ta.focus(); }, 100);
+}
+function renderRecipeList(){
+  if (!recipe) return;
+  const found=parseRecipe(recipe.text), box=$('recipeList'); box.innerHTML='';
+  if (found.length) box.appendChild(el('div','label',t('recipeFound',{n:found.length})));
+  found.forEach((it,i)=>{
+    const r=el('label','recipe-row'+(recipe.skip.has(i)?' off':''));
+    const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!recipe.skip.has(i);
+    cb.onchange=()=>{ cb.checked ? recipe.skip.delete(i) : recipe.skip.add(i); r.classList.toggle('off', !cb.checked); countRecipe(found); };
+    const tx=el('span','rr-tx'); tx.appendChild(el('b',null,it.name));
+    const q=fmtQty(it, unitLabel, lang); if (q) tx.appendChild(el('span','rr-q',' '+q));
+    if (it.note) tx.appendChild(el('small',null,it.note));
+    r.append(cb, el('span','rr-ic',catOf(guessCat(it.name)).e), tx); box.appendChild(r);
+  });
+  countRecipe(found);
+}
+function countRecipe(found){
+  const n=found.filter((_,i)=>!recipe.skip.has(i)).length, b=$('recipeAdd');
+  b.textContent = n ? t('recipeAdd',{n}) : t('add'); b.disabled = !n;
+}
+function addRecipe(){
+  if (!recipe) return;
+  const list=parseRecipe(recipe.text).filter((_,i)=>!recipe.skip.has(i));
+  closeRecipe();
+  const keep=pickedCat; pickedCat=null;
+  for (const it of list) addParsed(it);
+  pickedCat=keep;
+  if (list.length) setStatus(itemsAdded(list.length));
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && recipe) closeRecipe(); });
 $('addForm').addEventListener('submit', e=>{ e.preventDefault();
   if (isBudget()) return submitEntry();
   const v=$('addInput').value; $('addInput').value=''; addItem(v); pickedCat=null; renderCatPick(); $('addInput').focus(); });

@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
+  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
@@ -49,6 +49,29 @@ describe('units: "2 kg rice"', () => {
     assert.ok(findOpenDuplicate(items, 'rice', 'kg'));
     assert.equal(findOpenDuplicate(items, 'rice', ''), undefined);
     assert.ok(findOpenDuplicate(items, 'rice'));
+  });
+});
+
+describe('recipe → shopping items', () => {
+  test('one item per ingredient line; kitchen measures go in the note, shop units become the amount', () => {
+    const r = parseRecipe('Ingredients:\n- 2 cups flour\n- 200 g butter, softened\n- 3 eggs\n- 1/2 onion, chopped\n- Salt and pepper to taste\n\nMethod\n1. Mix 2 eggs');
+    assert.deepEqual(r, [
+      {name:'Flour', qty:1, unit:'', note:'2 cups'},
+      {name:'Butter', qty:200, unit:'g', note:'softened'},
+      {name:'Eggs', qty:3, unit:'', note:''},
+      {name:'Onion', qty:1, unit:'', note:'chopped'},
+      {name:'Salt and pepper', qty:1, unit:'', note:'to taste'},
+    ]);
+  });
+  test('Arabic recipes, numbered lines and repeats', () => {
+    const r = parseRecipe('المقادير:\n1. ٢ كوب أرز\n2. ملعقة كبيرة زيت\n3. ٥٠٠ غرام دجاج\n4. أرز\nالطريقة\nاطبخ');
+    assert.deepEqual(r.map(x=>[x.name, x.qty, x.unit, x.note]), [['أرز',1,'','2 كوب'], ['زيت',1,'','ملعقة كبيرة'], ['دجاج',500,'g','']]);
+  });
+  test('the title before "Ingredients" is left out; an Arabic comma starts the note', () => {
+    assert.deepEqual(parseRecipe('Pancakes\nServes 4\nIngredients\n2 eggs\nزبدة، مذابة').map(x=>[x.name, x.note]), [['Eggs',''], ['زبدة','مذابة']]);
+  });
+  test('a word that starts with a measure is a name', () => {
+    assert.deepEqual(parseRecipe('cupcake liners').map(x=>x.name), ['Cupcake liners']);
   });
 });
 
