@@ -1,14 +1,14 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=93";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=93";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=93";
-import { openHelp } from "./help-chat.js?v=93";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=93";
-import { startInbox, bellButton } from "./notifications.js?v=93";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=93";
-import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=93";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct } from "./data-store.js?v=94";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=94";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, setLang, applyStatic } from "./translations.js?v=94";
+import { openHelp } from "./help-chat.js?v=94";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=94";
+import { startInbox, bellButton } from "./notifications.js?v=94";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=94";
+import { CATS, parseItemText, findOpenDuplicate, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=94";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -42,6 +42,7 @@ function handleWriteError(err){
   const code = err && err.code;
   if (code==='permission-denied') setStatus(t('errPerm'), true);
   else if (code==='duplicate-name') setStatus(t('dupNameSaved'), true);
+  else if (code==='archived') setStatus(t('archivedMsg'), true);
   else setStatus(t('errSave'), true);
 }
 // Status messages show as a small toast near the bottom and go away on their own: confirmations after
@@ -67,8 +68,22 @@ function localOnly(){ return !db; }
 // ---- permissions: can this person change the list they're looking at? ----
 // access is per list: the owner decides, list by list, who can view or edit it
 function myRoleOn(o, lid){ return roleOn(sharedWithMe, uid, o, lid===undefined?listId:lid); }
-function canEdit(){ return roleCanEdit(myRoleOn(owner)); }
-function viewOnly(){ setStatus(t('viewOnlyMsg'), true); }
+// v94: an archived list, notebook or budget is kept as it was: nobody changes it until its owner restores it
+const curArchived = () => { const l=allLists().find(x=>x.id===listId); return !!(l && l.archived); };
+function canEdit(){ return roleCanEdit(myRoleOn(owner)) && !curArchived(); }
+function viewOnly(){ setStatus(t(curArchived() ? 'archivedMsg' : 'viewOnlyMsg'), true); }
+// the note at the top of a list someone can't change: archived (owner gets a Restore button) or shared view-only
+function roNote(box){
+  const v=el('div','viewonly');
+  if (curArchived()){
+    const l=allLists().find(x=>x.id===listId), K=l.type==='notes' ? 'Notebook' : l.type==='budget' ? 'Budget' : 'List';
+    v.classList.add('archived-note'); v.id='archivedNote';
+    v.appendChild(el('b',null,t('archivedTitle')));
+    v.appendChild(document.createTextNode(' '+t(owner===uid ? 'archivedText'+K : 'archivedTextShared'+K, {date:l.archivedAt?fmtShortDate(l.archivedAt):''})));
+    if (owner===uid){ const r=el('button','btn archive-restore',t('restore')); r.type='button'; r.id='archivedRestore'; r.onclick=()=>archiveList(l, false); v.appendChild(r); }
+  } else { v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); }
+  box.appendChild(v);
+}
 
 async function addItem(raw){
   if (!hasList()) return;
@@ -239,7 +254,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=93'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=94'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -447,7 +462,7 @@ function render(){
     rail = el('nav','cat-rail'); rail.setAttribute('aria-label', t('catRail'));
     box = el('div','rail-body'); main.append(rail, box);
   }
-  if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); box.appendChild(v); }
+  if (ro) roNote(box);
   if (waiting && !itemQuery){ box.appendChild(loadingBlock(t('loadingList'))); return; }
   if (mode==='trips'){ renderHistory(main); return; }
   if (itemQuery){
@@ -698,7 +713,7 @@ function renderBudget(){
   $('addbar').classList.toggle('hidden', mode==='trips' || ro);
   document.body.style.paddingBottom = (mode==='trips' || ro) ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
   const main=$('main'); main.innerHTML=''; main.className='budget';
-  if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); main.appendChild(v); }
+  if (ro) roNote(main);
   if (waiting && !itemQuery){ main.appendChild(loadingBlock(t('loadingList'))); return; }
   if (mode==='trips') return renderPeriods(main);
 
@@ -852,7 +867,7 @@ function renderNotes(){
   $('addbar').classList.add('hidden');
   document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
   const main=$('main'); main.innerHTML=''; main.className='notes';
-  if (ro){ const v=el('div','viewonly'); v.appendChild(el('b',null,t('viewOnlyTitle'))); v.appendChild(document.createTextNode(t('viewOnlyText',{list:ownerName(owner)}))); main.appendChild(v); }
+  if (ro) roNote(main);
   if (waiting && !itemQuery){ main.appendChild(loadingBlock(t('loadingNotes'))); return; }
   if (mode==='trips') return renderActivity(main);
   if (!ro && !itemQuery){ const b=el('button','new-note',t('newNote')); b.type='button'; b.id='newNoteBtn'; b.onclick=newNote; main.appendChild(b); }
@@ -1277,14 +1292,17 @@ let swDocs=[], invDocs=[], swLoaded=false, invLoaded=false, swCache=false, invCa
 let reachTimer=0, newAccount=false, listId='main', lists=[], tripIds=[], curBase='', listsLoaded=false, mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}, mainDateFixed=false;
 const pendingLists = new Set();
 const mainCustom = () => !!(mainInfo.name || mainInfo.emoji!=='🛒' || (mainInfo.type && mainInfo.type!=='shopping'));
-const mainEntry = () => ({id:'main', name:mainInfo.name||t('mainList'), emoji:mainInfo.emoji||'🛒', description:mainInfo.description||'', type:mainInfo.type||'shopping', createdAt:mainInfo.createdAt||0});
+const mainEntry = () => ({id:'main', name:mainInfo.name||t('mainList'), emoji:mainInfo.emoji||'🛒', description:mainInfo.description||'', type:mainInfo.type||'shopping', createdAt:mainInfo.createdAt||0, archived:!!mainInfo.archived, archivedAt:mainInfo.archivedAt||0});
 // key createdAt: neutral wording for items, entries and notes (the Arabic createdOn agrees with "list")
 const fmtCreated = (ts, key='createdOn') => { if(!ts) return ''; const d=new Date(ts); return t(key,{date:d.toLocaleDateString(dateLocale,{day:'numeric', month:'long', year:'numeric'}), time:d.toLocaleTimeString(dateLocale,{hour:'numeric', minute:'2-digit'})}); };
 const curList = () => listId==='main' ? (mainCustom() ? mainEntry() : null) : (lists.find(l=>l.id===listId) || null);
 // the main list can be deleted too; 'none' means the person has no lists at all
 const mainAlive = () => !mainInfo.deleted;
 const allLists = () => (mainAlive() ? [mainEntry()] : []).concat(lists);
-const firstListId = () => { const a=allLists(); return a.length ? a[0].id : 'none'; };
+// v94: archived ones are kept apart, under "Archived" on My space
+const liveLists = () => allLists().filter(l=>!l.archived);
+const archivedLists = () => allLists().filter(l=>l.archived);
+const firstListId = () => { const a=liveLists().concat(archivedLists()); return a.length ? a[0].id : 'none'; };
 const hasList = () => listId!=='none';
 function ownerName(o){ if(o===uid) return t('myList'); const p=sharedWithMe.find(x=>x.uid===o); return p ? t('listOf',{name:p.name}) : t('list'); }
 function renderSwitcher(){
@@ -1340,7 +1358,7 @@ function renderListPicker(first){
   const fill=()=>{
     body.innerHTML=''; let n=0;
     const all=allLists().filter(l=>!pickQuery || matches(l.name+' '+(l.description||''), pickQuery));
-    const groups=[['grpLists', l=>l.type!=='notes' && l.type!=='budget'], ['grpNotebooks', l=>l.type==='notes'], ['grpBudgets', l=>l.type==='budget']];
+    const groups=[['grpLists', l=>!l.archived && l.type!=='notes' && l.type!=='budget'], ['grpNotebooks', l=>!l.archived && l.type==='notes'], ['grpBudgets', l=>!l.archived && l.type==='budget'], ['grpArchived', l=>l.archived]];
     for (const [key,test] of groups){
       const ls=all.filter(test); if(!ls.length) continue;
       const g=el('div','lp-group'); g.appendChild(el('div','u-label',t(key)+' · '+ls.length));
@@ -1350,7 +1368,8 @@ function renderListPicker(first){
         const r=el('button','lp-row'+(on?' on':'')); r.type='button'; r.dataset.list=l.id;
         const tx=el('span','lp-t'); tx.appendChild(el('b',null,l.name)); if (l.description) tx.appendChild(el('small',null,l.description));
         r.append(el('span','lp-em',l.emoji), tx);
-        if (owner!==uid && myRoleOn(owner,l.id)==='view') r.appendChild(el('span','tag',t('viewOnly')));
+        if (l.archived) r.appendChild(el('span','tag tag-archived',t('archivedTag')));
+        else if (owner!==uid && myRoleOn(owner,l.id)==='view') r.appendChild(el('span','tag',t('viewOnly')));
         if (on) r.appendChild(el('span','lp-on','✓'));
         r.onclick=()=>{ closeListPicker(); if(!on) openList(owner, l.id); };
         card.appendChild(r); n++;
@@ -1483,7 +1502,8 @@ function homeRow(l, ed, sh){
   }
   tx.appendChild(meta);
   if (l.description && !(homeQuery && hits.length)){ const d=el('small','home-desc',l.description); d.dir='auto'; tx.appendChild(d); }
-  if (l.createdAt){ const cd=el('small','home-date',t('createdShort',{date:fmtShortDate(l.createdAt)})); cd.title=fmtCreated(l.createdAt); tx.appendChild(cd); }
+  if (l.archived){ const ad=el('small','home-date home-archived','📦 '+(l.archivedAt ? t('archivedOn',{date:fmtShortDate(l.archivedAt)}) : t('archivedTag'))); tx.appendChild(ad); }
+  else if (l.createdAt){ const cd=el('small','home-date',t('createdShort',{date:fmtShortDate(l.createdAt)})); cd.title=fmtCreated(l.createdAt); tx.appendChild(cd); }
   if (st.ratio!==null && st.ratio!==undefined){ const bar=el('span','home-bar'+(st.over?' over':'')+(st.level?' lvl-'+st.level:'')); const i=document.createElement('i'); i.style.width=Math.round(st.ratio*100)+'%'; bar.appendChild(i); tx.appendChild(bar); }
   open.append(el('span','home-em',l.emoji), tx);
   const side=el('span','home-side');
@@ -1507,6 +1527,11 @@ function homeRow(l, ed, sh){
   open.append(side); if (!ed) open.appendChild(el('span','home-chev','›'));
   open.onclick=()=> sh ? openShared(sh.o, l.id) : openFromHome(l);
   row.appendChild(open);
+  if (l.archived) row.classList.add('archived');
+  if (ed && l.archived){
+    const r=el('button','btn home-restore',t('restore')); r.type='button'; r.setAttribute('aria-label',t('restoreAria',{name:l.name}));
+    r.onclick=()=>archiveList(l, false); row.appendChild(r);
+  }
   if (ed){
     const e=document.createElement('button'); e.type='button'; e.className='home-edit'; e.setAttribute('aria-label',t('editListAria',{name:l.name})); e.title=t('homeManage');
     e.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
@@ -1527,7 +1552,8 @@ function renderHome(){
   const top=el('div','home-top');
   const hd=el('div','home-hd');
   hd.appendChild(el('h1','home-title', ed || !op ? t('myLists') : t('listsOf',{name:op.name})));
-  const all=allLists();
+  // v94: archived lists, notebooks and budgets leave My space and wait under the "Archived" chip
+  const all=liveLists(), arch=archivedLists();
   const cnt=k=>all.filter(k).length;
   const nL=cnt(l=>l.type!=='notes' && l.type!=='budget'), nN=cnt(l=>l.type==='notes'), nB=cnt(l=>l.type==='budget');
   if (ed) hd.appendChild(el('div','home-sub', t('homeTagline')));
@@ -1552,12 +1578,14 @@ function renderHome(){
   const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
   // on My space, what other people share with me comes last, in its own section
   if (ed) loadSharedHome();
-  const shRows = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
-  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, shared:shRows.length};
+  const shAll = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
+  const shRows = shAll.filter(r=>!r.l.archived), shArch = shAll.filter(r=>r.l.archived);
+  const archShown = arch.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
+  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
   if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery) homeFilter='all';
-  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['shared','grpShared']]){
+  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['shared','grpShared'], ['archived','grpArchived']]){
     if (k!=='all' && !counts[k] && homeFilter!==k) continue;
-    const b=el('button','chip'+(homeFilter===k?' on':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
+    const b=el('button','chip'+(homeFilter===k?' on':'')+(k==='archived'?' chip-archived':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
     b.append(document.createTextNode(t(key)+' '), el('span','n',String(counts[k])));
     b.onclick=()=>{ homeFilter=k; homePage=0; renderHome(); }; f.appendChild(b);
   }
@@ -1566,6 +1594,10 @@ function renderHome(){
   const ordered=[];
   for (const [key,test,k] of groups) if (homeFilter==='all' || homeFilter===k) for (const l of shown.filter(test)) ordered.push({l, key, k});
   if (homeFilter==='all' || homeFilter==='shared') for (const {l,sh} of shRows) ordered.push({l, sh, key:'grpShared', k:'shared'});
+  if (homeFilter==='archived'){
+    for (const l of archShown) ordered.push({l, key:'grpArchived', k:'archived'});
+    for (const {l,sh} of shArch) ordered.push({l, sh, key:'grpArchived', k:'archived'});
+  }
   const pages=Math.max(1, Math.ceil(ordered.length/HOME_PAGE_SIZE));
   if (homePage>=pages) homePage=pages-1;
   const from=homePage*HOME_PAGE_SIZE, page=ordered.slice(from, from+HOME_PAGE_SIZE);
@@ -1574,11 +1606,13 @@ function renderHome(){
     if (k!==curK){
       curK=k;
       const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k])));
-      main.appendChild(lab); card=el('div','home-card'); main.appendChild(card);
+      main.appendChild(lab);
+      if (k==='archived') main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared')));
+      card=el('div','home-card'); main.appendChild(card);
     }
     card.appendChild(homeRow(l, ed, sh));
   }
-  if (!page.length) main.appendChild(el('div','empty',t('noListMatches')));
+  if (!page.length) main.appendChild(el('div','empty',t(homeQuery ? 'noListMatches' : homeFilter==='archived' ? 'archivedNone' : counts.archived ? 'allArchived' : 'noListMatches')));
   if (pages>1){
     const pg=el('nav','home-pager'); pg.setAttribute('aria-label',t('homePagerAria'));
     const prev=el('button','btn home-prev',t('pagePrev')); prev.type='button'; prev.disabled=homePage===0;
@@ -1624,8 +1658,9 @@ function renderLists(){
   if (cur){ sw.dataset.list=cur.id; if (cur.createdAt) sw.title=fmtCreated(cur.createdAt); }
   const tx = el('span','sw-t');
   tx.append(el('span','ln', cur ? cur.name : t('allLists')), el('small','sw-sub',''));
-  if (cur && !ed && myRoleOn(owner,cur.id)==='view') tx.lastChild.before(el('span','tag',t('viewOnly')));
-  sw.append(el('span','em', cur ? cur.emoji : '📋'), tx, el('span','ls-n',String(all.length)), el('span','sw-chev','▾'));
+  if (cur && !ed && !cur.archived && myRoleOn(owner,cur.id)==='view') tx.lastChild.before(el('span','tag',t('viewOnly')));
+  if (cur && cur.archived) tx.lastChild.before(el('span','tag tag-archived',t('archivedTag')));
+  sw.append(el('span','em', cur ? cur.emoji : '📋'), tx, el('span','ls-n',String(liveLists().length || all.length)), el('span','sw-chev','▾'));
   sw.onclick=openListPicker;
   box.appendChild(sw);
   if (cur && ed){
@@ -1729,6 +1764,12 @@ function renderListSheet(){
   } else {
     const row=el('div','row');
     if (S.edit && myRoleOn(owner)==='owner'){ const d=el('button','danger',t('delete')); d.type='button'; d.id='lDel'; d.onclick=()=>{ S.name=$('lName').value; S.confirm=true; renderListSheet(); }; row.appendChild(d); }
+    // v94: put it away without deleting anything (or bring it back)
+    if (S.edit && owner===uid){
+      const arc=!!S.edit.archived, a=el('button','archive-btn'+(arc?' restore':''), t(arc ? 'restore' : 'archive')); a.type='button'; a.id='lArchive';
+      a.title=t(arc ? 'restoreAria' : 'archiveAria', {name:S.edit.name});
+      a.onclick=()=>{ const l=S.edit; closeListSheet(); archiveList(l, !arc); }; box.appendChild(a);
+    }
     const c=el('button',null,t('cancel')); c.type='button'; c.onclick=closeListSheet;
     const ok=el('button','primary',S.edit?t('save'):t('create')); ok.type='button'; ok.id='lSave'; ok.onclick=saveList;
     row.append(c,ok); box.appendChild(row);
@@ -1774,6 +1815,25 @@ function saveList(){
   homeView=false;   // a new list opens straight away, wherever it was made from
   openList(o, ref.id);
   setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : 'listCreated',{name})); readyHint=true;
+}
+// v94: archive (on=true) or restore a list, notebook or budget. Nothing in it is deleted; while archived it
+// waits under "Archived" on My space, for the people it is shared with too, and nobody can change it.
+function archiveList(l, on){
+  if (owner!==uid || !l) return;
+  const o=owner, at=Date.now(), K=l.type==='notes' ? 'Notebook' : l.type==='budget' ? 'Budget' : 'List';
+  const patch = on ? {archived:true, archivedAt:at} : {archived:false, archivedAt:0};
+  if (l.id==='main') mainInfo={...mainInfo, ...patch}; else lists=lists.map(x=>x.id===l.id ? {...x, ...patch} : x);
+  if (homeStats) homeStats.at=0;
+  const ref='ulists/'+o+'/lists/'+l.id;
+  change('list.archive', {id:l.id, archived:on}, [{path:ref, op:'merge', data: on ? {archived:true, archivedAt:at, archivedBy:me||null} : {archived:removeField(), archivedAt:removeField(), archivedBy:removeField()}}]);
+  if (on){
+    // it leaves My space: go back there (it was probably open) and say where it went
+    if (!homeView) goHome(); else { renderLists(); render(); }
+    setStatus(t('archived'+K, {name:l.name}));
+  } else {
+    if (homeView){ if (!archivedLists().length) homeFilter='all'; renderLists(); render(); } else { renderLists(); updateTitle(); render(); }
+    setStatus(t('restored'+K, {name:l.name}));
+  }
 }
 function deleteList(l){
   if (myRoleOn(owner)!=='owner' || !l) return;
@@ -1824,7 +1884,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=93'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=94'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -1948,8 +2008,8 @@ async function saveProfile(){
   }catch(e){ U.busy=false; U.err=t('errSave'); renderUserMenu(); }
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
-const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:''});
-const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6)});
+const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:'', archived:!!mv.archived, archivedAt:+mv.archivedAt||0});
+const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), archived:!!v.archived, archivedAt:+v.archivedAt||0});
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
   if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }
