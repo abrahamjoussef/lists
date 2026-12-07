@@ -139,6 +139,7 @@ app.UseAuthorization();
 Api.Map(app);
 Admin.Map(app);
 PushApi.Map(app);
+PhotoApi.Map(app);
 app.MapHub<ChangesHub>("/hub");
 
 app.Run();

@@ -61,6 +61,8 @@ public static partial class Actions
 
     public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_fun", "other"];
     const int TemplatesMax = 30, TemplateItemsMax = 300;
+    /// <summary>Largest photo and thumbnail kept (bytes of JPEG); the app sends ~150 KB and ~6 KB.</summary>
+    public const int PhotoMax = 450_000, ThumbMax = 24_000, NotePhotosMax = 6;
     /// <summary>Units an item's quantity can have (same ids as UNITS in scripts/list-logic.js).</summary>
     public static readonly HashSet<string> Units = ["kg", "g", "l", "ml", "lb", "pack", "box", "bottle", "can", "bag", "dozen", "bunch", "loaf", "piece"];
 
@@ -210,6 +212,7 @@ public static partial class Actions
                 removed.Add(it);
                 await a.Delete(b + "items/" + id);
                 if (it["due"] is not null) await SetReminder(a, id, null);
+                if ((string?)it["photo"]?["id"] is string ph) await a.Delete(b + "photos/" + ph);
             }
             if (removed.Count > 0)
             {
@@ -385,7 +388,7 @@ public static partial class Actions
             // the main list's record is kept, marked deleted, so it doesn't come back on the next visit
             if (id == "main") await a.Merge($"ulists/{me}/lists/main", new JsonObject { ["deleted"] = true, ["deletedAt"] = Now(), ["main"] = true });
             else await a.Delete($"ulists/{me}/lists/{id}");
-            foreach (var coll in new[] { "items", "trips", "meta", "notes" })
+            foreach (var coll in new[] { "items", "trips", "meta", "notes", "photos" })
                 foreach (var (docId, _) in await a.Store.ListAsync(b + coll))
                 {
                     if (coll == "notes") await DeleteVersions(a, $"{b}notes/{docId}");
@@ -475,8 +478,54 @@ public static partial class Actions
             if (cur is null) return null;
             await DeleteVersions(a, path);
             await a.Delete(path);
+            foreach (var ph in cur["photos"] as JsonArray ?? []) if ((string?)ph?["id"] is string pid) await a.Delete(b + "photos/" + pid);
             await LogActivity(a, b, id, (string?)cur["title"] ?? "", "deleted", Now());
             await TellNote(a, "noteDeleted", id, (string?)cur["title"] ?? "");
+            return null;
+        },
+
+        // ---- photos (v97): a JPEG made small on the phone (scripts/photos.js), kept at {list}/photos/{id} and shown through
+        // GET /api/photo (Photos/PhotoApi.cs). The item or note keeps a tiny thumbnail so lists show it without loading the photo.
+        // An item has one photo (a new one replaces it); a note has up to NotePhotosMax.
+        // { owner, list, id, item | note, data, thumb } with data and thumb in base64
+        ["photo.add"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var pid = a.Id("id");
+            var data = a.Jpeg("data", PhotoMax); var thumb = a.Jpeg("thumb", ThumbMax);
+            bool forItem = a.Has("item");
+            var target = b + (forItem ? "items/" + a.Id("item") : "notes/" + a.Id("note"));
+            var cur = await a.Get(target) ?? throw new ActionError("not-found", 404);
+            if (await a.Get(b + "photos/" + pid) is not null) throw new ActionError("already-exists", 409);
+            var notePhotos = forItem ? null : cur["photos"] as JsonArray ?? [];
+            if (notePhotos is { Count: >= NotePhotosMax }) throw new ActionError("resource-exhausted", 429);
+            long now = Now();
+            await a.Set(b + "photos/" + pid, new JsonObject { ["data"] = data, ["by"] = a.MyName, ["at"] = now, [forItem ? "item" : "note"] = DocPath.Id(target) });
+            var info = new JsonObject { ["id"] = pid, ["thumb"] = thumb, ["by"] = a.MyName, ["at"] = now };
+            if (forItem)
+            {
+                if ((string?)cur["photo"]?["id"] is string old) await a.Delete(b + "photos/" + old);
+                await a.Merge(target, new JsonObject { ["photo"] = info });
+            }
+            else
+            {
+                var list = (JsonArray)notePhotos!.DeepClone(); list.Add(info);
+                await a.Merge(target, new JsonObject { ["photos"] = list });
+            }
+            return null;
+        },
+        ["photo.remove"] = async a =>
+        {
+            var b = await a.ListBase(edit: true);
+            var pid = a.Id("id");
+            bool forItem = a.Has("item");
+            var target = b + (forItem ? "items/" + a.Id("item") : "notes/" + a.Id("note"));
+            var cur = await a.Get(target);
+            await a.Delete(b + "photos/" + pid);
+            if (cur is null) return null;
+            if (forItem) { if ((string?)cur["photo"]?["id"] == pid) await a.Merge(target, new JsonObject { ["photo"] = Del() }); }
+            else if (cur["photos"] is JsonArray ps)
+                await a.Merge(target, new JsonObject { ["photos"] = new JsonArray(ps.Where(x => (string?)x?["id"] != pid).Select(x => x!.DeepClone()).ToArray()) });
             return null;
         },
 
@@ -779,6 +828,15 @@ public static partial class Actions
         public string BudgetCat() => args["cat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && BudgetCats.Contains(s) ? s : throw new ActionError("invalid-argument");
         /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month.</summary>
         public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && s is "" or "day" or "week" or "2weeks" or "month" ? s : throw new ActionError("invalid-argument");
+        /// <summary>A JPEG in base64, at most max bytes; returned as base64 again.</summary>
+        public string Jpeg(string k, int max)
+        {
+            if (args[k] is not JsonValue jv || !jv.TryGetValue<string>(out var s) || s.Length > max * 4 / 3 + 8) throw new ActionError("invalid-argument");
+            byte[] bytes;
+            try { bytes = Convert.FromBase64String(s); } catch (FormatException) { throw new ActionError("invalid-argument"); }
+            if (bytes.Length < 100 || bytes.Length > max || bytes[0] != 0xFF || bytes[1] != 0xD8 || bytes[2] != 0xFF) throw new ActionError("invalid-argument");
+            return Convert.ToBase64String(bytes);
+        }
         /// <summary>A moment in time (ms since 1970), between 2020 and 2100.</summary>
         public double When(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 1.5778368e12 && d <= 4.1024448e12 ? Math.Floor(d) : throw new ActionError("invalid-argument");
         public double Num(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : throw new ActionError("invalid-argument");

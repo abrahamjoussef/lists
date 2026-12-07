@@ -1,15 +1,16 @@
 // Tickwise app logic
 // Accounts and lists live in Azure SQL behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall } from "./data-store.js?v=96";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=96";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=96";
-import { openHelp } from "./help-chat.js?v=96";
-import { makeXlsx } from "./xlsx.js?v=96";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=96";
-import { startInbox, bellButton } from "./notifications.js?v=96";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=96";
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=96";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=97";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=97";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=97";
+import { openHelp } from "./help-chat.js?v=97";
+import { makeXlsx } from "./xlsx.js?v=97";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=97";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=97";
+import { startInbox, bellButton } from "./notifications.js?v=97";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=97";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=97";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -221,7 +222,8 @@ function openEdit(id){
   $('eDueBox').classList.toggle('hidden', bl);
   $('eDue').value = !bl && it.due ? toLocalInput(it.due) : '';
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
-  renderEditCats(); renderEditWho(); $('sheet').classList.remove('hidden');
+  $('ePhotoBox').classList.toggle('hidden', bl);
+  renderEditCats(); renderEditWho(); renderEditPhoto(); $('sheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (editing===id) renderEditWho(); });
 }
 // ---- who gets an item: the owner and the people who may edit this list ----
@@ -275,6 +277,54 @@ function fmtDue(ms){
   if (diff===1) return t('dueTomorrow',{time});
   return d.toLocaleDateString(dateLocale,{weekday:'short', day:'numeric', month:'short', ...(d.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})})+', '+time;
 }
+// ---- photos (scripts/photos.js): one on an item, up to six on a note ----
+const NOTE_PHOTOS_MAX = 6;
+let photoBusy = false;
+const photoPath = id => P('photos/'+id);
+function openItemPhoto(it){
+  if (!it.photo) return;
+  showPhoto({ path: photoPath(it.photo.id), thumb: it.photo.thumb, alt: t('photoOf',{name:it.name}), closeLabel: t('close'), removeLabel: t('photoRemove'),
+    onRemove: canEdit() ? ()=>removePhoto({item:it.id}, it.photo.id) : null });
+}
+function renderEditPhoto(){
+  const box=$('ePhoto'), it=items.get(editing); box.innerHTML=''; if (!it) return;
+  if (it.photo){
+    const b=el('button','photo-thumb'); b.type='button'; b.id='ePhotoThumb'; b.setAttribute('aria-label', t('photoOf',{name:it.name}));
+    const im=document.createElement('img'); im.src=thumbSrc(it.photo.thumb); im.alt=''; b.appendChild(im); b.onclick=()=>openItemPhoto(it);
+    box.appendChild(b);
+  }
+  const add=el('button','photo-add', photoBusy ? t('photoAdding') : (it.photo ? '📷 '+t('photoChange') : '📷 '+t('photoAdd'))); add.type='button'; add.id='ePhotoAdd';
+  add.disabled=photoBusy; add.onclick=()=>addPhoto({item:it.id});
+  box.appendChild(add);
+  if (it.photo){ const rm=el('button','photo-rm', t('photoRemove')); rm.type='button'; rm.id='ePhotoRm'; rm.onclick=()=>removePhoto({item:it.id}, it.photo.id); box.appendChild(rm); }
+}
+// pick, shrink and send; the photo isn't kept in the offline outbox (too big), so this needs a connection
+async function addPhoto(target, file){
+  if (photoBusy || !canEdit()) return;
+  if (navigator.onLine===false) return setStatus(t('photoOffline'), true);
+  if (target.note){ const n=notes.get(target.note); if (!n) return setStatus(t('photoNoteFirst'), true); if (n.photos.length>=NOTE_PHOTOS_MAX) return setStatus(t('photosMax',{n:NOTE_PHOTOS_MAX}), true); }
+  file = file || await pickPhoto(); if (!file) return;
+  photoBusy=true; refreshPhotoUi();
+  try{
+    let shot;
+    try{ shot=await shrinkPhoto(file); }catch(e){ setStatus(t('photoNotPicture'), true); return; }
+    const id=doc(collection(curBase+'photos')).id, info={id, thumb:shot.thumb, by:me, at:Date.now()};
+    await sendNow('photo.add', {...here(), id, ...target, data:shot.data, thumb:shot.thumb});
+    // show it now; the fresh copy from the server follows
+    if (target.item){ const it=items.get(target.item); if (it){ items.set(it.id,{...it, photo:info}); render(); } }
+    else { const n=notes.get(target.note); if (n){ notes.set(n.id,{...n, photos:[...n.photos, info]}); } }
+  }catch(e){ setStatus(t(e && e.code==='resource-exhausted' ? 'photosMax' : 'photoFailed',{n:NOTE_PHOTOS_MAX}), true); }
+  finally{ photoBusy=false; refreshPhotoUi(); }
+}
+async function removePhoto(target, id){
+  if (!canEdit()) return;
+  if (target.item){ const it=items.get(target.item); if (it){ items.set(it.id,{...it, photo:null}); render(); } }
+  else { const n=notes.get(target.note); if (n) notes.set(n.id,{...n, photos:n.photos.filter(p=>p.id!==id)}); }
+  refreshPhotoUi();
+  try{ await sendNow('photo.remove', {...here(), id, ...target}); setStatus(t('photoRemoved')); }
+  catch(e){ setStatus(t('photoFailed'), true); }
+}
+function refreshPhotoUi(){ if (editing) renderEditPhoto(); if (noteEd) renderNotePhotos(); }
 function closeEdit(){ editing=null; $('sheet').classList.add('hidden'); }
 $('eCancel').onclick=closeEdit;
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && listSheet) closeListSheet(); });
@@ -343,6 +393,12 @@ function itemRow(it){
   if (meta.childNodes.length) body.appendChild(meta);
   if (!ro) body.onclick = ()=> mode==='tick' ? toggle(it.id) : openEdit(it.id);
   row.append(chk, body);
+  if (it.photo){
+    const ph=el('button','item-photo'); ph.type='button'; ph.setAttribute('aria-label', t('photoOf',{name:it.name}));
+    const im=document.createElement('img'); im.src=thumbSrc(it.photo.thumb); im.alt=''; im.loading='lazy'; ph.appendChild(im);
+    ph.onclick=e=>{ e.stopPropagation(); openItemPhoto(it); };
+    row.appendChild(ph);
+  }
   if (mode==='plan' && !it.done && !ro && TYPES[curType()].qty){
     const q = el('div','qty');
     // + and − go up and down in whole steps (100 for grams and millilitres); below one step the item goes
@@ -373,7 +429,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=96'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=97'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1135,7 +1191,8 @@ function renderPeriods(main){
 // Typing saves by itself after a short pause; offline, saves wait in the outbox like every other change.
 let notes=new Map(), notesLoaded=false, notesSeen=false, activity=[], notesFor=null, noteEd=null;
 const isNotes = () => hasList() && curType()==='notes';
-const parseNote = (id,v) => ({id, title:String(v.title||'').slice(0,120), body:String(v.body||''), createdAt:+v.createdAt||0, createdBy:v.createdBy?String(v.createdBy):'',
+const parsePhoto = p => p && typeof p==='object' && /^[\w-]{1,64}$/.test(String(p.id||'')) ? {id:String(p.id), thumb:String(p.thumb||''), by:String(p.by||''), at:+p.at||0} : null;
+const parseNote = (id,v) => ({id, photos:(Array.isArray(v.photos)?v.photos:[]).map(parsePhoto).filter(Boolean).slice(0,6), title:String(v.title||'').slice(0,120), body:String(v.body||''), createdAt:+v.createdAt||0, createdBy:v.createdBy?String(v.createdBy):'',
   updatedAt:+v.updatedAt||0, updatedBy:v.updatedBy?String(v.updatedBy):'', rev:+v.rev||1, versions:+v.versions||0});
 const whoName = n => n===me ? t('you') : n;
 const when = ts => { const {day,time}=fmtDate(ts); return day+' '+time; };
@@ -1191,6 +1248,7 @@ function renderNotes(){
     const c=el('button','note-card'); c.type='button'; c.dataset.note=n.id;
     const nt=el('div','nt', noteTitle(n) || t('untitled')); nt.dir='auto'; c.appendChild(nt);
     const sn=noteSnippet(n); if (sn){ const ns=el('div','ns', sn); ns.dir='auto'; c.appendChild(ns); }
+    if (n.photos.length){ const pr=el('div','nc-photos'); for (const ph of n.photos.slice(0,3)){ const im=document.createElement('img'); im.src=thumbSrc(ph.thumb); im.alt=''; im.loading='lazy'; pr.appendChild(im); } if (n.photos.length>3) pr.appendChild(el('span','nc-more','+'+(n.photos.length-3))); c.appendChild(pr); }
     if (n.createdAt){ const cd=el('div','nc',t('createdShort',{date:fmtShortDate(n.createdAt)})); cd.title=fmtCreated(n.createdAt,'createdAt'); c.appendChild(cd); }
     if (n.updatedAt) c.appendChild(noteByline(n.updatedBy||n.createdBy||t('someone'), n.updatedAt));
     c.onclick=()=>openNote(n.id);
@@ -1308,8 +1366,27 @@ function noteAct(E, name, args, ops){
   });
 }
 // a new copy of the open note arrived (someone else saved, or the server confirmed ours)
+function renderNotePhotos(){
+  const E=noteEd, box=$('nPhotos'); if (!E || !box) return;
+  const n=notes.get(E.id), list=n ? n.photos : [], ro=!canEdit();
+  box.innerHTML='';
+  for (const ph of list){
+    const b=el('button','photo-thumb'); b.type='button'; b.dataset.photo=ph.id; b.setAttribute('aria-label', t('photoOf',{name:noteTitle(n)||t('untitled')}));
+    const im=document.createElement('img'); im.src=thumbSrc(ph.thumb); im.alt=''; b.appendChild(im);
+    b.onclick=()=>showPhoto({ path: photoPath(ph.id), thumb: ph.thumb, alt: noteTitle(n)||'', closeLabel: t('close'), removeLabel: t('photoRemove'), onRemove: ro ? null : ()=>removePhoto({note:E.id}, ph.id) });
+    box.appendChild(b);
+  }
+  if (!ro && list.length<NOTE_PHOTOS_MAX){
+    const add=el('button','photo-add', photoBusy ? t('photoAdding') : '📷 '+t('photoAdd')); add.type='button'; add.id='nPhotoAdd'; add.disabled=photoBusy;
+    add.onclick=()=>{ if (!n){ saveNote(); return setStatus(t('photoNoteFirst'), true); } addPhoto({note:E.id}); };
+    box.appendChild(add);
+  }
+  box.classList.toggle('hidden', !list.length && ro);
+}
 function noteArrived(){
-  const E=noteEd; if(!E || E.isNew) return;
+  const E=noteEd; if(!E) return;
+  renderNotePhotos();
+  if (E.isNew) return;
   const n=notes.get(E.id);
   if (!n){ if (notesLoaded){ noteEd.dirty=false; closeNote(true); setStatus(t('noteGone'), true); } return; }
   if (E.dirty || (n.title===E.title.trim() && n.body===E.body)) return;
@@ -1388,6 +1465,7 @@ function renderNoteSheet(){
     ta.oninput=noteInput;
     const pr=el('div','n-problem hidden'); pr.id='nProblem'; pr.setAttribute('role','alert');
     box.append(ti, pr, ta);
+    const phs=el('div','n-photos'); phs.id='nPhotos'; box.appendChild(phs);
     const meta=el('div','n-meta'); meta.id='nMeta'; box.appendChild(meta);
     if (!ro){
       if (E.confirm){
@@ -1403,7 +1481,7 @@ function renderNoteSheet(){
       }
     }
     wrap.appendChild(box);
-    renderNoteMeta(); setNoteState();
+    renderNoteMeta(); setNoteState(); renderNotePhotos();
     return;
   }
 
@@ -2227,7 +2305,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=96'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=97'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -2473,7 +2551,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, amount:+v.amount||0}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||'Item'), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, photo:parsePhoto(v.photo), amount:+v.amount||0}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
