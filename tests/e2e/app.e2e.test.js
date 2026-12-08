@@ -70,7 +70,7 @@ test('WEL-01 welcome screen: a short intro and ten short features, notebooks, bu
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=99$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=100$/);
   await close(p);
 });
 
@@ -744,13 +744,16 @@ test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu'
   await close(p);
 });
 
-test('THEME-01 the account menu offers ten colours; the choice changes the app and stays after a reload', async () => {
+test('THEME-01 the account menu offers sixteen colours; the choice changes the app and stays after a reload', async () => {
   const p = await person('Lina Haddad', { list: 'Groceries' });
   const accent = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
   assert.equal(await accent(), '#0284c7');                          // Ocean is the default
   await p.click('#userBtn');
   const names = await p.locator('#userSheet .theme-swatch').allInnerTexts();
-  assert.deepEqual(names.map(s => s.trim()), ['Ocean', 'Indigo', 'Sunset', 'Plum', 'Green', 'Teal', 'Rose', 'Amber', 'Slate', 'Cocoa']);
+  assert.deepEqual(names.map(s => s.trim()), ['Ocean', 'Indigo', 'Sunset', 'Plum', 'Green', 'Teal', 'Rose', 'Amber', 'Slate', 'Cocoa', 'Berry', 'Olive', 'Navy', 'Graphite', 'Wine', 'Forest']);
+  // four to a row
+  const tops = await p.locator('#userSheet .theme-swatch').evaluateAll(bs => bs.map(b => Math.round(b.getBoundingClientRect().top)));
+  assert.equal(new Set(tops).size, 4);
   assert.equal(await p.getAttribute('#userSheet .theme-swatch[data-theme="ocean"]', 'aria-checked'), 'true');
   await p.click('#userSheet .theme-swatch[data-theme="green"]');
   assert.equal(await accent(), '#1f8a5b');
@@ -786,6 +789,51 @@ test('THEME-02 in Arabic the colours have Arabic names', async () => {
   assert.match(await text(p, '#userSheet'), /لون التطبيق[\s\S]*أزرق[\s\S]*نيلي[\s\S]*مرجاني[\s\S]*بنفسجي[\s\S]*أخضر/);
   await p.click('#userSheet .theme-swatch[data-theme="plum"]');
   assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim()), '#8b3fd9');
+  assert.match(await text(p, '#userSheet'), /بني[\s\S]*توتي[\s\S]*زيتوني[\s\S]*كحلي[\s\S]*فحمي[\s\S]*عنابي[\s\S]*أخضر غامق/);
+  await p.click('#userSheet .theme-swatch[data-theme="navy"]');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim()), '#1e3a8a');
+  assert.match(await text(p, '#userSheet'), /تم تفعيل اللون كحلي/);
+  await close(p);
+});
+
+test('THEME-03 in every colour, light and dark, the budget bar keeps its own green / orange / red and stays readable', async () => {
+  const p = await person('Yara Nassar');
+  await p.clock.setFixedTime(new Date(2026, 11, 28, 12));
+  await p.reload(); await p.locator('#main').waitFor();
+  await newBudget(p, 'Food', { limit: '100' });
+  // contrast of the level text on the card, and the bar colour, in each theme
+  const check = () => p.evaluate(() => {
+    const T = window.TickwiseThemes, rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    const out = {};
+    for (const n of T.ORDER){
+      T.apply(n);
+      const card = getComputedStyle(document.querySelector('.budget-card')).backgroundColor;
+      out[n] = { bar: getComputedStyle(document.querySelector('.budget-card .bc-bar i')).backgroundColor,
+                 ink: contrast(getComputedStyle(document.getElementById('budgetPct')).color, card) };
+    }
+    T.apply(T.current());
+    return out;
+  });
+  const expect = async (want, scheme) => {
+    const got = await check();
+    assert.equal(Object.keys(got).length, 16);
+    for (const [n, v] of Object.entries(got)){
+      assert.equal(v.bar, want, `${scheme} ${n} bar`);
+      assert.ok(v.ink >= 3, `${scheme} ${n} level text contrast ${v.ink.toFixed(2)}`);
+    }
+  };
+  await spend(p, 'Bread', '20'); await p.locator('.budget-card.lvl-ok').waitFor();
+  await expect('rgb(22, 163, 74)', 'light ok');
+  await spend(p, 'Meat', '60'); await p.locator('.budget-card.lvl-warn').waitFor();
+  await expect('rgb(240, 140, 0)', 'light warn');
+  await p.emulateMedia({ colorScheme: 'dark' });
+  await expect('rgb(245, 158, 11)', 'dark warn');
+  await spend(p, 'Fish', '30'); await p.locator('.budget-card.lvl-high').waitFor();
+  await expect('rgb(217, 83, 79)', 'dark high');
+  await p.emulateMedia({ colorScheme: 'light' });
+  await expect('rgb(217, 83, 79)', 'light high');
   await close(p);
 });
 
@@ -1266,6 +1314,7 @@ test('SCROLL-01 with a pop-up open the page behind it does not scroll; the pop-u
       assert.ok(await box.evaluate(b => b.scrollTop) > 0, 'the menu itself should scroll');
       assert.equal(await scrollY(), y, 'scrolling the menu moved the page');
       assert.equal(await drag(195, 600, 150), false, 'a drag on the menu back up should scroll it');
+      await sleep(800);   // let the drag's own scrolling settle first
       await box.evaluate(b => { b.scrollTop = 0; });
       assert.equal(await drag(195, 600, 150), true, 'at its top, pulling the menu down should not move the page');
     }

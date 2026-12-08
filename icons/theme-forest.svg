@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Tickwise</title>
+  <defs>
+    <linearGradient id="tw-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8a4c"/><stop offset="1" stop-color="#1a4223"/></linearGradient>
+    <radialGradient id="tw-glow" cx=".22" cy=".12" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="tw-halo"><stop offset=".5" stop-color="#fde68a" stop-opacity=".32"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tw-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="tw-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e2efe3"/></linearGradient>
+    <linearGradient id="tw-p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+    <linearGradient id="tw-p2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#0891b2"/></linearGradient>
+    <filter id="tw-soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#1a4223" flood-opacity=".6"/></filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#tw-bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#tw-glow)"/>
+  <rect x="2" y="2" width="508" height="508" rx="114" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4"/>
+  <circle cx="256" cy="230" r="200" fill="url(#tw-halo)"/>
+  <g filter="url(#tw-soft)">
+    <path d="M256 84 C170 84 114 150 114 226 C114 274 138 308 170 336 C184 348 192 362 192 380 H320 C320 362 328 348 342 336 C374 308 398 274 398 226 C398 150 342 84 256 84 Z" fill="url(#tw-gold)"/>
+    <rect x="194" y="394" width="124" height="26" rx="13" fill="url(#tw-base)"/>
+    <rect x="212" y="428" width="88" height="22" rx="11" fill="#cfe8d3"/>
+  </g>
+  <path d="M146 210 C150 160 184 122 228 110" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="186" cy="176" r="18" fill="url(#tw-p1)" stroke="#fff" stroke-width="4"/>
+  <rect x="218" y="165" width="132" height="22" rx="11" fill="#fff"/>
+  <circle cx="186" cy="232" r="18" fill="url(#tw-p2)" stroke="#fff" stroke-width="4"/>
+  <rect x="218" y="221" width="112" height="22" rx="11" fill="#fff"/>
+  <circle cx="186" cy="288" r="18" fill="#2f6b3a" stroke="#fff" stroke-width="4"/>
+  <rect x="218" y="277" width="96" height="22" rx="11" fill="#fff"/>
+  <path d="M414 80 Q414 104 438 104 Q414 104 414 128 Q414 104 390 104 Q414 104 414 80 Z" fill="#fff"/>
+  <path d="M448 145 Q448 156 459 156 Q448 156 448 167 Q448 156 437 156 Q448 156 448 145 Z" fill="#fff" fill-opacity=".8"/>
+  <path d="M92 107 Q92 116 101 116 Q92 116 92 125 Q92 116 83 116 Q92 116 92 107 Z" fill="#fff" fill-opacity=".6"/>
+</svg>

@@ -297,7 +297,7 @@ await hold(said, 800);
 said = await step('theme');
 await tap(app.locator('#userBtn'), { wait: 700 });
 await app.locator('#userSheet .theme-pick').scrollIntoViewIfNeeded();
-for (const n of ['teal', 'rose', 'amber', 'plum']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
+for (const n of ['berry', 'navy', 'olive', 'wine']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
 await tap(app.locator('#userSheet .theme-swatch[data-theme="ocean"]'), { wait: 900 });
 await tap(app.locator('#userSheet .u-close'), { wait: 400 });
 await hold(said, 600);

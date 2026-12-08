@@ -293,8 +293,8 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .addrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font-size:16px;color:var(--ink);direction:ltr}
 .addadmin .err{color:var(--red-ink);font-size:13.5px;margin-top:8px;min-height:1em}
 </style>
-<script src="../scripts/themes.js?v=99"></script>
-<script src="../scripts/scroll-lock.js?v=99"></script>
+<script src="../scripts/themes.js?v=100"></script>
+<script src="../scripts/scroll-lock.js?v=100"></script>
 </head>
 <body>
 <header><div class="in">
@@ -378,7 +378,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drName" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=99';
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=100';
 // Every text is kept in the database (server/Texts/TextStore.cs) and can be changed in the Texts tab below.
 // The server puts this page's English and Arabic texts into the page (<script id="texts">); defaults: server/Texts/seed/admin.json.
 const T = (() => { try { const x = JSON.parse(document.getElementById('texts').textContent); if (x && x.en) return x; } catch (e) {} return { en: {}, ar: {} }; })();
