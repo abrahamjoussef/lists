@@ -7,7 +7,7 @@ import {
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
   inboxEvents, inboxUnread, inboxWhat, inboxFresh,
-  parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount,
+  parseAmount, splitEntryText, budgetSummary, entryCat, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount,
 } from '../scripts/list-logic.js';
 import { TYPES } from '../scripts/list-types.js';
 
@@ -85,6 +85,19 @@ describe('budget categories and who paid', () => {
     assert.equal(guessCat('Groceries', 'budget'), 'b_food'); assert.equal(guessCat('Electricity bill', 'budget'), 'b_bills');
     assert.equal(guessCat('مقاضي', 'budget'), 'b_food'); assert.equal(guessCat('قهوة', 'budget'), 'b_dining');
     assert.equal(guessCat('تذاكر السينما', 'budget'), 'b_fun'); assert.equal(guessCat('Something odd', 'budget'), 'other');
+  });
+  test('kids and school costs have their own category', () => {
+    assert.equal(guessCat('Captin Amer ( Quraan + Swimming )', 'budget'), 'b_kids'); assert.equal(guessCat('School fees', 'budget'), 'b_kids');
+    assert.equal(guessCat('دروس السباحة', 'budget'), 'b_kids'); assert.equal(guessCat('تحفيظ قرآن', 'split'), 'b_kids');
+  });
+  test('entries saved as "Other" before categories existed are counted under a guessed category; a chosen "Other" stays', () => {
+    assert.equal(entryCat({name:'Coffee', cat:'other'}), 'b_dining');
+    assert.equal(entryCat({name:'Coffee'}), 'b_dining');
+    assert.equal(entryCat({name:'Coffee', cat:'other', catSet:true}), 'other');
+    assert.equal(entryCat({name:'Coffee', cat:'b_fun'}), 'b_fun');
+    assert.equal(entryCat({name:'Something odd', cat:'other'}), 'other');
+    assert.deepEqual(spendByCat([{name:'Coffee',amount:20,cat:'other'},{name:'Captin Amer',amount:60,cat:'other'},{name:'Rent',amount:20,cat:'other',catSet:true}]),
+      [{cat:'b_kids',amount:60,pct:60},{cat:'b_dining',amount:20,pct:20},{cat:'other',amount:20,pct:20}]);
   });
   test('an equal share for each person and the fewest payments to settle', () => {
     const r = splitBudget([{amount:90,addedBy:'Ann'},{amount:30,addedBy:'Bob'},{amount:15,addedBy:'Ann',paidBy:'Bob'}], [{name:'Ann'},{name:'Bob'},{name:'Cy'}]);

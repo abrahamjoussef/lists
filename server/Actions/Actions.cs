@@ -23,13 +23,15 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 /// </summary>
 public static partial class Actions
 {
-    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget"];
-    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳"];
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝"];
 
     // budgets: entries of a name and an amount, added up against an optional limit (pocket money, monthly spending)
     public const double AmountMax = 1_000_000_000;
     // checklists, notebooks and budgets keep different records, so a list never changes from one kind to another
-    static string KindOf(string? type) => type is "notes" or "budget" ? type : "list";
+    static string KindOf(string? type) => type is "notes" or "budget" or "split" ? type : "list";
+    /// <summary>Lists whose entries are amounts: budgets, and split costs (what each person paid, shared equally).</summary>
+    public static bool IsMoneyType(string? type) => type is "budget" or "split";
 
     // notes: every save is kept as a version; saves by the same person close together share one version
     public const int NoteTitleMax = 120, NoteBodyMax = 20000, NoteVersionsKept = 50, ActivityKept = 100;
@@ -59,7 +61,7 @@ public static partial class Actions
         }).RequireAuthorization();
     }
 
-    public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_fun", "other"];
+    public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_kids", "b_fun", "other"];
     const int TemplatesMax = 30, TemplateItemsMax = 300;
     /// <summary>Largest photo and thumbnail kept (bytes of JPEG); the app sends ~150 KB and ~6 KB.</summary>
     public const int PhotoMax = 450_000, ThumbMax = 24_000, NotePhotosMax = 6;
@@ -230,11 +232,24 @@ public static partial class Actions
             var name = a.Text("name", 120, required: true);
             var amount = a.Amount("amount");
             if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
-            await a.Set(b + "items/" + id, new JsonObject
+            var entry = new JsonObject
             {
                 ["name"] = name, ["amount"] = amount, ["note"] = a.Text("note", 120), ["qty"] = 1, ["cat"] = a.Has("cat") ? a.BudgetCat() : "other",
                 ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = Now(),
-            });
+            };
+            // the category was picked by hand (not guessed from the name), so "Other" stays "Other"
+            if (a.Has("cat") && a.Has("catSet") && a.Bool("catSet")) entry["catSet"] = true;
+            // split costs: who paid, when someone else paid than the person adding it
+            if (a.Has("paidBy") && !a.IsNull("paidBy"))
+            {
+                var puid = a.Id("paidBy");
+                if (puid != a.Me.Uid)
+                {
+                    var person = (await ListPeople(a, a.Id("owner"), a.Id("list"))).FirstOrDefault(x => x.Uid == puid) ?? throw new ActionError("not-a-member");
+                    entry["paidBy"] = person.Name; entry["paidByUid"] = puid;
+                }
+            }
+            await a.Set(b + "items/" + id, entry);
             await TellItem(a, "added", id, $"{name} ({FormatAmount(amount)})");
             return null;
         },
@@ -245,7 +260,7 @@ public static partial class Actions
             var patch = new JsonObject();
             if (a.Has("name")) patch["name"] = a.Text("name", 120, required: true);
             if (a.Has("amount")) patch["amount"] = a.Amount("amount");
-            if (a.Has("cat")) patch["cat"] = a.BudgetCat();
+            if (a.Has("cat")) { patch["cat"] = a.BudgetCat(); patch["catSet"] = true; }
             // who paid: one of the budget's people (owner or editors), or null for whoever added it
             if (a.Has("paidBy"))
             {
@@ -330,7 +345,7 @@ public static partial class Actions
             var name = a.Text("name", 40, required: true);
             var l = await a.Get(a.ListDocPath());
             var type = (string?)l?["type"] ?? "shopping";
-            if (type is "notes" or "budget") throw new ActionError("invalid-argument");
+            if (type is "notes" or "budget" or "split") throw new ActionError("invalid-argument");
             var items = new JsonArray();
             foreach (var (_, d) in (await a.Store.ListAsync(b + "items")).OrderBy(x => (double?)x.Data["createdAt"] ?? 0).Take(TemplateItemsMax))
             {
@@ -862,6 +877,8 @@ public static partial class Actions
             var type = args["type"] is JsonValue tv && tv.TryGetValue<string>(out var t) && ListTypes.Contains(t) ? t : "shopping";
             var fields = new JsonObject { ["name"] = name, ["emoji"] = emoji, ["description"] = Text("description", 120), ["type"] = type };
             // a budget can have a limit to spend (none: it just adds up) and a currency shown after amounts
+            // split costs: a currency, no limit
+            if (type == "split") fields["currency"] = Text("currency", 6);
             if (type == "budget")
             {
                 double? limit = args["limit"] is null ? null : Amount("limit");
@@ -880,7 +897,7 @@ public static partial class Actions
         public async Task<string> BudgetBase()
         {
             var b = await ListBase(edit: true);
-            if ((string?)(await Get(ListDocPath()))?["type"] != "budget") throw new ActionError("invalid-argument");
+            if (!IsMoneyType((string?)(await Get(ListDocPath()))?["type"])) throw new ActionError("invalid-argument");
             return b;
         }
 

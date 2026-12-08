@@ -73,10 +73,11 @@ export const TYPES = {
   // budget: amounts with a name, added up against an optional limit (see app.js "budgets")
   // spending categories, each with its own fixed chart colour (BUDGET_COLORS in list-logic.js)
   budget: { e:'💰', icon:'💰', qty:false, budget:true,
-    cats:[ {id:'b_food', e:'🛒'}, {id:'b_dining', e:'🍽️'}, {id:'b_transport', e:'🚗'}, {id:'b_bills', e:'💡'}, {id:'b_home', e:'🏠'}, {id:'b_health', e:'💊'}, {id:'b_shopping', e:'🛍️'}, {id:'b_fun', e:'🎉'}, {id:'other', e:'📦'} ],
+    cats:[ {id:'b_food', e:'🛒'}, {id:'b_dining', e:'🍽️'}, {id:'b_transport', e:'🚗'}, {id:'b_bills', e:'💡'}, {id:'b_home', e:'🏠'}, {id:'b_health', e:'💊'}, {id:'b_shopping', e:'🛍️'}, {id:'b_kids', e:'🎒'}, {id:'b_fun', e:'🎉'}, {id:'other', e:'📦'} ],
     kw:{
       en:{ b_food:'grocer groceries supermarket market vegetables fruit meat bread milk carrefour lulu panda danube tamimi bakery',
-           b_dining:'lunch dinner breakfast coffee cafe restaurant pizza burger shawarma takeaway delivery hungerstation jahez starbucks',
+           b_kids:'school schools tuition lesson lessons class classes course courses quran quraan koran coach captain captin capt tutor teacher swimming swim training football karate kids nursery daycare kindergarten stationery uniform',
+           b_dining:'lunch dinner breakfast coffee cafe café latte juice restaurant pizza burger shawarma takeaway delivery hungerstation jahez starbucks',
            b_transport:'fuel petrol gas taxi uber careem bus metro train parking car toll flight ticket',
            b_bills:'bill bills electricity water internet phone mobile rent subscription netflix insurance fee fees',
            b_home:'furniture cleaning repair plumber ikea kitchen garden maid',
@@ -84,6 +85,7 @@ export const TYPES = {
            b_shopping:'clothes shoes amazon noon gift gifts electronics mall',
            b_fun:'cinema movie trip holiday game games park concert party' },
       ar:{ b_food:'مقاضي مقاضى مشتريات بقالة سوبرماركت خضار فواكه لحم خبز حليب مخبز تموينات',
+           b_kids:'مدرسة مدارس دراسة دراسية درس دروس دورة دورات قرآن قران تحفيظ مدرب كابتن معلم معلمة مدرس مدرسة سباحة تدريب كاراتيه حضانة روضة أطفال اطفال قرطاسية',
            b_dining:'غداء عشاء فطور قهوة كوفي مطعم بيتزا برجر شاورما توصيل',
            b_transport:'بنزين وقود تاكسي أوبر اوبر كريم باص مترو قطار موقف سيارة تذكرة طيران',
            b_bills:'فاتورة فواتير كهرباء ماء مياه إنترنت انترنت جوال إيجار ايجار اشتراك تأمين رسوم',
@@ -91,8 +93,12 @@ export const TYPES = {
            b_health:'طبيب دكتور صيدلية دواء عيادة مستشفى أسنان اسنان نادي فيتامين',
            b_shopping:'ملابس أحذية احذية هدية هدايا إلكترونيات الكترونيات مول',
            b_fun:'سينما فيلم رحلة عطلة لعبة ألعاب العاب حديقة حفلة' } },
-    sug:{en:[],ar:[]} }
+    sug:{en:[],ar:[]} },
+  // split costs: what each person paid, shared equally, and who pays whom to even it out (see app.js "split costs")
+  split: { e:'🤝', icon:'🤝', qty:false, budget:true, split:true, cats:null, kw:null, sug:{en:[],ar:[]} }
 };
+// split costs use the budget's spending categories and the words that guess them
+TYPES.split.cats = TYPES.budget.cats; TYPES.split.kw = TYPES.budget.kw;
 // the kinds of checklist offered in the list type picker (notebooks and budgets are made from their own + New choice)
 export const CHECKLIST_TYPES = Object.keys(TYPES).filter(ty => !TYPES[ty].notes && !TYPES[ty].budget);
 export const TYPE_IDS = Object.keys(TYPES);
