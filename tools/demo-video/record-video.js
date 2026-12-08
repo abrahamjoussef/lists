@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium, BASE, offlineAssets, phone, register, openShared, sleep } from './app-harness.js';
 import { STEPS, PEOPLE, CONTENT, BRAND, STEP_OF } from './video-script.js';
+import { makePhoto } from './demo-photos.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -154,6 +155,28 @@ await frame().evaluate(() => document.activeElement && document.activeElement.bl
 await hold(said);
 
 // 4 sections + tick
+said = await step('due');
+const row = name => app.locator('#main .item:not(.done)').filter({ hasText: name }).first();
+await tap(row(C.due).locator('.body'), { wait: 700 });
+{ const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0); const z = n => String(n).padStart(2, '0');
+  await app.locator('#eDue').scrollIntoViewIfNeeded(); await sleep(300);
+  await app.locator('#eDue').fill(`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T18:00`); await sleep(700); }
+await app.locator('#eRepeat').selectOption('week'); await sleep(900);
+await tap(app.locator('#eSave'), { wait: 1600 });
+await hold(said);
+
+said = await step('photo');
+const eggsJpg = await makePhoto(browser, 'eggs');
+await tap(row(C.photo).locator('.body'), { wait: 700 });
+await app.locator('#ePhotoAdd').scrollIntoViewIfNeeded();
+const [chooser] = await Promise.all([page.waitForEvent('filechooser'), tap(app.locator('#ePhotoAdd'), { wait: 100 })]);
+await chooser.setFiles(eggsJpg);
+await app.locator('#ePhotoThumb img').waitFor({ timeout: 15000 }); await sleep(900);
+await tap(app.locator('#eSave'), { wait: 1000 });
+await tap(row(C.photo).locator('.item-photo'), { wait: 2200 });
+await tap(app.locator('#photoClose'), { wait: 500 });
+await hold(said);
+
 said = await step('tick');
 await scrollApp(250); await sleep(900); await scrollApp(0);
 await tap(app.locator('#mTick'), { wait: 800 });
@@ -195,7 +218,8 @@ await tap(app.locator('#lSave'), { wait: 800 });
 await app.locator('#addAmount:not(.hidden)').waitFor();
 for (const it of C.spend){ await type(add, it, 45); await add.press('Enter'); await sleep(700); }
 await frame().evaluate(() => document.activeElement && document.activeElement.blur());
-await sleep(800); await scrollApp(330); await sleep(1800); await scrollApp(0);   // the % spent, the note and the days left
+await sleep(800); await scrollApp(330); await sleep(1800);   // the % spent, the note and the days left
+await frame().evaluate(() => { const c = document.querySelector('#budgetCats'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2000); await scrollApp(0);   // the pie chart by category
 await hold(said, 600);
 
 // 9 My space: everything on one page, then a search that finds an item inside a list
@@ -208,6 +232,13 @@ await frame().evaluate(() => document.activeElement && document.activeElement.bl
 await hold(said);
 
 // 10 share the notebook with Omar
+said = await step('archive');
+await tap(app.locator('.home-row', { hasText: C.budget }).first().locator('.home-edit'), { wait: 800 });
+await tap(app.locator('#lArchive'), { wait: 1400 });
+await tap(app.locator('.home-filter .chip[data-filter="archived"]'), { wait: 1500 });
+await tap(app.locator('.home-row.archived .home-restore').first(), { wait: 1400 });
+await hold(said);
+
 said = await step('share');
 await tap(app.locator('.home-row', { hasText: C.notebook }).first().locator('.home-open'), { wait: 700 });
 await tap(app.locator('#shareBtn'), { wait: 700 });

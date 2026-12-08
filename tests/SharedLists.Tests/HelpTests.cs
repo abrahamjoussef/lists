@@ -76,6 +76,23 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     [InlineData("How do I change the theme?", "en", "theme")]
     [InlineData("can I make the app blue", "en", "theme")]
     [InlineData("كيف أغير لون التطبيق؟", "ar", "theme")]
+    [InlineData("How do I archive a list I finished?", "en", "archive")]
+    [InlineData("أريد أرشفة القائمة", "ar", "archive")]
+    [InlineData("Can it remind me when the rent is due?", "en", "due")]
+    [InlineData("كيف أضع موعد للغرض", "ar", "due")]
+    [InlineData("I want notifications on my phone", "en", "push")]
+    [InlineData("كيف أفعّل إشعارات الجوال", "ar", "push")]
+    [InlineData("How do I make milk come back every week?", "en", "repeat")]
+    [InlineData("How do I give an item to my husband?", "en", "assign")]
+    [InlineData("How do I add 2 kg of rice?", "en", "units")]
+    [InlineData("Can I save a list as a template?", "en", "templates")]
+    [InlineData("Can I paste a recipe?", "en", "recipe")]
+    [InlineData("كيف أحول وصفة إلى قائمة", "ar", "recipe")]
+    [InlineData("How do I add a photo of the cheese?", "en", "photos")]
+    [InlineData("كيف أضيف صورة", "ar", "photos")]
+    [InlineData("can I add a picture of the cheese", "en", "photos")]
+    [InlineData("Can I see spending by category?", "en", "budget-extras")]
+    [InlineData("Can I export the budget to Excel?", "en", "budget-extras")]
     public async Task Answers_app_questions_in_the_right_language(string question, string? lang, string topic)
     {
         var a = await Ask(await SignedIn(), new { question, lang });

@@ -83,7 +83,7 @@ export const TYPES = {
            b_health:'doctor pharmacy medicine clinic hospital dentist gym vitamins',
            b_shopping:'clothes shoes amazon noon gift gifts electronics mall',
            b_fun:'cinema movie trip holiday game games park concert party' },
-      ar:{ b_food:'بقالة سوبرماركت خضار فواكه لحم خبز حليب مخبز تموينات',
+      ar:{ b_food:'مقاضي مقاضى مشتريات بقالة سوبرماركت خضار فواكه لحم خبز حليب مخبز تموينات',
            b_dining:'غداء عشاء فطور قهوة كوفي مطعم بيتزا برجر شاورما توصيل',
            b_transport:'بنزين وقود تاكسي أوبر اوبر كريم باص مترو قطار موقف سيارة تذكرة طيران',
            b_bills:'فاتورة فواتير كهرباء ماء مياه إنترنت انترنت جوال إيجار ايجار اشتراك تأمين رسوم',

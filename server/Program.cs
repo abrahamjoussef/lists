@@ -30,6 +30,8 @@ if (!string.IsNullOrEmpty(firestoreProject))
     {
         ProjectId = firestoreProject,
         JsonCredentials = config["Firestore:Credentials"] is { Length: > 0 } key ? key : null,
+        // FIRESTORE_EMULATOR_HOST (only set for local test runs) points it at the Firestore emulator instead
+        EmulatorDetection = Google.Api.Gax.EmulatorDetection.EmulatorOrProduction,
     }.Build();
     services.AddSingleton(fdb);
     services.AddSingleton<IDocumentStore>(new FirestoreDocumentStore(fdb));

@@ -81,6 +81,11 @@ describe('budget categories and who paid', () => {
       [{cat:'b_food',amount:30,pct:50},{cat:'other',amount:20,pct:33.3},{cat:'b_fun',amount:10,pct:16.7}]);
     assert.deepEqual(spendByCat([]), []);
   });
+  test('a budget entry gets its category from its name, in English and Arabic', () => {
+    assert.equal(guessCat('Groceries', 'budget'), 'b_food'); assert.equal(guessCat('Electricity bill', 'budget'), 'b_bills');
+    assert.equal(guessCat('مقاضي', 'budget'), 'b_food'); assert.equal(guessCat('قهوة', 'budget'), 'b_dining');
+    assert.equal(guessCat('تذاكر السينما', 'budget'), 'b_fun'); assert.equal(guessCat('Something odd', 'budget'), 'other');
+  });
   test('an equal share for each person and the fewest payments to settle', () => {
     const r = splitBudget([{amount:90,addedBy:'Ann'},{amount:30,addedBy:'Bob'},{amount:15,addedBy:'Ann',paidBy:'Bob'}], [{name:'Ann'},{name:'Bob'},{name:'Cy'}]);
     assert.equal(r.total, 135); assert.equal(r.share, 45);

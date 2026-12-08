@@ -60,14 +60,17 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareSheet .icon-btn');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen: a short intro and eight short features, notebooks and budgets among them', async () => {
+test('WEL-01 welcome screen: a short intro and ten short features, notebooks, budgets, reminders and photos among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
-  assert.equal(await p.locator('#auth .feature').count(), 8);
+  assert.equal(await p.locator('#auth .feature').count(), 10);
   assert.match(await text(p, '#auth .features'), /Notebooks/);
+  assert.match(await text(p, '#auth .features'), /Due dates & reminders[\s\S]*Photos/);
+  assert.match(await text(p, '#auth .features'), /2 kg rice[\s\S]*recipe[\s\S]*template/);
+  assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=97$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=98$/);
   await close(p);
 });
 
@@ -968,15 +971,47 @@ test('HELP-08 the help panel: ask box, popular questions, topics by area, then a
   await close(p);
 });
 
+test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and repeats, phone notifications, units, recipes, templates, photos and budget breakdown', async () => {
+  const p = await person('Lama Odeh');
+  await p.click('#helpBtn');
+  await p.locator('.help-area-h[data-area="dates"]').waitFor();
+  assert.match(await text(p, '.help-area-h[data-area="dates"]'), /Due dates and repeating\s*2 questions/);
+  await p.click('.help-area-h[data-area="dates"]');
+  assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['due', 'repeat']);
+  await p.click('.help-area-h[data-area="dates"]');
+  for (const [area, topics] of [['start', ['templates', 'archive']], ['lists', ['units', 'assign', 'recipe', 'photos']], ['budget', ['budget-extras']], ['notif', ['push']]]){
+    await p.click(`.help-area-h[data-area="${area}"]`);
+    const ids = await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic));
+    for (const t of topics) assert.ok(ids.includes(t), area + ' has ' + t);
+    await p.click(`.help-area-h[data-area="${area}"]`);
+  }
+  // asked in words
+  for (const [q, a] of [['remind me to pay the rent tomorrow', /pick a day and time under Due/], ['how do I put away an old list', /tap Archive/], ['can I add a picture of the cheese', /Add photo/],
+    ['notifications on my phone lock screen', /Phone notifications/], ['who paid for what in our budget', /pie chart/]]){
+    await p.fill('#helpInput', q); await p.click('#helpSend');
+    await p.locator('.help-msg.bot').last().filter({ hasText: a }).waitFor();
+  }
+  // a question in Arabic finds the same topic (answered in the app's language, English here)
+  await p.fill('#helpInput', 'كيف أضيف صورة للغرض'); await p.click('#helpSend');
+  await p.locator('.help-msg.bot').last().filter({ hasText: /Add photo/ }).waitFor();
+  await close(p);
+});
 test('SITE-01 the website: menu, the three tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
   const p = await phone(browser, { lang: 'en' });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
   assert.equal(await p.locator('#features .tool').count(), 3);
-  assert.equal(await p.locator('.show .row').count(), 6);
+  assert.equal(await p.locator('.show .row').count(), 8);
+  assert.match(await text(p, '.show'), /Nothing slips through[\s\S]*Show exactly which one/);
+  assert.equal(await p.locator('.show .more .mini').count(), 14);
+  assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 18);
+  assert.equal(await p.locator('#faq details').count(), 23);
+  // the data lives in Firebase's Firestore since 8 Dec 2026, and every row's phone screen is there
+  assert.match(await text(p, '.trust-sec'), /Firebase \(Cloud Firestore\)/);
+  assert.doesNotMatch(await p.content(), /Azure SQL/);
+  for (const src of await p.locator('.show img[data-shot]').evaluateAll(is => is.map(i => i.getAttribute('src')))) assert.equal((await p.request.get(BASE + '/about/' + src)).status(), 200, src);
   assert.match(await text(p, 'footer'), /Product[\s\S]*Help[\s\S]*Terms of use/i);
   assert.match(await p.getAttribute('.hero-art .front img', 'src'), /shots\/en\/items\.jpg$/);
   await p.click('#lang');
