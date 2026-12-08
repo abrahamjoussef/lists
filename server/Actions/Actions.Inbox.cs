@@ -38,7 +38,7 @@ public static partial class Actions
         {
             ["owner"] = owner, ["list"] = lid, ["listName"] = (string?)l?["name"] ?? "",
             ["emoji"] = (string?)l?["emoji"] ?? (lid == "main" ? "🛒" : "📋"), ["notebook"] = (string?)l?["type"] == "notes",
-            ["budget"] = (string?)l?["type"] == "budget",
+            ["budget"] = Actions.IsMoneyType((string?)l?["type"]),
         };
     }
 

@@ -505,7 +505,7 @@ public static class Admin
                 var owner = DocPath.Split(path)[1]; var id = DocPath.Id(path);
                 if (id == "main") mainRecord.Add(owner);
                 if (!uids.Contains(owner) || True(data["deleted"])) continue;
-                kinds[owner + "/" + id] = (string?)data["type"] switch { "notes" => "notes", "budget" => "budget", _ => "list" };
+                kinds[owner + "/" + id] = (string?)data["type"] switch { "notes" => "notes", "budget" or "split" => "budget", _ => "list" };
             }
             var mainItems = await store.FindAsync("ulists/*/items");
             foreach (var (path, _) in mainItems)

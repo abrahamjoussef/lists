@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=98";
-import { TYPES } from "./list-types.js?v=98";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=99";
+import { TYPES } from "./list-types.js?v=99";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -93,16 +93,24 @@ export function itemText(it){
   const u = it.unit && UNITS[it.unit] ? ' '+UNITS[it.unit][0] : '';
   return ((it.qty>1 || u) ? it.qty+u+' ' : '')+it.name+(it.note?' - '+it.note:'');
 }
-// ---- budgets: spending by category and who paid what ----
+// ---- budgets: spending by category; split costs: who paid what ----
 // one fixed colour per category, so a category keeps its colour whatever else is spent (light, dark)
 export const BUDGET_COLORS = {
   b_food:['#257de0','#338ced'], b_dining:['#f47230','#e76624'], b_transport:['#00b894','#00a888'], b_bills:['#f2a600','#d28e05'],
-  b_home:['#ee7fac','#e24d8b'], b_health:['#008a17','#0aac23'], b_shopping:['#6a4ce2','#9887ef'], b_fun:['#ec4647','#eb6263'], other:['#8a8f98','#7b8089'],
+  b_home:['#ee7fac','#e24d8b'], b_health:['#008a17','#0aac23'], b_shopping:['#6a4ce2','#9887ef'], b_kids:['#a0663a','#c48a5c'], b_fun:['#ec4647','#eb6263'], other:['#8a8f98','#7b8089'],
 };
+// the category an entry counts under: the one it has, unless that is "Other" and nobody chose it by hand;
+// then it is guessed from the entry's name (entries saved before budgets had categories all say "Other")
+export function entryCat(e, type){
+  const c = e && e.cat;
+  if (c && c !== 'other' && BUDGET_COLORS[c]) return c;
+  if (c === 'other' && e.catSet) return 'other';
+  return guessCat(String((e && e.name) || ''), type || 'budget');
+}
 // money spent per category (money back is left out), biggest first, with the share of the total
-export function spendByCat(entries){
+export function spendByCat(entries, type){
   const by = new Map();
-  for (const e of entries){ const a = +e.amount||0; if (a <= 0) continue; const c = BUDGET_COLORS[e.cat] ? e.cat : 'other'; by.set(c, (by.get(c)||0) + a); }
+  for (const e of entries){ const a = +e.amount||0; if (a <= 0) continue; const c = entryCat(e, type); by.set(c, (by.get(c)||0) + a); }
   const total = [...by.values()].reduce((s,v)=>s+v, 0);
   return [...by].map(([cat, amount]) => ({cat, amount:Math.round(amount*100)/100, pct: total ? Math.round(amount/total*1000)/10 : 0})).sort((a,b)=>b.amount-a.amount);
 }

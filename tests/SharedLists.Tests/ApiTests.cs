@@ -690,4 +690,37 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "l2", name = "Groceries", type = "budget" })));
         Assert.Equal("duplicate-name", await Code(await Act(a, "list.create", new { id = "l3", name = "monthly", type = "budget" })));
     }
+
+    [Fact]
+    public async Task Split_costs_record_who_paid_have_no_limit_and_stay_split_costs()
+    {
+        var a = await Register(); var b = await Register(); var stranger = await Register();
+        await Ok(Act(b, "profile.ensure", new { })); await Ok(Act(stranger, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "trip", name = "Trip", type = "split", emoji = "🤝", limit = 500, currency = "SAR" }));
+        var list = (await Read(a, $"ulists/{a.Uid}/lists/trip"))!;
+        Assert.Equal("split", (string)list["type"]!); Assert.Null(list["limit"]); Assert.Equal("SAR", (string)list["currency"]!);
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "trip" }));
+
+        // who paid: someone on the list (stored by name and id); paying myself stores nothing extra
+        await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "trip", id = "e1", name = "Dinner", amount = 200, cat = "b_dining", paidBy = b.Uid }));
+        var e1 = (await Read(a, $"ulists/{a.Uid}/lists/trip/items/e1"))!;
+        Assert.Equal(b.Uid, (string)e1["paidByUid"]!); Assert.Null(e1["catSet"]);
+        await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "trip", id = "e2", name = "Hotel", amount = 600, paidBy = a.Uid }));
+        Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/trip/items/e2"))!["paidByUid"]);
+        Assert.Equal("not-a-member", await Code(await Act(a, "entry.add", new { owner = a.Uid, list = "trip", id = "e3", name = "X", amount = 1, paidBy = stranger.Uid })));
+
+        // a category picked by hand is marked, so "Other" stays "Other"; one changed later too
+        await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "trip", id = "e4", name = "Coffee", amount = 10, cat = "other", catSet = true }));
+        Assert.True((bool)(await Read(a, $"ulists/{a.Uid}/lists/trip/items/e4"))!["catSet"]!);
+        await Ok(Act(a, "entry.update", new { owner = a.Uid, list = "trip", id = "e2", cat = "b_kids" }));
+        var e2 = (await Read(a, $"ulists/{a.Uid}/lists/trip/items/e2"))!;
+        Assert.Equal("b_kids", (string)e2["cat"]!); Assert.True((bool)e2["catSet"]!);
+
+        // settle up files them in History, like a budget's new month
+        var r = await Ok(Act(b, "budget.close", new { owner = a.Uid, list = "trip", day = "2026-12-31" }));
+        Assert.Equal(3, (int)r["result"]!["closed"]!);
+        // a split stays a split, and is not a budget or a checklist
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "trip", name = "Trip", type = "budget" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "template.save", new { owner = a.Uid, list = "trip", id = "t1", name = "T" })));
+    }
 }

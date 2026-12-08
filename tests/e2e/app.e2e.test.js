@@ -70,7 +70,7 @@ test('WEL-01 welcome screen: a short intro and ten short features, notebooks, bu
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=98$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=99$/);
   await close(p);
 });
 
@@ -306,12 +306,12 @@ test('HIST-01 ticked items show in History and can be added again', async () => 
 });
 
 // ---- + New menu ----
-test('NEW-01 one + New button offers a list, a notebook or a budget', async () => {
+test('NEW-01 one + New button offers a list, a notebook, a budget or split costs', async () => {
   const p = await person('Yara Mansour');
   await openNew(p);
   await p.locator('#newSheet').waitFor();
-  assert.equal(await p.locator('#newSheet .new-opt').count(), 3);
-  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/);
+  assert.equal(await p.locator('#newSheet .new-opt').count(), 4);
+  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/);
   await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
   await close(p);
 });
@@ -987,7 +987,7 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   }
   // asked in words
   for (const [q, a] of [['remind me to pay the rent tomorrow', /pick a day and time under Due/], ['how do I put away an old list', /tap Archive/], ['can I add a picture of the cheese', /Add photo/],
-    ['notifications on my phone lock screen', /Phone notifications/], ['who paid for what in our budget', /pie chart/]]){
+    ['notifications on my phone lock screen', /Phone notifications/], ['spending by category in our budget', /pie chart/], ['who paid for what and who owes whom', /Settle up/]]){
     await p.fill('#helpInput', q); await p.click('#helpSend');
     await p.locator('.help-msg.bot').last().filter({ hasText: a }).waitFor();
   }
@@ -1121,7 +1121,7 @@ test('BUD-02 starting a new month keeps the amounts in History with their total'
   await close(p);
 });
 
-test('BUD-07 categories with a pie chart, who paid with an even split, and export to Excel', async () => {
+test('BUD-07 categories with a pie chart, a category picked while adding, and export to Excel; no "who paid" in a budget', async () => {
   const owner = await person('Maha Saleh'), sami = await person('Sami Saleh');
   await newBudget(owner, 'Home costs', { currency: 'SAR' });
   await share(owner, sami.email, { role: 'edit' }); await closeShare(owner);
@@ -1132,23 +1132,82 @@ test('BUD-07 categories with a pie chart, who paid with an even split, and expor
   assert.deepEqual(await owner.locator('#budgetCats .cl-row').evaluateAll(rs => rs.map(r => r.dataset.cat)), ['b_food', 'b_bills', 'b_fun']);
   assert.match(await text(owner, '#budgetCats'), /Groceries\s*300 SAR\s*50%[\s\S]*Bills\s*200 SAR\s*33.3%[\s\S]*Fun\s*100 SAR\s*16.7%/);
   assert.equal(await owner.locator('#budgetCats svg circle').count(), 3);
-  // change a category and who paid
+  // the total sits inside the ring: amount and currency on their own lines
+  assert.match(await text(owner, '#budgetCats .donut-mid'), /Total\s*600\s*SAR/);
+  // the category chips show under the add box while adding; the picked one is used instead of the guess
+  await owner.click('#addInput');
+  await owner.locator('#catPick .chip >> text=Kids & school').click();
+  await spend(owner, 'Something odd', '50');
+  assert.match(await entry(owner, 'Something odd').innerText(), /🎒/);
+  await owner.locator('#budgetCats .cl-row[data-cat="b_kids"]').waitFor();
+  // after adding, the picker goes back to Auto
+  assert.match(await owner.locator('#catPick .chip.on').innerText(), /Auto/);
+  // change a category in the edit sheet; a budget has no "Paid by" and no "Who paid" card
   await entry(owner, 'Cinema').locator('.body').click();
-  await owner.locator('#ePaidBox:not(.hidden)').waitFor();
-  await owner.click('#eCats .chip >> text=Eating out'); await owner.click('#ePaid .chip >> text=Sami Saleh'); await owner.click('#eSave');
-  await entry(owner, 'Cinema').locator('.paid-by', { hasText: 'paid by Sami' }).waitFor();
+  await owner.locator('#eCats').waitFor();
+  assert.equal(await owner.locator('#ePaidBox').isVisible(), false);
+  await owner.click('#eCats .chip >> text=Eating out'); await owner.click('#eSave');
   await owner.locator('#budgetCats .cl-row[data-cat="b_dining"]').waitFor();
-  // 600 between two: 300 each; Maha paid 500, Sami 100, so Sami pays Maha 200
-  await owner.locator('#budgetPaid', { hasText: 'Sami Saleh pays you 200 SAR' }).waitFor();
-  assert.match(await text(owner, '#budgetPaid'), /300 SAR each for 2 people/);
+  await sleep(800);
+  assert.equal(await owner.locator('#budgetPaid').count(), 0);
+  assert.equal(await owner.locator('#paidPick').isVisible(), false);
   // the Excel file
   const [dl] = await Promise.all([owner.waitForEvent('download'), owner.click('#exportBtn')]);
   assert.match(dl.suggestedFilename(), /^Home costs \d{4}-\d{2}-\d{2}\.xlsx$/);
   const fs = await import('node:fs'); const buf = fs.readFileSync(await dl.path());
   assert.equal(buf.subarray(0, 2).toString(), 'PK');
   const xml = buf.toString('latin1');
-  for (const w of ['Electricity bill', 'Eating out', 'Sami Saleh', 'Amount (SAR)']) assert.ok(xml.includes(w), w);
+  for (const w of ['Electricity bill', 'Eating out', 'Amount (SAR)']) assert.ok(xml.includes(w), w);
+  assert.ok(!xml.includes('Paid by'), 'no Paid by column in a budget');
   await close(owner, sami);
+});
+
+async function newSplit(p, name, { currency = '' } = {}){
+  await openNew(p); await p.click('#newSplitBtn');
+  assert.equal(await p.locator('#lLimit').count(), 0);
+  await p.fill('#lName', name); if (currency) await p.fill('#lCurrency', currency);
+  await p.click('#lSave'); await p.locator('#addAmount:not(.hidden)').waitFor();
+}
+test('SPLIT-01 split costs: its own kind; pick who paid while adding, see who owes whom, settle up', async () => {
+  const owner = await person('Nora Aziz'), amr = await person('Amr Aziz');
+  await newSplit(owner, 'Trip to Abha', { currency: 'SAR' });
+  // alone: a card says to share it
+  await owner.locator('#splitHint', { hasText: 'Split with whom?' }).waitFor();
+  await share(owner, amr.email, { role: 'edit' }); await closeShare(owner);
+  await owner.reload(); await switchList(owner, 'Trip to Abha');
+  await spend(owner, 'Hotel', '600');
+  // the "Paid by" chips show while adding: Me is picked unless someone else is
+  await owner.click('#addInput');
+  await owner.locator('#paidPick .chip.on', { hasText: 'Me' }).waitFor();
+  await owner.locator('#paidPick .chip', { hasText: 'Amr Aziz' }).click();
+  await spend(owner, 'Dinner', '200');
+  await entry(owner, 'Dinner').locator('.paid-by', { hasText: 'paid by Amr' }).waitFor();
+  assert.match(await entry(owner, 'Hotel').innerText(), /paid by you/);
+  // 800 between two: 400 each; Nora paid 600, Amr 200, so Amr pays Nora 200
+  await owner.locator('#budgetPaid', { hasText: 'Amr Aziz pays you 200 SAR' }).waitFor();
+  assert.match(await text(owner, '#budgetPaid'), /400 SAR each for 2 people/);
+  assert.match(await text(owner, '.split-card'), /Total paid\s*800 SAR[\s\S]*Each of 2\s*400 SAR/i);
+  // no limit, no month
+  assert.equal(await owner.locator('#budgetPace, #budgetDays, #setLimitBtn').count(), 0);
+  // categories still show
+  await owner.locator('#budgetCats .cl-row[data-cat="b_dining"]').waitFor();
+  // the other person sees the same, from their side
+  await amr.reload(); await openShared(amr, 'Nora', 'Trip to Abha');
+  await amr.locator('#budgetPaid', { hasText: 'You pay Nora Aziz 200 SAR' }).waitFor({ timeout: 15000 });
+  // edit sheet: change who paid
+  await entry(owner, 'Hotel').locator('.body').click();
+  await owner.locator('#ePaidBox:not(.hidden)').waitFor();
+  await owner.click('#ePaid .chip >> text=Amr Aziz'); await owner.click('#eSave');
+  await owner.locator('#budgetPaid', { hasText: 'You pay Amr Aziz 400 SAR' }).waitFor();
+  // settle up: the amounts go to History and it starts again
+  await owner.click('#newMonthBtn'); await owner.locator('.budget-confirm', { hasText: 'Paid each other back?' }).waitFor();
+  await owner.click('#newMonthYes');
+  await owner.locator('#main .empty').waitFor();
+  await owner.click('#mHist'); await owner.locator('#main .trip.period').first().waitFor();
+  // My space lists it under Split costs
+  await owner.click('#homeBtn');
+  await owner.locator('.home-filter .chip[data-filter="split"]').waitFor();
+  await close(owner, amr);
 });
 
 test('BUD-03 a shared budget: an editor adds an amount, the owner sees the new total and is told; a viewer cannot add', async () => {
