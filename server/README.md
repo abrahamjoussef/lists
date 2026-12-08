@@ -1,6 +1,6 @@
 # Tickwise server
 
-ASP.NET Core (.NET 10) app that serves Tickwise and keeps its accounts and lists in Azure SQL.
+ASP.NET Core (.NET 10) app that serves Tickwise. Since 2026-12-08 its accounts and lists live in Firebase's Firestore (project sharedlists-data-t437, see Data/FirestoreDocumentStore.cs and Auth/FirestoreAccountStore.cs; app settings Firestore__ProjectId and Firestore__Credentials). The Azure SQL code is kept as a fallback, used when Firestore__ProjectId is not set.
 Live: https://sharedlists.azurewebsites.net
 
 The app was called Shared Lists until v68 (December 2026). Only the name people see changed: the Azure
