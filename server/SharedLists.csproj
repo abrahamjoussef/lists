@@ -16,6 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Google.Cloud.Firestore" Version="4.7.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
   </ItemGroup>
@@ -29,10 +30,7 @@
   <ItemGroup>
     <AppFile Include="../index.html;../styles.css;../sw.js;../manifest.webmanifest" />
     <AppFile Include="../scripts/*.js;../icons/**/*;../about/**/*;../terms/**/*;../admin/**/*" Exclude="../**/.DS_Store" />
-    <Content Include="@(AppFile)"
-             Link="wwwroot/$([MSBuild]::MakeRelative($([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..')), $([System.IO.Path]::GetFullPath('%(FullPath)'))))"
-             CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="@(AppFile)" Link="wwwroot/$([MSBuild]::MakeRelative($([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..')), $([System.IO.Path]::GetFullPath('%(FullPath)'))))" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

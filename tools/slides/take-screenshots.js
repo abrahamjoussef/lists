@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, BASE, phone, register, openShared, sleep } from '../demo-video/app-harness.js';
 import { PEOPLE, CONTENT } from '../demo-video/video-script.js';
+import { makePhoto } from '../demo-video/demo-photos.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const lang = process.argv[2] === 'ar' ? 'ar' : 'en';
@@ -12,12 +13,15 @@ const out = path.join(here, 'shots', lang);
 fs.mkdirSync(out, { recursive: true });
 const who = PEOPLE[lang], C = CONTENT[lang];
 const X = lang === 'ar'
-  ? { todo: 'أعمال نهاية الأسبوع', todoDesc: 'قبل وصول الضيوف', search: 'حليب', typing: 'عصير برتقال ٣ - بدون سكر', note2: 'وصفة الكبسة', note2Body: 'أرز بسمتي\nدجاج\nبهارات الكبسة', notebookEdit: 'تعديل', omarList: 'مهام العمل', omarItems: ['الاتصال بالبنك', 'تجديد الرخصة'] }
-  : { todo: 'Weekend jobs', todoDesc: 'Before the guests arrive', search: 'milk', typing: '3 orange juice - no sugar', note2: 'Dinner on Friday', note2Body: 'Book a table for six\nAsk about the kids menu', omarList: 'Work tasks', omarItems: ['Call the bank', 'Renew licence'] };
+  ? { todo: 'أعمال نهاية الأسبوع', todoDesc: 'قبل وصول الضيوف', search: 'حليب', typing: 'عصير برتقال ٣ - بدون سكر', note2: 'وصفة الكبسة', note2Body: 'أرز بسمتي\nدجاج\nبهارات الكبسة', notebookEdit: 'تعديل', omarList: 'مهام العمل', omarItems: ['الاتصال بالبنك', 'تجديد الرخصة'], recipeList: 'فطائر الأحد', recipe: 'المكونات\n- ٢ كوب طحين\n- ٣ بيضات\n- ٢٠٠ مل حليب\n- ٥٠ غرام زبدة\n- رشة ملح\nالطريقة\nاخلط كل المكونات واخبزها', have: 'ملح' }
+  : { todo: 'Weekend jobs', todoDesc: 'Before the guests arrive', search: 'milk', typing: '3 orange juice - no sugar', note2: 'Dinner on Friday', note2Body: 'Book a table for six\nAsk about the kids menu', omarList: 'Work tasks', omarItems: ['Call the bank', 'Renew licence'], recipeList: 'Sunday pancakes', recipe: 'Ingredients\n- 2 cups flour\n- 3 eggs\n- 200 ml milk\n- 50 g butter\n- a pinch of salt\nMethod\nMix it all and cook', have: 'Salt' };
 
 const browser = await chromium.launch();
 const sara = await phone(browser, { lang, scale: 2 });
 const omar = await phone(browser, { lang, scale: 2 });
+const itemRow = (p, name) => p.locator('#main .item:not(.done)').filter({ hasText: name }).first();
+const pick = async (p, click, file) => { const [fc] = await Promise.all([p.waitForEvent('filechooser'), click()]); await fc.setFiles(file); };
+const dueAt = () => { const d = new Date(); d.setDate(d.getDate() + 1); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T18:00`; };
 const shot = async (p, name) => { await sleep(700); await p.screenshot({ path: path.join(out, name + '.png') }); };
 
 await omar.goto(BASE + '/'); await register(omar, who.other, who.otherEmail);
@@ -50,6 +54,21 @@ await sara.fill('#addInput', X.typing);
 await shot(sara, 'typing');
 await sara.fill('#addInput', '');
 await sara.evaluate(() => document.activeElement.blur());
+// a due date that repeats every week, then a photo
+await itemRow(sara, C.due).locator('.body').click(); await sara.locator('#eDue').waitFor();
+await sara.fill('#eDue', dueAt()); await sara.selectOption('#eRepeat', 'week');
+await sara.locator('#eRepeat').scrollIntoViewIfNeeded(); await sara.evaluate(() => document.activeElement.blur());
+await shot(sara, 'due-edit');
+await sara.click('#eSave'); await sleep(500);
+await itemRow(sara, C.photo).locator('.body').click(); await sara.locator('#ePhotoAdd').waitFor();
+await pick(sara, () => sara.click('#ePhotoAdd'), await makePhoto(browser, 'eggs'));
+await sara.locator('#ePhotoThumb img').waitFor({ timeout: 15000 }); await sara.click('#eSave'); await sleep(600);
+await itemRow(sara, C.photo).locator('.item-photo img').waitFor();
+await shot(sara, 'due');
+await itemRow(sara, C.photo).locator('.item-photo').click();
+await sara.waitForFunction(() => { const i = document.querySelector('#photoView img'); return i && i.naturalWidth > 100; });
+await shot(sara, 'photo');
+await sara.click('#photoClose'); await sleep(300);
 // tick + history
 await sara.click('#mTick');
 for (const n of C.tick) await sara.locator('#main .item:not(.done)').filter({ hasText: new RegExp(n, 'i') }).first().locator('.check').click();
@@ -75,6 +94,13 @@ await shot(sara, 'note');
 await sara.click('#nBack'); await sleep(300);
 await sara.click('#newNoteBtn'); await sara.fill('#nTitle', X.note2); await sara.fill('#nBody', X.note2Body); await sleep(2200);
 await sara.click('#nBack');
+// a photo on the first note
+await sara.locator('.note-card', { hasText: C.noteTitle }).click(); await sara.locator('#nPhotoAdd').waitFor();
+await pick(sara, () => sara.click('#nPhotoAdd'), await makePhoto(browser, 'beach'));
+await sara.locator('#nPhotos .photo-thumb img').waitFor({ timeout: 15000 }); await sleep(600);
+await sara.evaluate(() => document.activeElement && document.activeElement.blur());
+await shot(sara, 'note-photos');
+await sara.click('#nBack'); await sleep(400);
 await shot(sara, 'notebook');
 // edit sheet of the notebook
 await sara.click('#editListBtn'); await shot(sara, 'editnotebook');
@@ -129,6 +155,19 @@ for (const it of C.spend){ await sara.fill('#addInput', it); await sara.press('#
 await sara.locator('#main .item.entry').nth(C.spend.length - 1).waitFor();
 await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'budget');
+// the budget's categories, then shared with Omar: who paid
+await sara.locator('#budgetCats').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(400);
+await shot(sara, 'budget-cats');
+await sara.evaluate(() => window.scrollTo(0, 0));
+await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail); await sara.click('#shareSheet .role-opt[data-role="edit"]');
+await sara.click('#shareAddBtn'); await sara.locator('#shareSheet .share-alert').waitFor(); await sleep(500);
+await sara.click('#shareSheet .icon-btn'); await sleep(500);
+await sara.locator('#main .item.entry').filter({ hasText: C.spend[1].replace(/[\d٠-٩.,٫]+/g, '').trim() }).first().locator('.body').click();
+await sara.locator('#ePaidBox:not(.hidden)').waitFor();
+await sara.locator('#ePaid .chip', { hasText: who.other }).click(); await sara.click('#eSave'); await sleep(700);
+await sara.locator('#budgetPaid').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(400);
+await shot(sara, 'budget-paid');
+await sara.evaluate(() => window.scrollTo(0, 0));
 
 // My space (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made
 await sara.click('#homeBtn'); await sara.locator('body.home .home-row').nth(3).waitFor(); await sleep(900);
@@ -142,6 +181,36 @@ await omar.locator('.person[data-uid]').first().click(); await sleep(800);
 await omar.locator('#homeBtn').click().catch(() => {});
 await omar.locator('body.home .home-row.shared').first().waitFor(); await sleep(900);
 await shot(omar, 'omar-home');
+
+// a recipe pasted into a new shopping list
+await sara.click('#homeBtn').catch(() => {}); await sara.locator('#homeNewBtn').waitFor();
+await sara.click('#homeNewBtn'); await sara.click('#newListBtn'); await sara.fill('#lName', X.recipeList); await sara.click('#lSave');
+await sara.locator('#listSearchBtn.on', { hasText: X.recipeList }).waitFor(); await sleep(4800);   // the short message fades first
+await sara.click('#recipeBtn'); await sara.fill('#recipeText', X.recipe);
+await sara.locator('.recipe-row').nth(3).waitFor();
+await sara.locator('.recipe-row', { hasText: X.have }).locator('input').uncheck();
+await sara.evaluate(() => document.activeElement.blur());
+await sara.locator('#recipeAdd').scrollIntoViewIfNeeded();
+await shot(sara, 'recipe');
+await sara.click('#recipeAdd'); await sleep(600);
+// saved as a template, offered under + New › List
+await sara.click('#editListBtn'); await sara.click('#lTplSave'); await sleep(4800);   // the short message fades first
+await sara.keyboard.press('Escape'); await sleep(300);
+await sara.click('#newBtn'); await sara.click('#newListBtn'); await sara.locator('.tpl-pick .chip').first().waitFor();
+await sara.locator('.tpl-pick .chip').first().click(); await sleep(400);
+await sara.evaluate(() => document.activeElement.blur());
+await shot(sara, 'template');
+await sara.keyboard.press('Escape'); await sleep(300);
+await sara.locator('#listSheet').evaluate(e => e.remove()).catch(() => {});
+// archive the to-do list from My space, then the Archived view
+await sara.click('#homeBtn'); await sara.locator('body.home .home-row').first().waitFor(); await sleep(500);
+await sara.locator('.home-row', { hasText: X.todo }).first().locator('.home-edit').click();
+await sara.locator('#lArchive').waitFor(); await sara.locator('#lArchive').scrollIntoViewIfNeeded();
+await shot(sara, 'archive');
+await sara.click('#lArchive'); await sara.locator('body.home').waitFor(); await sleep(4500);   // the short message fades first
+await sara.click('.home-filter .chip[data-filter="archived"]'); await sara.locator('.home-row.archived').first().waitFor(); await sleep(500);
+await shot(sara, 'archived');
+await sara.click('.home-filter .chip[data-filter="all"]').catch(() => {});
 
 // the app colour: Ocean picked in the account menu
 await sara.click('#userBtn'); await sara.locator('#userSheet .theme-swatch').first().waitFor();

@@ -20,16 +20,31 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 var services = builder.Services;
 var config = builder.Configuration;
 
-// ---- data: Azure SQL when a connection string is set, otherwise in memory (local runs and tests) ----
+// ---- data: Firebase's Firestore when Firestore:ProjectId is set (Firestore:Credentials holds the service
+// account key, as JSON), else Azure SQL when a connection string is set, otherwise in memory (local runs and tests) ----
+var firestoreProject = config["Firestore:ProjectId"];
 var sql = config.GetConnectionString("Sql");
-if (!string.IsNullOrEmpty(sql))
+if (!string.IsNullOrEmpty(firestoreProject))
+{
+    var fdb = new Google.Cloud.Firestore.FirestoreDbBuilder
+    {
+        ProjectId = firestoreProject,
+        JsonCredentials = config["Firestore:Credentials"] is { Length: > 0 } key ? key : null,
+        // FIRESTORE_EMULATOR_HOST (only set for local test runs) points it at the Firestore emulator instead
+        EmulatorDetection = Google.Api.Gax.EmulatorDetection.EmulatorOrProduction,
+    }.Build();
+    services.AddSingleton(fdb);
+    services.AddSingleton<IDocumentStore>(new FirestoreDocumentStore(fdb));
+    services.AddSingleton<IAccountStore>(new FirestoreAccountStore(fdb));
+}
+else if (!string.IsNullOrEmpty(sql))
 {
     services.AddSingleton<IDocumentStore>(new SqlDocumentStore(sql));
     services.AddSingleton<IAccountStore>(new SqlAccountStore(sql));
 }
 else if (builder.Environment.IsProduction())
 {
-    throw new InvalidOperationException("ConnectionStrings:Sql is not set");
+    throw new InvalidOperationException("Neither Firestore:ProjectId nor ConnectionStrings:Sql is set");
 }
 else
 {

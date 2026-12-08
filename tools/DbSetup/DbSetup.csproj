@@ -10,5 +10,7 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
     <EmbeddedResource Include="../../server/Data/Schema.sql" LogicalName="Schema.sql" />
+    <!-- the Firestore stores, for to-firestore -->
+    <ProjectReference Include="../../server/SharedLists.csproj" />
   </ItemGroup>
 </Project>

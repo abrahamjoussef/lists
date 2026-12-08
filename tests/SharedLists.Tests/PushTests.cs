@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using SharedLists.Auth;
+using SharedLists.Data;
 using Xunit;
 
 namespace SharedLists.Tests;
@@ -102,5 +103,34 @@ public class PushTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal(0, await rem.RunDueAsync(soon + 60000));   // only once
         Assert.Equal("Pay rent is due in ✅ Chores", Actions.PushText(e, false));
         Assert.Equal("invalid-argument", (string?)(await (await ann.Http.PostAsJsonAsync("/api/act/item.update", new { owner = ann.Uid, list = "l1", id = "r1", due = 5 })).Content.ReadFromJsonAsync<JsonObject>())!["code"]);
+    }
+
+    /// <summary>Counts reads of the reminders queue (PR 75: the minute timer must not keep the database awake).</summary>
+    sealed class CountingStore(IDocumentStore inner) : IDocumentStore
+    {
+        public int QueueReads;
+        public Task<JsonObject?> GetAsync(string path, CancellationToken ct = default) { if (path == Reminders.QueuePath) Interlocked.Increment(ref QueueReads); return inner.GetAsync(path, ct); }
+        public Task<IReadOnlyList<(string Id, JsonObject Data)>> ListAsync(string c, CancellationToken ct = default) => inner.ListAsync(c, ct);
+        public Task MutateAsync(string p, Func<JsonObject?, Task<JsonObject?>> ch, CancellationToken ct = default) => inner.MutateAsync(p, ch, ct);
+        public Task<IReadOnlyList<DocInfo>> ScanAsync(string p, CancellationToken ct = default) => inner.ScanAsync(p, ct);
+        public Task<IReadOnlyList<(string Path, JsonObject Data)>> FindAsync(string p, CancellationToken ct = default) => inner.FindAsync(p, ct);
+    }
+
+    [Fact]
+    public async Task Reminders_read_the_database_only_when_one_is_due()
+    {
+        var store = new CountingStore(new InMemoryDocumentStore());
+        var rem = new Reminders(store, f.Services.GetRequiredService<Microsoft.AspNetCore.SignalR.IHubContext<ChangesHub>>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<Reminders>.Instance);
+        long far = DateTimeOffset.UtcNow.AddYears(5).ToUnixTimeMilliseconds();
+        await rem.RunDueAsync(far - 2000);   // first look after a start: reads once to learn what is coming
+        var reads = store.QueueReads;
+        for (int i = 0; i < 5; i++) Assert.Equal(0, await rem.RunDueAsync(far - 1000));   // a quiet minute after another
+        Assert.Equal(reads, store.QueueReads);
+        // an item gets a due time: the timer reads the queue once that time comes, not before
+        Reminders.Due(far + 60000);
+        await rem.RunDueAsync(far + 30000);
+        Assert.Equal(reads, store.QueueReads);
+        await rem.RunDueAsync(far + 61000);
+        Assert.Equal(reads + 1, store.QueueReads);
     }
 }
