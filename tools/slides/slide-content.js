@@ -159,9 +159,9 @@ export const SLIDES = [
       note: 'اضغط على أي مبلغ لتعديله أو حذفه. وفي نهاية الشهر اضغط **ابدأ شهرًا جديدًا**: تُحفظ المبالغ في **السجل** مع مجموعها، وتبدأ الميزانية من صفر.' } },
 
   { kind: 'step', shots: ['budget-cats', 'budget-paid'],
-    en: { kicker: 'Step 12 · Budget breakdown', h: 'Where the money went, and who paid', ol: ['Each amount gets a category by itself — groceries, bills, transport, fun and more. Tap an amount to change it.', 'Under the amounts, a pie chart shows how much went on each category.', 'On a shared budget, tap an amount and choose who paid under **Paid by**.', '**Who paid** shows each person’s share of an even split, and who owes whom.'],
+    en: { kicker: 'Step 12 · Budget breakdown', h: 'Where the money went, and who paid', ol: ['Each amount gets a category by itself — groceries, bills, transport, fun and more. Tap an amount to change it.', 'Under the amounts, a pie chart shows how much went on each category.', 'For costs you share, tap **+ New**, then **Split costs**, share it, and pick who paid under **Paid by** as you add.', '**Who paid** shows each person’s share of an even split, and who owes whom. Tap **Settle up and start again** once everyone has paid.'],
       note: 'Tap **⬇️ Export to Excel** to download every amount, with its category and who paid, as a spreadsheet.' },
-    ar: { kicker: 'الخطوة ١٢ · تفاصيل الميزانية', h: 'أين ذهب المال، ومن دفع', ol: ['كل مبلغ يأخذ فئة وحده — بقالة، فواتير، مواصلات، ترفيه وغيرها. اضغط على المبلغ لتغييرها.', 'وتحت المبالغ رسم دائري يبيّن كم صُرف على كل فئة.', 'في الميزانية المشتركة اضغط على المبلغ واختر من دفع تحت **دفع**.', 'ويعرض **مَن دفع** نصيب كل شخص بالتساوي، ومن يدين لمن.'],
+    ar: { kicker: 'الخطوة ١٢ · تفاصيل الميزانية', h: 'أين ذهب المال، ومن دفع', ol: ['كل مبلغ يأخذ فئة وحده — بقالة، فواتير، مواصلات، ترفيه وغيرها. اضغط على المبلغ لتغييرها.', 'وتحت المبالغ رسم دائري يبيّن كم صُرف على كل فئة.', 'وللمصاريف المشتركة اضغط **«+ جديد»** ثم **تقسيم المصاريف**، وشاركها، واختر من دفع تحت **دفع** وأنت تضيف.', 'ويعرض **مَن دفع** نصيب كل شخص بالتساوي، ومن يدين لمن. واضغط **سوِّ الحساب وابدأ من جديد** بعد أن يدفع الجميع.'],
       note: 'اضغط **⬇️ تصدير إلى Excel** لتنزيل كل المبالغ مع فئاتها ومن دفعها في جدول.' } },
 
   { kind: 'step', shots: ['home', 'home-search'],
@@ -201,9 +201,9 @@ export const SLIDES = [
       note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ قائمة أو دفترًا أو ميزانية»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:theme'], ar: ['en:items', 'ar:theme'] },
-    en: { kicker: 'Step 19 · Language & colour', h: 'Your language, your colour', ol: ['Tap **عربي** or **English** — on the welcome screen, or in your name menu.', 'The whole layout switches to right-to-left with an Arabic font, and Arabic digits work.', 'Tap your name › **App colour**: ten colours, from Ocean (the default) to Cocoa.', 'Each phone remembers its own language and colour.'],
+    en: { kicker: 'Step 19 · Language & colour', h: 'Your language, your colour', ol: ['Tap **عربي** or **English** — on the welcome screen, or in your name menu.', 'The whole layout switches to right-to-left with an Arabic font, and Arabic digits work.', 'Tap your name › **App colour**: sixteen colours, from Ocean (the default) to Forest.', 'Each phone remembers its own language and colour.'],
       note: 'Two people can use different languages and colours on the same shared list.' },
-    ar: { kicker: 'الخطوة ١٩ · اللغة واللون', h: 'لغتك ولونك', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو من قائمة اسمك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي، والأرقام العربية تعمل.', 'اضغط اسمك › **لون التطبيق**: عشرة ألوان، من الأزرق (الافتراضي) إلى البني.', 'كل جوال يتذكر لغته ولونه.'],
+    ar: { kicker: 'الخطوة ١٩ · اللغة واللون', h: 'لغتك ولونك', ol: ['اضغط **عربي** أو **English** — في شاشة الترحيب أو من قائمة اسمك.', 'الواجهة كلها تتحول من اليمين لليسار بخط عربي، والأرقام العربية تعمل.', 'اضغط اسمك › **لون التطبيق**: ستة عشر لونًا، من الأزرق (الافتراضي) إلى الأخضر الغامق.', 'كل جوال يتذكر لغته ولونه.'],
       note: 'شخصان يمكنهما استخدام لغتين ولونين مختلفين على القائمة المشتركة نفسها.' } },
 
   { kind: 'faq',

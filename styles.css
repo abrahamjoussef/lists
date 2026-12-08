@@ -914,8 +914,8 @@ main.home-page{padding:4px 16px 24px}
 [dir=rtl] .listbar > .home-back svg{transform:scaleX(-1)}
 .listbar > .ltab.new{width:44px;height:46px;padding:0;justify-content:center}
 .ls-switch .ls-n{display:none}
-/* v81: ten colours: two rows of five */
-.theme-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:12px;column-gap:4px}
+/* v81: ten colours: two rows of five; v100: sixteen colours: four rows of four */
+.theme-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px;column-gap:4px}
 /* v82: home page — "My space": search inside everything, rows that say where each list stands, who it's shared with, ⋯ to manage */
 main.home-page{--kind:var(--green)}
 .home-top{align-items:flex-start;margin:12px 2px 14px}

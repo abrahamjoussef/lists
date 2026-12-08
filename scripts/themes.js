@@ -2,6 +2,7 @@
 // applied before anything is drawn. It overrides the accent variables the pages already use:
 //   --green (accent), --green-d (darker), --green-l (soft background), --green-hi (accent text on dark),
 //   --hero-2 (end of the header gradient), --accent-dark (accent on the admin and terms pages in dark mode).
+// da (optional): a lighter accent used in dark mode, for the very dark themes, so the accent still shows on the dark page.
 // The variable names predate themes (the app was green); they now mean "accent".
 // The choice is kept on this device (localStorage 'listsTheme'), like the language.
 (function(){
@@ -16,24 +17,32 @@
     rose:   { a:'#e0365f', d:'#a8173f', l:'#fde4ea', dl:'#45202b', hi:'#fda4b8', h2:'#9f1239', ad:'#fb6f8f', paper:'#fecdd3', fold:'#fda4af', g1:'#f43f5e' },
     amber:  { a:'#c26a06', d:'#8a4a04', l:'#fdf0d8', dl:'#3d2c12', hi:'#fcd28a', h2:'#92400e', ad:'#f0a030', paper:'#fde68a', fold:'#fcd34d', g1:'#f59e0b' },
     slate:  { a:'#4b5d73', d:'#334155', l:'#e5eaf1', dl:'#252e3a', hi:'#b4c3d6', h2:'#1e293b', ad:'#8aa0ba', paper:'#cbd5e1', fold:'#94a3b8', g1:'#64748b' },
-    cocoa:  { a:'#8a5a3b', d:'#64402a', l:'#f3e8df', dl:'#3a2b22', hi:'#e0bfa5', h2:'#5c3a24', ad:'#c08a64', paper:'#ead7c6', fold:'#d6b597', g1:'#a9734d' }
+    cocoa:  { a:'#8a5a3b', d:'#64402a', l:'#f3e8df', dl:'#3a2b22', hi:'#e0bfa5', h2:'#5c3a24', ad:'#c08a64', paper:'#ead7c6', fold:'#d6b597', g1:'#a9734d' },
+    // v100: six more, in hues the first ten leave out (magenta, olive, dark blue, near black, burgundy, deep green)
+    berry:  { a:'#b5179e', d:'#86106f', l:'#fbe4f6', dl:'#3f1a39', hi:'#f5a3e3', h2:'#701a75', ad:'#e15fc6', paper:'#f5d0fe', fold:'#f0abfc', g1:'#d946ef' },
+    olive:  { a:'#5f7a1e', d:'#445a12', l:'#eef3dc', dl:'#2c3417', hi:'#c6dc86', h2:'#3f5212', ad:'#9cbf3c', paper:'#e6efc4', fold:'#cfe08f', g1:'#84a32c' },
+    navy:   { a:'#1e3a8a', d:'#172b66', l:'#e1e8f8', dl:'#1b2540', hi:'#9fb6f0', h2:'#13235a', ad:'#6b8fe8', paper:'#c7d5f5', fold:'#9fb6f0', g1:'#2f55c4', da:'#3b5bc4' },
+    graphite: { a:'#3f3f46', d:'#27272a', l:'#ececef', dl:'#2a2a2e', hi:'#d4d4d8', h2:'#18181b', ad:'#a1a1aa', paper:'#e4e4e7', fold:'#a1a1aa', g1:'#5b5b66', da:'#62626e' },
+    wine:   { a:'#9b1d45', d:'#741334', l:'#f8e1e8', dl:'#3d1a25', hi:'#f4a3bb', h2:'#5e0f2a', ad:'#e0577f', paper:'#fbcfdc', fold:'#f4a3bb', g1:'#be2f5e', da:'#b8325c' },
+    forest: { a:'#2f6b3a', d:'#21502a', l:'#e2efe3', dl:'#1d3321', hi:'#9fd3a8', h2:'#1a4223', ad:'#5fae6d', paper:'#cfe8d3', fold:'#9fd3a8', g1:'#3f8a4c', da:'#3a7d47' }
   };
-  var ORDER = ['ocean', 'indigo', 'sunset', 'plum', 'green', 'teal', 'rose', 'amber', 'slate', 'cocoa'];
+  var ORDER = ['ocean', 'indigo', 'sunset', 'plum', 'green', 'teal', 'rose', 'amber', 'slate', 'cocoa', 'berry', 'olive', 'navy', 'graphite', 'wine', 'forest'];
   var DEFAULT = 'ocean';
 
   function saved(){ try { var s = localStorage.getItem('listsTheme'); if (THEMES[s]) return s; } catch (e) {} return DEFAULT; }
 
   // where the pages live relative to this script, so icons resolve from /, /about/, /admin/ and /terms/
   var base = (function(){ var s = document.currentScript && document.currentScript.src; return s ? s.replace(/scripts\/themes\.js.*$/, '') : '/'; })();
-  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=99'; }
+  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=100'; }
 
   function apply(name){
     if (!THEMES[name]) name = DEFAULT;
     var t = THEMES[name], root = document.documentElement;
     root.setAttribute('data-color', name);
+    var dark = '--green-l:' + t.dl + (t.da ? ';--green:' + t.da : '');
     var css = ':root{--green:' + t.a + ';--green-d:' + t.d + ';--green-l:' + t.l + ';--green-hi:' + t.hi + ';--hero-2:' + t.h2 + ';--accent-dark:' + t.ad + '}'
-      + '@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--green-l:' + t.dl + '}}'
-      + ':root[data-theme="dark"]{--green-l:' + t.dl + '}';
+      + '@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){' + dark + '}}'
+      + ':root[data-theme="dark"]{' + dark + '}';
     var st = document.getElementById('tw-theme');
     if (!st){ st = document.createElement('style'); st.id = 'tw-theme'; }
     st.textContent = css;

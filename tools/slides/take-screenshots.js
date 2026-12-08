@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, BASE, phone, register, openShared, sleep } from '../demo-video/app-harness.js';
+import { chromium, BASE, phone, register, openShared, switchList, sleep } from '../demo-video/app-harness.js';
 import { PEOPLE, CONTENT } from '../demo-video/video-script.js';
 import { makePhoto } from '../demo-video/demo-photos.js';
 
@@ -162,10 +162,25 @@ await sara.evaluate(() => window.scrollTo(0, 0));
 await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail); await sara.click('#shareSheet .role-opt[data-role="edit"]');
 await sara.click('#shareAddBtn'); await sara.locator('#shareSheet .share-alert').waitFor(); await sleep(500);
 await sara.click('#shareSheet .icon-btn'); await sleep(500);
-await sara.locator('#main .item.entry').filter({ hasText: C.spend[1].replace(/[\d٠-٩.,٫]+/g, '').trim() }).first().locator('.body').click();
-await sara.locator('#ePaidBox:not(.hidden)').waitFor();
-await sara.locator('#ePaid .chip', { hasText: who.other }).click(); await sara.click('#eSave'); await sleep(700);
-await sara.locator('#budgetPaid').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(400);
+// Split costs (its own kind since v99): shared with Omar, "Paid by" picked while adding, then who owes whom
+const SP = lang === 'ar'
+  ? { name: 'رحلة أبها', rows: [['فندق', '600', null], ['عشاء', '200', who.other], ['بنزين', '150', null]] }
+  : { name: 'Trip to Abha', rows: [['Hotel', '600', null], ['Dinner', '200', who.other], ['Petrol', '150', null]] };
+await sara.click('#newBtn'); await sara.click('#newSplitBtn');
+await sara.fill('#lName', SP.name); await sara.fill('#lCurrency', C.budgetCurrency);
+await sara.click('#lSave'); await sara.locator('#addAmount:not(.hidden)').waitFor();
+await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail); await sara.click('#shareSheet .role-opt[data-role="edit"]');
+await sara.click('#shareAddBtn'); await sara.locator('#shareSheet .share-alert').waitFor(); await sleep(500);
+await sara.click('#shareSheet .icon-btn'); await sleep(500);
+await sara.reload(); await sara.locator('#homeNewBtn').waitFor(); await switchList(sara, SP.name);
+for (const [n, a, by] of SP.rows){
+  await sara.click('#addInput'); await sara.locator('#paidPick .chip').nth(1).waitFor();
+  await (by ? sara.locator('#paidPick .chip', { hasText: by }) : sara.locator('#paidPick .chip')).first().click();
+  await sara.fill('#addInput', n); await sara.fill('#addAmount', a); await sara.press('#addAmount', 'Enter'); await sleep(400);
+}
+await sara.locator('#main .item.entry').nth(SP.rows.length - 1).waitFor();
+await sara.evaluate(() => document.activeElement.blur());
+await sara.locator('#budgetPaid').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(600);
 await shot(sara, 'budget-paid');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
