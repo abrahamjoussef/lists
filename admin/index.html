@@ -107,6 +107,13 @@ html[lang=ar] .sec-h h2{letter-spacing:0;font-size:15px}
 .brk .meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
 .brk .meter i{display:block;height:100%;background:var(--green);border-radius:3px}
 .brk b{font-variant-numeric:tabular-nums}
+.feats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr}
+@media (min-width:700px){ .feats{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px} .feats li:nth-child(2){border-top:0} }
+.feats li:first-child{border-top:0}
+.feats li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.feats b{font-variant-numeric:tabular-nums;font-size:16px}
+.feats small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+.feats-note{color:var(--muted);font-size:12.5px;margin:10px 0 0}
 .foot{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:18px}
 .info{display:flex;gap:10px;align-items:flex-start;background:var(--blue-l);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin-top:14px}
 .info svg{width:18px;height:18px;flex:none;color:var(--blue);margin-top:1px}
@@ -293,8 +300,8 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .addrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font-size:16px;color:var(--ink);direction:ltr}
 .addadmin .err{color:var(--red-ink);font-size:13.5px;margin-top:8px;min-height:1em}
 </style>
-<script src="../scripts/themes.js?v=103"></script>
-<script src="../scripts/scroll-lock.js?v=103"></script>
+<script src="../scripts/themes.js?v=104"></script>
+<script src="../scripts/scroll-lock.js?v=104"></script>
 </head>
 <body>
 <header><div class="in">
@@ -378,7 +385,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drName" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=103';
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=104';
 // Every text is kept in the database (server/Texts/TextStore.cs) and can be changed in the Texts tab below.
 // The server puts this page's English and Arabic texts into the page (<script id="texts">); defaults: server/Texts/seed/admin.json.
 const T = (() => { try { const x = JSON.parse(document.getElementById('texts').textContent); if (x && x.en) return x; } catch (e) {} return { en: {}, ar: {} }; })();
@@ -420,6 +427,8 @@ const P = {
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
   book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
   wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/>',
+  split: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M19 5L5 19"/>',
+  feat: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/>',
   share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>',
   out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
@@ -519,18 +528,32 @@ function renderStats() {
   const activity = `<div class="two"><div class="card panel" id="chart">${chart()}</div>
     <div class="stack">${tile('edit', 'tChanges', ch.week, tn('tChangesD', ch.people, { d: num(ch.today), p: num(ch.people) }))}${brk}</div></div>`;
 
-  const content = `<div class="tiles three">${[
+  const content = `<div class="tiles">${[
     tile('list', 'tLists', c.lists, t('tListsD', { n: num(c.items), d: num(c.itemsDone) })),
     tile('book', 'tNotebooks', c.notebooks, tn('tNotebooksD', c.notes, { n: num(c.notes) })),
     tile('wallet', 'tBudgets', c.budgets, tn('tBudgetsD', c.amounts, { n: num(c.amounts) })),
+    tile('split', 'tSplits', c.splits ?? 0, tn('tSplitsD', c.splitAmounts ?? 0, { n: num(c.splitAmounts ?? 0) })),
   ].join('')}</div>`;
+  // the newer features: how many things use each one, and by how many people
+  const f = s.features || {};
+  const feat = (k, v, d) => `<li data-k="${k}"><span>${esc(t(k))}</span><b>${num(v ?? 0)}</b><small>${esc(d)}</small></li>`;
+  const features = `<div class="card panel"><ul class="feats">${[
+    feat('fArchived', f.archived, t('fArchivedD', { l: num(f.archivedLists ?? 0), n: num(f.archivedNotebooks ?? 0), b: num(f.archivedBudgets ?? 0) })),
+    feat('fPhotos', f.photos, tn('fByPeople', f.photoPeople ?? 0, { p: num(f.photoPeople ?? 0) })),
+    feat('fDue', f.due, t('fDueD', { o: num(f.overdue ?? 0), p: num(f.duePeople ?? 0) })),
+    feat('fAssigned', f.assigned, t('fAssignedD')),
+    feat('fRepeat', f.repeating, t('fRepeatD')),
+    feat('fUnits', f.withUnit, t('fUnitsD')),
+    feat('fTemplates', f.templates, tn('fByPeople', f.templatePeople ?? 0, { p: num(f.templatePeople ?? 0) })),
+    feat('fPush', f.pushPeople, tn('fPushD', f.pushDevices ?? 0, { n: num(f.pushDevices ?? 0) })),
+  ].join('')}</ul><p class="feats-note">${esc(t('fDeviceNote'))}</p></div>`;
   const sharing = `<div class="tiles">${[
     tile('share', 'tShared', sh.shared, tn('tSharedD', sh.sharers, { n: num(sh.links), p: num(sh.sharers) })),
     tile('mail', 'tInvites', sh.invited, t('tInvitesD', { n: num(sh.invites) })),
   ].join('')}</div>`;
 
   // on a wide screen the content and sharing groups sit side by side
-  $('tiles').innerHTML = sec('secPeople', people) + sec('secActivity', activity) + sec('secContent', content) + sec('secSharing', sharing);
+  $('tiles').innerHTML = sec('secPeople', people) + sec('secActivity', activity) + sec('secContent', content) + sec('secFeatures', features) + sec('secSharing', sharing);
   wireChart();
 }
 
@@ -597,7 +620,7 @@ function renderPeople() {
           <span class="who"><b><span class="bdi">${esc(nameOf(u))}</span>${tags(u)}</b><div class="em">${esc(u.email)}</div><div class="meta">${esc(meta)}</div></span></span>
         <span class="cell">${esc(date(u.createdAt))}</span>
         <span class="cell ${u.lastSeen ? '' : 'dim'}"><span class="dot ${recent(u) ? 'on' : ''}"></span>${esc(u.lastSeen ? ago(u.lastSeen) : t('notSeen'))}</span>
-        <span class="cell">${num(u.lists)} · ${num(u.notebooks)} · ${num(u.budgets)}</span>
+        <span class="cell">${num(u.lists)} · ${num(u.notebooks)} · ${num(u.budgets)} · ${num(u.splits ?? 0)}</span>
         <span class="cell num ${u.changes7 ? '' : 'dim'}">${num(u.changes7)}</span>
         <span class="chev">${svg('chev')}</span>
       </button></div>`;
@@ -634,9 +657,12 @@ function renderDrawer() {
         <dt>${esc(t('dJoined'))}</dt><dd>${esc(date(u.createdAt))}</dd>
         <dt>${esc(t('dSeen'))}</dt><dd>${u.lastSeen ? `${esc(ago(u.lastSeen))}<small>${esc(dateTime(u.lastSeen))}</small>` : esc(t('notSeen'))}</dd>
         <dt>${esc(t('dChanges'))}</dt><dd>${num(u.changes7)}</dd>
+        <dt>${esc(t('dPush'))}</dt><dd>${esc(u.pushDevices ? tn('dPushOn', u.pushDevices, { n: num(u.pushDevices) }) : t('dPushOff'))}</dd>
       </dl>
       <h3>${esc(t('dHas'))}</h3>
-      <div class="counts">${count('lists', u.lists)}${count('items', u.items)}${count('notebooks', u.notebooks)}${count('notes', u.notes)}${count('budgets', u.budgets)}${count('amounts', u.amounts)}${count('sharesWith', u.people)}${count('sharedL', u.shared)}</div>
+      <div class="counts">${count('lists', u.lists)}${count('items', u.items)}${count('notebooks', u.notebooks)}${count('notes', u.notes)}${count('budgets', u.budgets)}${count('amounts', u.amounts)}${count('splits', u.splits ?? 0)}${count('splitAmounts', u.splitAmounts ?? 0)}${count('sharesWith', u.people)}${count('sharedL', u.shared)}</div>
+      <h3>${esc(t('dUses'))}</h3>
+      <div class="counts">${count('archived', u.archived ?? 0)}${count('photos', u.photos ?? 0)}${count('dueItems', u.due ?? 0)}${count('overdue', u.overdue ?? 0)}${count('assignedItems', u.assigned ?? 0)}${count('repeatItems', u.repeating ?? 0)}${count('templates', u.templates ?? 0)}</div>
       <div id="drActs"></div>
     </div>`;
   dr.querySelector('.x-btn').onclick = closePerson;

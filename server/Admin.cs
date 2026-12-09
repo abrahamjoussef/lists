@@ -186,6 +186,18 @@ public static class Admin
                     lists = o.Sum(x => x.Lists), items = o.Sum(x => x.Items), itemsDone = o.Sum(x => x.ItemsDone),
                     notebooks = o.Sum(x => x.Notebooks), notes = o.Sum(x => x.Notes),
                     budgets = o.Sum(x => x.Budgets), amounts = o.Sum(x => x.Amounts),
+                    splits = o.Sum(x => x.Splits), splitAmounts = o.Sum(x => x.SplitAmounts),
+                },
+                // what people use of the features added since v94 (all counted on things that still exist)
+                features = new
+                {
+                    archived = o.Sum(x => x.Archived), archivedLists = o.Sum(x => x.ArchivedLists),
+                    archivedNotebooks = o.Sum(x => x.ArchivedNotebooks), archivedBudgets = o.Sum(x => x.ArchivedBudgets),
+                    photos = o.Sum(x => x.Photos), photoPeople = o.Count(x => x.Photos > 0),
+                    due = o.Sum(x => x.Due), overdue = o.Sum(x => x.Overdue), duePeople = o.Count(x => x.Due > 0),
+                    assigned = o.Sum(x => x.Assigned), repeating = o.Sum(x => x.Repeating), withUnit = o.Sum(x => x.WithUnit),
+                    templates = o.Sum(x => x.Templates), templatePeople = o.Count(x => x.Templates > 0),
+                    pushPeople = o.Count(x => x.PushDevices > 0), pushDevices = o.Sum(x => x.PushDevices),
                 },
                 sharing = new
                 {
@@ -237,7 +249,7 @@ public static class Admin
                 "seen" => match.OrderByDescending(a => Seen(a.Uid) ?? DateTime.MinValue),
                 "name" => match.OrderBy(a => a.DisplayName == "" ? a.Email : a.DisplayName, StringComparer.CurrentCultureIgnoreCase),
                 "changes" => match.OrderByDescending(a => Changes(a.Uid)).ThenByDescending(a => Seen(a.Uid) ?? DateTime.MinValue),
-                "content" => match.OrderByDescending(a => Of(a.Uid).Lists + Of(a.Uid).Notebooks + Of(a.Uid).Budgets).ThenByDescending(a => a.CreatedAt),
+                "content" => match.OrderByDescending(a => Of(a.Uid).Lists + Of(a.Uid).Notebooks + Of(a.Uid).Budgets + Of(a.Uid).Splits).ThenByDescending(a => a.CreatedAt),
                 _ => match.OrderByDescending(a => a.CreatedAt),
             };
             var list = match.ToList();
@@ -257,6 +269,9 @@ public static class Admin
                         admin = admins.Is(a.Email), me = a.Uid == me,
                         lists = o.Lists, notebooks = o.Notebooks, budgets = o.Budgets, notes = o.Notes, items = o.Items, amounts = o.Amounts,
                         people = o.People, shares = o.Shares, shared = o.Shared, invites = o.Invites,
+                        splits = o.Splits, splitAmounts = o.SplitAmounts, archived = o.Archived, photos = o.Photos,
+                        due = o.Due, overdue = o.Overdue, assigned = o.Assigned, repeating = o.Repeating,
+                        templates = o.Templates, pushDevices = o.PushDevices,
                     };
                 }),
             });
@@ -446,6 +461,8 @@ public static class Admin
     {
         "item" or "items" => "items",
         "entry" or "budget" => "budgets",
+        "photo" => "photos",
+        "template" => "templates",
         "note" => "notes",
         "list" => "lists",
         "share" or "invite" or "member" => "sharing",
@@ -455,6 +472,8 @@ public static class Admin
     sealed class Owner
     {
         public int Lists, Notebooks, Budgets, Notes, Items, ItemsDone, Amounts, People, Shares, Shared, Invites;
+        public int Splits, SplitAmounts, Archived, ArchivedLists, ArchivedNotebooks, ArchivedBudgets;
+        public int Photos, Due, Overdue, Assigned, Repeating, WithUnit, Templates, PushDevices;
     }
 
     sealed record Day(Dictionary<string, long> Seen, Dictionary<string, int> Edits, Dictionary<string, int> Kinds);
@@ -496,18 +515,29 @@ public static class Admin
                     if (!seen.TryGetValue(uid, out var cur) || t > cur) seen[uid] = t;
                 }
 
-            // lists, notebooks and budgets that exist: ulists/{owner}/lists/{id} without deleted:true.
+            // Everything under ulists/ and users/ is read once each (on Firestore every Find of a pattern reads its whole prefix).
+            var listDocs = await store.FindManyAsync(["ulists/*/lists", "ulists/*/items", "ulists/*/lists/*/items", "ulists/*/lists/*/notes"]);
+            var profiles = await store.FindManyAsync(["users", "users/*/push", "users/*/templates"]);
+            IEnumerable<(string Path, JsonObject Data)> In(IReadOnlyList<(string Path, JsonObject Data)> docs, string pattern) =>
+                docs.Where(d => DocPath.Matches(DocPath.Parent(d.Path), pattern));
+
+            // lists, notebooks, budgets and split costs that exist: ulists/{owner}/lists/{id} without deleted:true.
             // The old main list (ulists/{owner}/items) counts as a list when it has no record but has items.
-            var kinds = new Dictionary<string, string>();   // "{owner}/{id}" -> list | notes | budget
+            var kinds = new Dictionary<string, string>();   // "{owner}/{id}" -> list | notes | budget | split
             var mainRecord = new HashSet<string>();
-            foreach (var (path, data) in await store.FindAsync("ulists/*/lists"))
+            foreach (var (path, data) in In(listDocs, "ulists/*/lists"))
             {
                 var owner = DocPath.Split(path)[1]; var id = DocPath.Id(path);
                 if (id == "main") mainRecord.Add(owner);
                 if (!uids.Contains(owner) || True(data["deleted"])) continue;
-                kinds[owner + "/" + id] = (string?)data["type"] switch { "notes" => "notes", "budget" or "split" => "budget", _ => "list" };
+                var kind = kinds[owner + "/" + id] = (string?)data["type"] switch { "notes" => "notes", "budget" => "budget", "split" => "split", _ => "list" };
+                if (True(data["archived"]))
+                {
+                    var o = O(owner); o.Archived++;
+                    if (kind == "notes") o.ArchivedNotebooks++; else if (kind == "list") o.ArchivedLists++; else o.ArchivedBudgets++;
+                }
             }
-            var mainItems = await store.FindAsync("ulists/*/items");
+            var mainItems = In(listDocs, "ulists/*/items").ToList();
             foreach (var (path, _) in mainItems)
             {
                 var owner = DocPath.Split(path)[1];
@@ -516,7 +546,7 @@ public static class Admin
             foreach (var (key, kind) in kinds)
             {
                 var o = O(key[..key.IndexOf('/')]);
-                if (kind == "notes") o.Notebooks++; else if (kind == "budget") o.Budgets++; else o.Lists++;
+                if (kind == "notes") o.Notebooks++; else if (kind == "budget") o.Budgets++; else if (kind == "split") o.Splits++; else o.Lists++;
             }
 
             // items, budget amounts and notes, only on lists that still exist (leftovers of deleted lists aren't counted)
@@ -526,15 +556,34 @@ public static class Admin
                 var key = s.Length == 4 ? s[1] + "/main" : s[1] + "/" + s[3];
                 return kinds.GetValueOrDefault(key);
             }
-            foreach (var (path, data) in mainItems.Concat(await store.FindAsync("ulists/*/lists/*/items")))
+            var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            foreach (var (path, data) in mainItems.Concat(In(listDocs, "ulists/*/lists/*/items")))
             {
                 var kind = KindOf(path); if (kind is null) continue;
                 var o = O(DocPath.Split(path)[1]);
-                if (kind == "budget") o.Amounts++;
-                else { o.Items++; if (True(data["done"])) o.ItemsDone++; }
+                if (data["photo"] is JsonObject) o.Photos++;
+                if (kind == "budget") { o.Amounts++; continue; }
+                if (kind == "split") { o.SplitAmounts++; continue; }
+                o.Items++;
+                bool done = True(data["done"]);
+                if (done) o.ItemsDone++;
+                if (data["due"] is JsonValue due && due.TryGetValue<double>(out var at)) { o.Due++; if (!done && at < nowMs) o.Overdue++; }
+                if (!string.IsNullOrEmpty((string?)data["assignee"])) o.Assigned++;
+                if (!string.IsNullOrEmpty((string?)data["repeat"])) o.Repeating++;
+                if (!string.IsNullOrEmpty((string?)data["unit"])) o.WithUnit++;
             }
-            foreach (var (path, _) in await store.FindAsync("ulists/*/lists/*/notes"))
-                if (KindOf(path) == "notes") O(DocPath.Split(path)[1]).Notes++;
+            foreach (var (path, data) in In(listDocs, "ulists/*/lists/*/notes"))
+                if (KindOf(path) == "notes")
+                {
+                    var o = O(DocPath.Split(path)[1]); o.Notes++;
+                    o.Photos += (data["photos"] as JsonArray)?.Count ?? 0;
+                }
+
+            // templates (users/{uid}/templates/all) and phones with notifications on (users/{uid}/push/subs)
+            foreach (var (path, data) in In(profiles, "users/*/templates"))
+                if (DocPath.Id(path) == "all" && uids.Contains(DocPath.Split(path)[1])) O(DocPath.Split(path)[1]).Templates += (data["t"] as JsonObject)?.Count ?? 0;
+            foreach (var (path, data) in In(profiles, "users/*/push"))
+                if (DocPath.Id(path) == "subs" && uids.Contains(DocPath.Split(path)[1])) O(DocPath.Split(path)[1]).PushDevices += (data["s"] as JsonObject)?.Count ?? 0;
 
             // sharing, from each owner's profile users/{owner}:
             //   members: the people on their People page (accounts that still exist)
@@ -542,7 +591,7 @@ public static class Admin
             //   invites[email]: people invited before they had an account. Someone who has since signed up but whose
             //   invite the inviter's app hasn't turned into a share yet (invites.settle) isn't waiting any more.
             var invited = new HashSet<string>();
-            foreach (var (path, prof) in await store.FindAsync("users"))
+            foreach (var (path, prof) in In(profiles, "users"))
             {
                 var owner = DocPath.Id(path);
                 if (!uids.Contains(owner)) continue;

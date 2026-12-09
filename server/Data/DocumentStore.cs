@@ -30,6 +30,17 @@ public interface IDocumentStore
     /// (e.g. "ulists/*/lists" is everyone's extra lists). For the admin page.
     /// </summary>
     Task<IReadOnlyList<(string Path, JsonObject Data)>> FindAsync(string collectionPattern, CancellationToken ct = default);
+
+    /// <summary>
+    /// The documents of every collection matching any of <paramref name="collectionPatterns"/>. Stores where a Find reads
+    /// a whole prefix anyway (Firestore) read the shared prefix once instead of once per pattern. For the admin page.
+    /// </summary>
+    async Task<IReadOnlyList<(string Path, JsonObject Data)>> FindManyAsync(IReadOnlyList<string> collectionPatterns, CancellationToken ct = default)
+    {
+        var all = new List<(string Path, JsonObject Data)>();
+        foreach (var p in collectionPatterns) all.AddRange(await FindAsync(p, ct));
+        return all;
+    }
 }
 
 public sealed record DocInfo(string Path, DateTime UpdatedAt);

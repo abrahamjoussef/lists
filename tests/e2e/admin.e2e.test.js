@@ -77,9 +77,12 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
   await a.click('#userBtn'); await a.click('#uAdmin');
   await a.waitForURL(/\/admin\/$/);
   await a.locator('#tiles .tile').first().waitFor();
-  // 4 about people, changes, 3 about content, 2 about sharing; each says what it counts
-  assert.equal(await a.locator('#tiles .tile').count(), 10);
-  assert.equal(await a.locator('#tiles .tile .x').count(), 10);
+  // 4 about people, changes, 4 about content (lists, notebooks, budgets, split costs), 2 about sharing; each says what it counts
+  assert.equal(await a.locator('#tiles .tile').count(), 11);
+  assert.equal(await a.locator('#tiles .tile .x').count(), 11);
+  // the newer features: archived, photos, due dates, assigned, repeating, units, templates, phone notifications
+  assert.equal(await a.locator('#tiles .feats li').count(), 8);
+  assert.match(await a.locator('#tiles').innerText(), /Split costs[\s\S]*Features in use[\s\S]*Phone notifications on/i);
   assert.equal(await a.locator('#chart .bars i').count(), 30);
   await a.click('#chart .seg button[data-m=changes]');
   assert.equal(await a.locator('#chart .bars i').count(), 30);
@@ -99,8 +102,10 @@ test('ADM-02 numbers and the people list show a new person with their lists and 
   await p.locator('#main .item.entry').nth(1).waitFor();
   const a = await adminPhone(); await a.goto(BASE + '/admin/');
   const dr = await openPerson(a, p.email);
-  const facts = await dr.locator('.counts').innerText();
-  assert.match(facts, /1\s*Lists/); assert.match(facts, /1\s*Items/); assert.match(facts, /1\s*Budgets/);
+  const facts = await dr.locator('.counts').first().innerText();
+  assert.match(facts, /1\s*Lists/); assert.match(facts, /1\s*Items/); assert.match(facts, /1\s*Budgets/); assert.match(facts, /0\s*Split costs/);
+  assert.match(await dr.locator('.counts').nth(1).innerText(), /0\s*Archived[\s\S]*0\s*Photos/);
+  assert.match(await dr.locator('.facts').innerText(), /Phone notifications\s*Off/);
   assert.ok(Number(await dr.locator('.facts dd').nth(2).innerText()) >= 4, 'list, item, budget and two amounts are changes');
   await dr.locator('.x-btn').click();
   await a.click('#tab-overview');

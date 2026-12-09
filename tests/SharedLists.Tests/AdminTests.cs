@@ -109,6 +109,54 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Stats_count_split_costs_archived_and_the_newer_features()
+    {
+        var boss = await Register(Boss, "Boss");
+        var before = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        var ann = await Register(name: "Ann");
+        static string Jpeg(int size) { var b = new byte[size]; Array.Fill(b, (byte)7); b[0] = 0xFF; b[1] = 0xD8; b[2] = 0xFF; return Convert.ToBase64String(b); }
+
+        await Ok(Act(ann, "list.create", new { id = "trip", name = "Trip", type = "split", currency = "SAR" }));
+        await Ok(Act(ann, "entry.add", new { owner = ann.Uid, list = "trip", id = "e1", name = "Taxi", amount = 40 }));
+        await Ok(Act(ann, "list.create", new { id = "pk", name = "Beach", type = "packing" }));
+        await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "pk", id = "i1", name = "Water", qty = 2, unit = "l" }));
+        await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "pk", id = "i2", name = "Sun cream", qty = 1 }));
+        await Ok(Act(ann, "item.update", new { owner = ann.Uid, list = "pk", id = "i2", repeat = "month", due = DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeMilliseconds() }));
+        await Ok(Act(ann, "item.assign", new { owner = ann.Uid, list = "pk", id = "i1", uid = ann.Uid }));
+        await Ok(Act(ann, "photo.add", new { owner = ann.Uid, list = "pk", id = "ph1", item = "i1", data = Jpeg(5000), thumb = Jpeg(500) }));
+        await Ok(Act(ann, "template.save", new { owner = ann.Uid, list = "pk", id = "t1", name = "Beach" }));
+        await Ok(Act(ann, "list.create", new { id = "old", name = "Old", type = "todo" }));
+        await Ok(Act(ann, "list.archive", new { id = "old", archived = true }));
+        using var phone = System.Security.Cryptography.ECDiffieHellman.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var q = phone.ExportParameters(false).Q;
+        Assert.True((await ann.Http.PostAsJsonAsync("/api/push/subscribe", new { endpoint = "https://push.example.com/" + ann.Uid,
+            p256dh = SharedLists.WebPush.B64([4, .. q.X!, .. q.Y!]), auth = SharedLists.WebPush.B64(new byte[16]) })).IsSuccessStatusCode);
+
+        var after = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        int D(string a, string b) => (int)after[a]![b]! - (int)before[a]![b]!;
+        Assert.Equal(1, D("content", "splits"));
+        Assert.Equal(1, D("content", "splitAmounts"));
+        Assert.Equal(0, D("content", "budgets"));     // split costs aren't budgets any more
+        Assert.Equal(0, D("content", "amounts"));
+        Assert.Equal(2, D("content", "lists"));       // Beach and the archived Old
+        Assert.Equal(2, D("content", "items"));       // amounts on split costs aren't items
+        Assert.Equal(1, D("features", "archived")); Assert.Equal(1, D("features", "archivedLists"));
+        Assert.Equal(1, D("features", "photos"));
+        Assert.Equal(1, D("features", "due")); Assert.Equal(0, D("features", "overdue"));
+        Assert.Equal(1, D("features", "assigned")); Assert.Equal(1, D("features", "repeating")); Assert.Equal(1, D("features", "withUnit"));
+        Assert.Equal(1, D("features", "templates")); Assert.Equal(1, D("features", "templatePeople"));
+        Assert.Equal(1, D("features", "pushPeople")); Assert.Equal(1, D("features", "pushDevices"));
+        Assert.True((int)after["changes"]!["groups"]!["photos"]! >= 1);
+        Assert.True((int)after["changes"]!["groups"]!["templates"]! >= 1);
+
+        var row = await UserRow(boss, ann.Email);
+        Assert.Equal(1, (int)row["splits"]!); Assert.Equal(1, (int)row["splitAmounts"]!); Assert.Equal(0, (int)row["budgets"]!);
+        Assert.Equal(1, (int)row["archived"]!); Assert.Equal(1, (int)row["photos"]!); Assert.Equal(1, (int)row["due"]!);
+        Assert.Equal(1, (int)row["assigned"]!); Assert.Equal(1, (int)row["repeating"]!); Assert.Equal(1, (int)row["templates"]!);
+        Assert.Equal(1, (int)row["pushDevices"]!);
+    }
+
+    [Fact]
     public async Task Changes_count_saved_actions_not_records_touched()
     {
         var boss = await Register(Boss, "Boss");
