@@ -5,6 +5,9 @@
 // da (optional): a lighter accent used in dark mode, for the very dark themes, so the accent still shows on the dark page.
 // The variable names predate themes (the app was green); they now mean "accent".
 // The choice is kept on this device (localStorage 'listsTheme'), like the language.
+// v102: light or dark (localStorage 'listsMode': auto, light or dark). Auto follows the phone. Light and dark
+// rewrite every '(prefers-color-scheme: dark)' rule in the page's style sheets so it always or never applies,
+// and set html[data-theme], so no page needs a second copy of its dark colours.
 (function(){
   var THEMES = {
     indigo: { a:'#4f46e5', d:'#3730a3', l:'#e0e7ff', dl:'#262a52', hi:'#a5b4fc', h2:'#3730a3', ad:'#818cf8', paper:'#c7d2fe', fold:'#a5b4fc', g1:'#6366f1' },
@@ -33,7 +36,7 @@
 
   // where the pages live relative to this script, so icons resolve from /, /about/, /admin/ and /terms/
   var base = (function(){ var s = document.currentScript && document.currentScript.src; return s ? s.replace(/scripts\/themes\.js.*$/, '') : '/'; })();
-  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=101'; }
+  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=102'; }
 
   function apply(name){
     if (!THEMES[name]) name = DEFAULT;
@@ -48,14 +51,44 @@
     st.textContent = css;
     // last in <head> (or appended once the body exists), so it wins over each page's own defaults
     (document.head || root).appendChild(st);
+    if (st.sheet && st.sheet.cssRules && typeof MEDIA !== 'undefined') flip(st.sheet.cssRules, savedMode());
     var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', t.a);
     var swap = function(){ var imgs = document.querySelectorAll('img[data-theme-icon]'); for (var i = 0; i < imgs.length; i++) imgs[i].src = iconUrl(name); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', swap); else swap();
     return name;
   }
 
+  var MODES = ['auto', 'light', 'dark'];
+  var DARK_Q = '(prefers-color-scheme: dark)';
+  var MEDIA = { auto: DARK_Q, dark: DARK_Q + ', all', light: DARK_Q + ' and (prefers-color-scheme: light)' };
+  function savedMode(){ try { var m = localStorage.getItem('listsMode'); if (MODES.indexOf(m) >= 0) return m; } catch (e) {} return 'auto'; }
+  function isDark(){ var m = savedMode(); return m === 'dark' || (m === 'auto' && !!(window.matchMedia && matchMedia(DARK_Q).matches)); }
+  function flip(rules, m){
+    for (var i = 0; i < rules.length; i++){
+      var r = rules[i];
+      if (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText) && r.media.mediaText !== MEDIA[m]){
+        try { r.media.mediaText = MEDIA[m]; } catch (e) {}
+      }
+      if (r.cssRules) flip(r.cssRules, m);
+    }
+  }
+  function applyMode(){
+    var m = savedMode(), root = document.documentElement;
+    if (m === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', m);
+    root.style.colorScheme = m === 'auto' ? '' : m;
+    var sheets = document.styleSheets;
+    for (var i = 0; i < sheets.length; i++){ var rules = null; try { rules = sheets[i].cssRules; } catch (e) {} if (rules) flip(rules, m); }
+    return m;
+  }
+  function setMode(m){ if (MODES.indexOf(m) < 0) m = 'auto'; try { localStorage.setItem('listsMode', m); } catch (e) {} return applyMode(); }
+
   function set(name){ name = apply(name); try { localStorage.setItem('listsTheme', name); } catch (e) {} return name; }
 
-  window.TickwiseThemes = { THEMES: THEMES, ORDER: ORDER, DEFAULT: DEFAULT, current: saved, set: set, apply: apply };
+  window.TickwiseThemes = { THEMES: THEMES, ORDER: ORDER, DEFAULT: DEFAULT, current: saved, set: set, apply: apply,
+    MODES: MODES, mode: savedMode, setMode: setMode, isDark: isDark };
   apply(saved());
+  applyMode();
+  // style sheets that arrive after this script (later <link>s and <style>s, the page's own) get the same treatment
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyMode);
+  window.addEventListener('load', applyMode);
 })();
