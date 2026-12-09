@@ -222,6 +222,29 @@ await sleep(800); await scrollApp(330); await sleep(1800);   // the % spent, the
 await frame().evaluate(() => { const c = document.querySelector('#budgetCats'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2000); await scrollApp(0);   // the pie chart by category
 await hold(said, 600);
 
+// 8b split costs: shared with Omar off to the side, then who paid what and who owes whom
+said = await step('split');
+await tap(app.locator('#newBtn'), { wait: 600 });
+await tap(app.locator('#newSplitBtn'), { wait: 500 });
+await type(app.locator('#lName'), C.split, 50);
+await app.locator('#lCurrency').fill(C.budgetCurrency); await sleep(400);
+await tap(app.locator('#lSave'), { wait: 800 });
+await app.locator('#addAmount:not(.hidden)').waitFor();
+await tap(app.locator('#shareBtn'), { wait: 500 });
+await app.locator('#shareEmail').fill(who.otherEmail);
+await tap(app.locator('#shareSheet .role-opt[data-role="edit"]'), { wait: 300 });
+await tap(app.locator('#shareAddBtn'), { wait: 300 }); await app.locator('#shareSheet .share-alert').waitFor();
+await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
+for (const [it, by] of C.splitRows){
+  await add.click(); await app.locator('#paidPick .chip').nth(1).waitFor({ timeout: 15000 });
+  await tap((by ? app.locator('#paidPick .chip', { hasText: who.other }) : app.locator('#paidPick .chip')).first(), { wait: 300 });
+  await type(add, it, 45); await add.press('Enter'); await sleep(700);
+}
+await frame().evaluate(() => document.activeElement && document.activeElement.blur());
+await sleep(600);
+await frame().evaluate(() => { const c = document.querySelector('#budgetPaid'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
+await hold(said, 400);
+
 // 9 My space: everything on one page, then a search that finds an item inside a list
 said = await step('home');
 await tap(app.locator('#homeBtn'), { wait: 1400 });

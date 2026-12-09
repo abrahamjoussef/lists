@@ -917,6 +917,7 @@ main.home-page{--kind:var(--green)}
 .home-label::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--green)}
 .home-label.k-notes::before{background:#e0912b}
 .home-label.k-budget::before{background:#16a34a}
+.home-label.k-split::before{background:#0d9488}
 .home-label .n{color:var(--muted);font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;line-height:20px}
 .home-card{border-radius:18px}
 .home-row + .home-row::before{inset-inline-start:76px}

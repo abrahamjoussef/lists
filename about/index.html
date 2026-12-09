@@ -8,9 +8,9 @@
 <title data-i="docTitle"></title>
 <!-- this page's English and Arabic texts, put in by the server from the database (server/Texts/PageTexts.cs) -->
 <script type="application/json" id="texts"></script>
-<meta name="description" content="Free shared lists, notebooks and budgets for shopping, to-dos, packing, events, notes and spending. Choose who can view or edit each one, every phone stays in sync, and every note keeps its history. Arabic and English.">
+<meta name="description" content="Free shared lists, notebooks, budgets and split costs for shopping, to-dos, packing, events, notes, spending and shared costs. Choose who can view or edit each one, every phone stays in sync, and every note keeps its history. Arabic and English.">
 <meta property="og:title" content="Tickwise">
-<meta property="og:description" content="Lists, notebooks and budgets you share with the people you choose — shopping, to-dos, packing, events, notes and spending. Free, any phone, Arabic and English.">
+<meta property="og:description" content="Lists, notebooks, budgets and split costs you share with the people you choose — shopping, to-dos, packing, events, notes, spending and who owes whom. Free, any phone, Arabic and English.">
 <meta property="og:image" content="poster.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -161,7 +161,8 @@ html[lang=ar] .kicker{letter-spacing:0;font-size:14px}
 .fact .fi{width:42px;height:42px;border-radius:12px;background:var(--green-l);color:var(--green-d);display:grid;place-items:center;font-size:19px;font-weight:900;flex:none}
 .fact b{display:block;font-size:16px;font-weight:900}
 .fact small{display:block;font-size:13.5px;color:var(--muted)}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+@media (max-width:1180px){ .tools{grid-template-columns:repeat(2,1fr)} }
 .tool{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px;display:flex;flex-direction:column}
 .tool .ic{width:56px;height:56px;border-radius:16px;background:var(--green-l);display:grid;place-items:center;font-size:28px;margin-bottom:16px}
 .tool h3{font-size:23px;font-weight:900;margin-bottom:6px}
@@ -230,7 +231,7 @@ footer .foot-grid a:not(.logo):hover{color:var(--green)}
 @media (max-width:420px){ .panel{padding:28px} .final .box{padding:48px 22px} }
 video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 </style>
-<script src="../scripts/themes.js?v=105"></script>
+<script src="../scripts/themes.js?v=106"></script>
 </head>
 <body>
 <nav><div class="wrap">
@@ -280,6 +281,8 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
       <ul><li data-i="tn1"></li><li data-i="tn2"></li><li data-i="tn3"></li></ul></div>
     <div class="tool"><div class="ic">💰</div><h3 data-i="tb"></h3><p data-i="tbp"></p>
       <ul><li data-i="tb1"></li><li data-i="tb2"></li><li data-i="tb3"></li></ul></div>
+    <div class="tool"><div class="ic">🤝</div><h3 data-i="ts"></h3><p data-i="tsp"></p>
+      <ul><li data-i="ts1"></li><li data-i="ts2"></li><li data-i="ts3"></li></ul></div>
   </div>
 </div></section>
 
@@ -301,26 +304,31 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
     <div class="row-art"><div class="phone"><img data-shot="budget" src="shots/en/budget.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
   <div class="row flip">
+    <div class="row-copy"><span class="kicker" data-i="r9k"></span><h3 data-i="r9h"></h3><p data-i="r9p"></p>
+      <ul><li data-i="r9a"></li><li data-i="r9b"></li><li data-i="r9c"></li></ul></div>
+    <div class="row-art"><div class="phone"><img data-shot="split" src="shots/en/split.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+  </div>
+  <div class="row">
     <div class="row-copy"><span class="kicker" data-i="r4k"></span><h3 data-i="r4h"></h3><p data-i="r4p"></p>
       <ul><li data-i="r4a"></li><li data-i="r4b"></li><li data-i="r4c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="share-access" src="shots/en/share-access.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
-  <div class="row">
+  <div class="row flip">
     <div class="row-copy"><span class="kicker" data-i="r5k"></span><h3 data-i="r5h"></h3><p data-i="r5p"></p>
       <ul><li data-i="r5a"></li><li data-i="r5b"></li><li data-i="r5c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="inbox" src="shots/en/inbox.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
-  <div class="row flip">
+  <div class="row">
     <div class="row-copy"><span class="kicker" data-i="r6k"></span><h3 data-i="r6h"></h3><p data-i="r6p"></p>
       <ul><li data-i="r6a"></li><li data-i="r6b"></li><li data-i="r6c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="home-cards" src="shots/en/home-cards.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
-  <div class="row">
+  <div class="row flip">
     <div class="row-copy"><span class="kicker" data-i="r7k"></span><h3 data-i="r7h"></h3><p data-i="r7p"></p>
       <ul><li data-i="r7a"></li><li data-i="r7b"></li><li data-i="r7c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="due" src="shots/en/due.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
-  <div class="row flip">
+  <div class="row">
     <div class="row-copy"><span class="kicker" data-i="r8k"></span><h3 data-i="r8h"></h3><p data-i="r8p"></p>
       <ul><li data-i="r8a"></li><li data-i="r8b"></li><li data-i="r8c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="note-photos" src="shots/en/note-photos.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
@@ -403,6 +411,8 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
         <details><summary data-i="q8"></summary><p data-i="a8"></p></details>
         <details><summary data-i="q14"></summary><p data-i="a14"></p></details>
         <details><summary data-i="q15"></summary><p data-i="a15"></p></details>
+        <details><summary data-i="q25"></summary><p data-i="a25"></p></details>
+        <details><summary data-i="q26"></summary><p data-i="a26"></p></details>
         <details><summary data-i="q17"></summary><p data-i="a17"></p></details>
         <details><summary data-i="q19"></summary><p data-i="a19"></p></details>
         <details><summary data-i="q20"></summary><p data-i="a20"></p></details>

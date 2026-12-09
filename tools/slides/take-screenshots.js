@@ -180,6 +180,8 @@ for (const [n, a, by] of SP.rows){
 }
 await sara.locator('#main .item.entry').nth(SP.rows.length - 1).waitFor();
 await sara.evaluate(() => document.activeElement.blur());
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
+await shot(sara, 'split');
 await sara.locator('#budgetPaid').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(600);
 await shot(sara, 'budget-paid');
 await sara.evaluate(() => window.scrollTo(0, 0));
