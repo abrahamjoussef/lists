@@ -70,7 +70,7 @@ test('WEL-01 welcome screen: a short intro and ten short features, notebooks, bu
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=100$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=101$/);
   await close(p);
 });
 
@@ -692,6 +692,53 @@ test('HOME-03 lists other people share with me show on My space under Shared wit
   await me.locator('#listSearchBtn.on', { hasText: 'Eid party' }).waitFor();
   await me.locator('#ownerStrip', { hasText: 'Shared with you by Amira Saleh' }).waitFor();
   await close(amira, me);
+});
+
+test('HOME-04 the View menu changes how My space looks, sorts it, and is remembered', async () => {
+  const p = await person('Rana Haddad', { list: 'Zucchini shopping' });
+  await addItems(p, ['milk', 'eggs']);
+  await newList(p, 'Apple chores', 'todo');
+  await newNotebook(p, 'Middle notes');
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  const names = async () => p.locator('.home-row b').allTextContents();
+  // today's look is the default: rows grouped by kind
+  assert.equal(await p.locator('.home-row.lay-rows').count(), 3);
+  assert.equal(await p.locator('.home-label').count(), 2);
+  await p.click('#homeViewBtn'); await p.locator('#viewSheet').waitFor();
+  assert.equal(await p.locator('#viewSheet .vw-lay').count(), 6);
+  await p.click('.vw-lay[data-layout="compact"]');
+  assert.equal(await p.locator('.home-row.lay-compact').count(), 3);
+  // sort by name, then one list without kind sections
+  await p.click('#viewSheet .vw-sorts .chip[data-sort="name"]');
+  await p.click('#view_group');
+  assert.equal(await p.locator('.home-label').count(), 0);
+  assert.deepEqual(await names(), ['Apple chores', 'Middle notes', 'Zucchini shopping']);
+  await p.click('#viewDone'); await p.locator('#viewSheet').waitFor({ state: 'detached' });
+  // remembered after the app opens again
+  await p.reload(); await p.locator('body.home .home-row.lay-compact').first().waitFor();
+  assert.deepEqual(await names(), ['Apple chores', 'Middle notes', 'Zucchini shopping']);
+  // grid and cards
+  await p.click('#homeViewBtn'); await p.click('.vw-lay[data-layout="grid"]');
+  assert.equal(await p.locator('.home-grid .home-row.lay-grid').count(), 3);
+  await p.click('.vw-lay[data-layout="cards"]');
+  // only a list with items has a done ring
+  assert.equal(await p.locator('.home-row.lay-cards .home-ring').count(), 1);
+  // shelves: one sideways row per kind; See all picks that kind
+  await p.click('.vw-lay[data-layout="shelves"]'); await p.click('#viewDone');
+  assert.equal(await p.locator('.home-shelf').count(), 2);
+  await p.locator('.home-label.k-notes .home-see').click();
+  assert.equal(await p.locator('.home-filter .chip.on').getAttribute('data-filter'), 'notes');
+  assert.deepEqual(await names(), ['Middle notes']);
+  await p.click('.home-filter .chip[data-filter="all"]');
+  // recent: the last change first, under Today
+  await p.click('#homeViewBtn'); await p.click('.vw-lay[data-layout="recent"]'); await p.click('#viewDone');
+  assert.match(await text(p, '.home-day'), /Today/i);
+  assert.equal((await names())[0], 'Middle notes');
+  // back to the usual view
+  await p.click('#homeViewBtn'); await p.click('#viewReset');
+  assert.equal(await p.locator('.home-row.lay-rows').count(), 3);
+  assert.equal(await p.locator('#viewReset').count(), 0);
+  await close(p);
 });
 
 test('HOME-02 the home page shows 20 at a time with Previous and Next', async () => {

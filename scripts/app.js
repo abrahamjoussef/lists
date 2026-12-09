@@ -1,16 +1,16 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=100";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=100";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=100";
-import { openHelp } from "./help-chat.js?v=100";
-import { makeXlsx } from "./xlsx.js?v=100";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=100";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=100";
-import { startInbox, bellButton } from "./notifications.js?v=100";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=100";
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=100";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=101";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=101";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=101";
+import { openHelp } from "./help-chat.js?v=101";
+import { makeXlsx } from "./xlsx.js?v=101";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=101";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=101";
+import { startInbox, bellButton, ago } from "./notifications.js?v=101";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=101";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount } from "./list-logic.js?v=101";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -432,7 +432,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=100'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=101'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1962,32 +1962,124 @@ async function loadSharedHome(){
   if (homeView && hasList() && owner===uid) render();
 }
 function openShared(o, lid){ homeQuery=''; homePage=0; openList(o, lid); window.scrollTo(0,0); }
-// sh: a list someone shares with me, shown on My space ({o, name, role, docs})
-function homeRow(l, ed, sh){
+// ---- v101: My space view: each person picks a layout, a sort order and what rows show; kept on this device ----
+const HOME_LAYOUTS=['rows','compact','grid','cards','shelves','recent'], HOME_SORTS=['own','changed','name','newest','todo'];
+const HOME_VIEW_DEFAULT={layout:'rows', sort:'own', group:true, dates:true, desc:true};
+let homePrefs=null;
+function homePrefsKey(){ return 'listsHomeView:'+(uid||''); }
+function getHomePrefs(){
+  if (homePrefs && homePrefs.uid===uid) return homePrefs.v;
+  let v={}; try{ v=JSON.parse(localStorage.getItem(homePrefsKey())||'{}')||{}; }catch(e){}
+  v={...HOME_VIEW_DEFAULT, ...v};
+  if (!HOME_LAYOUTS.includes(v.layout)) v.layout='rows';
+  if (!HOME_SORTS.includes(v.sort)) v.sort='own';
+  for (const k of ['group','dates','desc']) v[k]=v[k]!==false;
+  homePrefs={uid, v}; return v;
+}
+function setHomePrefs(ch){
+  const v={...getHomePrefs(), ...ch}; homePrefs={uid, v};
+  try{ localStorage.setItem(homePrefsKey(), JSON.stringify(v)); }catch(e){}
+  homePage=0; if (homeView) renderHome();
+  if ($('viewSheet')) renderViewSheet();
+}
+const LAYOUT_ICONS = {
+  rows:'<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>',
+  compact:'<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>',
+  grid:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  cards:'<rect x="3" y="3" width="18" height="11" rx="2.5"/><path d="M3 18h18M3 21h12"/>',
+  shelves:'<rect x="2" y="4" width="7" height="7" rx="1.5"/><rect x="11" y="4" width="7" height="7" rx="1.5"/><path d="M20 4v7"/><rect x="2" y="14" width="7" height="7" rx="1.5"/><rect x="11" y="14" width="7" height="7" rx="1.5"/><path d="M20 14v7"/>',
+  recent:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+};
+const layoutIcon = (k, size=20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LAYOUT_ICONS[k]}</svg>`;
+const LAYOUT_TEXT = { rows:'layRows', compact:'layCompact', grid:'layGrid', cards:'layCards', shelves:'layShelves', recent:'layRecent' };
+const SORT_TEXT = { own:'sortOwn', changed:'sortChanged', name:'sortName', newest:'sortNewest', todo:'sortTodo' };
+function closeViewSheet(){ const s=$('viewSheet'); if (s) s.remove(); document.removeEventListener('keydown', viewSheetKeys); const b=$('homeViewBtn'); if (b) b.focus(); }
+function viewSheetKeys(e){ if (e.key==='Escape'){ e.preventDefault(); closeViewSheet(); } }
+function openViewSheet(){ renderViewSheet(); document.addEventListener('keydown', viewSheetKeys); setTimeout(()=>{ const f=document.querySelector('#viewSheet .vw-lay.on'); if (f) f.focus(); },50); }
+function renderViewSheet(){
+  const v=getHomePrefs();
+  let wrap=$('viewSheet');
+  if (!wrap){ wrap=el('div','sheet view-sheet'); wrap.id='viewSheet'; wrap.onclick=e=>{ if (e.target===wrap) closeViewSheet(); }; document.body.appendChild(wrap); }
+  const focusId = document.activeElement && wrap.contains(document.activeElement) ? document.activeElement.dataset.vw : null;
+  wrap.innerHTML='';
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','viewSheetTitle');
+  const top=el('div','sheet-top'); const h=el('h3',null,t('viewTitle')); h.id='viewSheetTitle'; top.appendChild(h);
+  const done=el('button','vw-done',t('viewDone')); done.type='button'; done.id='viewDone'; done.onclick=closeViewSheet; top.appendChild(done);
+  box.appendChild(top);
+  box.appendChild(el('div','vw-sec',t('viewLayout')));
+  const lays=el('div','vw-lays'); lays.setAttribute('role','radiogroup'); lays.setAttribute('aria-label',t('viewLayout'));
+  for (const k of HOME_LAYOUTS){
+    const b=el('button','vw-lay'+(v.layout===k?' on':'')); b.type='button'; b.dataset.layout=k; b.dataset.vw='lay-'+k;
+    b.setAttribute('role','radio'); b.setAttribute('aria-checked', v.layout===k?'true':'false');
+    b.innerHTML=layoutIcon(k, 24); b.appendChild(el('span',null,t(LAYOUT_TEXT[k])));
+    b.onclick=()=>setHomePrefs({layout:k}); lays.appendChild(b);
+  }
+  box.appendChild(lays);
+  if (v.layout==='recent') box.appendChild(el('p','vw-note',t('viewRecentNote')));
+  else {
+    box.appendChild(el('div','vw-sec',t('viewSort')));
+    const so=el('div','vw-sorts'); so.setAttribute('role','radiogroup'); so.setAttribute('aria-label',t('viewSort'));
+    for (const k of HOME_SORTS){
+      const b=el('button','chip'+(v.sort===k?' on':'')); b.type='button'; b.dataset.sort=k; b.dataset.vw='sort-'+k;
+      b.setAttribute('role','radio'); b.setAttribute('aria-checked', v.sort===k?'true':'false');
+      b.textContent=t(SORT_TEXT[k]); b.onclick=()=>setHomePrefs({sort:k}); so.appendChild(b);
+    }
+    box.appendChild(so);
+  }
+  box.appendChild(el('div','vw-sec',t('viewShow')));
+  // only the switches that change something in this layout: dates show on rows, descriptions everywhere but compact
+  const toggles = [];
+  if (v.layout!=='recent' && v.layout!=='shelves') toggles.push(['group','viewGroup','viewGroupSub']);
+  if (v.layout==='rows') toggles.push(['dates','viewDates',null]);
+  if (v.layout!=='compact') toggles.push(['desc','viewDesc',null]);
+  for (const [k,title,sub] of toggles){
+    const r=el('label','vw-tg'); const tx=el('span','vw-tx'); tx.appendChild(el('b',null,t(title))); if (sub) tx.appendChild(el('small',null,t(sub)));
+    const i=document.createElement('input'); i.type='checkbox'; i.className='vw-switch'; i.setAttribute('role','switch'); i.id='view_'+k; i.dataset.vw='tg-'+k; i.checked=!!v[k];
+    i.onchange=()=>setHomePrefs({[k]:i.checked});
+    r.append(tx, i); box.appendChild(r);
+  }
+  const same = Object.keys(HOME_VIEW_DEFAULT).every(k=>v[k]===HOME_VIEW_DEFAULT[k]);
+  if (!same){ const rs=el('button','btn vw-reset',t('viewReset')); rs.type='button'; rs.id='viewReset'; rs.dataset.vw='reset'; rs.onclick=()=>setHomePrefs({...HOME_VIEW_DEFAULT}); box.appendChild(rs); }
+  wrap.appendChild(box);
+  if (focusId){ const f=wrap.querySelector('[data-vw="'+focusId+'"]'); if (f) f.focus(); else done.focus(); }
+}
+// when anything in a list last changed: made, ticked, edited, added to
+function homeChanged(l, docs){
+  let m=+l.createdAt||0;
+  for (const d of docs||[]) m=Math.max(m, +d.createdAt||0, +d.doneAt||0, +d.updatedAt||0);
+  return m;
+}
+function homeTodo(l, docs){ return isChecklist(l) && docs ? docs.filter(i=>!i.done).length : -1; }
+function homeSorter(sort){
+  const nm=(a,b)=>a.l.name.localeCompare(b.l.name, lang);
+  if (sort==='name') return nm;
+  if (sort==='changed') return (a,b)=>b.changed-a.changed || nm(a,b);
+  if (sort==='newest') return (a,b)=>(+b.l.createdAt||0)-(+a.l.createdAt||0) || nm(a,b);
+  if (sort==='todo') return (a,b)=>b.todo-a.todo || nm(a,b);
+  return null;
+}
+// everything one entry on My space needs, whatever the layout
+function homeInfo(l, ed, sh){
   if (sh) ed=false;
   const ty=TYPES[l.type] ? l.type : 'shopping', docs=sh ? sh.docs : homeDocs(l), st=homeStatus(l, docs);
-  const row=el('div','home-row k-'+(isChecklist(l)?'list':l.type)+(sh?' shared':'')); row.dataset.list=l.id;
-  if (sh) row.dataset.owner=sh.o;
-  if (KIND_TINT[l.type]) row.style.setProperty('--kind', KIND_TINT[l.type]);
-  const open=el('button','home-open'); open.type='button';
-  const tx=el('span','home-t'); const nm=el('b',null,l.name); nm.dir='auto'; tx.appendChild(nm);
-  const kind=has('type_'+ty) ? t('type_'+ty) : '';
-  const hits=homeHits(l, docs, homeQuery);
-  const meta=el('small','home-meta');
-  if (homeQuery && hits.length) meta.textContent=t('homeHits',{n:hits.length, names:hits.slice(0,3).join(', ')});
+  const hits=homeHits(l, docs, homeQuery), kind=has('type_'+ty) ? t('type_'+ty) : '';
+  let meta;
+  if (homeQuery && hits.length) meta=t('homeHits',{n:hits.length, names:hits.slice(0,3).join(', ')});
   else {
     // the section already says notebook or budget; for lists the kind (Shopping, Packing…) helps. Done count shows as the bar.
-    const showKind = isChecklist(l);
     const stx = st.ratio!==null && isChecklist(l) && st.ratio<1 ? st.text.split(' · ')[0] : st.text;
-    meta.textContent=[sh?sh.name:'', showKind?kind:'', stx || (docs ? '' : '…')].filter(Boolean).join(' · ');
+    meta=[sh?sh.name:'', isChecklist(l)?kind:'', stx || (docs ? '' : '…')].filter(Boolean).join(' · ');
   }
-  tx.appendChild(meta);
-  if (l.description && !(homeQuery && hits.length)){ const d=el('small','home-desc',l.description); d.dir='auto'; tx.appendChild(d); }
-  if (l.archived){ const ad=el('small','home-date home-archived','📦 '+(l.archivedAt ? t('archivedOn',{date:fmtShortDate(l.archivedAt)}) : t('archivedTag'))); tx.appendChild(ad); }
-  else if (l.createdAt){ const cd=el('small','home-date',t('createdShort',{date:fmtShortDate(l.createdAt)})); cd.title=fmtCreated(l.createdAt); tx.appendChild(cd); }
-  if (st.ratio!==null && st.ratio!==undefined){ const bar=el('span','home-bar'+(st.over?' over':'')+(st.level?' lvl-'+st.level:'')); const i=document.createElement('i'); i.style.width=Math.round(st.ratio*100)+'%'; bar.appendChild(i); tx.appendChild(bar); }
-  open.append(el('span','home-em',l.emoji), tx);
-  const side=el('span','home-side');
+  // compact rows have room for a few words only
+  let short='';
+  if (homeQuery && hits.length) short=t('recipeFound',{n:hits.length});
+  else if (l.type==='budget' && st.ratio!==null && st.ratio!==undefined) short=Math.round(st.ratio*100)+'%';
+  else if (st.ratio!==null && isChecklist(l) && st.ratio<1) short=st.text.split(' · ')[0];
+  else short=st.text;
+  return {l, ed, sh, ty, docs, st, hits, meta, short, kind};
+}
+function homeSide(I){
+  const {l, ed, sh}=I, side=el('span','home-side');
   if (sh){
     const a=el('span','av home-owner',initialsOf(sh.name)); a.style.background=avatarColor(sh.o); a.title=t('sharedByName',{name:sh.name}); a.setAttribute('aria-label',a.title);
     // only "View only" is called out here: editing is the usual case and the row needs the room for the name
@@ -2005,7 +2097,69 @@ function homeRow(l, ed, sh){
       side.appendChild(avs);
     }
   }
-  open.append(side); if (!ed) open.appendChild(el('span','home-chev','›'));
+  return side;
+}
+function homeBar(st){
+  if (st.ratio===null || st.ratio===undefined) return null;
+  const bar=el('span','home-bar'+(st.over?' over':'')+(st.level?' lvl-'+st.level:'')); const i=document.createElement('i'); i.style.width=Math.round(st.ratio*100)+'%'; bar.appendChild(i); return bar;
+}
+function homeRing(st, label){
+  if (st.ratio===null || st.ratio===undefined) return null;
+  const r=el('span','home-ring'+(st.over?' over':'')+(st.level?' lvl-'+st.level:'')), c=2*Math.PI*15, f=Math.min(1, Math.max(0, st.ratio));
+  r.innerHTML='<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="bg"/><circle cx="18" cy="18" r="15" class="fg" stroke-dasharray="'+(f*c).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 18 18)"/></svg>';
+  if (label) r.appendChild(el('b',null,Math.round(st.ratio*100)+'%'));
+  return r;
+}
+function homeDateEl(l){
+  const v=getHomePrefs();
+  if (l.archived) return el('small','home-date home-archived','📦 '+(l.archivedAt ? t('archivedOn',{date:fmtShortDate(l.archivedAt)}) : t('archivedTag')));
+  if (v.dates && l.createdAt){ const cd=el('small','home-date',t('createdShort',{date:fmtShortDate(l.createdAt)})); cd.title=fmtCreated(l.createdAt); return cd; }
+  return null;
+}
+const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : 'grpLists';
+// one entry on My space in the chosen layout; the button that opens it is always .home-open and the name its only <b>
+function homeEntry(l, ed, sh, layout){
+  const I=homeInfo(l, ed, sh), v=getHomePrefs(); ed=I.ed;
+  const row=el('div','home-row lay-'+layout+' k-'+(isChecklist(l)?'list':l.type)+(sh?' shared':'')); row.dataset.list=l.id;
+  if (sh) row.dataset.owner=sh.o;
+  if (KIND_TINT[l.type]) row.style.setProperty('--kind', KIND_TINT[l.type]);
+  else if (sh && layout!=='rows') row.style.setProperty('--kind', 'var(--amber)');
+  const open=el('button','home-open'); open.type='button';
+  const nm=el('b',null,l.name); nm.dir='auto';
+  const meta=el('small','home-meta',I.meta);
+  const desc = l.description && v.desc && !(homeQuery && I.hits.length) ? el('small','home-desc',l.description) : null;
+  if (desc) desc.dir='auto';
+  const em=el('span','home-em',l.emoji);
+  if (layout==='compact'){
+    open.append(em, nm, el('span','home-st',I.short));
+    const ring=homeRing(I.st); if (ring) open.appendChild(ring);
+    if (sh || !ed) open.appendChild(homeSide(I));
+    if (!ed) open.appendChild(el('span','home-chev','›'));
+  } else if (layout==='grid' || layout==='shelves'){
+    const tx=el('span','home-t'); tx.append(nm, meta); if (desc) tx.appendChild(desc);
+    const bar=homeBar(I.st);
+    open.append(em, homeSide(I), tx); if (bar) open.appendChild(bar);
+  } else if (layout==='cards'){
+    const band=el('span','home-band'); band.append(em, homeSide(I));
+    const body=el('span','home-cbody'), tx=el('span','home-t'); tx.append(nm, meta); if (desc) tx.appendChild(desc);
+    const changed=homeChanged(l, I.docs); if (changed && !l.archived) tx.appendChild(el('small','home-when',ago(changed)));
+    else { const d=homeDateEl(l); if (d) tx.appendChild(d); }
+    body.appendChild(tx); const ring=homeRing(I.st, true); if (ring) body.appendChild(ring);
+    open.append(band, body);
+  } else {
+    // rows, and recent: rows with the kind as a small tag and when it last changed
+    const tx=el('span','home-t');
+    if (layout==='recent'){ const tl=el('span','home-tline'), ch=homeChanged(l, I.docs); tl.appendChild(nm); if (ch) tl.appendChild(el('small','home-when',ago(ch))); tx.appendChild(tl); }
+    else tx.appendChild(nm);
+    if (layout==='recent'){ const m=el('small','home-meta'); m.append(el('span','home-kind',t(sh?'grpShared':KIND_GROUP(l))), document.createTextNode(I.meta)); tx.appendChild(m); }
+    else tx.appendChild(meta);
+    if (desc) tx.appendChild(desc);
+    if (layout!=='recent'){ const d=homeDateEl(l); if (d) tx.appendChild(d); }
+    const bar=homeBar(I.st); if (bar) tx.appendChild(bar);
+    // recent keeps the room for the name and when; people show on shared ones only
+    open.append(em, tx); if (layout!=='recent' || sh || !ed) open.appendChild(homeSide(I));
+    if (!ed) open.appendChild(el('span','home-chev','›'));
+  }
   open.onclick=()=> sh ? openShared(sh.o, l.id) : openFromHome(l);
   row.appendChild(open);
   if (l.archived) row.classList.add('archived');
@@ -2020,23 +2174,26 @@ function homeRow(l, ed, sh){
   }
   return row;
 }
+// kept for callers that want the classic row
+function homeRow(l, ed, sh){ return homeEntry(l, ed, sh, 'rows'); }
 function renderHome(){
   $('addbar').classList.add('hidden');
   document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
   const main=$('main'); main.className='home-page';
   const keepFocus = document.activeElement && document.activeElement.id==='homeSearch';
   const caret = keepFocus ? document.activeElement.selectionStart : null;
+  // the shelves keep their sideways scroll place when the page redraws
+  const shelfScroll = {}; main.querySelectorAll('.home-shelf[data-k]').forEach(s=>{ shelfScroll[s.dataset.k]=s.scrollLeft; });
   main.innerHTML='';
   const ed = owner===uid;
   const op = sharedWithMe.find(x=>x.uid===owner);
+  const V = getHomePrefs();
   loadHomeStats();
   const top=el('div','home-top');
   const hd=el('div','home-hd');
   hd.appendChild(el('h1','home-title', ed || !op ? t('myLists') : t('listsOf',{name:op.name})));
   // v94: archived lists, notebooks and budgets leave My space and wait under the "Archived" chip
   const all=liveLists(), arch=archivedLists();
-  const cnt=k=>all.filter(k).length;
-  const nL=cnt(isChecklist), nN=cnt(l=>l.type==='notes'), nB=cnt(l=>l.type==='budget');
   if (ed) hd.appendChild(el('div','home-sub', t('homeTagline')));
   top.appendChild(hd);
   if (ed){
@@ -2045,14 +2202,19 @@ function renderHome(){
     n.appendChild(el('span',null,t('newShort'))); n.setAttribute('aria-label',t('newAny')); n.onclick=openNewMenu; top.appendChild(n);
   }
   main.appendChild(top);
-  // search: names, descriptions and what's inside (items, notes, budget entries)
+  // search: names, descriptions and what's inside (items, notes, budget entries); the View button sits beside it
+  const srow=el('div','home-srow');
   const sw=el('label','home-search');
   sw.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   const i=document.createElement('input'); i.id='homeSearch'; i.type='search'; i.enterKeyHint='search'; i.autocomplete='off';
   i.placeholder=t('homeSearchPh'); i.setAttribute('aria-label',t('homeSearchPh')); i.value=homeQuery;
   i.oninput=()=>{ homeQuery=i.value; homePage=0; renderHome(); };
   i.onkeydown=e=>{ if (e.key==='Escape' && homeQuery){ e.preventDefault(); homeQuery=''; homePage=0; renderHome(); } if (e.key==='Enter'){ e.preventDefault(); const f=$('main').querySelector('.home-open'); if (f) f.click(); } };
-  sw.appendChild(i); main.appendChild(sw);
+  sw.appendChild(i);
+  const vb=el('button','home-view-btn'); vb.type='button'; vb.id='homeViewBtn'; vb.dataset.layout=V.layout; vb.setAttribute('aria-haspopup','dialog');
+  vb.setAttribute('aria-label',t('viewBtnAria',{layout:t(LAYOUT_TEXT[V.layout])})); vb.title=t('viewTitle');
+  vb.innerHTML=layoutIcon(V.layout); vb.onclick=openViewSheet;
+  srow.append(sw, vb); main.appendChild(srow);
   const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
   const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
@@ -2072,26 +2234,62 @@ function renderHome(){
   }
   main.appendChild(f);
   { const on=f.querySelector('.chip.on'); if (on && homeFilter!=='all') f.scrollLeft = isAr ? -(f.scrollWidth) : on.offsetLeft-16; }   // keep the chosen chip in view
-  const ordered=[];
+  let ordered=[];
   for (const [key,test,k] of groups) if (homeFilter==='all' || homeFilter===k) for (const l of shown.filter(test)) ordered.push({l, key, k});
   if (homeFilter==='all' || homeFilter==='shared') for (const {l,sh} of shRows) ordered.push({l, sh, key:'grpShared', k:'shared'});
   if (homeFilter==='archived'){
     for (const l of archShown) ordered.push({l, key:'grpArchived', k:'archived'});
     for (const {l,sh} of shArch) ordered.push({l, sh, key:'grpArchived', k:'archived'});
   }
+  // shelves need every kind side by side; with one kind chosen (or a search) they show as a grid
+  const layout = V.layout==='shelves' && (homeFilter!=='all' || homeQuery) ? 'grid' : V.layout;
+  for (const o of ordered){ const docs=o.sh ? o.sh.docs : homeDocs(o.l); o.changed=homeChanged(o.l, docs); o.todo=homeTodo(o.l, docs); }
+  const sorter = layout==='recent' ? homeSorter('changed') : homeSorter(V.sort);
+  const grouped = layout==='shelves' || (layout!=='recent' && V.group);
+  if (sorter){
+    if (grouped){ const rank=new Map(); ordered.forEach(o=>{ if (!rank.has(o.k)) rank.set(o.k, rank.size); }); ordered.sort((a,b)=>rank.get(a.k)-rank.get(b.k) || sorter(a,b)); }
+    else ordered.sort(sorter);
+  }
+  if (homeFilter==='archived') main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared')));
+  if (layout==='shelves'){
+    // one sideways row per kind, "See all" picks that kind's chip
+    let k0=null, shelf=null;
+    for (const {l,key,k,sh} of ordered){
+      if (k!==k0){
+        if (shelf && ed && k0!=='shared') shelf.appendChild(homeShelfNew(k0));
+        k0=k;
+        const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k])));
+        const see=el('button','home-see',t('homeSeeAll')); see.type='button'; see.dataset.filter=k; see.onclick=()=>{ homeFilter=k; homePage=0; renderHome(); window.scrollTo(0,0); };
+        lab.appendChild(see); main.appendChild(lab);
+        shelf=el('div','home-shelf'); shelf.dataset.k=k; main.appendChild(shelf);
+      }
+      shelf.appendChild(homeEntry(l, ed, sh, 'shelves'));
+    }
+    if (shelf && ed && k0!=='shared') shelf.appendChild(homeShelfNew(k0));
+    main.querySelectorAll('.home-shelf[data-k]').forEach(s=>{ if (shelfScroll[s.dataset.k]) s.scrollLeft=shelfScroll[s.dataset.k]; });
+    if (!ordered.length) main.appendChild(el('div','empty',t(homeQuery ? 'noListMatches' : counts.archived ? 'allArchived' : 'noListMatches')));
+    if (keepFocus){ const j=$('homeSearch'); if (j){ j.focus(); try{ j.setSelectionRange(caret,caret); }catch(e){} } }
+    return;
+  }
   const pages=Math.max(1, Math.ceil(ordered.length/HOME_PAGE_SIZE));
   if (homePage>=pages) homePage=pages-1;
   const from=homePage*HOME_PAGE_SIZE, page=ordered.slice(from, from+HOME_PAGE_SIZE);
-  let card=null, curK=null;
-  for (const {l,key,k,sh} of page){
-    if (k!==curK){
-      curK=k;
-      const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k])));
-      main.appendChild(lab);
-      if (k==='archived') main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared')));
-      card=el('div','home-card'); main.appendChild(card);
+  const boxCls = layout==='grid' ? 'home-grid' : layout==='cards' ? 'home-cards' : 'home-card'+(layout==='compact'?' compact':'');
+  // section heading for each entry: its kind, or when it last changed (recent), or none (not grouped)
+  const now=new Date(), today=new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const bucket=o=> o.changed>=today ? 'homeToday' : o.changed>=today-6*864e5 ? 'homeWeek' : 'homeEarlier';
+  let card=null, cur;
+  for (const o of page){
+    const {l,key,k,sh}=o;
+    const sec = layout==='recent' ? bucket(o) : grouped || k==='archived' ? k : '-';
+    if (sec!==cur){
+      cur=sec;
+      if (layout==='recent'){ main.appendChild(el('div','home-day',t(sec))); }
+      else if (sec!=='-' && k!=='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); }
+      else if (k==='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); }
+      card=el('div',boxCls); if (!grouped && layout!=='recent') card.classList.add('flat'); main.appendChild(card);
     }
-    card.appendChild(homeRow(l, ed, sh));
+    card.appendChild(homeEntry(l, ed, sh, layout));
   }
   if (!page.length) main.appendChild(el('div','empty',t(homeQuery ? 'noListMatches' : homeFilter==='archived' ? 'archivedNone' : counts.archived ? 'allArchived' : 'noListMatches')));
   if (pages>1){
@@ -2104,6 +2302,14 @@ function renderHome(){
     main.appendChild(pg);
   }
   if (keepFocus){ const j=$('homeSearch'); if (j){ j.focus(); try{ j.setSelectionRange(caret,caret); }catch(e){} } }
+}
+// the dashed "+ New" tile at the end of a shelf makes one of that kind
+function homeShelfNew(k){
+  const b=el('button','home-shelf-new'); b.type='button'; b.dataset.kind=k;
+  b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  b.appendChild(el('span',null,t('newShort'))); b.setAttribute('aria-label',t('newAny'));
+  b.onclick=()=>openListSheet(null, k==='list' ? null : k);
+  return b;
 }
 // v82: when the lists on screen are someone else's, say so plainly under the people row
 function renderOwnerStrip(){
@@ -2401,7 +2607,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=100'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=101'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){

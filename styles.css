@@ -1087,3 +1087,99 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .pv-bar{position:absolute;top:calc(env(safe-area-inset-top) + 10px);inset-inline:12px;display:flex;justify-content:space-between;gap:8px}
 .pv-btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:99px;padding:10px 16px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
 .pv-btn.pv-rm{background:rgba(255,90,80,.85)}
+/* v101: My space view: View button beside search, six layouts (rows, compact, grid, cards, shelves, recent) and the View sheet */
+.home-srow{display:flex;gap:8px;align-items:stretch;margin:0 0 6px}
+.home-srow .home-search{flex:1;min-width:0;margin:0}
+.home-view-btn{flex:none;width:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.home-view-btn:hover,.home-view-btn:focus-visible{border-color:var(--green);color:var(--green)}
+.home-row.lay-compact .home-open{min-height:52px;padding:6px 6px 6px 12px;gap:10px}
+[dir=rtl] .home-row.lay-compact .home-open{padding:6px 12px 6px 6px}
+.home-row.lay-compact .home-em{width:32px;height:32px;border-radius:10px;font-size:17px}
+.home-row.lay-compact .home-open > b{flex:1;min-width:0;font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-st{flex:none;max-width:42%;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-row.lay-compact + .home-row::before{inset-inline-start:56px}
+.home-row.lay-compact .home-edit{width:34px;height:34px;margin-inline-end:6px}
+.home-row.lay-compact .home-side .av,.home-row.lay-compact .home-owner{width:22px;height:22px;font-size:9.5px}
+.home-row.lay-compact .home-side .tag{font-size:10.5px;padding:2px 7px}
+.home-ring{flex:none;position:relative;display:grid;place-items:center;width:22px;height:22px}
+.home-ring svg{position:absolute;inset:0;width:100%;height:100%}
+.home-ring circle{fill:none;stroke-width:5}
+.home-ring .bg{stroke:var(--line)}
+.home-ring .fg{stroke:var(--kind);stroke-linecap:round}
+.home-ring[class*="lvl-"] .fg{stroke:var(--lvl)}
+.home-ring.over .fg{stroke:var(--red)}
+/* grid and shelves: tiles */
+.home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.home-grid.flat{margin-top:14px}
+.home-row.lay-grid,.home-row.lay-shelves,.home-row.lay-cards{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.home-row.lay-grid,.home-row.lay-shelves{background-image:linear-gradient(160deg,color-mix(in srgb,var(--kind) 11%,transparent),transparent 58%);align-items:stretch}
+.home-row.lay-grid + .home-row::before,.home-row.lay-shelves + .home-row::before,.home-row.lay-cards + .home-row::before{display:none}
+.home-row.lay-grid .home-open,.home-row.lay-shelves .home-open{flex-direction:column;align-items:flex-start;gap:7px;padding:12px;min-height:148px}
+.home-row.lay-grid .home-em,.home-row.lay-shelves .home-em{width:42px;height:42px;border-radius:12px;font-size:22px}
+.home-row.lay-grid .home-side,.home-row.lay-shelves .home-side{position:absolute;top:12px;inset-inline-end:10px}
+.home-row.lay-grid:has(.home-edit) .home-side,.home-row.lay-shelves:has(.home-edit) .home-side{inset-inline-end:44px}
+.home-row.lay-grid .home-edit,.home-row.lay-shelves .home-edit,.home-row.lay-cards .home-edit{position:absolute;top:8px;inset-inline-end:4px;width:36px;height:36px;margin:0}
+.home-row.lay-grid .home-t,.home-row.lay-shelves .home-t{width:100%}
+.home-row.lay-grid .home-t b,.home-row.lay-shelves .home-t b{font-size:15px;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-row.lay-grid .home-t small,.home-row.lay-shelves .home-t small{font-size:12px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-row.lay-grid .home-bar,.home-row.lay-shelves .home-bar{width:100%;max-width:none;margin-top:auto}
+.home-row.lay-grid .home-restore,.home-row.lay-shelves .home-restore{position:absolute;bottom:10px;inset-inline-end:10px;margin:0}
+.home-shelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;scroll-padding:0 16px}
+.home-shelf::-webkit-scrollbar{display:none}
+.home-row.lay-shelves{flex:none;width:158px;scroll-snap-align:start}
+.home-shelf-new{flex:none;width:96px;min-height:150px;border:1.5px dashed var(--line);border-radius:18px;background:none;color:var(--muted);font:inherit;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;scroll-snap-align:start}
+.home-shelf-new:hover{color:var(--green);border-color:var(--green)}
+.home-see{margin-inline-start:auto;border:0;background:none;color:var(--green);font:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:2px 4px}
+.home-see::after{content:' ›'}
+@media (prefers-color-scheme: dark){ .home-see{color:var(--green-hi)} }
+/* cards: one big card each, a colour band, and a % ring */
+.home-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.home-cards.flat{margin-top:14px}
+.home-row.lay-cards .home-open{flex-direction:column;align-items:stretch;gap:0;padding:0}
+.home-band{position:relative;display:flex;align-items:flex-end;height:60px;padding:0 14px;background:linear-gradient(120deg,var(--kind),color-mix(in srgb,var(--kind) 45%,var(--card)))}
+.home-row.lay-cards .home-em{width:54px;height:54px;border-radius:16px;font-size:28px;background:var(--card);box-shadow:0 4px 12px rgba(0,0,0,.16);transform:translateY(24px)}
+.home-band .home-side{position:absolute;top:12px;inset-inline-end:12px}
+.home-row.lay-cards:has(.home-edit) .home-band .home-side{inset-inline-end:50px}
+.home-band .home-avs .av,.home-band .home-owner{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.home-row.lay-cards .home-edit{top:10px;inset-inline-end:8px;color:#fff;background:rgba(0,0,0,.16)}
+.home-row.lay-cards .home-edit:hover{background:rgba(0,0,0,.28)}
+.home-cbody{display:flex;align-items:flex-end;gap:12px;padding:30px 14px 14px}
+.home-row.lay-cards .home-t b{font-size:18px}
+.home-row.lay-cards .home-ring{width:54px;height:54px}
+.home-row.lay-cards .home-ring circle{stroke-width:3.5}
+.home-ring > b{position:relative;font-size:12.5px;font-weight:800}
+.home-row.lay-cards .home-restore{margin:0 14px 14px;align-self:flex-start}
+/* recent first: day headings, a small kind tag, and when it changed */
+.home-day{margin:18px 4px 8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.home-kind{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:0 6px;margin-inline-end:6px;line-height:17px;background:color-mix(in srgb,var(--kind) 15%,transparent);color:color-mix(in srgb,var(--kind) 80%,var(--ink))}
+.home-row .home-when,.home-t .home-when{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.home-tline{display:flex;align-items:baseline;gap:8px;min-width:0}
+.home-tline b{flex:1;min-width:0}
+.home-tline .home-when{flex:none}
+.home-card.flat{margin-top:14px}
+/* the View sheet */
+.view-sheet .box{max-height:calc(100vh - 24px);overflow:auto;padding-top:0}
+@supports (height:100dvh){ .view-sheet .box{max-height:calc(100dvh - env(safe-area-inset-top) - 16px)} }
+.vw-done{border:0;background:none;color:var(--green);font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:6px 4px}
+@media (prefers-color-scheme: dark){ .vw-done{color:var(--green-hi)} }
+.vw-sec{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 2px 8px}
+.vw-lays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vw-lay{border:1.5px solid var(--line);border-radius:14px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:800;color:var(--ink);background:var(--bg);cursor:pointer}
+.vw-lay svg{color:var(--muted)}
+.vw-lay.on{border:2px solid var(--green);background:var(--green-l);color:var(--green-d)}
+.vw-lay.on svg{color:var(--green)}
+@media (prefers-color-scheme: dark){ .vw-lay.on{color:var(--green-hi)} .vw-lay.on svg{color:var(--green-hi)} }
+.vw-sorts{display:flex;gap:8px;flex-wrap:wrap}
+.vw-sorts .chip{font-weight:700}
+.vw-note{margin:12px 2px 0;font-size:13.5px;color:var(--muted)}
+.sheet .vw-tg{display:flex;margin:0;color:var(--ink);font-size:15px;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--line);cursor:pointer}
+.vw-tx{flex:1;min-width:0}
+.vw-tx b{display:block;font-size:15px}
+.vw-tx small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+.sheet .vw-switch{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;padding:0;border:0;border-radius:99px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
+.vw-switch::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .15s}
+.sheet .vw-switch:checked{background:var(--green)}
+.vw-switch:checked::after{inset-inline-start:21px}
+.vw-switch:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.vw-reset{width:100%;margin-top:12px;min-height:44px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+[dir=rtl] .home-see::after{content:' ‹'}
