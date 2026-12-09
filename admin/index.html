@@ -214,6 +214,8 @@ html[lang=ar] .dr-b h3{letter-spacing:0;font-size:14px}
 .ic.ban{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M5.6 5.6l12.8 12.8'/%3E%3C/svg%3E")}
 .ic.out{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11'/%3E%3C/svg%3E")}
 html[dir=rtl] .ic.out{transform:scaleX(-1)}
+.ic.key{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='15.5' r='4.5'/%3E%3Cpath d='M10.7 12.3L20 3M16 7l3 3M14 9l2 2'/%3E%3C/svg%3E")}
+.ic.copy{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V6a2 2 0 0 1 2-2h9'/%3E%3C/svg%3E")}
 .ic.ok{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E")}
 
 /* log */
@@ -224,6 +226,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .entry .lic svg{width:15px;height:15px}
 .entry .lic.ban{background:var(--amber-l);color:var(--amber)}
 .entry .lic.delete{background:var(--red-l);color:var(--red-ink)}
+.entry .lic.password{background:var(--blue-l);color:var(--blue)}
 .entry .lic.unban{background:var(--green-l);color:var(--green)}
 .entry .body{flex:1;min-width:0}
 .entry .by{color:var(--muted);font-size:12.5px}
@@ -286,6 +289,9 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .sheet .xorig{font-size:12.5px;margin:6px 0 0;color:var(--muted)}
 .sheet label .sub{font-weight:600}
 .sheet .row .grow{flex:1}
+.sheet .pw-made{display:flex;align-items:center;gap:10px;border:1px dashed var(--line);background:var(--bg);border-radius:14px;padding:12px 12px 12px 16px;margin:4px 0 2px}
+.sheet .pw-made code{flex:1;direction:ltr;text-align:left;font:700 20px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;color:var(--ink);user-select:all;word-break:break-all}
+.sheet .pw-note{font-size:13px;margin:8px 0 0}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
 .pager .pg{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center}
 .admins{padding:0;overflow:hidden}
@@ -300,8 +306,8 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 .addrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font-size:16px;color:var(--ink);direction:ltr}
 .addadmin .err{color:var(--red-ink);font-size:13.5px;margin-top:8px;min-height:1em}
 </style>
-<script src="../scripts/themes.js?v=104"></script>
-<script src="../scripts/scroll-lock.js?v=104"></script>
+<script src="../scripts/themes.js?v=105"></script>
+<script src="../scripts/scroll-lock.js?v=105"></script>
 </head>
 <body>
 <header><div class="in">
@@ -385,7 +391,7 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drName" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=104';
+import { track, busyButton, setBusyText } from '../scripts/loading-feedback.js?v=105';
 // Every text is kept in the database (server/Texts/TextStore.cs) and can be changed in the Texts tab below.
 // The server puts this page's English and Arabic texts into the page (<script id="texts">); defaults: server/Texts/seed/admin.json.
 const T = (() => { try { const x = JSON.parse(document.getElementById('texts').textContent); if (x && x.en) return x; } catch (e) {} return { en: {}, ar: {} }; })();
@@ -434,6 +440,7 @@ const P = {
   out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
   bin: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
   ok: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L20 3M16 7l3 3M14 9l2 2"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   chev: '<path d="M9 6l6 6-6 6"/>',
@@ -681,6 +688,7 @@ function renderDrawer() {
     row('', t('signOutAll'), t('signOutHint'), '', 'out', t('signOutBtn'), e => act(e.currentTarget, u, 'signout', {}, 'doneOut', 'signingOut'));
     row('', t('ban'), t('banHint'), 'warn', 'ban', t('ban'), () => confirmBan(u));
   }
+  if (S.canReset) row('', t('pwReset'), t('pwHint'), '', 'key', t('pwBtn'), () => resetPassword(u));
   row('danger', t('del'), t('delHint'), 'danger', 'bin', t('delShort'), () => confirmDelete(u));
 }
 
@@ -741,8 +749,57 @@ function confirmDelete(u) {
     check: v => norm(v) === u.email, run: v => act(null, u, 'delete', { confirm: v }, 'doneDel') });
 }
 
+// super admins only: type a new password, or leave it empty and the server makes one, shown once to copy
+function resetPassword(u) {
+  const wrap = document.createElement('div'); wrap.className = 'sheet';
+  wrap.innerHTML = `<form class="box" id="pwBox" role="dialog" aria-modal="true" aria-labelledby="shT">
+      <h3 id="shT">${esc(t('pwTitle', { name: nameOf(u) }))}</h3><p>${esc(t('pwText'))}</p>
+      ${u.banned ? `<p class="note pw-note">${esc(t('pwBanned'))}</p>` : ''}
+      <label for="pwIn">${esc(t('pwLbl'))}</label><input id="pwIn" class="ltr" dir="ltr" type="text" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="${esc(t('pwPh'))}" maxlength="200">
+      <div class="err" id="shErr" role="alert"></div>
+      <div class="row"><button type="button" class="btn" id="shNo">${esc(t('cancel'))}</button>
+        <button type="submit" class="btn primary" id="shGo"><i class="ic key"></i>${esc(t('pwGo'))}</button></div>
+    </form>`;
+  const close = () => { wrap.remove(); removeEventListener('keydown', keys, true); };
+  const keys = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  addEventListener('keydown', keys, true);
+  wrap.onclick = e => { if (e.target === wrap) close(); };
+  wrap.querySelector('#shNo').onclick = close;
+  const input = wrap.querySelector('#pwIn'), err = wrap.querySelector('#shErr'), go = wrap.querySelector('#shGo');
+  input.oninput = () => { err.textContent = ''; };
+  wrap.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const typed = input.value.trim() ? input.value : '';
+    if (typed && typed.length < 6) { err.textContent = t('pwShort'); input.focus(); return; }
+    const idle = busyButton(go, t('pwSetting'));
+    let r;
+    try { r = await api(`admin/users/${encodeURIComponent(u.uid)}/password`, { password: typed }); }
+    catch (x) { idle(); if (x.code === 'auth/weak-password') err.textContent = t('pwShort'); else toast(t('failed'), true); return; }
+    idle();
+    if (!r?.password) { close(); toast(t('pwDoneTyped', { name: nameOf(u) })); load(); return; }
+    // made by the server: show it once
+    wrap.innerHTML = `<div class="box" id="pwBox" role="dialog" aria-modal="true" aria-labelledby="shT">
+        <h3 id="shT">${esc(t('pwMadeTitle', { name: nameOf(u) }))}</h3><p>${esc(t('pwMadeText'))}</p>
+        <div class="pw-made"><code id="pwMade">${esc(r.password)}</code>
+          <button type="button" class="btn" id="pwCopy"><i class="ic copy"></i><span>${esc(t('pwCopy'))}</span></button></div>
+        <div class="row"><button type="button" class="btn primary" id="shNo">${esc(t('pwDone'))}</button></div>
+      </div>`;
+    wrap.onclick = null;   // don't lose it to a stray tap outside
+    wrap.querySelector('#shNo').onclick = () => { close(); load(); };
+    wrap.querySelector('#pwCopy').onclick = async ev => {
+      const b = ev.currentTarget;
+      try { await navigator.clipboard.writeText(r.password); }
+      catch (x) { const sel = getSelection(); sel.selectAllChildren(wrap.querySelector('#pwMade')); try { document.execCommand('copy'); } catch (y) {} }
+      b.querySelector('span').textContent = t('pwCopied');
+    };
+    wrap.querySelector('#pwCopy').focus();
+  };
+  document.body.appendChild(wrap);
+  input.focus();
+}
+
 // ---- admin log ----
-const LOG_IC = { ban: 'ban', unban: 'ok', signout: 'out', delete: 'bin', 'admin.add': 'ok', 'admin.remove': 'out' };
+const LOG_IC = { ban: 'ban', unban: 'ok', signout: 'out', password: 'key', delete: 'bin', 'admin.add': 'ok', 'admin.remove': 'out' };
 function renderLog() {
   const box = $('log');
   if (!S.log.length) { box.innerHTML = `<div class="empty">${esc(t('noLog'))}</div>`; return; }
@@ -917,6 +974,7 @@ function render() {
 async function loadPeople() {
   const r = await api(`admin/users?q=${encodeURIComponent(S.q)}&filter=${S.filter}&sort=${S.sort}`);
   S.users = r.users; S.total = r.total; S.counts = r.counts;
+  S.canReset = !!r.canResetPasswords;   // super admins only
   renderPeople();
   if (S.sel) renderDrawer();
 }
