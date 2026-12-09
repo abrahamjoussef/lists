@@ -229,6 +229,16 @@ await tap(app.locator('#homeSearch'), { wait: 200 });
 await type(app.locator('#homeSearch'), C.homeSearch, 90); await sleep(1600);
 await app.locator('#homeSearch').fill(''); await sleep(500);
 await frame().evaluate(() => document.activeElement && document.activeElement.blur());
+// the View menu: cards, then a grid, then back to the usual rows
+await tap(app.locator('#homeViewBtn'), { wait: 700 });
+await tap(app.locator('#viewSheet .vw-lay[data-layout="cards"]'), { wait: 900 });
+await tap(app.locator('#viewDone'), { wait: 1600 });
+await tap(app.locator('#homeViewBtn'), { wait: 600 });
+await tap(app.locator('#viewSheet .vw-lay[data-layout="grid"]'), { wait: 900 });
+await tap(app.locator('#viewDone'), { wait: 1600 });
+await tap(app.locator('#homeViewBtn'), { wait: 500 });
+await tap(app.locator('#viewReset'), { wait: 500 });
+await tap(app.locator('#viewDone'), { wait: 600 });
 await hold(said);
 
 // 10 share the notebook with Omar
@@ -299,6 +309,10 @@ await tap(app.locator('#userBtn'), { wait: 700 });
 await app.locator('#userSheet .theme-pick').scrollIntoViewIfNeeded();
 for (const n of ['berry', 'navy', 'olive', 'wine']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
 await tap(app.locator('#userSheet .theme-swatch[data-theme="ocean"]'), { wait: 900 });
+// light or dark: Dark for a moment, then back to Auto
+await app.locator('#userSheet .mode-card[data-mode="dark"]').scrollIntoViewIfNeeded();
+await tap(app.locator('#userSheet .mode-card[data-mode="dark"]'), { wait: 1500 });
+await tap(app.locator('#userSheet .mode-card[data-mode="auto"]'), { wait: 900 });
 await tap(app.locator('#userSheet .u-close'), { wait: 400 });
 await hold(said, 600);
 
