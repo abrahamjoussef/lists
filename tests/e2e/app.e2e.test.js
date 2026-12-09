@@ -70,7 +70,7 @@ test('WEL-01 welcome screen: a short intro and ten short features, notebooks, bu
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=101$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=102$/);
   await close(p);
 });
 
@@ -809,6 +809,37 @@ test('THEME-01 the account menu offers sixteen colours; the choice changes the a
   await p.reload(); await p.waitForSelector('#userBtn');
   assert.equal(await accent(), '#1f8a5b');
   assert.match(await p.getAttribute('img.logo', 'src') || '', /theme-green\.svg/);
+  await close(p);
+});
+
+test('THEME-04 each colour is a small preview of the app; Light / Dark / Auto changes the page and stays after a reload', async () => {
+  const p = await person('Hala Mansour', { list: 'Groceries' });
+  await p.emulateMedia({ colorScheme: 'light' });
+  const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const light = await bg();
+  await p.click('#userBtn');
+  // every colour card carries a coloured header, a ticked box and a progress bar
+  assert.equal(await p.locator('#userSheet .theme-swatch .tp-hd').count(), 16);
+  assert.equal(await p.locator('#userSheet .theme-swatch .tp s.y').count(), 16);
+  assert.match(await text(p, '#userSheet .theme-top'), /App colour[\s\S]*Ocean/);
+  assert.deepEqual((await p.locator('#userSheet .mode-card').allInnerTexts()).map(s => s.trim()), ['Auto', 'Light', 'Dark']);
+  assert.equal(await p.getAttribute('#userSheet .mode-card[data-mode="auto"]', 'aria-checked'), 'true');
+  await p.click('#userSheet .mode-card[data-mode="dark"]');
+  assert.match(await text(p, '#userSheet'), /dark look is on/);
+  assert.equal(await bg(), 'rgb(18, 23, 20)');
+  assert.equal(await p.getAttribute('html', 'data-theme'), 'dark');
+  await p.reload(); await p.waitForSelector('#userBtn');
+  assert.equal(await bg(), 'rgb(18, 23, 20)');                     // kept on this device
+  // Light wins over a dark phone
+  await p.emulateMedia({ colorScheme: 'dark' });
+  await p.click('#userBtn'); await p.click('#userSheet .mode-card[data-mode="light"]');
+  assert.equal(await bg(), light);
+  // Auto follows the phone again
+  await p.click('#userSheet .mode-card[data-mode="auto"]');
+  assert.equal(await bg(), 'rgb(18, 23, 20)');
+  assert.equal(await p.getAttribute('html', 'data-theme'), null);
+  await p.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await bg(), light);
   await close(p);
 });
 
