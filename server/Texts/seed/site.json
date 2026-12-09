@@ -127,7 +127,7 @@
  "demoSub": {"en": "The welcome screen, adding items with units, a due date, a photo, ticking off, history, the + New menu, notebooks, budgets with categories, split costs, My space, archiving, sharing, live changes, the notifications bell, version history and Arabic — the whole app in about three minutes.", "ar": "شاشة الترحيب، إضافة الأغراض بوحداتها، موعد، صورة، الإنجاز، السجل، قائمة «+ جديد»، دفاتر الملاحظات، الميزانيات بفئاتها، تقسيم المصاريف، «مساحتي»، الأرشفة، المشاركة، التغييرات الفورية، جرس الإشعارات، سجل النسخ والعربية — التطبيق كله في نحو ثلاث دقائق."},
  "slK": {"en": "USER GUIDE", "ar": "دليل الاستخدام"},
  "slTitle": {"en": "Presentation & user guide", "ar": "العرض التقديمي ودليل الاستخدام"},
- "slSub": {"en": "Want the full picture? 30 slides explain why we built it and walk through every feature, step by step — in English and Arabic.", "ar": "تريد الصورة الكاملة؟ ٣٠ شريحة تشرح فكرة التطبيق وتمر على كل ميزة خطوة بخطوة — بالعربي والإنجليزي."},
+ "slSub": {"en": "Want the full picture? 31 slides explain why we built it and walk through every feature, step by step — in English and Arabic.", "ar": "تريد الصورة الكاملة؟ ٣١ شريحة تشرح فكرة التطبيق وتمر على كل ميزة خطوة بخطوة — بالعربي والإنجليزي."},
  "sl1": {"en": "The idea and what you gain", "ar": "الفكرة وما تكسبه منها"},
  "sl2": {"en": "How it’s built on Azure and Firebase, and kept private", "ar": "كيف بُني على Azure وFirebase وكيف يحافظ على الخصوصية"},
  "sl3": {"en": "A step-by-step guide with real screens", "ar": "دليل خطوة بخطوة بشاشات حقيقية"},

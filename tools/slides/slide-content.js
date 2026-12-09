@@ -164,7 +164,7 @@ export const SLIDES = [
     ar: { kicker: 'الخطوة ١٢ · تفاصيل الميزانية', h: 'اعرف أين ذهب المال', ol: ['كل مبلغ يأخذ فئة وحده — بقالة، مطاعم، فواتير، مواصلات، الأطفال والدراسة وغيرها.', 'لتختارها بنفسك اضغط أحد الخيارات تحت مربع الإضافة أثناء الإضافة، أو اضغط على المبلغ لاحقًا لتغييرها.', 'وتحت المبالغ رسم دائري يبيّن كم صُرف على كل فئة، الأكبر أولًا.'],
       note: 'اضغط **⬇️ تصدير إلى Excel** لتنزيل كل المبالغ مع تاريخها وفئتها في جدول.' } },
 
-  { kind: 'step', shots: ['split', 'budget-paid'],
+  { kind: 'step', shots: ['split-add', 'budget-paid'],
     en: { kicker: 'Step 13 · Split costs', h: 'Who paid, and who owes whom', ol: ['Tap **+ New**, then **Split costs**. Name it — “Trip to Abha”, “Flat rent” — and pick a currency if you like.', 'Share it with the people you split with and choose **Can edit**.', 'Each of you adds what you paid, like “Dinner 240”. The chips under the add box say who paid: **Me**, unless you pick someone else.', '**Who paid** shows the total, the equal share for each person, and who pays whom to even it out.'],
       note: 'Paid each other back? Tap **Settle up and start again**: the amounts are kept in **History** and it starts again from 0. Tap an amount to change who paid.' },
     ar: { kicker: 'الخطوة ١٣ · تقسيم المصاريف', h: 'من دفع، ومن يدين لمن', ol: ['اضغط **«+ جديد»** ثم **تقسيم المصاريف**. سمِّه — «رحلة أبها»، «إيجار الشقة» — واختر عملة إن أردت.', 'شاركه مع من تتقاسم معهم واختر **يمكنه التعديل**.', 'يضيف كل واحد منكم ما دفعه، مثل «عشاء ٢٤٠». والخيارات تحت مربع الإضافة تحدد من دفع: **أنا**، إلا إذا اخترت غيرك.', 'ويعرض **مَن دفع** المجموع والحصة المتساوية لكل شخص، ومن يدفع لمن لتتساوى الحسابات.'],

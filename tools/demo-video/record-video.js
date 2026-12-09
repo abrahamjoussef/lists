@@ -235,6 +235,11 @@ await app.locator('#shareEmail').fill(who.otherEmail);
 await tap(app.locator('#shareSheet .role-opt[data-role="edit"]'), { wait: 300 });
 await tap(app.locator('#shareAddBtn'), { wait: 300 }); await app.locator('#shareSheet .share-alert').waitFor();
 await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
+// the app picks up the new person on its next start: open it again from My space
+await frame().evaluate(() => location.reload());
+await app.locator('body.home .home-row.k-split').first().waitFor({ timeout: 20000 }); await sleep(600);
+await tap(app.locator('.home-row.k-split', { hasText: C.split }).first().locator('.home-open'), { wait: 900 });
+await app.locator('#addAmount:not(.hidden)').waitFor();
 for (const [it, by] of C.splitRows){
   await add.click(); await app.locator('#paidPick .chip').nth(1).waitFor({ timeout: 15000 });
   await tap((by ? app.locator('#paidPick .chip', { hasText: who.other }) : app.locator('#paidPick .chip')).first(), { wait: 300 });

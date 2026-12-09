@@ -928,10 +928,10 @@ test('LIST-01 the owner can delete their only list, and an empty account offers 
   await close(p);
 });
 
-test('LIST-02 a new account starts with no lists, notebooks or budgets, even after a reload', async () => {
+test('LIST-02 a new account starts with no lists, notebooks, budgets or split costs, even after a reload', async () => {
   const p = await person('Nadia Karam');
   await p.locator('#createFirstList').waitFor();
-  assert.match(await text(p, '#main'), /You don’t have any lists, notebooks or budgets yet/);
+  assert.match(await text(p, '#main'), /You don’t have any lists, notebooks, budgets or split costs yet/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0, 'no Main list tab');
   assert.equal(await p.locator('#addbar').isVisible(), false, 'nothing to add items to');
   assert.equal(await p.locator('#searchBtn').isVisible(), false);
@@ -953,7 +953,7 @@ test('LIST-02 a new account starts with no lists, notebooks or budgets, even aft
 test('LIST-03 in Arabic, a new account starts empty and can begin with a notebook', async () => {
   const p = await person('ليلى حسن', { lang: 'ar' });
   await p.locator('#createFirstList').waitFor();
-  assert.match(await text(p, '#main'), /ليس لديك أي قوائم أو دفاتر أو ميزانيات بعد/);
+  assert.match(await text(p, '#main'), /ليس لديك أي قوائم أو دفاتر أو ميزانيات أو تقسيم مصاريف بعد/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0);
   await p.click('#createFirstList'); await p.click('#newNotebookBtn');
   await p.fill('#lName', 'أفكار'); await p.click('#lSave');
@@ -1153,7 +1153,7 @@ test('SITE-01 the website: menu, the four tools, feature rows with app screens, 
   await p.click('#lang');
   assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
   assert.match(await p.getAttribute('.hero-art .front img', 'src'), /shots\/ar\/items\.jpg$/);
-  assert.match(await text(p, '#features h2'), /قوائم ودفاتر ملاحظات وميزانيات/);
+  assert.match(await text(p, '#features h2'), /قوائم ودفاتر وميزانيات وتقسيم مصاريف/);
   await close(p);
 });
 
