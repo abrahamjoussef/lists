@@ -104,9 +104,29 @@ public sealed partial class AuthService(IAccountStore accounts, ImportedPassword
         if (string.IsNullOrEmpty(password) || password.Length < 6) throw new AuthError("auth/weak-password");
         var uid = string.IsNullOrEmpty(code) ? null : await accounts.TakeResetAsync(Hash(code));
         if (uid is null) throw new AuthError("auth/invalid-action-code");
+        await SetPasswordAsync(uid, password);
+    }
+
+    /// <summary>
+    /// Gives an account a new password and signs it out everywhere. Used by a reset code and by a super admin's
+    /// "Reset password" on the admin page. A banned account stays banned: the new password waits behind the ban.
+    /// </summary>
+    public async Task SetPasswordAsync(string uid, string password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Length < MinPassword) throw new AuthError("auth/weak-password");
         var banned = (await accounts.FindByUidAsync(uid))?.Banned == true;   // a new password doesn't lift a ban
         await accounts.SetPasswordHashAsync(uid, (banned ? Account.BannedPrefix : "") + "pbkdf2:" + Hasher.HashPassword("", password));
         await accounts.DeleteSessionsAsync(uid);   // sign out everywhere else
+    }
+
+    public const int MinPassword = 6;
+
+    /// <summary>A password that is easy to read out or type: 12 letters and digits in groups of four, without look-alikes (0/O, 1/l/I).</summary>
+    public static string NewTemporaryPassword()
+    {
+        const string chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        var c = Enumerable.Range(0, 12).Select(_ => chars[RandomNumberGenerator.GetInt32(chars.Length)]).ToArray();
+        return $"{new string(c, 0, 4)}-{new string(c, 4, 4)}-{new string(c, 8, 4)}";
     }
 
     public static byte[] Hash(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));

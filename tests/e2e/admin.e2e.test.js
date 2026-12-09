@@ -256,3 +256,62 @@ test('ADM-07 a super admin adds an admin who can then open the page, and removes
   await sam.locator('#gate', { hasText: 'not an admin' }).waitFor();
   await close(a, sam);
 });
+
+// signs in from the welcome screen; resolves true if the app opened, or the error text
+async function trySignIn(p, mail, pass){
+  await p.reload(); await p.locator('#auth:not(.hidden)').waitFor();
+  await p.click('#heroCta');
+  if ((await p.locator('#aGo').innerText()).trim() !== 'Sign in') await p.click('#aSwitch .linkbtn');
+  await p.fill('#aEmail', mail); await p.fill('#aPass', pass); await p.click('#aGo');
+  const r = await Promise.race([
+    p.locator('#auth.hidden').waitFor({ state: 'attached' }).then(() => true),
+    p.locator('#aErr:not(:empty)').waitFor().then(() => p.locator('#aErr').innerText()),
+  ]);
+  return r;
+}
+
+test('ADM-08 a super admin resets a password (typed, or made and shown once); the person is signed out; other admins don’t see it', async () => {
+  const p = await person('Lina Haddad');
+  const a = await adminPhone(); await a.goto(BASE + '/admin/');
+  let dr = await openPerson(a, p.email);
+  await dr.getByRole('button', { name: 'Reset', exact: true }).click();
+  // too short
+  await a.fill('#pwIn', 'abc'); await a.click('#shGo');
+  await a.locator('#shErr', { hasText: '6 characters' }).waitFor();
+  // typed
+  await a.fill('#pwIn', 'brand-new-1'); await a.click('#shGo');
+  await a.locator('#toast', { hasText: 'has a new password' }).waitFor();
+  assert.equal(await a.locator('#pwBox').count(), 0);
+  // their open app is signed out; the old password no longer works, the new one does
+  assert.match(String(await trySignIn(p, p.email, 'secret123')), /password|wrong|incorrect/i);
+  assert.equal(await trySignIn(p, p.email, 'brand-new-1'), true);
+
+  // made by the server, shown once with Copy
+  await dr.getByRole('button', { name: 'Reset', exact: true }).click();
+  await a.click('#shGo');
+  const made = (await a.locator('#pwMade').innerText()).trim();
+  assert.match(made, /^[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}$/);
+  await a.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await a.click('#pwCopy'); await a.locator('#pwCopy', { hasText: 'Copied' }).waitFor();
+  assert.equal(await a.evaluate(() => navigator.clipboard.readText()), made);
+  await a.click('#shNo'); await a.locator('#pwBox').waitFor({ state: 'detached' });
+  assert.equal(await trySignIn(p, p.email, made), true);
+  await a.keyboard.press('Escape'); await dr.waitFor({ state: 'hidden' });
+  await a.click('#tab-log');
+  await a.locator('#log .entry', { hasText: 'Reset the password of' }).first().waitFor();
+  assert.doesNotMatch(await a.locator('#log').textContent(), new RegExp(made));
+
+  // an admin who isn't a super admin has no Reset button
+  const helper = await person('Rami Helper');
+  await a.click('#tab-admins');
+  await a.fill('#addAdminIn', helper.email); await a.click('#addAdminGo');
+  await adminRow(a, helper.email).waitFor();
+  await helper.goto(BASE + '/admin/');
+  dr = await openPerson(helper, p.email);
+  await dr.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
+  assert.equal(await dr.getByRole('button', { name: 'Reset', exact: true }).count(), 0);
+  await adminRow(a, helper.email).locator('[data-rm]').click();
+  await a.fill('#shIn', helper.email); await a.click('#shGo');
+  await adminRow(a, helper.email).waitFor({ state: 'detached' });
+  await close(p, a, helper);
+});

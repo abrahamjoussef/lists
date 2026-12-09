@@ -316,4 +316,72 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         res = await f.CreateClient().PostAsJsonAsync("/api/auth/register", new { email = ann.Email, password = "secret2", name = "Ann", termsVersion = Terms.Version });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
     }
+
+    [Fact]
+    public async Task Super_admin_resets_a_password_typed_or_made_and_the_person_is_signed_out()
+    {
+        var boss = await Register(Boss, "Boss");
+        var sam = await Register();
+        Assert.True((bool)(await Ok(boss.Http.GetAsync("/api/admin/users")))["canResetPasswords"]!);
+
+        // typed by the admin: nothing comes back, old password stops working, sessions end
+        var r = await Ok(boss.Http.PostAsJsonAsync($"/api/admin/users/{sam.Uid}/password", new { password = "fresh-pass" }));
+        Assert.Null(r["password"]);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await sam.Http.GetAsync("/api/auth/me")).StatusCode);
+        var anon = f.CreateClient();
+        Assert.NotEqual(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/api/auth/signin", new { email = sam.Email, password = "secret1" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/api/auth/signin", new { email = sam.Email, password = "fresh-pass" })).StatusCode);
+
+        // too short
+        var res = await boss.Http.PostAsJsonAsync($"/api/admin/users/{sam.Uid}/password", new { password = "abc" });
+        Assert.Equal("auth/weak-password", await Code(res));
+
+        // made by the server: shown once, readable, works for sign-in
+        r = await Ok(boss.Http.PostAsJsonAsync($"/api/admin/users/{sam.Uid}/password", new { password = "" }));
+        var made = (string)r["password"]!;
+        Assert.Matches("^[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}$", made);
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/api/auth/signin", new { email = sam.Email, password = made })).StatusCode);
+
+        // logged without the password
+        var log = await Ok(boss.Http.GetAsync("/api/admin/log"));
+        var mine = ((JsonArray)log["entries"]!).Where(e => (string)e!["uid"]! == sam.Uid).ToList();
+        Assert.Equal(["password", "password"], mine.Select(e => (string)e!["action"]!));
+        Assert.DoesNotContain(made, log.ToJsonString());
+        Assert.DoesNotContain("fresh-pass", log.ToJsonString());
+    }
+
+    [Fact]
+    public async Task A_new_password_does_not_lift_a_ban()
+    {
+        var boss = await Register(Boss, "Boss");
+        var sam = await Register();
+        await Ok(boss.Http.PostAsJsonAsync($"/api/admin/users/{sam.Uid}/ban", new { reason = "spam" }));
+        await Ok(boss.Http.PostAsJsonAsync($"/api/admin/users/{sam.Uid}/password", new { password = "fresh-pass" }));
+        var anon = f.CreateClient();
+        var res = await anon.PostAsJsonAsync("/api/auth/signin", new { email = sam.Email, password = "fresh-pass" });
+        Assert.Equal("auth/user-disabled", await Code(res));
+        await Ok(boss.Http.PostAsJsonAsync($"/api/admin/users/{sam.Uid}/unban", new { }));
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/api/auth/signin", new { email = sam.Email, password = "fresh-pass" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_super_admins_reset_passwords_and_never_an_admins()
+    {
+        var boss = await Register(Boss, "Boss");
+        var helper = await Register(NewEmail(), "Helper");
+        await Ok(boss.Http.PostAsJsonAsync("/api/admin/admins", new { email = helper.Email }));   // an admin, not a super admin
+        var sam = await Register();
+
+        Assert.False((bool)(await Ok(helper.Http.GetAsync("/api/admin/users")))["canResetPasswords"]!);
+        var res = await helper.Http.PostAsJsonAsync($"/api/admin/users/{sam.Uid}/password", new { password = "fresh-pass" });
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+        Assert.Equal("super-admin-only", await Code(res));
+        res = await sam.Http.PostAsJsonAsync($"/api/admin/users/{sam.Uid}/password", new { password = "fresh-pass" });
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await f.CreateClient().PostAsJsonAsync("/api/auth/signin", new { email = sam.Email, password = "secret1" })).StatusCode);
+
+        // a super admin can't reset another admin's password, or their own, from here
+        foreach (var uid in new[] { helper.Uid, boss.Uid })
+            Assert.Equal("admin-protected", await Code(await boss.Http.PostAsJsonAsync($"/api/admin/users/{uid}/password", new { password = "fresh-pass" })));
+    }
 }

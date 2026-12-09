@@ -131,6 +131,7 @@ public static class Admin
 
     public record BanArgs(string? Reason);
     public record DeleteArgs(string? Confirm);
+    public record PasswordArgs(string? Password);
     public record AdminArgs(string? Email);
     public record TextArgs(string? Page, string? Key, string? En, string? Ar);
 
@@ -257,6 +258,7 @@ public static class Admin
             return Results.Ok(new
             {
                 total = list.Count, counts,
+                canResetPasswords = admins.IsSuper(u.FindFirstValue("email")),   // only super admins see "Reset password"
                 users = list.Take(UsersShown).Select(a =>
                 {
                     var o = Of(a.Uid);
@@ -369,6 +371,23 @@ public static class Admin
             await accounts.DeleteSessionsAsync(uid);
             await Log(store, u, "signout", target!, null);
             return Results.Ok();
+        });
+
+        // super admins only: give someone a new password (typed, or made here and shown once), and sign them out everywhere.
+        // The password itself is never logged or kept anywhere but as the account's hash.
+        g.MapPost("/users/{uid}/password", async (string uid, PasswordArgs args, ClaimsPrincipal u, IAccountStore accounts, IDocumentStore store,
+            Admins admins, AuthService auth) =>
+        {
+            if (!admins.IsSuper(u.FindFirstValue("email"))) return Err("super-admin-only", 403);
+            var (target, err) = await Target(uid, u, accounts, admins);
+            if (err is not null) return err;
+            var typed = string.IsNullOrWhiteSpace(args.Password) ? "" : args.Password;   // kept exactly as typed, like sign-in
+            if (typed.Length > 200) return Err("invalid-argument");
+            if (typed != "" && typed.Length < AuthService.MinPassword) return Err("auth/weak-password");
+            var password = typed == "" ? AuthService.NewTemporaryPassword() : typed;
+            await auth.SetPasswordAsync(target!.Uid, password);
+            await Log(store, u, "password", target, typed == "" ? "made" : "typed");
+            return Results.Ok(new { password = typed == "" ? password : null });
         });
 
         // the admin types the person's email to confirm
