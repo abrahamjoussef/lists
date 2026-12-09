@@ -191,6 +191,13 @@ await sara.fill('#homeSearch', X.search); await sleep(1500);
 await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'home-search');
 await sara.fill('#homeSearch', ''); await sleep(300);
+// the View menu, then My space as cards; back to the usual rows after
+await sara.click('#homeViewBtn'); await sara.locator('#viewSheet .vw-lay').first().waitFor();
+await sara.click('#viewSheet .vw-lay[data-layout="cards"]'); await sleep(400);
+await shot(sara, 'view-menu');
+await sara.click('#viewDone'); await sara.locator('.home-row.lay-cards').first().waitFor(); await sleep(600);
+await shot(sara, 'home-cards');
+await sara.click('#homeViewBtn'); await sara.click('#viewReset'); await sara.click('#viewDone'); await sleep(400);
 // Omar's My space: what Sara shared with him, in "Shared with you"
 await omar.locator('.person[data-uid]').first().click(); await sleep(800);
 await omar.locator('#homeBtn').click().catch(() => {});

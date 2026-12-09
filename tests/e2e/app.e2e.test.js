@@ -60,17 +60,18 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareSheet .icon-btn');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen: a short intro and ten short features, notebooks, budgets, reminders and photos among them', async () => {
+test('WEL-01 welcome screen: a short intro and eleven short features, notebooks, budgets, reminders, photos and My space among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
-  assert.equal(await p.locator('#auth .feature').count(), 10);
+  assert.equal(await p.locator('#auth .feature').count(), 11);
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Due dates & reminders[\s\S]*Photos/);
   assert.match(await text(p, '#auth .features'), /2 kg rice[\s\S]*recipe[\s\S]*template/);
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
+  assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=102$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=103$/);
   await close(p);
 });
 
@@ -1133,7 +1134,11 @@ test('SITE-01 the website: menu, the three tools, feature rows with app screens,
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 23);
+  assert.equal(await p.locator('#faq details').count(), 24);
+  // v101-v102: My space's six layouts and the colour previews with light or dark
+  assert.match(await text(p, '#faq'), /Can I change how My space looks\?/);
+  assert.match(await text(p, '.show'), /Six layouts/);
+  assert.match(await text(p, '.show .more'), /Sixteen colours, light or dark/);
   // the data lives in Firebase's Firestore since 8 Dec 2026, and every row's phone screen is there
   assert.match(await text(p, '.trust-sec'), /Firebase \(Cloud Firestore\)/);
   assert.doesNotMatch(await p.content(), /Azure SQL/);
