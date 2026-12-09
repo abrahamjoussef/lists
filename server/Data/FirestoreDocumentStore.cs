@@ -76,6 +76,21 @@ public sealed class FirestoreDocumentStore(FirestoreDb db) : IDocumentStore
             .OrderBy(x => x.Path, StringComparer.Ordinal).ToList();
     }
 
+    public async Task<IReadOnlyList<(string Path, JsonObject Data)>> FindManyAsync(IReadOnlyList<string> collectionPatterns, CancellationToken ct = default)
+    {
+        // one read of the prefix all the patterns share (e.g. "ulists/"), instead of one read of it per pattern
+        static string Before(string p) { var star = p.IndexOf('*'); return star < 0 ? p + "/" : p[..star]; }
+        var prefix = collectionPatterns.Select(Before).Aggregate((a, b) =>
+        {
+            int n = 0; while (n < a.Length && n < b.Length && a[n] == b[n]) n++;
+            return a[..n];
+        });
+        var docs = await PrefixAsync(prefix, ct);
+        return docs.Where(d => collectionPatterns.Any(p => DocPath.Matches(d.GetValue<string>("parent"), p)))
+            .Select(d => (Path: d.GetValue<string>("path"), Data: Parse(d)))
+            .OrderBy(x => x.Path, StringComparer.Ordinal).ToList();
+    }
+
     async Task<IReadOnlyList<DocumentSnapshot>> PrefixAsync(string prefix, CancellationToken ct)
     {
         Query q = Docs;
