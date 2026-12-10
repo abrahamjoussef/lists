@@ -72,7 +72,7 @@ test('WEL-01 welcome screen: a short intro and twelve short features, notebooks,
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets and split costs you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=106$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=107$/);
   await close(p);
 });
 
@@ -1144,9 +1144,9 @@ test('SITE-01 the website: menu, the four tools, feature rows with app screens, 
   assert.match(await text(p, '#faq'), /Can I change how My space looks\?/);
   assert.match(await text(p, '.show'), /Six layouts/);
   assert.match(await text(p, '.show .more'), /Sixteen colours, light or dark/);
-  // the data lives in Firebase's Firestore since 8 Dec 2026, and every row's phone screen is there
-  assert.match(await text(p, '.trust-sec'), /Firebase \(Cloud Firestore\)/);
-  assert.doesNotMatch(await p.content(), /Azure SQL/);
+  // v107: the site speaks plain language, naming no hosting or database brands; every row's phone screen is there
+  assert.match(await text(p, '.trust-sec'), /secure data centres in the European Union/);
+  assert.doesNotMatch(await text(p, 'body'), /Azure|Firebase|Firestore|server/i);
   for (const src of await p.locator('.show img[data-shot]').evaluateAll(is => is.map(i => i.getAttribute('src')))) assert.equal((await p.request.get(BASE + '/about/' + src)).status(), 200, src);
   assert.match(await text(p, 'footer'), /Product[\s\S]*Help[\s\S]*Terms of use/i);
   assert.match(await p.getAttribute('.hero-art .front img', 'src'), /shots\/en\/items\.jpg$/);

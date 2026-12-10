@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Dev tooling only: the app itself has no build step and no dependencies.",
   "scripts": {
-    "test": "node --test tests/list-logic.test.js tests/data-store.test.js tests/asset-version.test.js",
+    "test": "node --test tests/list-logic.test.js tests/data-store.test.js tests/asset-version.test.js tests/plain-language.test.js",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/app.e2e.test.js tests/e2e/admin.e2e.test.js"
   },
   "devDependencies": {

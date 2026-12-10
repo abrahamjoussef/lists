@@ -65,28 +65,28 @@ export const SLIDES = [
       ['cloud', 'يفتح فورًا', 'يفتح فورًا من جوالك، ويعمل بلا شبكة، ويتزامن لاحقًا.'] ] } },
 
   { kind: 'built',
-    en: { kicker: 'How it is built', h: 'A simple, low-cost web app on Azure and Firebase', boxes: [
+    en: { kicker: 'How it works', h: 'Private, fast and low-cost by design', boxes: [
       ['people', 'Everyone’s phones', 'Any browser on iPhone or Android, added to the home screen.'],
-      ['globe', 'Azure App Service', 'An ASP.NET Core (.NET 10) server sends the app and checks every change. Live updates over SignalR.'],
-      ['db', 'Firebase Cloud Firestore', 'Accounts, lists, notes, budgets, photos and every note version. Only the server can read or write it.'] ],
+      ['globe', 'One secure service', 'Delivers the app, checks every change and passes it to everyone’s phone in a second.'],
+      ['db', 'Safe storage in the EU', 'Accounts, lists, notes, budgets, photos and every note version, in data centres in Sweden and Finland.'] ],
       notes: [
-      ['lock', 'Private by design.', 'The server checks every read and every change: only the owner and the people it is shared with can open a list or notebook.'],
-      ['cloud', 'Opens instantly, works offline.', 'The app and each list stay on the phone, so it opens at once while the server wakes; changes wait and sync when back online.'],
-      ['star', 'Low running cost.', 'The free App Service plan and Firestore’s free tier cover everyday use; reminders read the database only when one is due.'] ] },
-    ar: { kicker: 'كيف بُني', h: 'تطبيق ويب بسيط وقليل التكلفة على Azure وFirebase', boxes: [
+      ['lock', 'Private by design.', 'Every read and every change is checked: only the owner and the people it is shared with can open a list or notebook.'],
+      ['cloud', 'Opens instantly, works offline.', 'The app and each list stay on the phone, so it opens at once; changes wait and sync when back online.'],
+      ['star', 'Low running cost.', 'Built on free and pay-as-you-go cloud services, so everyday use costs next to nothing and there is nothing to buy.'] ] },
+    ar: { kicker: 'كيف يعمل', h: 'خاص وسريع وقليل التكلفة من الأساس', boxes: [
       ['people', 'جوالات الجميع', 'أي متصفح على آيفون أو أندرويد، مضاف إلى الشاشة الرئيسية.'],
-      ['globe', 'Azure App Service', 'خادم ASP.NET Core (‏.NET 10) يقدّم التطبيق ويتحقق من كل تغيير، مع تحديثات فورية عبر SignalR.'],
-      ['db', 'Firebase Cloud Firestore', 'الحسابات والقوائم والملاحظات والميزانيات والصور وكل نسخة من الملاحظات. لا يقرأها أو يكتب فيها إلا الخادم.'] ],
+      ['globe', 'خدمة واحدة آمنة', 'تقدّم التطبيق وتتحقق من كل تغيير وتوصله إلى جوالات الجميع خلال ثانية.'],
+      ['db', 'حفظ آمن في أوروبا', 'الحسابات والقوائم والملاحظات والميزانيات والصور وكل نسخة من الملاحظات، في مراكز بيانات في السويد وفنلندا.'] ],
       notes: [
-      ['lock', 'الخصوصية من الأساس.', 'الخادم يتحقق من كل قراءة وكل تغيير: لا يفتح القائمة أو الدفتر إلا صاحبه ومن شاركه معهم.'],
-      ['cloud', 'يفتح فورًا ويعمل بدون إنترنت.', 'التطبيق وكل قائمة يبقيان على الجوال، فيفتح فورًا بينما يستيقظ الخادم، والتغييرات تنتظر وتتزامن عند عودة الاتصال.'],
-      ['star', 'تكلفة تشغيل منخفضة.', 'خطة App Service المجانية والمستوى المجاني من Firestore يكفيان للاستخدام اليومي، والتذكيرات لا تقرأ قاعدة البيانات إلا عند حلول موعد.'] ] } },
+      ['lock', 'الخصوصية من الأساس.', 'كل قراءة وكل تغيير يُتحقق منه: لا يفتح القائمة أو الدفتر إلا صاحبه ومن شاركه معهم.'],
+      ['cloud', 'يفتح فورًا ويعمل بدون إنترنت.', 'التطبيق وكل قائمة يبقيان على الجوال، فيفتح فورًا، والتغييرات تنتظر وتتزامن عند عودة الاتصال.'],
+      ['star', 'تكلفة تشغيل منخفضة.', 'مبني على خدمات سحابية مجانية أو تُدفع حسب الاستخدام، فتكلفة الاستخدام اليومي شبه معدومة ولا شيء للشراء.'] ] } },
 
   { kind: 'quality',
     en: { kicker: 'Quality', h: 'Tested on every change', labels: ['automated checks', 'passed in the latest run', 'failed'],
-      p: 'Every pull request runs the app-logic tests, the server tests, and browser tests that use the real app: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, budgets with categories, split costs and who owes whom, My space and its six layouts, archiving, units, due dates, repeating items, templates, recipes, photos, working offline, sharing, a note edited from two phones, notifications, restoring versions, all sixteen colours in light and dark, and Arabic. The data store is checked against a local Firestore too. Installing on a real phone is checked by hand.' },
+      p: 'Before any change goes live, automated checks use the real app the way people do: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, budgets with categories, split costs and who owes whom, My space and its six layouts, archiving, units, due dates, repeating items, templates, recipes, photos, working offline, sharing, a note edited from two phones, notifications, restoring versions, all sixteen colours in light and dark, and Arabic. Installing on a real phone is checked by hand.' },
     ar: { kicker: 'الجودة', h: 'يُختبر مع كل تغيير', labels: ['فحص تلقائي', 'نجح في آخر تشغيل', 'فشل'],
-      p: 'كل طلب دمج يشغّل اختبارات منطق التطبيق واختبارات الخادم واختبارات متصفح تستخدم التطبيق الحقيقي: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، الميزانيات بفئاتها، تقسيم المصاريف ومن يدين لمن، «مساحتي» وأشكالها الستة، الأرشفة، الوحدات، المواعيد، الأغراض المتكررة، القوالب، الوصفات، الصور، العمل بلا شبكة، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، الألوان الستة عشر فاتحةً وداكنة، والعربية. ويُفحص حفظ البيانات أيضًا على Firestore محلي. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
+      p: 'قبل أن يصل أي تغيير إلى المستخدمين، تستخدم فحوص تلقائية التطبيق الحقيقي كما يستخدمه الناس: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، الميزانيات بفئاتها، تقسيم المصاريف ومن يدين لمن، «مساحتي» وأشكالها الستة، الأرشفة، الوحدات، المواعيد، الأغراض المتكررة، القوالب، الوصفات، الصور، العمل بلا شبكة، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، الألوان الستة عشر فاتحةً وداكنة، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
 
   { kind: 'part',
     en: { kicker: 'Part 2', h: 'User guide', p: 'Twenty-one steps, from signing up to due dates, photos, notebooks with full history, budgets, split costs, your own view of My space, archiving and notifications.' },
@@ -221,14 +221,14 @@ export const SLIDES = [
   { kind: 'faq',
     en: { kicker: 'Tips & questions', h: 'Quick answers', cards: [
       ['Have a question?', 'Tap **💬** at the top, or **Help** in your menu, and ask the help chat — in English or Arabic.'],
-      ['Slow, or no signal?', 'It opens at once from your phone. A small **Loading…** pill means the server is waking up — up to 30 seconds. Changes sync when you’re back online.'],
+      ['Slow, or no signal?', 'It opens at once from your phone. After a quiet spell a small **Loading…** pill may show for up to 30 seconds. Changes sync when you’re back online.'],
       ['Changed a note by mistake?', 'Open it, tap History and restore the version you want.'],
       ['What do I agree to?', 'A short **Terms of use** and **Privacy note**: your lists stay yours, no ads, no selling data. Read them at **/terms**.'],
       ['Forgot your password?', 'Reset by email isn’t switched on yet — ask the person who runs Tickwise.'],
       ['Can’t add items?', 'You have view-only access; ask its owner for Edit.'] ] },
     ar: { kicker: 'نصائح وأسئلة', h: 'إجابات سريعة', cards: [
       ['عندك سؤال؟', 'اضغط **💬** في الأعلى، أو **المساعدة** من قائمتك، واسأل محادثة المساعدة — بالعربي أو بالإنجليزي.'],
-      ['بطيء أو بلا شبكة؟', 'يفتح فورًا من جوالك. علامة **جارٍ التحميل…** الصغيرة تعني أن الخادم يستيقظ — حتى ٣٠ ثانية. والتغييرات تتزامن عند عودة الاتصال.'],
+      ['بطيء أو بلا شبكة؟', 'يفتح فورًا من جوالك. بعد فترة هدوء قد تظهر علامة **جارٍ التحميل…** الصغيرة حتى ٣٠ ثانية. والتغييرات تتزامن عند عودة الاتصال.'],
       ['عدّلت ملاحظة بالخطأ؟', 'افتحها، واضغط السجل، واسترجع النسخة التي تريدها.'],
       ['على ماذا أوافق؟', '**شروط استخدام** و**ملاحظة خصوصية** قصيرتان: قوائمك ملكك، بلا إعلانات ولا بيع للبيانات. اقرأهما على **‎/terms**.'],
       ['نسيت كلمة المرور؟', 'الاستعادة بالبريد غير مفعّلة بعد — اسأل المسؤول عن تيك وايز.'],
