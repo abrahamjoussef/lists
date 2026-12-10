@@ -1,18 +1,18 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=109";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=109";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=109";
-import { openHelp } from "./help-chat.js?v=109";
-import { makeXlsx } from "./xlsx.js?v=109";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=109";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=109";
-import { startInbox, bellButton, ago } from "./notifications.js?v=109";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=109";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=110";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=110";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=110";
+import { openHelp } from "./help-chat.js?v=110";
+import { makeXlsx } from "./xlsx.js?v=110";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=110";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=110";
+import { startInbox, bellButton, ago } from "./notifications.js?v=110";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=110";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns } from "./list-logic.js?v=109";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=110";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -439,7 +439,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=109'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=110'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1143,10 +1143,15 @@ function addWeighIn(weight, note, day){
   change('weighin.add', {...here(), id:ref.id, weight, day, note}, [{path:P('items/'+ref.id), op:'set', data}]);
 }
 // the add bar: "82.4", or "82.4 after the gym" (Arabic digits too); the weigh-in is for today
+let bigOk=null;   // a big jump typed twice in a row is meant
 function submitWeighIn(){
   const ni=$('addInput'), raw=ni.value.trim(); if (!raw) return;
-  const w=splitWeighIn(raw);
-  if (!w){ setStatus(t('wBadWeight'), true); ni.focus(); return; }
+  const weight=parseWeight(raw);
+  if (weight===null){ setStatus(t('wBadWeight'), true); ni.focus(); return; }
+  const l=curList()||{}, ref=weightJump(weight, [...items.values()], l.start);
+  if (ref!==null && bigOk!==weight){ bigOk=weight; setStatus(t('wBigJump',{w:wfmt(weight), ref:wfmt(ref)}), true); ni.focus(); return; }
+  bigOk=null;
+  const w={weight, note:''};
   addWeighIn(w.weight, w.note);
   ni.value=''; ni.focus();
   setStatus(t('wAdded',{w:wfmt(w.weight)}));
@@ -1175,7 +1180,7 @@ function saveWeighInEdit(){
 }
 function renderWeight(){
   const ro=!canEdit(), l=curList()||{}, every=[...items.values()];
-  const W=weightSummary(every, l.start, l.goal), waiting=!itemsSeen && !every.length;
+  const W=weightSummary(every, l.start, l.goal, l.aim), waiting=!itemsSeen && !every.length;
   if (mode!=='plan') mode='plan';
   $('summary').textContent = waiting ? t('loading') : !W.count ? t('wSummaryNone')
     : W.reached ? t('wSummaryReached',{w:wfmt(W.current)}) : W.toGo!==null ? t('wSummaryGoal',{w:wfmt(W.current), n:wfmt(W.toGo)}) : t('wSummary',{w:wfmt(W.current)});
@@ -1183,6 +1188,8 @@ function renderWeight(){
   $('bar').style.width=(W.pct||0)+'%';
   $('mPlan').classList.add('on'); $('mHist').classList.remove('on');
   $('addInput').placeholder=t('wAddPh',{unit:wUnitText()}); $('addInput').inputMode='decimal';
+  // only a number: digits (Arabic ones too) and one decimal point
+  $('addInput').oninput=()=>{ if (!isWeight()) return; const i=$('addInput'), v=i.value.replace(/[^0-9٠-٩.,٫]/g,''); if (v!==i.value) i.value=v; };
   $('addAmount').classList.add('hidden'); $('catPick').classList.add('hidden'); $('catPick').dataset.type=''; $('paidPick').classList.add('hidden');
   $('addbar').classList.toggle('hidden', ro);
   document.body.style.paddingBottom = ro ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
@@ -1216,11 +1223,11 @@ function weightCard(W, l, ro){
   const stat=(k, v, id, cls)=>{ const d=el('div','w-stat'+(cls?' '+cls:'')); d.append(el('span',null,t(k)), el('b',null,v)); d.lastChild.dir=wDir; if(id) d.id=id; stats.appendChild(d); };
   stat('wStart', W.start!==null ? wfmt(W.start) : '–', 'wStart');
   if (W.total!==null && W.count) stat('wSoFar', W.total ? wChange(W.total) : wfmt(0), 'wSoFar', (W.moved>0?'good':''));
-  if (W.goal!==null) stat(W.reached ? 'wGoal' : 'wToGoLabel', W.reached ? wfmt(W.goal) : wfmt(W.toGo), 'wGoalStat');
+  if (W.goal!==null){ stat('wGoal', wfmt(W.goal), 'wGoalStat'); stat('wToGoLabel', W.reached ? t('wToGoDone') : wfmt(W.toGo), 'wToGo', W.reached?'good':''); }
   card.appendChild(stats);
   if (W.goal!==null){
     const bar=el('div','bc-bar'); const fill=el('i'); fill.style.width=(W.pct||0)+'%'; bar.appendChild(fill); card.appendChild(bar);
-    const lim=el('div','bc-limit'), ll=el('span',null,t('wGoal')+': '); const lb=el('b',null,wfmt(W.goal)); lb.dir=wDir; ll.appendChild(lb); lim.appendChild(ll);
+    const lim=el('div','bc-limit'), ll=el('span',null,t(W.lose?'wAimLose':'wAimGain')); lim.appendChild(ll);
     const pc=el('span','bc-pct', t('wPct',{n:W.pct})); pc.id='wPct'; lim.appendChild(pc);
     card.appendChild(lim);
   } else if (owner===uid && !ro){
@@ -2082,7 +2089,7 @@ function homeStatus(l, docs){
   if (l.type==='notes') return {text: docs.length ? notesCount(docs.length) : t('homeEmptyNb'), ratio:null};
   if (l.type==='weight'){
     if (!docs.length) return {text:t('homeEmptyWeight'), ratio:null};
-    const W=weightSummary(docs, l.start, l.goal), w=v=>wfmt(v,l);
+    const W=weightSummary(docs, l.start, l.goal, l.aim), w=v=>wfmt(v,l);
     return {text: W.reached ? t('wHomeReached',{w:w(W.current)}) : W.toGo!==null ? t('wHomeGoal',{w:w(W.current), n:w(W.toGo)}) : t('wHome',{w:w(W.current)}),
       ratio: W.pct===null ? null : W.pct/100, level:'ok'};
   }
@@ -2589,7 +2596,7 @@ function openListSheet(l, kind){
   if(owner!==uid) return viewOnly();
   const k = l ? (l.type==='notes' || l.type==='budget' || l.type==='split' || l.type==='weight' ? l.type : null) : kind;
   const nb = k==='notes', bud = k==='budget', spl = k==='split', wgt = k==='weight';
-  listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
+  listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
     limit:l&&l.limit?String(l.limit):'', currency:l?(l.currency||''):''};
   renderListSheet();
   setTimeout(()=>{ const i=$('lName'); if(i && !l) i.focus(); },150);
@@ -2646,6 +2653,10 @@ function renderListSheet(){
   }
   // a weight tracker: kg or lb, where it starts and (optionally) the goal
   if (S.weight){
+    box.appendChild(el('label',null,t('wAim')));
+    const ap=el('div','chips aim-pick');
+    for (const a of ['lose','gain']){ const b=el('button','chip'+(S.aim===a?' on':''),t(a==='lose'?'wAimLose':'wAimGain')); b.type='button'; b.dataset.aim=a; b.onclick=()=>{ S.aim=a; S.err=''; renderListSheet(); }; ap.appendChild(b); }
+    box.appendChild(ap);
     box.appendChild(el('label',null,t('wUnit')));
     const up=el('div','chips unit-pick');
     for (const u of ['kg','lb']){ const b=el('button','chip'+(S.unit===u?' on':''),t(u==='kg'?'wKg':'wLb')); b.type='button'; b.dataset.unit=u; b.onclick=()=>{ S.unit=u; renderListSheet(); }; up.appendChild(b); }
@@ -2653,14 +2664,14 @@ function renderListSheet(){
     const two=el('div','budget-fields');
     for (const [id, lk, val] of [['lStart','wStartLabel',S.start], ['lGoal','wGoalLabel',S.goal]]){
       const f=el('div','bf'); const l2=el('label',null,t(lk)); l2.htmlFor=id;
-      const i2=document.createElement('input'); i2.id=id; i2.value=val; i2.maxLength=8; i2.inputMode='decimal'; i2.placeholder=t(id==='lStart'?'wStartPh':'wGoalPh'); i2.autocomplete='off';
+      const i2=document.createElement('input'); i2.id=id; i2.value=val; i2.maxLength=8; i2.inputMode='decimal'; i2.placeholder=t(id==='lStart'?'wStartPh':(S.aim==='gain'?'wGoalPhGain':'wGoalPh')); i2.autocomplete='off';
       i2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
       f.append(l2, i2); two.appendChild(f);
     }
     box.appendChild(two);
   }
   const dl=el('label',null,t('listDesc')); dl.htmlFor='lDesc'; box.appendChild(dl);
-  const ta=document.createElement('textarea'); ta.id='lDesc'; ta.maxLength=120; ta.rows=2; ta.value=S.desc||''; ta.placeholder=t('listDescPh');
+  const ta=document.createElement('textarea'); ta.id='lDesc'; ta.maxLength=120; ta.rows=2; ta.value=S.desc||''; ta.placeholder=t(S.weight ? 'wDescPh' : 'listDescPh');
   box.appendChild(ta);
   box.appendChild(el('label',null,t('listIcon')));
   const icons=el('div','chips icon-pick');
@@ -2706,7 +2717,8 @@ function saveList(){
     const rs=(($('lStart')||{}).value||'').trim(), rg=(($('lGoal')||{}).value||'').trim();
     const start = rs ? parseWeight(rs) : null, goal = rg ? parseWeight(rg) : null;
     if ((rs && start===null) || (rg && goal===null)){ S.start=rs; S.goal=rg; S.err=t('wBadWeight'); return renderListSheet(); }
-    extra={unit:S.unit, start, goal};
+    if (!goalFits(start, goal, S.aim)){ S.start=rs; S.goal=rg; S.err=t(S.aim==='gain' ? 'wGoalAbove' : 'wGoalBelow'); return renderListSheet(); }
+    extra={unit:S.unit, start, goal, aim:S.aim};
   }
   // no two of my lists or notebooks share a name (the server checks this too)
   const selfId = S.edit ? S.edit.id : null;
@@ -2805,7 +2817,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=109'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=110'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -2993,7 +3005,7 @@ async function saveProfile(){
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:'', archived:!!mv.archived, archivedAt:+mv.archivedAt||0});
-const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null});
+const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':''});
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
   if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }

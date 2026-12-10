@@ -506,7 +506,7 @@ describe('budgets: amounts, totals and what is left', () => {
 });
 
 // ---- weight tracker (v109) ----
-import { parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns } from "../scripts/list-logic.js";
+import { parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "../scripts/list-logic.js";
 test('weight: typed weights and weigh-ins', () => {
   assert.equal(parseWeight('82.4'), 82.4);
   assert.equal(parseWeight('82,45'), 82.5);
@@ -545,4 +545,18 @@ test('weight: gaining, goal reached, no goal, no start', () => {
 test('weight: formatting', () => {
   assert.equal(fmtWeight(82.4, 'en', 'kg'), '82.4 kg');
   assert.equal(fmtWeight(82, 'en'), '82');
+});
+test('weight: lose or gain as chosen, big jumps, goals on the right side', () => {
+  // chosen "gain": going up is moving toward the goal even before a goal is set
+  const g = weightSummary([{ weight: 61, day: '2026-12-01' }, { weight: 62, day: '2026-12-02' }], 60, null, 'gain');
+  assert.equal(g.lose, false); assert.equal(g.moved, 2); assert.equal(weightGood(g.change, g.lose), true);
+  // chosen "lose": far below the goal still counts as reached, never past 100%
+  const l = weightSummary([{ weight: 86, day: '2026-12-01' }], 101, 87, 'lose');
+  assert.equal(l.reached, true); assert.equal(l.pct, 100); assert.equal(l.toGo, 0);
+  assert.equal(weightJump(30, [{ weight: 90, day: '2026-12-01' }], 101), 90);
+  assert.equal(weightJump(88, [{ weight: 90, day: '2026-12-01' }], 101), null);
+  assert.equal(weightJump(70, [], 101), 101);
+  assert.equal(goalFits(101, 87, 'lose'), true); assert.equal(goalFits(101, 110, 'lose'), false);
+  assert.equal(goalFits(60, 70, 'gain'), true); assert.equal(goalFits(60, 55, 'gain'), false);
+  assert.equal(goalFits(60, null, 'gain'), true);
 });

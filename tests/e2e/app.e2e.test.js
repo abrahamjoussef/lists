@@ -72,7 +72,7 @@ test('WEL-01 welcome screen: a short intro and twelve short features, notebooks,
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets and split costs you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=109$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=110$/);
   await close(p);
 });
 
@@ -1684,8 +1684,9 @@ test('PHOTO-02 a note can have photos: they show in the note and on its card', a
 });
 
 // ---- weight tracker (v109) ----
-async function newWeight(p, name, { unit = 'kg', start = '', goal = '' } = {}){
+async function newWeight(p, name, { unit = 'kg', start = '', goal = '', aim = 'lose' } = {}){
   await openNew(p); await p.click('#newWeightBtn');
+  await p.click(`.aim-pick .chip[data-aim="${aim}"]`);
   assert.equal(await p.locator('#lLimit, .type-pick').count(), 0);
   await p.fill('#lName', name); await p.click(`.unit-pick .chip[data-unit="${unit}"]`);
   if (start) await p.fill('#lStart', start); if (goal) await p.fill('#lGoal', goal);
@@ -1701,20 +1702,33 @@ test('WEIGHT-01 weight tracker: weigh-ins, progress to the goal, chart, edit the
   await weighIn(p, '90.5');
   await p.locator('#wCurrent', { hasText: '90.5 kg' }).waitFor();
   await p.locator('#wChartSoon, .w-soon').first().waitFor();
-  await weighIn(p, '89.7 after the gym');
+  // only numbers go in the box: letters typed are dropped
+  await weighIn(p, '89.7 kg');
   await p.locator('#wChange.good', { hasText: '↓ 0.8 kg since last time' }).waitFor();
   assert.match(await text(p, '#wSoFar'), /↓ 2.3 kg/);
-  assert.match(await text(p, '#wGoalStat'), /To go\s*7.7 kg/i);
+  assert.match(await text(p, '#wGoalStat'), /Goal\s*82 kg/i);
+  assert.match(await text(p, '#wToGo'), /To go\s*7.7 kg/i);
   assert.match(await text(p, '#wPct'), /23% of the way/);
   assert.match(await text(p, '#wCheer'), /2.3 kg lost so far/);
   await p.locator('#weightChart svg .w-goal').waitFor({ state: 'attached' });
   assert.equal(await p.locator('#weightChart .w-dot').count(), 2);
-  await weighIn(p, 'feeling good');
-  await p.locator('#status', { hasText: 'enter a weight as a number' }).waitFor();
+  await p.fill('#addInput', 'feeling good');
+  assert.equal(await p.inputValue('#addInput'), '');
+  // a big jump (a typing slip?) is checked first: Add again keeps it
+  await weighIn(p, '30');
+  await p.locator('#status', { hasText: 'far from your last weight' }).waitFor();
   assert.equal(await p.locator('#main .weigh-in').count(), 2);
-  // newest first, with its note; tap to change the weight and the date
+  await weighIn(p, '30');
+  await p.locator('#wCurrent', { hasText: '30 kg' }).waitFor();
+  await p.locator('#main .weigh-in').first().locator('.body').click();
+  await p.click('#eDel');
+  await p.locator('#wCurrent', { hasText: '89.7 kg' }).waitFor();
+  assert.equal(await p.locator('#main .weigh-in').count(), 2);
+  // newest first; tap to add a note and change the weight and the date
   const first = p.locator('#main .weigh-in').first();
-  assert.match(await first.innerText(), /after the gym/);
+  await first.locator('.body').click();
+  await p.fill('#eNote', 'after the gym'); await p.click('#eSave');
+  await p.locator('#main .weigh-in').first().filter({ hasText: 'after the gym' }).waitFor();
   await first.locator('.body').click();
   await p.locator('#eDayBox:not(.hidden)').waitFor();
   assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #eDueBox:visible').count(), 0);
@@ -1726,6 +1740,7 @@ test('WEIGHT-01 weight tracker: weigh-ins, progress to the goal, chart, edit the
   await p.locator('#main .weigh-in').first().locator('.body').click();
   await p.fill('#eDay', '2026-11-25'); await p.click('#eSave');
   await p.locator('#wCheer', { hasText: 'You reached your goal' }).waitFor();
+  assert.match(await text(p, '#wToGo'), /Done/);
   assert.match(await text(p, '#summary'), /goal reached/);
   // it survives a reload (saved by the server) and shows on My space under its own filter
   await p.reload(); await switchList(p, 'My weight');
@@ -1737,12 +1752,15 @@ test('WEIGHT-01 weight tracker: weigh-ins, progress to the goal, chart, edit the
 });
 test('WEIGHT-02 weight tracker in Arabic, in lb, gaining, shared view only', async () => {
   const p = await person('Omar Ali', { lang: 'ar' }), v = await person('Sara Ali', { list: 'Groceries' });
-  await newWeight(p, 'وزني', { unit: 'lb', start: '150' });
+  await newWeight(p, 'وزني', { unit: 'lb', start: '150', aim: 'gain' });
   // no goal yet: the owner can set one from the card
   await p.locator('#setGoalBtn').waitFor();
   await weighIn(p, '١٥٢٫٤');
   await p.locator('#wCurrent', { hasText: '152.4 رطل' }).waitFor();
-  await p.click('#setGoalBtn'); await p.fill('#lGoal', '160'); await p.click('#lSave');
+  // gaining: a goal below the start is refused
+  await p.click('#setGoalBtn'); await p.fill('#lGoal', '140'); await p.click('#lSave');
+  await p.locator('#listSheet .lerr', { hasText: 'أعلى من وزن البداية' }).waitFor();
+  await p.fill('#lGoal', '160'); await p.click('#lSave');
   // gaining toward 160: up is good news
   await p.locator('#wChange.good', { hasText: '↑' }).waitFor();
   await p.locator('#wPct', { hasText: '24%' }).waitFor();

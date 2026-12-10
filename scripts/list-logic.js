@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=109";
-import { TYPES } from "./list-types.js?v=109";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=110";
+import { TYPES } from "./list-types.js?v=110";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -426,14 +426,15 @@ const r1 = v => Math.round(v * 10) / 10;
 // where a weight tracker stands. start: the starting weight (the first weigh-in when none was set); goal: optional.
 // lose = the goal is below the start. moved = how far it has moved toward the goal since the start (negative: away);
 // change = since the weigh-in before the last one; pct = share of the way to the goal (0-100); reached = at or past the goal.
-export function weightSummary(weighIns, start, goal){
+export function weightSummary(weighIns, start, goal, aim){
   const ws = sortWeighIns(weighIns);
   const first = ws.length ? +ws[0].weight : null;
   const st = +start > 0 ? +start : first;
   const g = +goal > 0 ? +goal : null;
   const current = ws.length ? +ws[ws.length - 1].weight : st;
   const prev = ws.length > 1 ? +ws[ws.length - 2].weight : (ws.length && +start > 0 ? +start : null);
-  const lose = g !== null && st !== null ? g < st : true;
+  // aim: 'lose' or 'gain' as chosen; older trackers without one go by the goal (below the start = losing)
+  const lose = aim === 'gain' ? false : aim === 'lose' ? true : (g !== null && st !== null ? g < st : true);
   const dir = lose ? -1 : 1;
   const change = current !== null && prev !== null ? r1(current - prev) : null;
   const total = current !== null && st !== null ? r1(current - st) : null;
@@ -455,3 +456,11 @@ export function fmtWeight(v, locale, unit){
   const s = new Intl.NumberFormat(locale || 'en', { minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(+v || 0);
   return unit ? s + ' ' + unit : s;
 }
+// a weigh-in far from the latest one (or the start) is probably a typing slip: more than BIG_CHANGE (20%) away
+export const BIG_CHANGE = 0.2;
+export function weightJump(weight, weighIns, start){
+  const ws = sortWeighIns(weighIns), ref = ws.length ? +ws[ws.length - 1].weight : (+start > 0 ? +start : null);
+  return ref !== null && Math.abs(weight - ref) / ref > BIG_CHANGE ? ref : null;
+}
+// a goal must be on the chosen side of the start: below it to lose, above it to gain
+export const goalFits = (start, goal, aim) => !(+start > 0 && +goal > 0) || (aim === 'gain' ? +goal > +start : +goal < +start);

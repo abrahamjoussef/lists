@@ -920,6 +920,11 @@ public static partial class Actions
                 fields["unit"] = args["unit"] is JsonValue uv && uv.TryGetValue<string>(out var u) && u == "lb" ? "lb" : "kg";
                 fields["start"] = args["start"] is null ? null : Weight("start");
                 fields["goal"] = args["goal"] is null ? null : Weight("goal");
+                // lose or gain; a goal must be on that side of the start
+                var aim = args["aim"] is JsonValue av && av.TryGetValue<string>(out var am) && am == "gain" ? "gain" : "lose";
+                fields["aim"] = aim;
+                if (fields["start"] is JsonValue sv && fields["goal"] is JsonValue gv && (aim == "gain" ? (double)gv <= (double)sv : (double)gv >= (double)sv))
+                    throw new ActionError("invalid-argument");
             }
             if (type == "budget")
             {
