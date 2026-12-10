@@ -652,7 +652,7 @@
  "busySave": {"en": "Saving…", "ar": "جارٍ الحفظ…"},
  "busyLoad": {"en": "Loading…", "ar": "جارٍ التحميل…"},
  "busyWork": {"en": "Still working…", "ar": "ما زال العمل جاريًا…"},
- "busySlow": {"en": "The server is waking up. This can take up to 30 seconds.", "ar": "الخادم يستيقظ الآن، وقد يستغرق ذلك حتى 30 ثانية."},
+ "busySlow": {"en": "Still loading after a quiet spell. This can take up to 30 seconds.", "ar": "ما زال يحمّل بعد فترة هدوء، وقد يستغرق ذلك حتى 30 ثانية."},
  "signingIn": {"en": "Signing in…", "ar": "جارٍ تسجيل الدخول…"},
  "creatingAccount": {"en": "Creating your account…", "ar": "جارٍ إنشاء حسابك…"},
  "sendingReset": {"en": "Sending the link…", "ar": "جارٍ إرسال الرابط…"},
