@@ -101,6 +101,6 @@ export const STEPS = [
     en: ['Pick your colour', 'Tap your name: sixteen colours, each a small preview of the app — then Light, Dark or Auto.', 'And pick the colour you like, from sixteen, in light or dark.'],
     ar: ['اختر لونك', 'اضغط اسمك: ستة عشر لونًا، كل لون معاينة صغيرة للتطبيق — ثم فاتح أو داكن أو تلقائي.', 'واختر اللون اللي يعجبك، من ستة عشر لون، فاتح أو داكن.'] },
   { id: 'outro',
-    en: ['Free. Give it a try.', 'sharedlists.azurewebsites.net', 'It’s free. Give it a try!'],
-    ar: ['مجاني. جرّبه الآن', 'sharedlists.azurewebsites.net', 'وهو مجاني. جرّبه الحين!'] },
+    en: ['Free. Give it a try.', 'tickwise.azurewebsites.net', 'It’s free. Give it a try!'],
+    ar: ['مجاني. جرّبه الآن', 'tickwise.azurewebsites.net', 'وهو مجاني. جرّبه الحين!'] },
 ];
