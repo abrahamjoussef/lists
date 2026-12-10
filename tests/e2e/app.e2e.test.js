@@ -60,18 +60,19 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareSheet .icon-btn');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen: a short intro and eleven short features, notebooks, budgets, reminders, photos and My space among them', async () => {
+test('WEL-01 welcome screen: a short intro and twelve short features, notebooks, budgets, split costs, reminders, photos and My space among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
-  assert.equal(await p.locator('#auth .feature').count(), 11);
+  assert.equal(await p.locator('#auth .feature').count(), 12);
+  assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*who owes whom/);
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Due dates & reminders[\s\S]*Photos/);
   assert.match(await text(p, '#auth .features'), /2 kg rice[\s\S]*recipe[\s\S]*template/);
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
-  assert.match(await text(p, '#auth .hero'), /Lists, notes and budgets you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=105$/);
+  assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets and split costs you share/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=106$/);
   await close(p);
 });
 
@@ -916,20 +917,21 @@ test('THEME-03 in every colour, light and dark, the budget bar keeps its own gre
   await close(p);
 });
 
-test('LIST-01 the owner can delete their only list, and an empty account offers + Create a list, notebook or budget', async () => {
+test('LIST-01 the owner can delete their only list, and an empty account offers + Create your first one, naming all four kinds', async () => {
   const p = await person('Adam Hijazi', { list: 'Groceries' });
   await p.click('#editListBtn'); await p.click('#lDel'); await p.click('#lDelYes');
   await p.locator('#createFirstList').waitFor();
-  assert.match(await text(p, '#createFirstList'), /Create a list, notebook or budget/);
+  assert.match(await text(p, '#createFirstList'), /Create your first one/);
+  assert.match(await text(p, '.no-lists'), /lists, notebooks, budgets or split costs yet/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0);
   await p.reload(); await p.locator('#createFirstList').waitFor();
   await close(p);
 });
 
-test('LIST-02 a new account starts with no lists, notebooks or budgets, even after a reload', async () => {
+test('LIST-02 a new account starts with no lists, notebooks, budgets or split costs, even after a reload', async () => {
   const p = await person('Nadia Karam');
   await p.locator('#createFirstList').waitFor();
-  assert.match(await text(p, '#main'), /You don’t have any lists, notebooks or budgets yet/);
+  assert.match(await text(p, '#main'), /You don’t have any lists, notebooks, budgets or split costs yet/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0, 'no Main list tab');
   assert.equal(await p.locator('#addbar').isVisible(), false, 'nothing to add items to');
   assert.equal(await p.locator('#searchBtn').isVisible(), false);
@@ -951,7 +953,7 @@ test('LIST-02 a new account starts with no lists, notebooks or budgets, even aft
 test('LIST-03 in Arabic, a new account starts empty and can begin with a notebook', async () => {
   const p = await person('ليلى حسن', { lang: 'ar' });
   await p.locator('#createFirstList').waitFor();
-  assert.match(await text(p, '#main'), /ليس لديك أي قوائم أو دفاتر أو ميزانيات بعد/);
+  assert.match(await text(p, '#main'), /ليس لديك أي قوائم أو دفاتر أو ميزانيات أو تقسيم مصاريف بعد/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0);
   await p.click('#createFirstList'); await p.click('#newNotebookBtn');
   await p.fill('#lName', 'أفكار'); await p.click('#lSave');
@@ -1123,18 +1125,21 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   await p.locator('.help-msg.bot').last().filter({ hasText: /Add photo/ }).waitFor();
   await close(p);
 });
-test('SITE-01 the website: menu, the three tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
+test('SITE-01 the website: menu, the four tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
   const p = await phone(browser, { lang: 'en' });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
-  assert.equal(await p.locator('#features .tool').count(), 3);
-  assert.equal(await p.locator('.show .row').count(), 8);
+  assert.equal(await p.locator('#features .tool').count(), 4);
+  assert.match(await text(p, '#features'), /ONE APP, FOUR TOOLS[\s\S]*Split costs[\s\S]*who pays whom/i);
+  assert.equal(await p.locator('.show .row').count(), 9);
+  assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom/);
   assert.match(await text(p, '.show'), /Nothing slips through[\s\S]*Show exactly which one/);
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 24);
+  assert.equal(await p.locator('#faq details').count(), 26);
+  assert.match(await text(p, '#faq'), /How do we split costs and see who owes whom\?[\s\S]*What happens when we’ve paid each other back\?/);
   // v101-v102: My space's six layouts and the colour previews with light or dark
   assert.match(await text(p, '#faq'), /Can I change how My space looks\?/);
   assert.match(await text(p, '.show'), /Six layouts/);
@@ -1148,7 +1153,7 @@ test('SITE-01 the website: menu, the three tools, feature rows with app screens,
   await p.click('#lang');
   assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
   assert.match(await p.getAttribute('.hero-art .front img', 'src'), /shots\/ar\/items\.jpg$/);
-  assert.match(await text(p, '#features h2'), /قوائم ودفاتر ملاحظات وميزانيات/);
+  assert.match(await text(p, '#features h2'), /قوائم ودفاتر وميزانيات وتقسيم مصاريف/);
   await close(p);
 });
 
@@ -1339,6 +1344,85 @@ test('SPLIT-01 split costs: its own kind; pick who paid while adding, see who ow
   await owner.click('#homeBtn');
   await owner.locator('.home-filter .chip[data-filter="split"]').waitFor();
   await close(owner, amr);
+});
+
+test('SPLIT-02 split costs everywhere on My space: the subtitle, its own section and chip in all six layouts, search inside, archive and restore', async () => {
+  const p = await person('Hala Mansour', { list: 'Groceries' });
+  await newNotebook(p, 'Ideas');
+  await newBudget(p, 'December');
+  await newSplit(p, 'Trip to Abha');
+  await spend(p, 'Hotel', '600');
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  assert.equal(await text(p, '.home-sub'), 'Your lists, notebooks, budgets and split costs');
+  assert.match(await p.locator('.home-filter .chip[data-filter="split"]').innerText(), /Split costs\s*1/);
+  const kinds = async () => p.locator('.home-label').evaluateAll(ls => ls.map(l => [...l.classList].find(c => c.startsWith('k-'))));
+  // every layout shows a Split costs section after Budgets, with its own teal dot
+  for (const lay of ['rows', 'compact', 'grid', 'cards', 'shelves']){
+    await p.click('#homeViewBtn'); await p.click(`.vw-lay[data-layout="${lay}"]`); await p.click('#viewDone');
+    await p.locator(`.home-row.lay-${lay}.k-split`, { hasText: 'Trip to Abha' }).waitFor();
+    assert.deepEqual(await kinds(), ['k-list', 'k-notes', 'k-budget', 'k-split'], lay);
+    assert.match(await text(p, '.home-label.k-split'), /Split costs\s*1/);
+  }
+  assert.equal(await p.locator('.home-label.k-split').evaluate(l => getComputedStyle(l, '::before').backgroundColor), 'rgb(13, 148, 136)');
+  // shelves: + New at the end of the Split costs shelf makes split costs
+  await p.click('.home-shelf[data-k="split"] .home-shelf-new');
+  await p.locator('#listSheet', { hasText: 'New split costs' }).waitFor();
+  assert.equal(await p.locator('#lLimit').count(), 0);
+  await p.keyboard.press('Escape'); await p.locator('#listSheet').waitFor({ state: 'detached' }).catch(() => {});
+  // recent: tagged Split costs, with the amount paid
+  await p.click('#homeViewBtn'); await p.click('.vw-lay[data-layout="recent"]'); await p.click('#viewDone');
+  assert.match(await text(p, '.home-row.k-split'), /Split costs\s*1 amount · 600 paid/);
+  await p.click('#homeViewBtn'); await p.click('#viewReset'); await p.click('#viewDone');
+  // the chip shows only split costs; search finds one by what's inside
+  await p.click('.home-filter .chip[data-filter="split"]');
+  assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Trip to Abha']);
+  await p.click('.home-filter .chip[data-filter="all"]');
+  await p.fill('#homeSearch', 'hotel');
+  await p.locator('.home-row.k-split', { hasText: /Hotel/ }).waitFor({ timeout: 40000 });
+  assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Trip to Abha']);
+  await p.fill('#homeSearch', '');
+  // archive from ⋯ and restore from Archived
+  await p.locator('.home-row.k-split .home-edit').click(); await p.click('#lArchive');
+  await p.locator('#status', { hasText: /Trip to Abha.*archived/ }).waitFor();
+  assert.equal(await p.locator('.home-filter .chip[data-filter="split"]').count(), 0);
+  await p.click('.home-filter .chip[data-filter="archived"]');
+  await p.locator('.home-row.archived', { hasText: 'Trip to Abha' }).locator('.home-restore').click();
+  await p.locator('#status', { hasText: /Trip to Abha.*back on My space/ }).waitFor();
+  await p.locator('.home-filter .chip[data-filter="split"]').waitFor();
+  await close(p);
+});
+
+test('SPLIT-03 shared split costs: the share box has a Split costs group, the bell says split costs, and they show under Shared with you', async () => {
+  const nora = await person('Nora Khalil', { list: 'Groceries' }), amr = await person('Amr Khalil', { list: 'Mine' });
+  await newSplit(nora, 'Flat rent');
+  await nora.click('#shareBtn');
+  assert.match(await text(nora, '#shareSheet'), /Choose who can open your lists, notebooks, budgets and split costs/);
+  assert.match(await text(nora, '#sharePick'), /Lists[\s\S]*Groceries[\s\S]*Split costs[\s\S]*Flat rent/);
+  await closeShare(nora);
+  await share(nora, amr.email, { role: 'edit', open: ['Flat rent'] }); await closeShare(nora);
+  await amr.locator('#bellBtn .bell-n').waitFor({ timeout: 15000 });
+  await amr.click('#bellBtn');
+  await amr.locator('#inboxSheet .n-row', { hasText: 'Nora Khalil shared the split costs 🤝 Flat rent with you' }).waitFor();
+  await amr.click('#inboxClose');
+  await amr.reload(); await amr.locator('body.home').waitFor();
+  await amr.locator('.home-row.shared.k-split', { hasText: 'Flat rent' }).waitFor({ timeout: 15000 });
+  assert.match(await text(amr, '.home-row.shared.k-split'), /Nothing paid yet/);
+  await close(nora, amr);
+});
+
+test('SPLIT-04 Arabic: My space names split costs, and help has its own Split costs area', async () => {
+  const p = await person('ليلى سعد', { lang: 'ar' });
+  await newSplit(p, 'رحلة أبها');
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  assert.equal(await text(p, '.home-sub'), 'قوائمك ودفاترك وميزانياتك وتقسيم مصاريفك');
+  assert.match(await text(p, '.home-label.k-split'), /تقسيم المصاريف/);
+  await p.click('#helpBtn');
+  await p.locator('.help-area-h[data-area="split"]').waitFor();
+  await p.click('.help-area-h[data-area="split"]');
+  assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['split', 'split-paid', 'split-settle']);
+  await p.click('.help-area.open .help-q[data-topic="split-settle"]');
+  await p.locator('.help-msg.bot').last().filter({ hasText: /سوِّ الحساب وابدأ من جديد/ }).waitFor();
+  await close(p);
 });
 
 test('BUD-03 a shared budget: an editor adds an amount, the owner sees the new total and is told; a viewer cannot add', async () => {

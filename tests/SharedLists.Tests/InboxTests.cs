@@ -61,6 +61,16 @@ public class InboxTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Sharing_split_costs_says_split_costs_in_the_bell_and_on_the_phone()
+    {
+        var (_, bob) = await Shared("edit", "split");
+        var e = Assert.Single(await Inbox(bob));
+        Assert.True((bool)e["split"]!); Assert.True((bool)e["budget"]!);
+        Assert.Equal("Ann shared the split costs 🛒 Groceries with you", Actions.PushText(e, false));
+        Assert.Equal("Ann شارك معك تقسيم المصاريف 🛒 Groceries", Actions.PushText(e, true));
+    }
+
+    [Fact]
     public async Task Sharing_a_notebook_says_notebook_and_a_role_change_updates_the_unread_one()
     {
         var (ann, bob) = await Shared("view", "notes");

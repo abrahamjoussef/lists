@@ -97,6 +97,15 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     [InlineData("can I add a picture of the cheese", "en", "photos")]
     [InlineData("Can I see spending by category?", "en", "budget-extras")]
     [InlineData("Can I export the budget to Excel?", "en", "budget-extras")]
+    [InlineData("How do I split the trip costs with my friends?", "en", "split")]
+    [InlineData("who owes whom", "en", "split")]
+    [InlineData("كيف أقسم المصاريف مع أصدقائي؟", "ar", "split")]
+    [InlineData("How do I settle up and start again?", "en", "split-settle")]
+    [InlineData("we paid each other back, what now", "en", "split-settle")]
+    [InlineData("كيف أسوي الحساب وأبدأ من جديد", "ar", "split-settle")]
+    [InlineData("How do I change who paid for the dinner?", "en", "split-paid")]
+    [InlineData("someone else paid, how do I fix it", "en", "split-paid")]
+    [InlineData("كيف أغير من دفع المبلغ", "ar", "split-paid")]
     public async Task Answers_app_questions_in_the_right_language(string question, string? lang, string topic)
     {
         var a = await Ask(await SignedIn(), new { question, lang });

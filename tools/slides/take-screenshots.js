@@ -180,6 +180,14 @@ for (const [n, a, by] of SP.rows){
 }
 await sara.locator('#main .item.entry').nth(SP.rows.length - 1).waitFor();
 await sara.evaluate(() => document.activeElement.blur());
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
+await shot(sara, 'split');
+// adding the next amount: the "Paid by" chips under the add box, someone else picked
+await sara.click('#addInput'); await sara.locator('#paidPick .chip', { hasText: who.other }).first().click();
+await sara.fill('#addInput', lang === 'ar' ? 'تاكسي' : 'Taxi'); await sara.fill('#addAmount', '80'); await sleep(400);
+await shot(sara, 'split-add');
+await sara.fill('#addInput', ''); await sara.fill('#addAmount', ''); await sara.locator('#paidPick .chip').first().click();
+await sara.evaluate(() => document.activeElement.blur()); await sleep(300);
 await sara.locator('#budgetPaid').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(600);
 await shot(sara, 'budget-paid');
 await sara.evaluate(() => window.scrollTo(0, 0));
