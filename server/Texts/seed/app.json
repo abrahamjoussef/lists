@@ -878,5 +878,14 @@
  "wHomeGoal": {"en": "Now {w} · {n} to go", "ar": "الآن {w} · باقٍ {n}"},
  "wHomeReached": {"en": "Now {w} · goal reached", "ar": "الآن {w} · تم بلوغ الهدف"},
  "wFirst": {"en": "First weigh-in", "ar": "أول وزن"},
- "wDeleted": {"en": "Weigh-in deleted.", "ar": "تم حذف الوزن."}
+ "wDeleted": {"en": "Weigh-in deleted.", "ar": "تم حذف الوزن."},
+ "wAim": {"en": "Your goal", "ar": "هدفك"},
+ "wAimLose": {"en": "Lose weight", "ar": "إنقاص الوزن"},
+ "wAimGain": {"en": "Gain weight", "ar": "زيادة الوزن"},
+ "wGoalPhGain": {"en": "e.g. 70", "ar": "مثال: 70"},
+ "wDescPh": {"en": "e.g. Walking every day and eating well", "ar": "مثال: المشي كل يوم والأكل الصحي"},
+ "wGoalBelow": {"en": "To lose weight, the goal must be below the start weight.", "ar": "لإنقاص الوزن، يجب أن يكون الهدف أقل من وزن البداية."},
+ "wGoalAbove": {"en": "To gain weight, the goal must be above the start weight.", "ar": "لزيادة الوزن، يجب أن يكون الهدف أعلى من وزن البداية."},
+ "wBigJump": {"en": "{w} is far from your last weight ({ref}). Check the number, or tap Add again to keep it.", "ar": "{w} بعيد عن وزنك السابق ({ref}). تأكد من الرقم، أو اضغط «إضافة» مرة أخرى لحفظه."},
+ "wToGoDone": {"en": "Done 🎉", "ar": "تم 🎉"}
 }

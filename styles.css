@@ -1231,3 +1231,6 @@ html[dir=rtl] .theme-swatch .tp-bar u{background:linear-gradient(270deg,var(--sw
 .mode-card.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green);color:var(--ink)}/* v109: the drawn scale icon of weight trackers sits where an emoji would */
 .ic-scale{display:inline-block;width:1.2em;height:1.2em;vertical-align:-0.22em}
 .empty b .ic-scale{width:1em;height:1em}
+/* v110: the weight card's four numbers sit two by two */
+.weight-card .w-stats{grid-template-columns:repeat(2,1fr)}
+.w-stat.good b{color:var(--lvl-ok-ink)}

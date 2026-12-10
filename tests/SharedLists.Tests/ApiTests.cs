@@ -738,6 +738,12 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         var w2 = (await Read(a, $"ulists/{a.Uid}/lists/w2"))!;
         Assert.Equal("kg", (string)w2["unit"]!); Assert.Null(w2["goal"]);
         Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", new { id = "w3", name = "Third", type = "weight", start = 0 })));
+        // lose or gain: the goal must be on that side of the start
+        Assert.Equal("lose", (string)list["aim"]!);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", new { id = "w4", name = "Fourth", type = "weight", start = 70, goal = 80, aim = "lose" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", new { id = "w4", name = "Fourth", type = "weight", start = 70, goal = 60, aim = "gain" })));
+        await Ok(Act(a, "list.create", new { id = "w4", name = "Fourth", type = "weight", start = 60, goal = 70, aim = "gain" }));
+        Assert.Equal("gain", (string)(await Read(a, $"ulists/{a.Uid}/lists/w4"))!["aim"]!);
 
         await Ok(Act(a, "weighin.add", new { owner = a.Uid, list = "w", id = "x1", weight = 90.55, day = "2026-12-01", note = "after the holiday" }));
         var x1 = (await Read(a, $"ulists/{a.Uid}/lists/w/items/x1"))!;
