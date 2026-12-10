@@ -2,6 +2,7 @@
 // topics by area; answers come from the server's built-in English and Arabic topics
 // (server/Help/HelpTopics.cs). No AI. Nothing is saved: the conversation lives only while the page is open.
 import { askHelp, helpTopics } from "./data-store.js?v=109";
+import { SCALE, SCALE_SVG } from "./list-types.js?v=109";
 import { t, lang } from "./translations.js?v=109";
 import { buttonWork, busyLook } from "./loading-feedback.js?v=109";
 
@@ -22,7 +23,7 @@ const AREAS = [
   ['notes',  '📓', ['notebook','versions']],
   ['budget', '💰', ['budget','budget-pace','budget-extras','budget-month']],
   ['split',  '🤝', ['split','split-paid','split-settle']],
-  ['weight', '📉', ['weight','weight-goal']],
+  ['weight', 'scale', ['weight','weight-goal']],
   ['share',  '👥', ['share','access','their-lists']],
   ['notif',  '🔔', ['notifications','push']],
   ['app',    '⚙️', ['install','language','theme','account','free','slow']],
@@ -128,7 +129,7 @@ function renderHome(box){
       const open = C.open.has(key);
       const card = el('div','help-area'+(open?' open':''));
       const head = el('button','help-area-h'); head.type='button'; head.dataset.area=key; head.setAttribute('aria-expanded', open?'true':'false');
-      const ic = el('span','help-area-ic',icon); ic.setAttribute('aria-hidden','true');
+      const ic = el('span','help-area-ic'); if (icon===SCALE) ic.innerHTML=SCALE_SVG; else ic.textContent=icon; ic.setAttribute('aria-hidden','true');
       const tt = el('span','help-area-t'); tt.append(el('b',null,t('helpArea_'+key)), el('small',null,t(qs.length===1 ? 'helpCount1' : qs.length===2 ? 'helpCount2' : 'helpCount',{n:qs.length})));
       head.append(ic, tt, el('i','help-chev', open ? '⌃' : '⌄'));
       head.onclick = () => { const opening = !C.open.has(key); if (opening) C.open.add(key); else C.open.delete(key); render();

@@ -9,7 +9,9 @@ import { makeXlsx } from "./xlsx.js?v=109";
 import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=109";
 import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=109";
 import { startInbox, bellButton, ago } from "./notifications.js?v=109";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG } from "./list-types.js?v=109";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=109";
+// a list's icon: an emoji, or the drawn scale of a weight tracker
+function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
 import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns } from "./list-logic.js?v=109";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
@@ -490,7 +492,7 @@ function otherHitsEl(){
   const w=el('div','also-in'); w.appendChild(el('span','also-h',t('alsoIn')));
   for (const {l,n} of otherHits.hits){
     const b=el('button','chip also-chip'); b.type='button'; b.dataset.list=l.id;
-    b.append(el('span','em',l.emoji), document.createTextNode(' '+l.name+(n?' · '+n:'')));
+    b.append(listIcon('span','em',l.emoji), document.createTextNode(' '+l.name+(n?' · '+n:'')));
     b.onclick=()=>openListWithSearch(l.id);
     w.appendChild(b);
   }
@@ -1190,7 +1192,7 @@ function renderWeight(){
   main.appendChild(weightCard(W, l, ro));
   if (W.count) main.appendChild(weightChart(W, l));
   const shown = (itemQuery ? W.weighIns.filter(itemMatches) : W.weighIns);
-  if (!W.count){ const e=el('div','empty'); e.innerHTML='<b>📉</b>'; e.appendChild(document.createTextNode(t(ro?'wEmptyRo':'wEmpty'))); main.appendChild(e); return; }
+  if (!W.count){ const e=el('div','empty'); e.innerHTML='<b>'+SCALE_SVG+'</b>'; e.appendChild(document.createTextNode(t(ro?'wEmptyRo':'wEmpty'))); main.appendChild(e); return; }
   const sec=el('section','weigh-list'); sec.appendChild(el('h4','w-h',t('wHistory')+' · '+W.count));
   // newest first, each with the change from the one before it
   const prevOf=new Map(); W.weighIns.forEach((w,i)=>prevOf.set(w.id, i ? W.weighIns[i-1].weight : null));
@@ -1972,7 +1974,7 @@ function renderSwitcher(){
 function updateTitle(){
   const op = sharedWithMe.find(x=>x.uid===owner);
   const l = curList();
-  if (l) $('title').textContent = l.emoji + ' ' + (owner===uid || !op ? l.name : t('listNameOf',{list:l.name, name:op.name}));
+  if (l){ $('title').textContent=''; $('title').append(listIcon('span','t-em',l.emoji), ' '+(owner===uid || !op ? l.name : t('listNameOf',{list:l.name, name:op.name}))); }
   else $('title').textContent = '📋 ' + (owner===uid || !op ? t('myLists') : t('listsOf',{name:op.name}));
   // v92: when this list, notebook or budget was made, under its title
   const lc=$('listCreated'); if (lc){ const at=l && l.createdAt; lc.textContent = at ? '📅 '+t('createdShort',{date:fmtShortDate(at)}) : ''; lc.title = at ? fmtCreated(at) : ''; lc.classList.toggle('hidden', !at); }
@@ -2012,7 +2014,7 @@ function renderListPicker(first){
         const on=l.id===listId;
         const r=el('button','lp-row'+(on?' on':'')); r.type='button'; r.dataset.list=l.id;
         const tx=el('span','lp-t'); tx.appendChild(el('b',null,l.name)); if (l.description) tx.appendChild(el('small',null,l.description));
-        r.append(el('span','lp-em',l.emoji), tx);
+        r.append(listIcon('span','lp-em',l.emoji), tx);
         if (l.archived) r.appendChild(el('span','tag tag-archived',t('archivedTag')));
         else if (owner!==uid && myRoleOn(owner,l.id)==='view') r.appendChild(el('span','tag',t('viewOnly')));
         if (on) r.appendChild(el('span','lp-on','✓'));
@@ -2304,7 +2306,7 @@ function homeEntry(l, ed, sh, layout){
   const meta=el('small','home-meta',I.meta);
   const desc = l.description && v.desc && !(homeQuery && I.hits.length) ? el('small','home-desc',l.description) : null;
   if (desc) desc.dir='auto';
-  const em=el('span','home-em',l.emoji);
+  const em=listIcon('span','home-em',l.emoji);
   if (layout==='compact'){
     open.append(em, nm, el('span','home-st',I.short));
     const ring=homeRing(I.st); if (ring) open.appendChild(ring);
@@ -2522,7 +2524,7 @@ function renderLists(){
   tx.append(el('span','ln', cur ? cur.name : t('allLists')), el('small','sw-sub',''));
   if (cur && !ed && !cur.archived && myRoleOn(owner,cur.id)==='view') tx.lastChild.before(el('span','tag',t('viewOnly')));
   if (cur && cur.archived) tx.lastChild.before(el('span','tag tag-archived',t('archivedTag')));
-  sw.append(el('span','em', cur ? cur.emoji : '📋'), tx, el('span','ls-n',String(liveLists().length || all.length)), el('span','sw-chev','▾'));
+  sw.append(listIcon('span','em', cur ? cur.emoji : '📋'), tx, el('span','ls-n',String(liveLists().length || all.length)), el('span','sw-chev','▾'));
   sw.onclick=openListPicker;
   box.appendChild(sw);
   if (cur && ed){
@@ -2539,7 +2541,7 @@ function renderLists(){
 }
 
 // ---- create / rename / delete a list ----
-const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','📉'];
+const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','scale'];
 let listSheet=null;
 let templates=[];   // my saved list templates [{id, name, emoji, type, n}]
 // keep a list's items as a template (same name: the template is replaced)
@@ -2570,10 +2572,10 @@ function openNewMenu(){
   const wrap=el('div','sheet new-sheet'); wrap.id='newSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeNewMenu(); };
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','newSheetTitle');
   const h=el('h3',null,t('newWhat')); h.id='newSheetTitle'; box.appendChild(h);
-  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', '📉', 'newKindWeight', 'newKindWeightDesc']]){
+  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc']]){
     const b=el('button','new-opt'); b.type='button'; b.id=id;
     const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
-    b.append(el('span','no-ic',icon), tx, el('span','chev','›'));
+    b.append(listIcon('span','no-ic',icon), tx, el('span','chev','›'));
     b.onclick=()=>{ closeNewMenu(); openListSheet(null, kind); };
     box.appendChild(b);
   }
@@ -2610,7 +2612,7 @@ function renderListSheet(){
     const tp=el('div','chips tpl-pick');
     const none=el('button','chip'+(!S.template?' on':''),t('tplNone')); none.type='button'; none.onclick=()=>{ S.template=null; renderListSheet(); }; tp.appendChild(none);
     for (const x of templates){
-      const b=el('button','chip'+(S.template===x.id?' on':''),x.emoji+' '+x.name+' · '+x.n); b.type='button'; b.dataset.tpl=x.id;
+      const b=el('button','chip'+(S.template===x.id?' on':''),iconText(x.emoji)+' '+x.name+' · '+x.n); b.type='button'; b.dataset.tpl=x.id;
       b.onclick=()=>{ S.template=x.id; S.type=x.type; if(!S.iconTouched) S.emoji=x.emoji; const i=$('lName'); if (i && !i.value.trim()){ i.value=x.name; S.name=x.name; } renderListSheet(); };
       tp.appendChild(b);
     }
@@ -2662,7 +2664,7 @@ function renderListSheet(){
   box.appendChild(ta);
   box.appendChild(el('label',null,t('listIcon')));
   const icons=el('div','chips icon-pick');
-  for (const ic of LIST_ICONS){ const b=el('button','chip'+(ic===S.emoji?' on':''),ic); b.type='button'; b.onclick=()=>{ S.emoji=ic; S.iconTouched=true; renderListSheet(); }; icons.appendChild(b); }
+  for (const ic of LIST_ICONS){ const b=listIcon('button','chip'+(ic===S.emoji?' on':''),ic); b.type='button'; b.onclick=()=>{ S.emoji=ic; S.iconTouched=true; renderListSheet(); }; icons.appendChild(b); }
   box.appendChild(icons);
   if (S.err) box.appendChild(el('div','lerr',S.err));
   if (S.confirm){
@@ -3121,7 +3123,7 @@ async function loadMyLists(){
 // pending: they have no account yet, so the link opens the invite landing page with their email filled in
 function mailtoFor(name, email, grants, pending){
   const app = location.origin + location.pathname.replace(/[^/]*$/, '') + (pending ? '?invite='+encodeURIComponent(email||'') : '');
-  const lines = grants.map(g=>'• '+g.emoji+' '+g.name+' — '+(g.role==='view'?t('viewOnly'):t('canEdit')));
+  const lines = grants.map(g=>'• '+iconText(g.emoji)+' '+g.name+' — '+(g.role==='view'?t('viewOnly'):t('canEdit')));
   const subject = t('mailSubject',{name:me});
   const body = t(pending ? 'mailBodyNew' : 'mailBody',{name:name||'', me, lists:lines.join('\n'), link:app, email:email||''});
   return 'mailto:'+encodeURIComponent(email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
@@ -3208,7 +3210,7 @@ function renderSharing(msg, ok){
       const b=el('button','pick'+(on?' on':'')); b.type='button'; b.dataset.list=l.id; b.dataset.find=l.name;
       b.setAttribute('role','checkbox'); b.setAttribute('aria-checked',on?'true':'false');
       const box=el('span','pk-box'); if(on) box.appendChild(iconEl('check'));
-      b.append(box, el('span','pk-ic',l.emoji), el('span','pk-nm',l.name));
+      b.append(box, listIcon('span','pk-ic',l.emoji), el('span','pk-nm',l.name));
       b.onclick=()=>{ if(shareSel.has(l.id)) shareSel.delete(l.id); else shareSel.add(l.id); renderSharing(); };
       g.appendChild(b);
     }
@@ -3284,7 +3286,7 @@ function renderSharing(msg, ok){
             for(const l of ls){
               const cur=(p.access||{})[l.id]||'';
               const row=el('div','acc-row'); row.dataset.list=l.id;
-              row.appendChild(el('span','acc-ln',l.emoji+' '+l.name));
+              row.appendChild(el('span','acc-ln',iconText(l.emoji)+' '+l.name));
               const seg=el('div','seg'); seg.setAttribute('role','radiogroup'); seg.setAttribute('aria-label',t('accessFor',{list:l.name}));
               for(const [val,lab] of [['',t('accNone')],['view',t('accView')],['edit',t('accEdit')]]){
                 const b=el('button','seg-b'+(cur===val?' on':''),lab); b.type='button'; b.dataset.role=val||'none';

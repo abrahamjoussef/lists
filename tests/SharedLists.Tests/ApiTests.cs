@@ -729,10 +729,10 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     {
         var a = await Register(); var b = await Register();
         await Ok(Act(b, "profile.ensure", new { }));
-        await Ok(Act(a, "list.create", new { id = "w", name = "My weight", type = "weight", emoji = "📉", unit = "kg", start = 92.04, goal = 80 }));
+        await Ok(Act(a, "list.create", new { id = "w", name = "My weight", type = "weight", emoji = "scale", unit = "kg", start = 92.04, goal = 80 }));
         var list = (await Read(a, $"ulists/{a.Uid}/lists/w"))!;
         Assert.Equal("weight", (string)list["type"]!); Assert.Equal("kg", (string)list["unit"]!);
-        Assert.Equal(92.0, (double)list["start"]!); Assert.Equal(80.0, (double)list["goal"]!); Assert.Equal("📉", (string)list["emoji"]!);
+        Assert.Equal(92.0, (double)list["start"]!); Assert.Equal(80.0, (double)list["goal"]!); Assert.Equal("scale", (string)list["emoji"]!);
         // a goal is optional; an odd unit falls back to kg; weights must make sense
         await Ok(Act(a, "list.create", new { id = "w2", name = "Second", type = "weight", unit = "stone", start = 70, goal = (double?)null }));
         var w2 = (await Read(a, $"ulists/{a.Uid}/lists/w2"))!;

@@ -1228,4 +1228,6 @@ html[dir=rtl] .theme-swatch .tp-bar u{background:linear-gradient(270deg,var(--sw
 .mc-light{background:#f6f4ee}.mc-light u:nth-child(2){background:#fff}.mc-light u:nth-child(3){width:70%;background:#e6e2d8}
 .mc-dark{background:#121714}.mc-dark u:nth-child(2){background:#1c231f}.mc-dark u:nth-child(3){width:70%;background:#2b352f}
 .mc-auto{background:linear-gradient(90deg,#f6f4ee 50%,#121714 50%)}.mc-auto u:nth-child(2){background:linear-gradient(90deg,#fff 50%,#2b352f 50%)}.mc-auto u:nth-child(3){width:70%;background:linear-gradient(90deg,#e6e2d8 50%,#2b352f 50%)}
-.mode-card.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green);color:var(--ink)}
+.mode-card.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green);color:var(--ink)}/* v109: the drawn scale icon of weight trackers sits where an emoji would */
+.ic-scale{display:inline-block;width:1.2em;height:1.2em;vertical-align:-0.22em}
+.empty b .ic-scale{width:1em;height:1em}

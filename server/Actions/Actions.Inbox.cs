@@ -96,7 +96,7 @@ public static partial class Actions
         string what = names.Count == 0 ? "" : total > names.Count
             ? T("nMore").Replace("{names}", string.Join(T("nSep"), names)).Replace("{n}", (total - names.Count).ToString())
             : names.Count == 1 ? names[0]! : string.Join(T("nSep"), names.Take(names.Count - 1)) + T("nAnd") + names[^1];
-        var list = ((string?)e["emoji"] is { Length: > 0 } em ? em + " " : "") + ((string?)e["listName"] is { Length: > 0 } ln ? ln : T("mainList"));
+        var list = ((string?)e["emoji"] is { Length: > 0 } em ? (em == "scale" ? "⚖️" : em) + " " : "") + ((string?)e["listName"] is { Length: > 0 } ln ? ln : T("mainList"));
         return T(key).Replace("{name}", (string?)e["by"] ?? "").Replace("{what}", what).Replace("{list}", list).Replace("{note}", (string?)e["title"] ?? "");
     }
 

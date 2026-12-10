@@ -24,7 +24,7 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 public static partial class Actions
 {
     static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight"];
-    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "📉"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale"];
 
     // budgets: entries of a name and an amount, added up against an optional limit (pocket money, monthly spending)
     public const double AmountMax = 1_000_000_000;

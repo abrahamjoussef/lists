@@ -97,7 +97,7 @@ export const TYPES = {
   // split costs: what each person paid, shared equally, and who pays whom to even it out (see app.js "split costs")
   split: { e:'🤝', icon:'🤝', qty:false, budget:true, split:true, cats:null, kw:null, sug:{en:[],ar:[]} },
   // weight tracker: dated weigh-ins against a starting weight and an optional goal (see app.js "weight tracker")
-  weight: { e:'📉', icon:'📉', qty:false, weight:true, cats:[ {id:'other', e:'📉'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
+  weight: { e:'scale', icon:'scale', qty:false, weight:true, cats:[ {id:'other', e:'scale'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
 };
 // split costs use the budget's spending categories and the words that guess them
 TYPES.split.cats = TYPES.budget.cats; TYPES.split.kw = TYPES.budget.kw;
@@ -112,3 +112,14 @@ export const SHOP_SUG = {
 };
 
 // the words that change with the list type (type_*, cat_*, summary_* …) are texts like any other: see translations.js
+
+// v109: a digital bathroom scale has no emoji, so the weight tracker's icon is stored as "scale" and drawn as this
+// picture wherever icons show (iconEl in app.js); plain text (notifications, emails) uses the nearest emoji instead.
+export const SCALE = 'scale';
+export const SCALE_SVG = '<svg class="ic-scale" viewBox="0 0 32 32" width="1em" height="1em" aria-hidden="true">'
+  + '<rect x="2.5" y="3.5" width="27" height="26" rx="7" fill="#eef2f7" stroke="#7d8fa3" stroke-width="1.6"/>'
+  + '<rect x="7.5" y="7.5" width="17" height="8" rx="2.2" fill="#1e293b"/>'
+  + '<path d="M10.5 9.6h2.4M10.5 13.4h2.4M10.2 9.9v3.2M13.2 9.9v3.2M15.6 9.6h2.4M15.6 11.5h2.4M15.6 13.4h2.4M18.3 9.9v1.4M15.3 11.8v1.4" stroke="#4ade80" stroke-width="1.1" stroke-linecap="round"/>'
+  + '<circle cx="21.4" cy="13.3" r=".75" fill="#4ade80"/>'
+  + '<path d="M9 24.5h3.5M19.5 24.5H23" stroke="#a7b4c2" stroke-width="2" stroke-linecap="round"/></svg>';
+export const iconText = e => e === SCALE ? '⚖️' : (e || '');

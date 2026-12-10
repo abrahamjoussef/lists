@@ -6,6 +6,7 @@
 import { listen, doc, act } from "./data-store.js?v=109";
 import { t, lang, dateLocale } from "./translations.js?v=109";
 import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=109";
+import { iconText } from "./list-types.js?v=109";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -59,7 +60,7 @@ document.addEventListener('keydown', e => { if (e.key==='Escape' && inboxOpen())
 
 // ---- the words: a sentence with the person's name and the list's name in bold ----
 const words = () => ({ more: t('nMore'), and: t('nAnd'), sep: t('nSep') });
-function listLabel(e){ return (e.emoji ? e.emoji + ' ' : '') + (e.listName || (e.list==='main' ? t('mainList') : t('list'))); }
+function listLabel(e){ return (e.emoji ? iconText(e.emoji) + ' ' : '') + (e.listName || (e.list==='main' ? t('mainList') : t('list'))); }
 function sentence(e){
   const nb = !!e.notebook, K = e.weight ? 'Weight' : e.split ? 'Split' : e.budget ? 'Budget' : nb ? 'Notebook' : 'List';
   switch (e.kind){
