@@ -95,12 +95,14 @@ export const TYPES = {
            b_fun:'سينما فيلم رحلة عطلة لعبة ألعاب العاب حديقة حفلة' } },
     sug:{en:[],ar:[]} },
   // split costs: what each person paid, shared equally, and who pays whom to even it out (see app.js "split costs")
-  split: { e:'🤝', icon:'🤝', qty:false, budget:true, split:true, cats:null, kw:null, sug:{en:[],ar:[]} }
+  split: { e:'🤝', icon:'🤝', qty:false, budget:true, split:true, cats:null, kw:null, sug:{en:[],ar:[]} },
+  // weight tracker: dated weigh-ins against a starting weight and an optional goal (see app.js "weight tracker")
+  weight: { e:'⚖️', icon:'⚖️', qty:false, weight:true, cats:[ {id:'other', e:'⚖️'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
 };
 // split costs use the budget's spending categories and the words that guess them
 TYPES.split.cats = TYPES.budget.cats; TYPES.split.kw = TYPES.budget.kw;
 // the kinds of checklist offered in the list type picker (notebooks and budgets are made from their own + New choice)
-export const CHECKLIST_TYPES = Object.keys(TYPES).filter(ty => !TYPES[ty].notes && !TYPES[ty].budget);
+export const CHECKLIST_TYPES = Object.keys(TYPES).filter(ty => !TYPES[ty].notes && !TYPES[ty].budget && !TYPES[ty].weight);
 export const TYPE_IDS = Object.keys(TYPES);
 
 // shopping suggestions (sections come from the shopping keywords)

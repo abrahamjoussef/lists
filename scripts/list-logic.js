@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=108";
-import { TYPES } from "./list-types.js?v=108";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=109";
+import { TYPES } from "./list-types.js?v=109";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -399,4 +399,59 @@ export function fmtAmount(v, locale, currency){
   const n = +v || 0, whole = Math.round(n * 100) % 100 === 0;
   const s = new Intl.NumberFormat(locale || 'en', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(n);
   return currency ? s + ' ' + currency : s;
+}
+
+// ---- weight tracker: dated weigh-ins against a starting weight and an optional goal (lose or gain) ----
+export const WEIGHT_MIN = 1, WEIGHT_MAX = 1500;
+// a weight as typed ("82.4", "82,4", "٨٢٫٤"), kept to 1 decimal place; null when it isn't a sensible weight
+export function parseWeight(raw){
+  const v = parseAmount(raw);
+  if (v === null || v < WEIGHT_MIN || v > WEIGHT_MAX) return null;
+  return Math.round(v * 10) / 10;
+}
+// "82.4 after the gym" or "after the gym 82.4" (or just "82.4") typed in one box → {weight, note}; null without a weight
+export function splitWeighIn(raw){
+  const s = normDigits(String(raw ?? '')).replace(/[٫]/g, '.').trim();
+  if (!s) return null;
+  const w = parseWeight(s); if (w !== null && /^[\d.,\s]+$/.test(s)) return { weight: w, note: '' };
+  const sp = splitEntryText(s);
+  if (!sp || sp.amount === null) return null;
+  const weight = parseWeight(String(sp.amount));
+  return weight === null ? null : { weight, note: sp.name.slice(0, 120) };
+}
+// weigh-ins oldest first: by their day ("2026-12-10"), then by when they were added
+export const sortWeighIns = ws => (ws || []).filter(w => +w.weight > 0).slice()
+  .sort((a, b) => String(a.day || '').localeCompare(String(b.day || '')) || (a.createdAt || 0) - (b.createdAt || 0));
+const r1 = v => Math.round(v * 10) / 10;
+// where a weight tracker stands. start: the starting weight (the first weigh-in when none was set); goal: optional.
+// lose = the goal is below the start. moved = how far it has moved toward the goal since the start (negative: away);
+// change = since the weigh-in before the last one; pct = share of the way to the goal (0-100); reached = at or past the goal.
+export function weightSummary(weighIns, start, goal){
+  const ws = sortWeighIns(weighIns);
+  const first = ws.length ? +ws[0].weight : null;
+  const st = +start > 0 ? +start : first;
+  const g = +goal > 0 ? +goal : null;
+  const current = ws.length ? +ws[ws.length - 1].weight : st;
+  const prev = ws.length > 1 ? +ws[ws.length - 2].weight : (ws.length && +start > 0 ? +start : null);
+  const lose = g !== null && st !== null ? g < st : true;
+  const dir = lose ? -1 : 1;
+  const change = current !== null && prev !== null ? r1(current - prev) : null;
+  const total = current !== null && st !== null ? r1(current - st) : null;
+  const moved = total === null ? null : r1(total * dir);
+  let toGo = null, pct = null, reached = false;
+  if (g !== null && current !== null && st !== null){
+    toGo = r1(Math.max(0, (g - current) * dir));
+    reached = (current - g) * dir >= 0;
+    const span = Math.abs(g - st);
+    pct = reached ? 100 : span > 0 ? Math.max(0, Math.min(100, Math.round(moved * 100 / span))) : 100;
+  }
+  return { count: ws.length, weighIns: ws, start: st, goal: g, current, change, total, moved, toGo, pct, reached, lose,
+    lowest: ws.length ? Math.min(...ws.map(w => +w.weight)) : null, highest: ws.length ? Math.max(...ws.map(w => +w.weight)) : null };
+}
+// a change toward the goal is good news (down when losing, up when gaining); no change is neither
+export const weightGood = (change, lose) => change === null || change === 0 ? null : (change < 0) === !!lose;
+// 82.4 → "82.4", 82 → "82" (with the unit after it when given)
+export function fmtWeight(v, locale, unit){
+  const s = new Intl.NumberFormat(locale || 'en', { minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(+v || 0);
+  return unit ? s + ' ' + unit : s;
 }

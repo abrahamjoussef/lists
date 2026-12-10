@@ -596,6 +596,35 @@ html[lang=ar] h1{font-size:22px}
 .item.entry.ro .body{cursor:default}
 .item.entry .amt{flex:none;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .item.entry.money-in .amt{color:var(--green)}
+/* weight tracker (v109): progress card, chart and weigh-ins */
+.weight-card .bc-top{align-items:center}
+.w-change{font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent);color:var(--ink);white-space:nowrap}
+.w-change.good{background:color-mix(in srgb,var(--lvl-ok) 16%,transparent);color:var(--lvl-ok-ink)}
+.w-change.away{background:color-mix(in srgb,var(--lvl-warn) 16%,transparent);color:var(--lvl-warn-ink)}
+.bc-top .w-change{display:inline-block;font-size:13px;letter-spacing:0;text-transform:none}
+.meta .w-change{padding:2px 8px;font-size:12px}
+.w-first{color:var(--muted);font-size:12px;font-weight:700}
+.w-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin-top:12px}
+.w-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.w-stat span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:800}
+.w-stat b{display:block;font-size:17px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.w-stat.good b{color:var(--lvl-ok-ink)}
+.weight-card .bc-bar i{background:var(--lvl-ok)}
+.w-cheer{font-weight:700;color:var(--lvl-ok-ink)}
+.weight-card.reached{border-color:color-mix(in srgb,var(--lvl-ok) 50%,transparent)}
+.w-chart{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 12px 6px;margin:0 0 10px}
+.w-h{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:800}
+.weigh-list .w-h{margin:14px 4px 6px}
+.w-soon{margin:4px 0 8px}
+.w-svg{display:block;width:100%;height:auto;direction:ltr}
+.w-grid{stroke:var(--line);stroke-width:1}
+.w-ax{fill:var(--muted);font-size:10px;font-weight:700}
+.w-goal{stroke:var(--lvl-ok);stroke-width:1.5;stroke-dasharray:5 4}
+.w-goal-t{fill:var(--lvl-ok-ink);font-size:10.5px;font-weight:800}
+.w-line{fill:none;stroke:var(--green);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.w-dot{fill:var(--card);stroke:var(--green);stroke-width:2}
+.w-dot.last{fill:var(--green)}
+.unit-pick .chip{min-width:64px;justify-content:center}
 .trip.period .hrow .amt{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .trip.period.over .count{background:var(--red-l);color:var(--red-ink)}
 .budget-confirm{margin:6px 0 16px;background:var(--green-l);border-color:var(--green)}

@@ -38,7 +38,7 @@ public static partial class Actions
         {
             ["owner"] = owner, ["list"] = lid, ["listName"] = (string?)l?["name"] ?? "",
             ["emoji"] = (string?)l?["emoji"] ?? (lid == "main" ? "🛒" : "📋"), ["notebook"] = (string?)l?["type"] == "notes",
-            ["budget"] = Actions.IsMoneyType((string?)l?["type"]), ["split"] = (string?)l?["type"] == "split",
+            ["budget"] = Actions.IsMoneyType((string?)l?["type"]), ["split"] = (string?)l?["type"] == "split", ["weight"] = (string?)l?["type"] == "weight",
         };
     }
 
@@ -87,7 +87,7 @@ public static partial class Actions
     public static string PushText(JsonObject e, bool ar)
     {
         string T(string k) => TextStore.Shared.Text("app", k, ar);
-        string K = e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
+        string K = e["weight"] is JsonValue wt && wt.TryGetValue<bool>(out var wv) && wv ? "Weight" : e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
         var kind = (string?)e["kind"] ?? "";
         var key = kind switch { "added" => "nAdded", "ticked" => "nTicked", "assigned" => "nAssigned", "due" => "nDue", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
         if (key == "") return "";
