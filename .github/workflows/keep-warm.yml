@@ -20,4 +20,4 @@ jobs:
     timeout-minutes: 3
     steps:
       - name: Ask the server if it is up
-        run: curl -fsS --retry 3 --retry-delay 10 --max-time 60 -o /dev/null -w "%{http_code} in %{time_total}s\n" https://sharedlists.azurewebsites.net/healthz
+        run: curl -fsS --retry 3 --retry-delay 10 --max-time 60 -o /dev/null -w "%{http_code} in %{time_total}s\n" https://tickwise.azurewebsites.net/healthz

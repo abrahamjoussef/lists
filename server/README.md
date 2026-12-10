@@ -1,10 +1,13 @@
 # Tickwise server
 
 ASP.NET Core (.NET 10) app that serves Tickwise. Since 2026-12-08 its accounts and lists live in Firebase's Firestore (project sharedlists-data-t437, see Data/FirestoreDocumentStore.cs and Auth/FirestoreAccountStore.cs; app settings Firestore__ProjectId and Firestore__Credentials). The Azure SQL code is kept as a fallback, used when Firestore__ProjectId is not set.
-Live: https://sharedlists.azurewebsites.net
+Live: https://tickwise.azurewebsites.net (Azure web app `tickwise`, same plan and settings as `SharedLists`).
+Since v108 the old web app `SharedLists` (sharedlists.azurewebsites.net) runs the same code with the app setting
+`Site__MovedTo=https://tickwise.azurewebsites.net`: it forwards every visitor there, swaps its service worker for one
+that removes itself and opens the new address, and sends no reminders. New releases go to `tickwise`; `SharedLists` only needs v108 or later.
 
 The app was called Shared Lists until v68 (December 2026). Only the name people see changed: the Azure
-resources, web address, database, C# project/namespace (`SharedLists`) and GitHub repository keep their old
+resource names, database, C# project/namespace (`SharedLists`) and GitHub repository keep their old
 names, because renaming them would break deploys and stored data.
 
 The logo is a gold light bulb (the "wise" in Tickwise) with a shared list inside, each coloured dot a person. Its background comes in five

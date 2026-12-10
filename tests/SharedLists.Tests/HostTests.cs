@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using Xunit;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -72,5 +74,26 @@ public class HostTests(WebApplicationFactory<Program> factory) : IClassFixture<W
     {
         var res = await Client().GetAsync("/healthz");
         Assert.Equal("ok", await res.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task The_old_address_sends_everyone_to_the_new_one()
+    {
+        using var old = factory.WithWebHostBuilder(b => b.UseSetting("Site:MovedTo", "https://tickwise.example/"));
+        var c = old.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var res = await c.GetAsync("/about/?lang=ar");
+        Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
+        Assert.Equal("https://tickwise.example/about/?lang=ar", res.Headers.Location?.ToString());
+        Assert.Equal(HttpStatusCode.Redirect, (await c.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/healthz")).StatusCode);
+        // the phone's kept copy is replaced by a worker that removes itself and opens the new address
+        var sw = await c.GetAsync("/sw.js");
+        Assert.Equal(HttpStatusCode.OK, sw.StatusCode);
+        var js = await sw.Content.ReadAsStringAsync();
+        Assert.Contains("const TO = \"https://tickwise.example\";", js);
+        Assert.Contains("registration.unregister()", js);
+        // and it sends no due-date reminders, so nobody gets them twice
+        Assert.DoesNotContain(old.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>(), h => h is SharedLists.Reminders);
+        Assert.Contains(factory.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>(), h => h is SharedLists.Reminders);
     }
 }

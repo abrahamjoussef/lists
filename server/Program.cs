@@ -60,7 +60,11 @@ services.AddHostedService(sp => sp.GetRequiredService<TextStore>());
 services.AddHttpClient("push", c => c.Timeout = TimeSpan.FromSeconds(15));
 services.AddSingleton<WebPush>();
 services.AddSingleton<Reminders>();
-services.AddHostedService(sp => sp.GetRequiredService<Reminders>());
+// Site:MovedTo (Azure setting Site__MovedTo) = this copy is the app's OLD address: it only forwards visitors to the
+// new one (see the forwarding below), so it must not send due-date reminders too, or people would get each one twice.
+var movedTo = builder.Configuration["Site:MovedTo"]?.TrimEnd('/');
+if (string.IsNullOrEmpty(movedTo))
+    services.AddHostedService(sp => sp.GetRequiredService<Reminders>());
 services.AddSingleton<Activity>();   // who used the app and what changed, per day, for the admin page
 
 // ---- accounts ----
@@ -119,6 +123,34 @@ app.Use(async (ctx, next) =>
 });
 
 app.MapGet("/healthz", () => Results.Text("ok"));
+
+// The old address (sharedlists.azurewebsites.net since v108): every request is sent on to the same page at the new
+// address. sw.js is answered with a small service worker instead (a redirect can't replace one): it clears the old
+// copy kept on the phone, removes itself and moves any open app window to the new address.
+if (!string.IsNullOrEmpty(movedTo))
+{
+    var to = System.Text.Json.JsonSerializer.Serialize(movedTo);
+    var farewellWorker =
+        "const TO = " + to + ";\n" +
+        "self.addEventListener('install', () => self.skipWaiting());\n" +
+        "self.addEventListener('activate', e => e.waitUntil((async () => {\n" +
+        "  for (const k of await caches.keys()) await caches.delete(k);\n" +
+        "  await self.registration.unregister();\n" +
+        "  for (const c of await self.clients.matchAll({ type: 'window' })) { const u = new URL(c.url); c.navigate(TO + u.pathname + u.search + u.hash); }\n" +
+        "})()));\n";
+    app.Use(async (ctx, next) =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/healthz")) { await next(); return; }
+        if (ctx.Request.Path.Equals("/sw.js"))
+        {
+            ctx.Response.Headers[HeaderNames.CacheControl] = "no-cache";
+            ctx.Response.ContentType = "text/javascript; charset=utf-8";
+            await ctx.Response.WriteAsync(farewellWorker);
+            return;
+        }
+        ctx.Response.Redirect(movedTo + ctx.Request.PathBase + ctx.Request.Path + ctx.Request.QueryString);   // 302, so the move can still be undone
+    });
+}
 
 // the app, admin/, about/ and terms/ with their words from the database (Texts/PageTexts.cs)
 app.UseResponseCompression();

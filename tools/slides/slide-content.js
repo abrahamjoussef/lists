@@ -93,9 +93,9 @@ export const SLIDES = [
     ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'إحدى وعشرون خطوة، من التسجيل إلى المواعيد والصور ودفاتر الملاحظات بسجلها الكامل والميزانيات وتقسيم المصاريف وعرض «مساحتي» على ذوقك والأرشفة والإشعارات.' } },
 
   { kind: 'step', shots: ['welcome', 'signup'],
-    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **sharedlists.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The short welcome screen sums it up — tap **Get started** (or **I already have an account**).', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
+    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **tickwise.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The short welcome screen sums it up — tap **Get started** (or **I already have an account**).', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
       note: 'The links open the short terms in a new tab, so the form stays filled in. If something is missing, a red box above the button says what and marks the field. Already registered? Tap **Sign in**.' },
-    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **sharedlists.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب القصيرة تلخّص التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
+    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **tickwise.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب القصيرة تلخّص التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
       note: 'الرابطان يفتحان الشروط القصيرة في تبويب جديد، فيبقى النموذج كما هو. وإذا نقص شيء، يوضح مربع أحمر فوق الزر ما المطلوب ويحدد الحقل. مسجّل من قبل؟ اضغط **تسجيل الدخول**.' } },
 
   { kind: 'step', shots: ['empty', 'items'],
@@ -235,6 +235,6 @@ export const SLIDES = [
       ['لا تستطيع الإضافة؟', 'لديك صلاحية عرض فقط؛ اطلب من صاحب القائمة صلاحية التعديل.'] ] } },
 
   { kind: 'end',
-    en: { kicker: 'Start today', h: 'Make your first shared list', url: 'sharedlists.azurewebsites.net', p: 'Open it on your phone, sign up, and add it to your home screen.' },
-    ar: { kicker: 'ابدأ اليوم', h: 'أنشئ أول قائمة مشتركة', url: 'sharedlists.azurewebsites.net', p: 'افتحه على جوالك، وسجّل، وأضفه إلى الشاشة الرئيسية.' } },
+    en: { kicker: 'Start today', h: 'Make your first shared list', url: 'tickwise.azurewebsites.net', p: 'Open it on your phone, sign up, and add it to your home screen.' },
+    ar: { kicker: 'ابدأ اليوم', h: 'أنشئ أول قائمة مشتركة', url: 'tickwise.azurewebsites.net', p: 'افتحه على جوالك، وسجّل، وأضفه إلى الشاشة الرئيسية.' } },
 ];
