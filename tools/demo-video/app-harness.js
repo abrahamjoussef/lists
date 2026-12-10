@@ -75,3 +75,24 @@ export async function switchList(p, name){
 }
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// past weigh-ins for the open weight tracker (page or frame), so its chart has some weeks to show:
+// rows are [weight, daysAgo]; saved through the app's own address with the signed-in person's session
+export async function seedWeighIns(p, rows){
+  const failed = await p.evaluate(async rows => {
+    const tok = localStorage.getItem('sl.token'), owner = localStorage.getItem('listsOwner');
+    const list = localStorage.getItem('lastList:' + owner);
+    const z = n => String(n).padStart(2, '0');
+    const bad = [];
+    for (const [weight, ago] of rows){
+      const d = new Date(); d.setDate(d.getDate() - ago);
+      const day = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+      const id = 'w' + Math.random().toString(36).slice(2, 12) + ago;
+      const r = await fetch('api/act/weighin.add', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ owner, list, id, weight, day, note: '' }) });
+      if (!r.ok) bad.push(r.status + ' ' + await r.text());
+    }
+    return bad;
+  }, rows);
+  if (failed.length) throw new Error('weigh-ins not saved: ' + failed.join('; '));
+}

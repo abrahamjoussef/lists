@@ -21,6 +21,10 @@ export const CONTENT = {
     spend: ['Coffee 12.5', 'Cinema tickets 45', 'Groceries 230'],
     split: 'Trip to Abha', splitRows: [['Hotel 600', null], ['Dinner 200', 'other'], ['Petrol 150', null]],
     homeSearch: 'milk',
+    weight: 'My weight', weightStart: '92', weightGoal: '80', weightDesc: 'Walking every day and eating well',
+    // [weight, days ago] for the weeks before; then today's, typed in
+    weighIns: [[91.6, 40], [91.0, 36], [90.8, 32], [91.1, 28], [90.2, 24], [89.6, 20], [89.1, 16], [88.7, 12], [88.0, 8], [87.6, 4]],
+    weighToday: '87.1',
   },
   ar: {
     list: 'المقاضي',
@@ -35,6 +39,9 @@ export const CONTENT = {
     spend: ['قهوة ١٢٫٥', 'تذاكر السينما ٤٥', 'مقاضي ٢٣٠'],
     split: 'رحلة أبها', splitRows: [['فندق ٦٠٠', null], ['عشاء ٢٠٠', 'other'], ['بنزين ١٥٠', null]],
     homeSearch: 'حليب',
+    weight: 'وزني', weightStart: '٩٢', weightGoal: '٨٠', weightDesc: 'المشي كل يوم والأكل الصحي',
+    weighIns: [[91.6, 40], [91.0, 36], [90.8, 32], [91.1, 28], [90.2, 24], [89.6, 20], [89.1, 16], [88.7, 12], [88.0, 8], [87.6, 4]],
+    weighToday: '٨٧٫١',
   },
 };
 
@@ -44,8 +51,8 @@ export const STEP_OF = { en: (i, n) => `STEP ${i} OF ${n}`, ar: (i, n) => `ال�
 // id, then [title, line, narration] per language
 export const STEPS = [
   { id: 'intro',
-    en: ['Lists and notes you share with the people you choose', 'Shopping, to-dos, packing, events — notebooks with full history, budgets and split costs.', 'Meet Tickwise. Lists, notebooks, budgets and split costs you share with the people you choose.'],
-    ar: ['قوائم وملاحظات تشاركها مع من تختار', 'تسوق، مهام، تجهيز سفر، مناسبات — ودفاتر ملاحظات بسجلها الكامل، وميزانيات وتقسيم مصاريف.', 'هذي «تيك وايز». قوائم ودفاتر وميزانيات وتقسيم مصاريف تشاركها مع اللي تختارهم.'] },
+    en: ['Lists and notes you share with the people you choose', 'Shopping, to-dos, packing, events — notebooks with full history, budgets, split costs and a weight tracker.', 'Meet Tickwise. Lists, notebooks, budgets and more, that you share with the people you choose.'],
+    ar: ['قوائم وملاحظات تشاركها مع من تختار', 'تسوق، مهام، تجهيز سفر، مناسبات — ودفاتر ملاحظات بسجلها الكامل، وميزانيات وتقسيم مصاريف ومتابعة للوزن.', 'هذي «تيك وايز». قوائم ودفاتر وميزانيات وأكثر، تشاركها مع اللي تختارهم.'] },
   { id: 'start',
     en: ['Everything at a glance', 'The welcome screen shows what it can do. Sign up, tick “I agree” to the short terms, and you’re in.', 'Everything it does is right there on the welcome screen. Tap Get started, and you’re in.'],
     ar: ['كل شيء من أول شاشة', 'شاشة الترحيب تعرض كل الميزات. سجّل، وعلّم «أوافق» على الشروط القصيرة، وتكون جاهزًا.', 'كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز.'] },
@@ -65,8 +72,8 @@ export const STEPS = [
     en: ['Everything you finish is saved', 'History fills itself. Repeat a past list in one tap.', 'Everything you finish is saved in History, so nothing gets lost.'],
     ar: ['كل ما تنجزه محفوظ', 'السجل يمتلئ وحده. كرّر قائمة سابقة بلمسة.', 'وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي.'] },
   { id: 'new',
-    en: ['One + New button', 'Make a list to tick off — shopping, to-do, packing or event — a notebook to write in, a budget or split costs.', 'One New button makes everything. A list to tick off, a notebook to write in, a budget, or split costs.'],
-    ar: ['زر «+ جديد» واحد', 'أنشئ قائمة تعلّم عليها — تسوق أو مهام أو سفر أو مناسبة — أو دفترًا تكتب فيه، أو ميزانية، أو تقسيم مصاريف.', 'زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف.'] },
+    en: ['One + New button', 'Make a list to tick off — shopping, to-do, packing or event — a notebook to write in, a budget, split costs or a weight tracker.', 'One New button makes everything. A list to tick off, a notebook to write in, a budget, split costs, or a weight tracker.'],
+    ar: ['زر «+ جديد» واحد', 'أنشئ قائمة تعلّم عليها — تسوق أو مهام أو سفر أو مناسبة — أو دفترًا تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة للوزن.', 'زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة وزن.'] },
   { id: 'notebook',
     en: ['Notebooks for what you write', 'Recipes, trip plans, meeting notes — each note saves itself as you type.', 'Notebooks hold the notes you write together, like a packing list for your next trip. Each note saves itself as you type.'],
     ar: ['دفاتر لكل ما تكتبه', 'وصفات، خطط سفر، ملاحظات اجتماعات — والملاحظة تُحفظ وأنت تكتب.', 'الدفتر يجمع الملاحظات اللي تكتبونها مع بعض، مثل أغراض السفر. وكل ملاحظة تنحفظ وأنت تكتب.'] },
@@ -76,9 +83,12 @@ export const STEPS = [
   { id: 'split',
     en: ['Split costs, settled fairly', 'For a trip or the rent: each person adds what they paid, and Tickwise shows who pays whom.', 'Sharing costs? Each of you adds what you paid, and Tickwise works out who owes whom.'],
     ar: ['تقسيم المصاريف بالعدل', 'لرحلة أو للإيجار: يضيف كل شخص ما دفعه، ويبيّن تيك وايز من يدفع لمن.', 'تتقاسمون المصاريف؟ كل واحد يضيف اللي دفعه، و«تيك وايز» يحسب مين يدين لمين.'] },
+  { id: 'weight',
+    en: ['Follow your weight', 'Choose lose or gain, set a goal, and type just the number whenever you weigh yourself. See how far you’ve come and how much is left.', 'Watching your weight? Write down each weigh-in, and see how far you’ve come, and how much is left to your goal.'],
+    ar: ['تابع وزنك', 'اختر إنقاص الوزن أو زيادته، وحدّد هدفًا، واكتب الرقم فقط كلما وزنت نفسك. شاهد كم تقدّمت وكم بقي.', 'تتابع وزنك؟ سجّل وزنك كل مرة، وشوف كم تقدّمت، وكم باقي لهدفك.'] },
   { id: 'home',
-    en: ['Everything on My space', 'All your lists, notebooks, budgets and split costs on one page. Search what’s inside, and tap View for rows, a grid, cards and more.', 'My space shows everything on one page. Search what’s inside, and make it look the way you like.'],
-    ar: ['كل شيء في «مساحتي»', 'كل قوائمك ودفاترك وميزانياتك وتقسيم مصاريفك في صفحة واحدة. ابحث فيما بداخلها، واضغط «العرض» لصفوف أو شبكة أو بطاقات وغيرها.', 'و«مساحتي» تعرض كل شي في صفحة وحدة. ابحث باللي داخلها، وخلّ شكلها مثل ما تحب.'] },
+    en: ['Everything on My space', 'All your lists, notebooks, budgets, split costs and weight trackers on one page. Search what’s inside, and tap View for rows, a grid, cards and more.', 'My space shows everything on one page. Search what’s inside, and make it look the way you like.'],
+    ar: ['كل شيء في «مساحتي»', 'كل قوائمك ودفاترك وميزانياتك وتقسيم مصاريفك ومتابعة وزنك في صفحة واحدة. ابحث فيما بداخلها، واضغط «العرض» لصفوف أو شبكة أو بطاقات وغيرها.', 'و«مساحتي» تعرض كل شي في صفحة وحدة. ابحث باللي داخلها، وخلّ شكلها مثل ما تحب.'] },
   { id: 'archive',
     en: ['Archive, don’t delete', 'Done with something? Archive it: it leaves My space but keeps everything, and Restore brings it back.', 'Finished with something? Archive it. It keeps everything, and comes back with one tap.'],
     ar: ['أرشف بدل أن تحذف', 'انتهيت من شيء؟ أرشفه: يختفي من «مساحتي» ويحتفظ بكل شيء، و«استعادة» تعيده.', 'خلصت من شي؟ أرشفه. يحتفظ بكل شي، ويرجع بلمسة.'] },

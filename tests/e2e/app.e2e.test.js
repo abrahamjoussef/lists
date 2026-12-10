@@ -60,19 +60,20 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareSheet .icon-btn');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen: a short intro and twelve short features, notebooks, budgets, split costs, reminders, photos and My space among them', async () => {
+test('WEL-01 welcome screen: a short intro and thirteen short features, notebooks, budgets, split costs, the weight tracker, reminders, photos and My space among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
-  assert.equal(await p.locator('#auth .feature').count(), 12);
-  assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*who owes whom/);
+  assert.equal(await p.locator('#auth .feature').count(), 13);
+  assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*who owes whom[\s\S]*Weight tracker[\s\S]*how much is left to your goal/);
+  assert.equal(await p.locator('#auth .feature svg.ic-scale').count(), 1);
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Due dates & reminders[\s\S]*Photos/);
   assert.match(await text(p, '#auth .features'), /2 kg rice[\s\S]*recipe[\s\S]*template/);
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
-  assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets and split costs you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=110$/);
+  assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=111$/);
   await close(p);
 });
 
@@ -1125,21 +1126,21 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   await p.locator('.help-msg.bot').last().filter({ hasText: /Add photo/ }).waitFor();
   await close(p);
 });
-test('SITE-01 the website: menu, the four tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
+test('SITE-01 the website: menu, the five tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
   const p = await phone(browser, { lang: 'en' });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
-  assert.equal(await p.locator('#features .tool').count(), 4);
-  assert.match(await text(p, '#features'), /ONE APP, FOUR TOOLS[\s\S]*Split costs[\s\S]*who pays whom/i);
-  assert.equal(await p.locator('.show .row').count(), 9);
-  assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom/);
+  assert.equal(await p.locator('#features .tool').count(), 5);
+  assert.match(await text(p, '#features'), /ONE APP, FIVE TOOLS[\s\S]*Split costs[\s\S]*who pays whom[\s\S]*Weight tracker[\s\S]*in kg or lb/i);
+  assert.equal(await p.locator('.show .row').count(), 10);
+  assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom[\s\S]*Watch your progress, weigh-in by weigh-in/);
   assert.match(await text(p, '.show'), /Nothing slips through[\s\S]*Show exactly which one/);
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 26);
-  assert.match(await text(p, '#faq'), /How do we split costs and see who owes whom\?[\s\S]*What happens when we’ve paid each other back\?/);
+  assert.equal(await p.locator('#faq details').count(), 28);
+  assert.match(await text(p, '#faq'), /How do we split costs and see who owes whom\?[\s\S]*What happens when we’ve paid each other back\?[\s\S]*How do I keep track of my weight\?[\s\S]*Who sees my weight\?/);
   // v101-v102: My space's six layouts and the colour previews with light or dark
   assert.match(await text(p, '#faq'), /Can I change how My space looks\?/);
   assert.match(await text(p, '.show'), /Six layouts/);
@@ -1153,7 +1154,7 @@ test('SITE-01 the website: menu, the four tools, feature rows with app screens, 
   await p.click('#lang');
   assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
   assert.match(await p.getAttribute('.hero-art .front img', 'src'), /shots\/ar\/items\.jpg$/);
-  assert.match(await text(p, '#features h2'), /قوائم ودفاتر وميزانيات وتقسيم مصاريف/);
+  assert.match(await text(p, '#features h2'), /قوائم ودفاتر وميزانيات وتقسيم مصاريف ومتابعة للوزن/);
   await close(p);
 });
 
