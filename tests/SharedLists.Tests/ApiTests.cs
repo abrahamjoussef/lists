@@ -723,4 +723,45 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "trip", name = "Trip", type = "budget" })));
         Assert.Equal("invalid-argument", await Code(await Act(a, "template.save", new { owner = a.Uid, list = "trip", id = "t1", name = "T" })));
     }
+
+    [Fact]
+    public async Task Weight_trackers_keep_dated_weigh_ins_and_stay_weight_trackers()
+    {
+        var a = await Register(); var b = await Register();
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "w", name = "My weight", type = "weight", emoji = "scale", unit = "kg", start = 92.04, goal = 80 }));
+        var list = (await Read(a, $"ulists/{a.Uid}/lists/w"))!;
+        Assert.Equal("weight", (string)list["type"]!); Assert.Equal("kg", (string)list["unit"]!);
+        Assert.Equal(92.0, (double)list["start"]!); Assert.Equal(80.0, (double)list["goal"]!); Assert.Equal("scale", (string)list["emoji"]!);
+        // a goal is optional; an odd unit falls back to kg; weights must make sense
+        await Ok(Act(a, "list.create", new { id = "w2", name = "Second", type = "weight", unit = "stone", start = 70, goal = (double?)null }));
+        var w2 = (await Read(a, $"ulists/{a.Uid}/lists/w2"))!;
+        Assert.Equal("kg", (string)w2["unit"]!); Assert.Null(w2["goal"]);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", new { id = "w3", name = "Third", type = "weight", start = 0 })));
+
+        await Ok(Act(a, "weighin.add", new { owner = a.Uid, list = "w", id = "x1", weight = 90.55, day = "2026-12-01", note = "after the holiday" }));
+        var x1 = (await Read(a, $"ulists/{a.Uid}/lists/w/items/x1"))!;
+        Assert.Equal(90.6, (double)x1["weight"]!); Assert.Equal("2026-12-01", (string)x1["day"]!); Assert.Equal("after the holiday", (string)x1["name"]!);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "weighin.add", new { owner = a.Uid, list = "w", id = "x2", weight = 5000, day = "2026-12-02" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "weighin.add", new { owner = a.Uid, list = "w", id = "x2", weight = 80, day = "yesterday" })));
+        await Ok(Act(a, "weighin.update", new { owner = a.Uid, list = "w", id = "x1", weight = 89.9, day = "2026-12-02", note = "" }));
+        x1 = (await Read(a, $"ulists/{a.Uid}/lists/w/items/x1"))!;
+        Assert.Equal(89.9, (double)x1["weight"]!); Assert.Equal("2026-12-02", (string)x1["day"]!); Assert.Equal("", (string)x1["name"]!);
+
+        // shared view only: can read, can't write down a weigh-in
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "view", list = "w" }));
+        Assert.Equal("permission-denied", await Code(await Act(b, "weighin.add", new { owner = a.Uid, list = "w", id = "x3", weight = 80, day = "2026-12-03" })));
+        // weigh-ins only go to weight trackers, budget amounts only to budgets
+        await Ok(Act(a, "list.create", new { id = "shop", name = "Shop", type = "shopping" }));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "weighin.add", new { owner = a.Uid, list = "shop", id = "x4", weight = 80, day = "2026-12-03" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "entry.add", new { owner = a.Uid, list = "w", id = "x5", name = "X", amount = 1 })));
+        // a weight tracker stays a weight tracker
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "w", name = "My weight", type = "shopping" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "template.save", new { owner = a.Uid, list = "w", id = "t1", name = "T" })));
+        await Ok(Act(a, "list.update", new { id = "w", name = "My weight", type = "weight", unit = "lb", start = 200, goal = 180 }));
+        Assert.Equal("lb", (string)(await Read(a, $"ulists/{a.Uid}/lists/w"))!["unit"]!);
+        // deleting a weigh-in works like any item
+        await Ok(Act(a, "items.remove", new { owner = a.Uid, list = "w", ids = new[] { "x1" } }));
+        Assert.Null(await Read(a, $"ulists/{a.Uid}/lists/w/items/x1"));
+    }
 }

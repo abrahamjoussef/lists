@@ -72,7 +72,7 @@ test('WEL-01 welcome screen: a short intro and twelve short features, notebooks,
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets and split costs you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=108$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=109$/);
   await close(p);
 });
 
@@ -308,12 +308,12 @@ test('HIST-01 ticked items show in History and can be added again', async () => 
 });
 
 // ---- + New menu ----
-test('NEW-01 one + New button offers a list, a notebook, a budget or split costs', async () => {
+test('NEW-01 one + New button offers a list, a notebook, a budget, split costs or a weight tracker', async () => {
   const p = await person('Yara Mansour');
   await openNew(p);
   await p.locator('#newSheet').waitFor();
-  assert.equal(await p.locator('#newSheet .new-opt').count(), 4);
-  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/);
+  assert.equal(await p.locator('#newSheet .new-opt').count(), 5);
+  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/);
   await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
   await close(p);
 });
@@ -1353,7 +1353,7 @@ test('SPLIT-02 split costs everywhere on My space: the subtitle, its own section
   await newSplit(p, 'Trip to Abha');
   await spend(p, 'Hotel', '600');
   await p.click('#homeBtn'); await p.locator('body.home').waitFor();
-  assert.equal(await text(p, '.home-sub'), 'Your lists, notebooks, budgets and split costs');
+  assert.equal(await text(p, '.home-sub'), 'Your lists, notebooks, budgets and more');
   assert.match(await p.locator('.home-filter .chip[data-filter="split"]').innerText(), /Split costs\s*1/);
   const kinds = async () => p.locator('.home-label').evaluateAll(ls => ls.map(l => [...l.classList].find(c => c.startsWith('k-'))));
   // every layout shows a Split costs section after Budgets, with its own teal dot
@@ -1414,7 +1414,7 @@ test('SPLIT-04 Arabic: My space names split costs, and help has its own Split co
   const p = await person('ليلى سعد', { lang: 'ar' });
   await newSplit(p, 'رحلة أبها');
   await p.click('#homeBtn'); await p.locator('body.home').waitFor();
-  assert.equal(await text(p, '.home-sub'), 'قوائمك ودفاترك وميزانياتك وتقسيم مصاريفك');
+  assert.equal(await text(p, '.home-sub'), 'قوائمك ودفاترك وميزانياتك والمزيد');
   assert.match(await text(p, '.home-label.k-split'), /تقسيم المصاريف/);
   await p.click('#helpBtn');
   await p.locator('.help-area-h[data-area="split"]').waitFor();
@@ -1681,4 +1681,74 @@ test('PHOTO-02 a note can have photos: they show in the note and on its card', a
   await p.click('#nBack');
   await p.locator('.note-card', { hasText: 'Roses' }).locator('.nc-photos img').nth(1).waitFor();
   await close(p);
+});
+
+// ---- weight tracker (v109) ----
+async function newWeight(p, name, { unit = 'kg', start = '', goal = '' } = {}){
+  await openNew(p); await p.click('#newWeightBtn');
+  assert.equal(await p.locator('#lLimit, .type-pick').count(), 0);
+  await p.fill('#lName', name); await p.click(`.unit-pick .chip[data-unit="${unit}"]`);
+  if (start) await p.fill('#lStart', start); if (goal) await p.fill('#lGoal', goal);
+  await p.click('#lSave'); await p.locator('#weightCard').waitFor();
+}
+async function weighIn(p, text){ await p.fill('#addInput', text); await p.press('#addInput', 'Enter'); await sleep(200); }
+test('WEIGHT-01 weight tracker: weigh-ins, progress to the goal, chart, edit the date', async () => {
+  const p = await person('Hala Saeed');
+  await newWeight(p, 'My weight', { start: '92', goal: '82' });
+  await p.locator('#main .empty', { hasText: 'No weigh-ins yet' }).waitFor();
+  assert.equal(await p.locator('#mTick:visible, #mHist:visible, #addAmount:visible').count(), 0);
+  // "90.5" alone, then one with a note; a word without a number is refused
+  await weighIn(p, '90.5');
+  await p.locator('#wCurrent', { hasText: '90.5 kg' }).waitFor();
+  await p.locator('#wChartSoon, .w-soon').first().waitFor();
+  await weighIn(p, '89.7 after the gym');
+  await p.locator('#wChange.good', { hasText: '↓ 0.8 kg since last time' }).waitFor();
+  assert.match(await text(p, '#wSoFar'), /↓ 2.3 kg/);
+  assert.match(await text(p, '#wGoalStat'), /To go\s*7.7 kg/i);
+  assert.match(await text(p, '#wPct'), /23% of the way/);
+  assert.match(await text(p, '#wCheer'), /2.3 kg lost so far/);
+  await p.locator('#weightChart svg .w-goal').waitFor({ state: 'attached' });
+  assert.equal(await p.locator('#weightChart .w-dot').count(), 2);
+  await weighIn(p, 'feeling good');
+  await p.locator('#status', { hasText: 'enter a weight as a number' }).waitFor();
+  assert.equal(await p.locator('#main .weigh-in').count(), 2);
+  // newest first, with its note; tap to change the weight and the date
+  const first = p.locator('#main .weigh-in').first();
+  assert.match(await first.innerText(), /after the gym/);
+  await first.locator('.body').click();
+  await p.locator('#eDayBox:not(.hidden)').waitFor();
+  assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #eDueBox:visible').count(), 0);
+  await p.fill('#eAmount', '81.9'); await p.fill('#eDay', '2026-12-01'); await p.click('#eSave');
+  // 81.9 is now dated 1 Dec, older than today's 90.5
+  await p.locator('#wCurrent', { hasText: '90.5 kg' }).waitFor();
+  await p.locator('#wChange.away', { hasText: '↑ 8.6 kg' }).waitFor();
+  // move the 90.5 weigh-in to an earlier day: 81.9 becomes the latest
+  await p.locator('#main .weigh-in').first().locator('.body').click();
+  await p.fill('#eDay', '2026-11-25'); await p.click('#eSave');
+  await p.locator('#wCheer', { hasText: 'You reached your goal' }).waitFor();
+  assert.match(await text(p, '#summary'), /goal reached/);
+  // it survives a reload (saved by the server) and shows on My space under its own filter
+  await p.reload(); await switchList(p, 'My weight');
+  await p.locator('#wCurrent', { hasText: '81.9 kg' }).waitFor({ timeout: 15000 });
+  await p.click('#homeBtn');
+  await p.locator('.home-filter .chip[data-filter="weight"]').waitFor();
+  await p.locator('.home-row', { hasText: 'My weight' }).filter({ hasText: /81.9 kg/ }).first().waitFor({ timeout: 15000 });
+  await close(p);
+});
+test('WEIGHT-02 weight tracker in Arabic, in lb, gaining, shared view only', async () => {
+  const p = await person('Omar Ali', { lang: 'ar' }), v = await person('Sara Ali', { list: 'Groceries' });
+  await newWeight(p, 'وزني', { unit: 'lb', start: '150' });
+  // no goal yet: the owner can set one from the card
+  await p.locator('#setGoalBtn').waitFor();
+  await weighIn(p, '١٥٢٫٤');
+  await p.locator('#wCurrent', { hasText: '152.4 رطل' }).waitFor();
+  await p.click('#setGoalBtn'); await p.fill('#lGoal', '160'); await p.click('#lSave');
+  // gaining toward 160: up is good news
+  await p.locator('#wChange.good', { hasText: '↑' }).waitFor();
+  await p.locator('#wPct', { hasText: '24%' }).waitFor();
+  await share(p, v.email, { role: 'view' }); await closeShare(p);
+  await v.reload(); await openShared(v, 'Omar', 'وزني');
+  await v.locator('#wCurrent', { hasText: '152.4 lb' }).waitFor({ timeout: 15000 });
+  assert.equal(await v.locator('#addbar:visible').count(), 0);
+  await close(p, v);
 });

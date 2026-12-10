@@ -504,3 +504,45 @@ describe('budgets: amounts, totals and what is left', () => {
     assert.equal(fmtAmount(-5, 'en'), '-5');
   });
 });
+
+// ---- weight tracker (v109) ----
+import { parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns } from "../scripts/list-logic.js";
+test('weight: typed weights and weigh-ins', () => {
+  assert.equal(parseWeight('82.4'), 82.4);
+  assert.equal(parseWeight('82,45'), 82.5);
+  assert.equal(parseWeight('٨٢٫٤'), 82.4);
+  assert.equal(parseWeight('0.5'), null);
+  assert.equal(parseWeight('2000'), null);
+  assert.equal(parseWeight('abc'), null);
+  assert.deepEqual(splitWeighIn('82.4'), { weight: 82.4, note: '' });
+  assert.deepEqual(splitWeighIn('82.4 after the gym'), { weight: 82.4, note: 'after the gym' });
+  assert.deepEqual(splitWeighIn('بعد الإجازة ٨٠'), { weight: 80, note: 'بعد الإجازة' });
+  assert.equal(splitWeighIn('feeling good'), null);
+  assert.equal(splitWeighIn(''), null);
+});
+test('weight: summary when losing toward a goal', () => {
+  const ws = [{ id: 'b', weight: 90, day: '2026-12-03' }, { id: 'a', weight: 91.2, day: '2026-12-01' }, { id: 'c', weight: 89.4, day: '2026-12-08' }];
+  assert.deepEqual(sortWeighIns(ws).map(w => w.id), ['a', 'b', 'c']);
+  const S = weightSummary(ws, 92, 82);
+  assert.equal(S.current, 89.4); assert.equal(S.change, -0.6); assert.equal(S.total, -2.6);
+  assert.equal(S.moved, 2.6); assert.equal(S.toGo, 7.4); assert.equal(S.pct, 26); assert.equal(S.reached, false); assert.equal(S.lose, true);
+  assert.equal(weightGood(S.change, S.lose), true);
+  assert.equal(weightGood(0.4, true), false);
+  assert.equal(weightGood(0, true), null);
+});
+test('weight: gaining, goal reached, no goal, no start', () => {
+  const up = weightSummary([{ weight: 61, day: '2026-12-01' }, { weight: 63.5, day: '2026-12-09' }], 60, 63);
+  assert.equal(up.lose, false); assert.equal(up.reached, true); assert.equal(up.pct, 100); assert.equal(up.toGo, 0); assert.equal(up.moved, 3.5);
+  const noGoal = weightSummary([{ weight: 80, day: '2026-12-01' }, { weight: 79, day: '2026-12-02' }], null, null);
+  assert.equal(noGoal.start, 80); assert.equal(noGoal.pct, null); assert.equal(noGoal.toGo, null); assert.equal(noGoal.change, -1);
+  const one = weightSummary([{ weight: 88, day: '2026-12-01' }], 90, 80);
+  assert.equal(one.change, -2); assert.equal(one.pct, 20);
+  const none = weightSummary([], 90, 80);
+  assert.equal(none.count, 0); assert.equal(none.current, 90); assert.equal(none.change, null);
+  // moving away from the goal never shows below 0%
+  assert.equal(weightSummary([{ weight: 93, day: '2026-12-01' }], 90, 80).pct, 0);
+});
+test('weight: formatting', () => {
+  assert.equal(fmtWeight(82.4, 'en', 'kg'), '82.4 kg');
+  assert.equal(fmtWeight(82, 'en'), '82');
+});

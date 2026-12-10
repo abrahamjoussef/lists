@@ -23,15 +23,17 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 /// </summary>
 public static partial class Actions
 {
-    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split"];
-    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝"];
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale"];
 
     // budgets: entries of a name and an amount, added up against an optional limit (pocket money, monthly spending)
     public const double AmountMax = 1_000_000_000;
     // checklists, notebooks and budgets keep different records, so a list never changes from one kind to another
-    static string KindOf(string? type) => type is "notes" or "budget" or "split" ? type : "list";
+    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" ? type : "list";
     /// <summary>Lists whose entries are amounts: budgets, and split costs (what each person paid, shared equally).</summary>
     public static bool IsMoneyType(string? type) => type is "budget" or "split";
+    /// <summary>A weight tracker's weights: kg or lb, from 1 to 1500, kept to 1 decimal place.</summary>
+    public const double WeightMin = 1, WeightMax = 1500;
 
     // notes: every save is kept as a version; saves by the same person close together share one version
     public const int NoteTitleMax = 120, NoteBodyMax = 20000, NoteVersionsKept = 50, ActivityKept = 100;
@@ -307,6 +309,39 @@ public static partial class Actions
             return new { closed = entries.Count, total = Math.Round(total, 2) };
         },
 
+        // ---- weight tracker (lists of type "weight"): items/{id} with a weight, the day it was weighed and a short note ----
+        // the note is kept as the item's name, so search and notifications treat it like any item
+        ["weighin.add"] = async a =>
+        {
+            var b = await a.WeightBase();
+            var id = a.Id("id");
+            var weight = a.Weight("weight");
+            var day = a.Day();
+            var note = a.Text("note", 120);
+            if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
+            await a.Set(b + "items/" + id, new JsonObject
+            {
+                ["name"] = note, ["weight"] = weight, ["day"] = day, ["qty"] = 1, ["cat"] = "other",
+                ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = Now(),
+            });
+            var unit = (string?)(await a.Get(a.ListDocPath()))?["unit"] == "lb" ? "lb" : "kg";
+            await TellItem(a, "added", id, $"{weight.ToString(System.Globalization.CultureInfo.InvariantCulture)} {unit}");
+            return null;
+        },
+        ["weighin.update"] = async a =>
+        {
+            var b = await a.WeightBase();
+            var path = b + "items/" + a.Id("id");
+            var patch = new JsonObject();
+            if (a.Has("weight")) patch["weight"] = a.Weight("weight");
+            if (a.Has("day")) patch["day"] = a.Day();
+            if (a.Has("note")) patch["name"] = a.Text("note", 120);
+            if (patch.Count == 0) throw new ActionError("invalid-argument");
+            if (await a.Get(path) is null) throw new ActionError("not-found", 404);
+            await a.Merge(path, patch);
+            return null;
+        },
+
         // ---- lists (only their owner creates, changes or deletes them) ----
         ["list.create"] = async a =>
         {
@@ -345,7 +380,7 @@ public static partial class Actions
             var name = a.Text("name", 40, required: true);
             var l = await a.Get(a.ListDocPath());
             var type = (string?)l?["type"] ?? "shopping";
-            if (type is "notes" or "budget" or "split") throw new ActionError("invalid-argument");
+            if (type is "notes" or "budget" or "split" or "weight") throw new ActionError("invalid-argument");
             var items = new JsonArray();
             foreach (var (_, d) in (await a.Store.ListAsync(b + "items")).OrderBy(x => (double?)x.Data["createdAt"] ?? 0).Take(TemplateItemsMax))
             {
@@ -879,6 +914,13 @@ public static partial class Actions
             // a budget can have a limit to spend (none: it just adds up) and a currency shown after amounts
             // split costs: a currency, no limit
             if (type == "split") fields["currency"] = Text("currency", 6);
+            // a weight tracker: kg or lb, the starting weight and an optional goal
+            if (type == "weight")
+            {
+                fields["unit"] = args["unit"] is JsonValue uv && uv.TryGetValue<string>(out var u) && u == "lb" ? "lb" : "kg";
+                fields["start"] = args["start"] is null ? null : Weight("start");
+                fields["goal"] = args["goal"] is null ? null : Weight("goal");
+            }
             if (type == "budget")
             {
                 double? limit = args["limit"] is null ? null : Amount("limit");
@@ -893,6 +935,17 @@ public static partial class Actions
             args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) && Math.Abs(d) <= AmountMax
                 ? Math.Round(d, 2, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
         public string ListDocPath() => $"ulists/{Id("owner")}/lists/{Id("list")}";
+        /// <summary>A weight (kg or lb): more than 1 and up to 1500, kept to 1 decimal place.</summary>
+        public double Weight(string k) =>
+            args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) && d >= WeightMin && d <= WeightMax
+                ? Math.Round(d, 1, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
+        /// <summary>Like ListBase(edit: true), for a list that must be a weight tracker.</summary>
+        public async Task<string> WeightBase()
+        {
+            var b = await ListBase(edit: true);
+            if ((string?)(await Get(ListDocPath()))?["type"] != "weight") throw new ActionError("invalid-argument");
+            return b;
+        }
         /// <summary>Like ListBase(edit: true), for a list that must be a budget.</summary>
         public async Task<string> BudgetBase()
         {

@@ -188,6 +188,7 @@ public static class Admin
                     notebooks = o.Sum(x => x.Notebooks), notes = o.Sum(x => x.Notes),
                     budgets = o.Sum(x => x.Budgets), amounts = o.Sum(x => x.Amounts),
                     splits = o.Sum(x => x.Splits), splitAmounts = o.Sum(x => x.SplitAmounts),
+                    weights = o.Sum(x => x.Weights), weighIns = o.Sum(x => x.WeighIns),
                 },
                 // what people use of the features added since v94 (all counted on things that still exist)
                 features = new
@@ -250,7 +251,7 @@ public static class Admin
                 "seen" => match.OrderByDescending(a => Seen(a.Uid) ?? DateTime.MinValue),
                 "name" => match.OrderBy(a => a.DisplayName == "" ? a.Email : a.DisplayName, StringComparer.CurrentCultureIgnoreCase),
                 "changes" => match.OrderByDescending(a => Changes(a.Uid)).ThenByDescending(a => Seen(a.Uid) ?? DateTime.MinValue),
-                "content" => match.OrderByDescending(a => Of(a.Uid).Lists + Of(a.Uid).Notebooks + Of(a.Uid).Budgets + Of(a.Uid).Splits).ThenByDescending(a => a.CreatedAt),
+                "content" => match.OrderByDescending(a => Of(a.Uid).Lists + Of(a.Uid).Notebooks + Of(a.Uid).Budgets + Of(a.Uid).Splits + Of(a.Uid).Weights).ThenByDescending(a => a.CreatedAt),
                 _ => match.OrderByDescending(a => a.CreatedAt),
             };
             var list = match.ToList();
@@ -271,7 +272,7 @@ public static class Admin
                         admin = admins.Is(a.Email), me = a.Uid == me,
                         lists = o.Lists, notebooks = o.Notebooks, budgets = o.Budgets, notes = o.Notes, items = o.Items, amounts = o.Amounts,
                         people = o.People, shares = o.Shares, shared = o.Shared, invites = o.Invites,
-                        splits = o.Splits, splitAmounts = o.SplitAmounts, archived = o.Archived, photos = o.Photos,
+                        splits = o.Splits, splitAmounts = o.SplitAmounts, weights = o.Weights, weighIns = o.WeighIns, archived = o.Archived, photos = o.Photos,
                         due = o.Due, overdue = o.Overdue, assigned = o.Assigned, repeating = o.Repeating,
                         templates = o.Templates, pushDevices = o.PushDevices,
                     };
@@ -491,7 +492,7 @@ public static class Admin
     sealed class Owner
     {
         public int Lists, Notebooks, Budgets, Notes, Items, ItemsDone, Amounts, People, Shares, Shared, Invites;
-        public int Splits, SplitAmounts, Archived, ArchivedLists, ArchivedNotebooks, ArchivedBudgets;
+        public int Splits, SplitAmounts, Weights, WeighIns, Archived, ArchivedLists, ArchivedNotebooks, ArchivedBudgets;
         public int Photos, Due, Overdue, Assigned, Repeating, WithUnit, Templates, PushDevices;
     }
 
@@ -549,7 +550,7 @@ public static class Admin
                 var owner = DocPath.Split(path)[1]; var id = DocPath.Id(path);
                 if (id == "main") mainRecord.Add(owner);
                 if (!uids.Contains(owner) || True(data["deleted"])) continue;
-                var kind = kinds[owner + "/" + id] = (string?)data["type"] switch { "notes" => "notes", "budget" => "budget", "split" => "split", _ => "list" };
+                var kind = kinds[owner + "/" + id] = (string?)data["type"] switch { "notes" => "notes", "budget" => "budget", "split" => "split", "weight" => "weight", _ => "list" };
                 if (True(data["archived"]))
                 {
                     var o = O(owner); o.Archived++;
@@ -565,7 +566,7 @@ public static class Admin
             foreach (var (key, kind) in kinds)
             {
                 var o = O(key[..key.IndexOf('/')]);
-                if (kind == "notes") o.Notebooks++; else if (kind == "budget") o.Budgets++; else if (kind == "split") o.Splits++; else o.Lists++;
+                if (kind == "notes") o.Notebooks++; else if (kind == "budget") o.Budgets++; else if (kind == "split") o.Splits++; else if (kind == "weight") o.Weights++; else o.Lists++;
             }
 
             // items, budget amounts and notes, only on lists that still exist (leftovers of deleted lists aren't counted)
@@ -583,6 +584,7 @@ public static class Admin
                 if (data["photo"] is JsonObject) o.Photos++;
                 if (kind == "budget") { o.Amounts++; continue; }
                 if (kind == "split") { o.SplitAmounts++; continue; }
+                if (kind == "weight") { o.WeighIns++; continue; }
                 o.Items++;
                 bool done = True(data["done"]);
                 if (done) o.ItemsDone++;
