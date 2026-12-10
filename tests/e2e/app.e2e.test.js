@@ -1414,7 +1414,7 @@ test('SPLIT-04 Arabic: My space names split costs, and help has its own Split co
   const p = await person('ليلى سعد', { lang: 'ar' });
   await newSplit(p, 'رحلة أبها');
   await p.click('#homeBtn'); await p.locator('body.home').waitFor();
-  assert.equal(await text(p, '.home-sub'), 'قوائمك ودفاترك وميزانياتك وتقسيم مصاريفك');
+  assert.equal(await text(p, '.home-sub'), 'قوائمك ودفاترك وميزانياتك والمزيد');
   assert.match(await text(p, '.home-label.k-split'), /تقسيم المصاريف/);
   await p.click('#helpBtn');
   await p.locator('.help-area-h[data-area="split"]').waitFor();
