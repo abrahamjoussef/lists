@@ -91,7 +91,7 @@ cd server && dotnet run           # http://localhost:5xxx, in-memory data (no co
 |---|---|
 | Resource group | `rg-sharedlists` (Sweden Central) |
 | App Service plan | `plan-sharedlists`, F1 (free), Linux |
-| Web app | `SharedLists` (.NET 10, HTTPS only, system-assigned identity) |
+| Web app | `tickwise` (live) and `SharedLists` (forwards to tickwise); .NET 10, HTTPS only, system-assigned identity |
 | SQL server | `sharedlists-sql` (Microsoft Entra sign-in only) |
 | Database | `sharedlists`, serverless free offer, pauses (doesn't bill) when the monthly free amount is used |
 
@@ -101,7 +101,7 @@ Deploy:
 
 ```bash
 dotnet publish server -c Release -o publish && (cd publish && zip -qr ../app.zip .)
-az webapp deploy -g rg-sharedlists -n SharedLists --src-path app.zip --type zip
+az webapp deploy -g rg-sharedlists -n tickwise --src-path app.zip --type zip
 ```
 
 Database jobs (`az login` first; your IP must be allowed in the SQL server firewall):
