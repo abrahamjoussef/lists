@@ -1736,7 +1736,7 @@ test('WEIGHT-01 weight tracker: weigh-ins, progress to the goal, chart, edit the
   await close(p);
 });
 test('WEIGHT-02 weight tracker in Arabic, in lb, gaining, shared view only', async () => {
-  const p = await person('Omar Ali', { lang: 'ar' }), v = await person('Sara Ali');
+  const p = await person('Omar Ali', { lang: 'ar' }), v = await person('Sara Ali', { list: 'Groceries' });
   await newWeight(p, 'وزني', { unit: 'lb', start: '150' });
   // no goal yet: the owner can set one from the card
   await p.locator('#setGoalBtn').waitFor();
