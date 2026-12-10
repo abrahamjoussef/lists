@@ -22,7 +22,7 @@ const AREAS = [
   ['notes',  '📓', ['notebook','versions']],
   ['budget', '💰', ['budget','budget-pace','budget-extras','budget-month']],
   ['split',  '🤝', ['split','split-paid','split-settle']],
-  ['weight', '⚖️', ['weight','weight-goal']],
+  ['weight', '📉', ['weight','weight-goal']],
   ['share',  '👥', ['share','access','their-lists']],
   ['notif',  '🔔', ['notifications','push']],
   ['app',    '⚙️', ['install','language','theme','account','free','slow']],

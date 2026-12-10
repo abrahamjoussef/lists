@@ -1190,7 +1190,7 @@ function renderWeight(){
   main.appendChild(weightCard(W, l, ro));
   if (W.count) main.appendChild(weightChart(W, l));
   const shown = (itemQuery ? W.weighIns.filter(itemMatches) : W.weighIns);
-  if (!W.count){ const e=el('div','empty'); e.innerHTML='<b>⚖️</b>'; e.appendChild(document.createTextNode(t(ro?'wEmptyRo':'wEmpty'))); main.appendChild(e); return; }
+  if (!W.count){ const e=el('div','empty'); e.innerHTML='<b>📉</b>'; e.appendChild(document.createTextNode(t(ro?'wEmptyRo':'wEmpty'))); main.appendChild(e); return; }
   const sec=el('section','weigh-list'); sec.appendChild(el('h4','w-h',t('wHistory')+' · '+W.count));
   // newest first, each with the change from the one before it
   const prevOf=new Map(); W.weighIns.forEach((w,i)=>prevOf.set(w.id, i ? W.weighIns[i-1].weight : null));
@@ -2539,7 +2539,7 @@ function renderLists(){
 }
 
 // ---- create / rename / delete a list ----
-const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','⚖️'];
+const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','📉'];
 let listSheet=null;
 let templates=[];   // my saved list templates [{id, name, emoji, type, n}]
 // keep a list's items as a template (same name: the template is replaced)
@@ -2570,7 +2570,7 @@ function openNewMenu(){
   const wrap=el('div','sheet new-sheet'); wrap.id='newSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeNewMenu(); };
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','newSheetTitle');
   const h=el('h3',null,t('newWhat')); h.id='newSheetTitle'; box.appendChild(h);
-  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', '⚖️', 'newKindWeight', 'newKindWeightDesc']]){
+  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', '📉', 'newKindWeight', 'newKindWeightDesc']]){
     const b=el('button','new-opt'); b.type='button'; b.id=id;
     const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
     b.append(el('span','no-ic',icon), tx, el('span','chev','›'));

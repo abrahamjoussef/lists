@@ -97,7 +97,7 @@ export const TYPES = {
   // split costs: what each person paid, shared equally, and who pays whom to even it out (see app.js "split costs")
   split: { e:'🤝', icon:'🤝', qty:false, budget:true, split:true, cats:null, kw:null, sug:{en:[],ar:[]} },
   // weight tracker: dated weigh-ins against a starting weight and an optional goal (see app.js "weight tracker")
-  weight: { e:'⚖️', icon:'⚖️', qty:false, weight:true, cats:[ {id:'other', e:'⚖️'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
+  weight: { e:'📉', icon:'📉', qty:false, weight:true, cats:[ {id:'other', e:'📉'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
 };
 // split costs use the budget's spending categories and the words that guess them
 TYPES.split.cats = TYPES.budget.cats; TYPES.split.kw = TYPES.budget.kw;
