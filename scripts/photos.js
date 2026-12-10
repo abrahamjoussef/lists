@@ -1,7 +1,7 @@
 // Photos on items and notes. A picture from the camera or gallery is made small here (longest side 1280 px,
 // JPEG, about 150 KB) with a 160 px thumbnail, then sent with the photo.add action (server/Actions/Actions.cs).
 // Lists show the thumbnail kept on the item or note; the full photo comes from GET /api/photo when it is opened.
-import { token } from './account.js?v=110';
+import { token } from './account.js?v=111';
 
 const BIG = 1280, SMALL = 160, BIG_MAX = 300_000, SMALL_MAX = 16_000;
 

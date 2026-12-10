@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, BASE, phone, register, openShared, switchList, sleep } from '../demo-video/app-harness.js';
+import { chromium, BASE, phone, register, openShared, switchList, sleep, seedWeighIns } from '../demo-video/app-harness.js';
 import { PEOPLE, CONTENT } from '../demo-video/video-script.js';
 import { makePhoto } from '../demo-video/demo-photos.js';
 
@@ -190,6 +190,25 @@ await sara.fill('#addInput', ''); await sara.fill('#addAmount', ''); await sara.
 await sara.evaluate(() => document.activeElement.blur()); await sleep(300);
 await sara.locator('#budgetPaid').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(600);
 await shot(sara, 'budget-paid');
+await sara.evaluate(() => window.scrollTo(0, 0));
+
+// a weight tracker: the new-tracker form (lose weight, kg, start and goal), then six weeks of weigh-ins
+await sara.click('#newBtn'); await sara.click('#newWeightBtn');
+await sara.click('.aim-pick .chip[data-aim="lose"]'); await sara.click('.unit-pick .chip[data-unit="kg"]');
+await sara.fill('#lName', C.weight); await sara.fill('#lStart', C.weightStart); await sara.fill('#lGoal', C.weightGoal);
+await sara.fill('#lDesc', C.weightDesc);
+await sara.evaluate(() => document.activeElement.blur());
+await shot(sara, 'newweight');
+await sara.click('#lSave'); await sara.locator('#weightCard').waitFor();
+await seedWeighIns(sara, C.weighIns);
+await sara.locator('#main .weigh-in').nth(C.weighIns.length - 1).waitFor({ timeout: 15000 });
+await sara.fill('#addInput', C.weighToday); await sara.press('#addInput', 'Enter');
+await sara.locator('#main .weigh-in').nth(C.weighIns.length).waitFor(); await sleep(4600);   // the short message fades first
+await sara.evaluate(() => document.activeElement.blur());
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(400);
+await shot(sara, 'weight-top');
+await sara.locator('#weightCard').evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 128)); await sleep(800);
+await shot(sara, 'weight');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
 // My space (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made

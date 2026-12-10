@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chromium, BASE, offlineAssets, phone, register, openShared, sleep } from './app-harness.js';
+import { chromium, BASE, offlineAssets, phone, register, openShared, sleep, seedWeighIns } from './app-harness.js';
 import { STEPS, PEOPLE, CONTENT, BRAND, STEP_OF } from './video-script.js';
 import { makePhoto } from './demo-photos.js';
 
@@ -248,6 +248,24 @@ for (const [it, by] of C.splitRows){
 await frame().evaluate(() => document.activeElement && document.activeElement.blur());
 await sleep(600);
 await frame().evaluate(() => { const c = document.querySelector('#budgetPaid'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
+await hold(said, 400);
+
+// 8c a weight tracker: lose weight toward a goal; the weeks before are filled in, today's weight is typed
+said = await step('weight');
+await tap(app.locator('#newBtn'), { wait: 600 });
+await tap(app.locator('#newWeightBtn'), { wait: 500 });
+await tap(app.locator('.aim-pick .chip[data-aim="lose"]'), { wait: 300 });
+await type(app.locator('#lName'), C.weight, 50);
+await tap(app.locator('.unit-pick .chip[data-unit="kg"]'), { wait: 300 });
+await app.locator('#lStart').fill(C.weightStart); await sleep(300); await app.locator('#lGoal').fill(C.weightGoal); await sleep(500);
+await tap(app.locator('#lSave'), { wait: 600 });
+await app.locator('#weightCard').waitFor();
+await seedWeighIns(frame(), C.weighIns);
+await app.locator('#main .weigh-in').nth(C.weighIns.length - 1).waitFor({ timeout: 15000 }); await sleep(600);
+await tap(add, { wait: 200 });
+await type(add, C.weighToday, 120); await sleep(300); await add.press('Enter'); await sleep(1200);
+await frame().evaluate(() => document.activeElement && document.activeElement.blur());
+await frame().evaluate(() => { const c = document.querySelector('#weightChart'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
 await hold(said, 400);
 
 // 9 My space: everything on one page, then a search that finds an item inside a list
