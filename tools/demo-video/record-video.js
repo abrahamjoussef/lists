@@ -219,7 +219,10 @@ await app.locator('#addAmount:not(.hidden)').waitFor();
 for (const it of C.spend){ await type(add, it, 45); await add.press('Enter'); await sleep(700); }
 await frame().evaluate(() => document.activeElement && document.activeElement.blur());
 await sleep(800); await scrollApp(330); await sleep(1800);   // the % spent, the note and the days left
-await frame().evaluate(() => { const c = document.querySelector('#budgetCats'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2000); await scrollApp(0);   // the pie chart by category
+await frame().evaluate(() => { const c = document.querySelector('#budgetCats'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(1600);   // the pie chart by category
+await tap(app.locator('#budgetCats .cl-row').first(), { wait: 900 });   // only that category's amounts (v112)
+await frame().evaluate(() => { const c = document.querySelector('#catFilter'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); await sleep(1800);
+await tap(app.locator('#catFilterClear'), { wait: 500 }); await scrollApp(0);
 await hold(said, 600);
 
 // 8b split costs: shared with Omar off to the side, then who paid what and who owes whom

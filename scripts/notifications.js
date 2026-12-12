@@ -3,10 +3,10 @@
 // written, edited or deleted, sharing stopped). The server writes them (server/Actions/Actions.Inbox.cs) into
 // users/{uid}/inbox/feed; this page only reads them and marks them read. New ones that arrive while the app
 // is open also show briefly in the status toast.
-import { listen, doc, act } from "./data-store.js?v=112";
-import { t, lang, dateLocale } from "./translations.js?v=112";
-import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=112";
-import { iconText } from "./list-types.js?v=112";
+import { listen, doc, act } from "./data-store.js?v=113";
+import { t, lang, dateLocale } from "./translations.js?v=113";
+import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=113";
+import { iconText } from "./list-types.js?v=113";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }

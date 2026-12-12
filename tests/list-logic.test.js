@@ -109,7 +109,7 @@ describe('budget categories and who paid', () => {
     assert.equal(g('Books'), 'b_edu'); assert.equal(g('كتب'), 'b_edu');
     assert.equal(g('Zakat'), 'b_charity'); assert.equal(g('صدقة'), 'b_charity');
     assert.equal(g('Vet visit'), 'b_pets'); assert.equal(g('أكل قطط'), 'b_pets');
-    assert.equal(g('Petrol'), 'b_transport'); assert.equal(g('Electricity bill'), 'b_bills');
+    assert.equal(g('Petrol'), 'b_transport'); assert.equal(g('Cinema tickets'), 'b_fun'); assert.equal(g('Bus ticket'), 'b_transport'); assert.equal(g('Electricity bill'), 'b_bills');
     for (const c of TYPES.budget.cats) assert.ok(BUDGET_COLORS[c.id], c.id+' has a colour');
   });
   test('amounts left out are not added up anywhere', () => {
