@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=111$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=112$/);
   await close(p);
 });
 
@@ -1070,6 +1070,56 @@ async function spend(p, name, amount){
   await p.press(amount != null ? '#addAmount' : '#addInput', 'Enter'); await sleep(150);
 }
 const entry = (p, name) => p.locator('#main .item.entry').filter({ hasText: name }).first();
+
+test('BUD-08 new categories, show only one category, and amounts left out of the totals for everyone', async () => {
+  const owner = await person('Rana Saleh'), sami = await person('Sami Haddad');
+  await newBudget(owner, 'December', { limit: '1000', currency: 'SAR' });
+  await share(owner, sami.email, { role: 'edit' }); await closeShare(owner);
+  await spend(owner, 'Groceries at the supermarket', '300'); await spend(owner, 'Cinema', '100');
+  await spend(owner, 'Netflix', '50'); await spend(owner, 'Birthday gift', '150');
+  // the new categories are guessed from the name
+  assert.match(await entry(owner, 'Netflix').innerText(), /📺/);
+  assert.match(await entry(owner, 'Birthday gift').innerText(), /🎁/);
+  await owner.locator('#budgetCats .cl-row[data-cat="b_subs"]').waitFor();
+  await owner.locator('#budgetCats .cl-row[data-cat="b_gifts"]').waitFor();
+  // and offered in the add bar
+  await owner.click('#addInput');
+  for (const c of ['Clothes', 'Personal care', 'Travel', 'Charity', 'Pets', 'Learning']) assert.ok(await owner.locator('#catPick .chip', { hasText: c }).count(), c);
+  // show one category: tap its chip; only its amounts, with what they add up to
+  await owner.locator('#catFilter .chip[data-cat="b_fun"]').click();
+  await owner.locator('#entriesHead', { hasText: 'Fun' }).waitFor();
+  assert.equal(await owner.locator('#main .item.entry').count(), 1);
+  assert.match(await text(owner, '#entriesHead'), /1 amount · 100 SAR/);
+  // the chart rows work the same; tapping the picked one again shows all
+  await owner.locator('#budgetCats .cl-row[data-cat="b_food"]').click();
+  await owner.locator('#entriesHead', { hasText: 'Groceries' }).waitFor();
+  assert.equal(await owner.locator('#main .item.entry').count(), 1);
+  await owner.locator('#budgetCats .cl-row[data-cat="b_food"]').click();
+  await owner.locator('#entriesHead', { hasText: 'Spending' }).waitFor();
+  assert.equal(await owner.locator('#main .item.entry').count(), 4);
+  // leave one amount out of the totals
+  assert.match(await text(owner, '#summary'), /400 SAR left of 1,000 SAR/);
+  await entry(owner, 'Birthday gift').locator('.body').click();
+  await owner.locator('#eCountBox:not(.hidden)').waitFor();
+  assert.equal(await owner.locator('#eCount').isChecked(), true);
+  await owner.locator('#eCount').uncheck(); await owner.click('#eSave');
+  await owner.locator('#budgetLeftOut').waitFor();
+  assert.match(await text(owner, '#summary'), /550 SAR left of 1,000 SAR/);
+  assert.match(await text(owner, '#budgetLeftOut'), /1 amount left out of the totals: 150 SAR/);
+  assert.match(await entry(owner, 'Birthday gift').innerText(), /Not counted/);
+  assert.equal(await owner.locator('#budgetCats .cl-row[data-cat="b_gifts"]').count(), 0);
+  assert.match(await text(owner, '#budgetCats .donut-mid'), /450/);
+  // everyone sharing the budget sees the same
+  await sami.reload(); await sami.locator('#main').waitFor();
+  await openShared(sami, 'Rana Saleh', 'December');
+  await sami.locator('#budgetLeftOut').waitFor({ timeout: 15000 });
+  assert.match(await text(sami, '#summary'), /550 SAR left/);
+  // and anyone who can edit can count it again
+  await sami.click('#countAllBtn');
+  await owner.locator('#budgetLeftOut').waitFor({ state: 'detached', timeout: 15000 });
+  assert.match(await text(owner, '#summary'), /400 SAR left of 1,000 SAR/);
+  await close(owner, sami);
+});
 
 test('HELP-08 the help panel: ask box, popular questions, topics by area, then a conversation with a way back', async () => {
   const p = await person('Hana Saleh');

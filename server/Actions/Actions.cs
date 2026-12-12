@@ -63,7 +63,7 @@ public static partial class Actions
         }).RequireAuthorization();
     }
 
-    public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_kids", "b_fun", "other"];
+    public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_kids", "b_fun", "b_clothes", "b_care", "b_edu", "b_travel", "b_gifts", "b_subs", "b_charity", "b_pets", "other"];
     const int TemplatesMax = 30, TemplateItemsMax = 300;
     /// <summary>Largest photo and thumbnail kept (bytes of JPEG); the app sends ~150 KB and ~6 KB.</summary>
     public const int PhotoMax = 450_000, ThumbMax = 24_000, NotePhotosMax = 6;
@@ -275,6 +275,8 @@ public static partial class Actions
                 }
             }
             if (a.Has("note")) patch["note"] = a.Text("note", 120);
+            // left out of the totals (kept in the list, not added up), or counted again
+            if (a.Has("excluded")) patch["excluded"] = a.Bool("excluded") ? true : Del();
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             if (await a.Get(path) is null) throw new ActionError("not-found", 404);
             await a.Merge(path, patch);
@@ -293,10 +295,14 @@ public static partial class Actions
             double total = 0; long from = now;
             foreach (var (id, it) in entries)
             {
-                double amt = (double?)it["amount"] ?? 0; total += amt;
+                double amt = (double?)it["amount"] ?? 0;
+                // entries left out of the totals are filed too, but not added up
+                bool excluded = it["excluded"] is JsonValue ev && ev.TryGetValue<bool>(out var ex) && ex;
+                if (!excluded) total += amt;
                 long at = (long?)it["createdAt"] ?? now; from = Math.Min(from, at);
                 kept[id] = new JsonObject { ["name"] = it["name"]?.DeepClone(), ["amount"] = amt, ["note"] = (string?)it["note"] ?? "", ["by"] = it["addedBy"]?.DeepClone(), ["at"] = at,
                                             ["cat"] = (string?)it["cat"] ?? "other", ["paidBy"] = (string?)it["paidBy"] ?? (string?)it["addedBy"] };
+                if (excluded) kept[id]!["excluded"] = true;
             }
             // the app names the period (so it can show it at once); without a name it is named by the time
             var pid = a.Has("id") ? a.Id("id") : now.ToString();

@@ -716,9 +716,19 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         var e2 = (await Read(a, $"ulists/{a.Uid}/lists/trip/items/e2"))!;
         Assert.Equal("b_kids", (string)e2["cat"]!); Assert.True((bool)e2["catSet"]!);
 
-        // settle up files them in History, like a budget's new month
+        // a new category; an amount left out of the totals (shared with everyone), counted again, then left out again
+        await Ok(Act(a, "entry.update", new { owner = a.Uid, list = "trip", id = "e4", cat = "b_travel" }));
+        Assert.Equal("b_travel", (string)(await Read(a, $"ulists/{a.Uid}/lists/trip/items/e4"))!["cat"]!);
+        await Ok(Act(b, "entry.update", new { owner = a.Uid, list = "trip", id = "e4", excluded = true }));
+        Assert.True((bool)(await Read(a, $"ulists/{a.Uid}/lists/trip/items/e4"))!["excluded"]!);
+        await Ok(Act(a, "entry.update", new { owner = a.Uid, list = "trip", id = "e4", excluded = false }));
+        Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/trip/items/e4"))!["excluded"]);
+        await Ok(Act(a, "entry.update", new { owner = a.Uid, list = "trip", id = "e4", excluded = true }));
+
+        // settle up files them in History, like a budget's new month; the left-out amount is filed but not added up
         var r = await Ok(Act(b, "budget.close", new { owner = a.Uid, list = "trip", day = "2026-12-31" }));
         Assert.Equal(3, (int)r["result"]!["closed"]!);
+        Assert.Equal(800, (double)r["result"]!["total"]!);
         // a split stays a split, and is not a budget or a checklist
         Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "trip", name = "Trip", type = "budget" })));
         Assert.Equal("invalid-argument", await Code(await Act(a, "template.save", new { owner = a.Uid, list = "trip", id = "t1", name = "T" })));

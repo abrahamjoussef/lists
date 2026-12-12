@@ -1234,3 +1234,27 @@ html[dir=rtl] .theme-swatch .tp-bar u{background:linear-gradient(270deg,var(--sw
 /* v110: the weight card's four numbers sit two by two */
 .weight-card .w-stats{grid-template-columns:repeat(2,1fr)}
 .w-stat.good b{color:var(--lvl-ok-ink)}
+/* v112: budgets — show one category (chips + tappable chart rows), and amounts left out of the totals */
+button.cl-row{width:100%;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:start;padding:4px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;width:calc(100% + 12px)}
+button.cl-row:hover{background:var(--bg)}
+button.cl-row.on{background:var(--green-l);box-shadow:inset 0 0 0 1.5px var(--green)}
+button.cl-row.dim{opacity:.45}
+.cl-hint{margin:10px 0 0;font-size:12.5px;color:var(--muted);text-align:center}
+.cat-filter{margin:2px 0 4px}
+.cat-filter .chip{padding:6px 11px;font-size:13.5px}
+.group.filtered .gh{background:var(--green-l)}
+.gh .gh-clear{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.item.entry.excluded .name,.item.entry.excluded .amt{color:var(--muted)}
+.item.entry.excluded .amt{text-decoration:line-through;font-weight:700}
+.x-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--bg);border:1px dashed var(--line);color:var(--muted);font-size:11.5px;font-weight:800}
+.trip .hrow.excluded .amt{color:var(--muted);text-decoration:line-through}
+.bc-out{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.bc-out b{color:var(--ink)}
+.bc-count{border:0;background:none;color:var(--green-d);font:inherit;font-size:13px;font-weight:800;padding:0;cursor:pointer;text-decoration:underline}
+@media (prefers-color-scheme: dark){ .bc-count{color:var(--green-hi)} }
+.sheet .count-row{display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.sheet .count-row.hidden{display:none}
+.sheet .count-row input{width:22px;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--green);cursor:pointer}
+.sheet .count-row label{margin:0;cursor:pointer;display:grid;gap:2px}
+.sheet .count-row label b{color:var(--ink);font-size:15px}
+.sheet .count-row label small{font-weight:600;font-size:12.5px;line-height:1.4}

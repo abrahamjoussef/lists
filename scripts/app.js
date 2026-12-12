@@ -1,18 +1,18 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=111";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=111";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=111";
-import { openHelp } from "./help-chat.js?v=111";
-import { makeXlsx } from "./xlsx.js?v=111";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=111";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=111";
-import { startInbox, bellButton, ago } from "./notifications.js?v=111";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=111";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=112";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=112";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=112";
+import { openHelp } from "./help-chat.js?v=112";
+import { makeXlsx } from "./xlsx.js?v=112";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=112";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=112";
+import { startInbox, bellButton, ago } from "./notifications.js?v=112";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=112";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=111";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=112";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -212,6 +212,8 @@ function openEdit(id){
   editPaid = isSplit() ? (it.paidByUid||null) : null;
   $('eCatsBox').querySelector('label').textContent = t(bl?'bCategory':'section');
   $('eAmount').value = bl ? String(it.amount) : '';
+  // budgets and split costs: whether this amount counts in the totals
+  $('eCountBox').classList.toggle('hidden', !bl); $('eCount').checked = !it.excluded;
   // quantity and unit (lists that count things)
   const hq = !bl && TYPES[curType()].qty;
   $('eQtyBox').classList.toggle('hidden', !hq);
@@ -439,7 +441,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=111'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=112'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -976,14 +978,17 @@ function saveEntryEdit(){
   const id=editing, it=items.get(id); if(!it) return closeEdit();
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim(), amount=parseAmount($('eAmount').value);
   if (amount===null){ setStatus(t('badAmount'), true); $('eAmount').focus(); return; }
-  const cat=editCat||'other', paid=isSplit() ? (editPaid||null) : (it.paidByUid||null);
+  const cat=editCat||'other', paid=isSplit() ? (editPaid||null) : (it.paidByUid||null), excluded=!$('eCount').checked;
   closeEdit();
-  if (name===it.name && note===(it.note||'') && amount===it.amount && cat===it.cat && paid===(it.paidByUid||null)) return;
+  const exChanged = excluded!==!!it.excluded;
+  if (name===it.name && note===(it.note||'') && amount===it.amount && cat===it.cat && paid===(it.paidByUid||null) && !exChanged) return;
   const p=((peopleCache.get(owner+'/'+listId)||{}).people||[]).find(x=>x.uid===paid);
   const paidBy = paid ? (p?p.name:'') : '';
   // a category saved from the edit sheet counts as chosen, "Other" too
-  items.set(id,{...it,name,note,amount,cat,catSet:true,paidBy,paidByUid:paid}); render();
+  const nx={...it,name,note,amount,cat,catSet:true,paidBy,paidByUid:paid}; if (excluded) nx.excluded=true; else delete nx.excluded;
+  items.set(id,nx); render();
   const args={...here(), id, name, note, amount, cat}, data={name,note,amount,cat,catSet:true};
+  if (exChanged){ args.excluded=excluded; data.excluded=excluded ? true : removeField(); setStatus(t(excluded?'bLeftOutDone':'bCountedDone',{name})); }
   if (paid!==(it.paidByUid||null)){ args.paidBy=paid; data.paidBy=paidBy||removeField(); data.paidByUid=paid||removeField(); }
   if (!localOnly()) change('entry.update', args, [{path:P('items/'+id), op:'update', data}]);
 }
@@ -991,9 +996,9 @@ function startNewMonth(){
   if (!canEdit()) return viewOnly();
   const all=[...items.values()]; if (!all.length) return;
   const l=curList()||{}, S=budgetSummary(all, l.limit), now=Date.now(), pid=String(now), key='p-'+pid;
-  const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||null};
+  const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||null, ...(i.excluded ? {excluded:true} : {})};
   const data={kind:'period', day:dayKey(now), at:now, from:Math.min(...all.map(i=>i.createdAt||now)), total:S.total, limit:S.limit, closedBy:me||null, items:kept};
-  trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||''}))}, ...trips];
+  trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||'', ...(i.excluded ? {excluded:true} : {})}))}, ...trips];
   for (const i of all) items.delete(i.id);
   budgetConfirm=false; render(); setStatus(t(isSplit() ? 'sSettleDone' : 'newMonthDone'));
   if (localOnly()) return;
@@ -1001,12 +1006,14 @@ function startNewMonth(){
 }
 function fmtShortDate(ts){ const d=new Date(ts); return d.toLocaleDateString(dateLocale,{day:'numeric', month:'short', year: d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}); }
 function entryRow(it){
-  const ro=!canEdit(), row=el('div','item entry'+(ro?' ro':'')+(it.amount<0?' money-in':''));
+  const ro=!canEdit(), row=el('div','item entry'+(ro?' ro':'')+(it.amount<0?' money-in':'')+(it.excluded?' excluded':''));
   const body=el('div','body');
   const c=catOf(ecat(it));
   const nm=el('div','name'); nm.append(el('span','e-cat',c.e), ' '+it.name); body.appendChild(nm);
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta=el('div','meta');
+  // left out of the totals: still listed, greyed, with a tag
+  if (it.excluded) meta.appendChild(el('span','x-tag',t('bLeftOutTag')));
   // split costs: who paid (whoever added it, unless someone else was picked)
   if (isSplit()){ const pb=it.paidBy||it.addedBy||''; if (pb) meta.appendChild(el('span','paid-by',t('paidByShort',{name:(it.paidByUid?it.paidByUid===uid:pb===me)?t('you'):pb.split(' ')[0]}))); }
   if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
@@ -1080,6 +1087,7 @@ function renderBudget(){
     else { const dd=el('p',null); dd.append(t(kind==='ahead'?'bPaceDaily':'bPaceOkDaily')+' '); const db=el('b',null,money(pace.daily)); db.dir='ltr'; dd.append(db, ' '+t('bPaceDailyEnd')); w.appendChild(dd); }
     card.appendChild(w);
   }
+  leftOutLine(card, every, ro);
   const dl=el('div','bc-days', '🗓️ '+daysLeftText(daysLeftInMonth(), new Date().toLocaleDateString(dateLocale,{month:'long'}))); dl.id='budgetDays'; card.appendChild(dl);
   main.appendChild(card);
 
@@ -1092,10 +1100,7 @@ function renderBudget(){
   if (!ro && !itemQuery) addAgainChips(main, every);
   if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>💰</b>'; e.appendChild(document.createTextNode(t(ro?'emptyBudgetRo':'emptyBudget'))); main.appendChild(e); return; }
   if (!itemQuery){ const cc=budgetCatsCard(every); if (cc) main.appendChild(cc); }
-  const g=el('div','group');
-  const gh=el('div','gh', '💰 '+t('tabEntries')); gh.appendChild(el('span','n',entriesCount(shown.length))); g.appendChild(gh);
-  for (const it of sortEntries(shown)) g.appendChild(entryRow(it));
-  main.appendChild(g);
+  entriesGroup(main, every, shown, '💰');
   if (!itemQuery){ const xb=el('button','clear export-btn','⬇️ '+t('exportExcel')); xb.type='button'; xb.id='exportBtn'; xb.onclick=exportBudget; main.appendChild(xb); }
   if (ro || itemQuery) return;
   if (budgetConfirm){
@@ -1159,7 +1164,7 @@ function submitWeighIn(){
 function openWeighInEdit(it){
   editing=it.id;
   $('eTitle').textContent=t('wEditTitle');
-  for (const x of ['eName','eNameLabel','eCatsBox','eQtyBox','eRepeatBox','eDueBox','ePhotoBox','eWhoBox','ePaidBox']) $(x).classList.add('hidden');
+  for (const x of ['eName','eNameLabel','eCatsBox','eQtyBox','eRepeatBox','eDueBox','ePhotoBox','eWhoBox','ePaidBox','eCountBox']) $(x).classList.add('hidden');
   $('eAmountBox').classList.remove('hidden'); $('eAmountBox').querySelector('label').textContent=t('wWeightLabel',{unit:wUnitText()});
   $('eAmount').value=String(it.weight);
   $('eDayBox').classList.remove('hidden'); $('eDay').value=it.day||dayKey(it.createdAt||Date.now()); $('eDay').max=dayKey(Date.now());
@@ -1293,7 +1298,7 @@ function renderSplit(main, every, shown, S){
   const top=el('div','bc-top');
   const sp=el('div','bc-spent'); sp.append(el('span',null,t('sTotal')), el('b',null,money(S.total))); sp.lastChild.dir='ltr'; top.appendChild(sp);
   if (n>1){ const ea=el('div','bc-left'); ea.append(el('span',null,t('sEach',{n})), el('b',null,money(Math.round(S.total/n*100)/100))); ea.lastChild.dir='ltr'; top.appendChild(ea); }
-  card.appendChild(top); main.appendChild(card);
+  card.appendChild(top); leftOutLine(card, every, ro); main.appendChild(card);
   if (itemQuery){
     main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
     const oh=otherHitsEl(); if(oh) main.appendChild(oh);
@@ -1309,10 +1314,7 @@ function renderSplit(main, every, shown, S){
   }
   if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>🤝</b>'; e.appendChild(document.createTextNode(t(ro?'emptySplitRo':'emptySplit'))); main.appendChild(e); return; }
   if (!itemQuery){ const pc=budgetPaidCard(every); if (pc) main.appendChild(pc); const cc=budgetCatsCard(every); if (cc) main.appendChild(cc); }
-  const g=el('div','group');
-  const gh=el('div','gh', '🤝 '+t('tabEntries')); gh.appendChild(el('span','n',entriesCount(shown.length))); g.appendChild(gh);
-  for (const it of sortEntries(shown)) g.appendChild(entryRow(it));
-  main.appendChild(g);
+  entriesGroup(main, every, shown, '🤝');
   if (!itemQuery){ const xb=el('button','clear export-btn','⬇️ '+t('exportExcel')); xb.type='button'; xb.id='exportBtn'; xb.onclick=exportBudget; main.appendChild(xb); }
   if (ro || itemQuery) return;
   // "Settle up": once everyone has paid back, these go to History and it starts again from 0
@@ -1327,11 +1329,65 @@ function renderSplit(main, every, shown, S){
     main.appendChild(b);
   }
 }
+// ---- budgets and split costs: show only one category, and amounts left out of the totals ----
+// The category filter is each person's own view (nothing is saved) and goes back to All when another list opens.
+let catFilterAt='', catFilterId=null;
+const catFilter = () => catFilterAt===owner+'/'+listId ? catFilterId : null;
+function setCatFilter(c){
+  catFilterAt=owner+'/'+listId; catFilterId=c||null; render();
+  if (c){ const h=$('entriesHead'); if (h) h.scrollIntoView({block:'center', behavior:'smooth'}); }
+}
+// chips above the amounts: All, then each category that has amounts
+function catFilterChips(every){
+  const have=new Set(every.map(ecat)), f=catFilter();
+  if (have.size<2 && !f) return null;
+  const box=el('div','chips cat-filter'); box.id='catFilter'; box.setAttribute('role','group'); box.setAttribute('aria-label',t('bFilterLabel'));
+  const chip=(id,label)=>{ const on=(f||null)===id, b=el('button','chip'+(on?' on':''),label); b.type='button'; b.dataset.cat=id||''; b.setAttribute('aria-pressed',String(on)); b.onclick=()=>setCatFilter(on?null:id); box.appendChild(b); };
+  chip(null, t('bFilterAll'));
+  for (const c of curCats()) if (have.has(c.id)) chip(c.id, c.e+' '+catLabel(c));
+  return box;
+}
+// the list of amounts, only the picked category's when one is picked (with what it adds up to)
+function entriesGroup(main, every, shown, icon){
+  let f=itemQuery ? null : catFilter();
+  if (f && !every.some(e=>ecat(e)===f)){ catFilterId=null; f=null; }
+  if (!itemQuery){ const ch=catFilterChips(every); if (ch) main.appendChild(ch); }
+  const list = f ? shown.filter(e=>ecat(e)===f) : shown;
+  const g=el('div','group'+(f?' filtered':''));
+  const gh=el('div','gh', f ? catOf(f).e+' '+catLabel(catOf(f)) : icon+' '+t('tabEntries')); gh.id='entriesHead';
+  let n=entriesCount(list.length);
+  if (f){ const sum=list.filter(counted).reduce((s,e)=>s+Math.round((+e.amount||0)*100),0)/100; n+=' · '+money(sum); }
+  const ns=el('span','n',n); ns.dir='auto'; gh.appendChild(ns);
+  if (f){ const x=el('button','gh-clear',t('bFilterShowAll')); x.type='button'; x.id='catFilterClear'; x.onclick=()=>setCatFilter(null); gh.appendChild(x); }
+  g.appendChild(gh);
+  for (const it of sortEntries(list)) g.appendChild(entryRow(it));
+  main.appendChild(g);
+}
+// "2 amounts left out (350 SAR) · Count them again" under the totals
+function leftOutLine(card, every, ro){
+  const out=every.filter(e=>!counted(e)); if (!out.length) return;
+  const sum=out.reduce((s,e)=>s+Math.round((+e.amount||0)*100),0)/100;
+  const lo=el('div','bc-out'); lo.id='budgetLeftOut';
+  const tx=el('span',null,'🚫 '+t('bLeftOut',{n:entriesCount(out.length)})+' '); const b_=el('b',null,money(sum)); b_.dir='ltr'; tx.appendChild(b_);
+  lo.appendChild(tx);
+  if (!ro){ const b=el('button','bc-count',t('bCountAll')); b.type='button'; b.id='countAllBtn'; b.onclick=()=>countAgain(out); lo.appendChild(b); }
+  card.appendChild(lo);
+}
+function countAgain(out){
+  if (!canEdit()) return viewOnly();
+  for (const e of out){
+    const it=items.get(e.id); if (!it) continue;
+    const nx={...it}; delete nx.excluded; items.set(e.id, nx);
+    if (!localOnly()) change('entry.update', {...here(), id:e.id, excluded:false}, [{path:P('items/'+e.id), op:'update', data:{excluded:removeField()}}]);
+  }
+  render(); setStatus(t('bCountedAll'));
+}
 // ---- budget extras: spending by category (donut), who paid what, export to Excel ----
 const dark = () => window.TickwiseThemes && window.TickwiseThemes.isDark ? window.TickwiseThemes.isDark() : matchMedia('(prefers-color-scheme: dark)').matches;
 const catColor_ = id => (BUDGET_COLORS[id]||BUDGET_COLORS.other)[dark()?1:0];
 function budgetCatsCard(entries){
   const parts=spendByCat(entries, curType()); if (!parts.length) return null;
+  const f=catFilter();
   const total=parts.reduce((s,p)=>s+p.amount,0);
   const sec=el('section','bx-card cat-card'); sec.id='budgetCats';
   sec.appendChild(el('h4',null,t('bByCat')));
@@ -1348,7 +1404,7 @@ function budgetCatsCard(entries){
     seg.setAttribute('fill','none'); seg.setAttribute('stroke', catColor_(p.cat)); seg.setAttribute('stroke-width',String(W));
     seg.setAttribute('stroke-dasharray', Math.max(0.5,len-gap)+' '+(C-Math.max(0.5,len-gap)));
     seg.setAttribute('stroke-dashoffset', String(-at)); seg.setAttribute('transform','rotate(-90 70 70)');
-    seg.dataset.cat=p.cat;
+    seg.dataset.cat=p.cat; if (f && f!==p.cat) seg.setAttribute('opacity','0.25');
     const tt=document.createElementNS(NS,'title'); tt.textContent=catLabel(catOf(p.cat))+': '+money(p.amount)+' ('+p.pct+'%)'; seg.appendChild(tt);
     svg.appendChild(seg); at+=len;
   }
@@ -1360,13 +1416,16 @@ function budgetCatsCard(entries){
   // the legend doubles as the table of numbers
   const lg=el('div','cat-legend');
   for (const p of parts){
-    const r=el('div','cl-row'); r.dataset.cat=p.cat;
+    // tap a category to see only its amounts (tap again for all)
+    const on=f===p.cat, r=el('button','cl-row'+(on?' on':'')+(f&&!on?' dim':'')); r.type='button'; r.dataset.cat=p.cat; r.setAttribute('aria-pressed',String(on));
+    r.onclick=()=>setCatFilter(on?null:p.cat);
     const sw=el('i','cl-sw'); sw.style.background=catColor_(p.cat);
     const a=el('b','cl-amt',money(p.amount)); a.dir='ltr';
     r.append(sw, el('span','cl-nm',catOf(p.cat).e+' '+catLabel(catOf(p.cat))), a, el('span','cl-pct',p.pct+'%'));
     lg.appendChild(r);
   }
   wrap.appendChild(lg); sec.appendChild(wrap);
+  sec.appendChild(el('p','cl-hint',t('bFilterHint')));
   return sec;
 }
 // split costs: what each person paid, an equal share, and who should pay whom to even it out
@@ -1398,8 +1457,10 @@ function exportBudget(){
   const head=[t('xDate'), t('xItem'), t('section'), t('xPaidBy'), amt, t('note')];
   const label=i=>catLabel(catOf(ecat(i)));
   const now=[...items.values()].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
-  const rows=[head, ...now.map(i=>[i.createdAt?new Date(i.createdAt):'', i.name, label(i), i.paidBy||i.addedBy||'', i.amount, i.note||''])];
-  const total=now.reduce((s,i)=>s+(+i.amount||0),0);
+  // an amount left out of the totals says so in its note column
+  const xnote=i=>[i.excluded?t('bLeftOutTag'):'', i.note||''].filter(Boolean).join(' · ');
+  const rows=[head, ...now.map(i=>[i.createdAt?new Date(i.createdAt):'', i.name, label(i), i.paidBy||i.addedBy||'', i.amount, xnote(i)])];
+  const total=now.filter(counted).reduce((s,i)=>s+(+i.amount||0),0);
   rows.push(['', {v:t('bTotal'), bold:true}, '', '', {v:Math.round(total*100)/100, bold:true}, '']);
   if (l.limit) rows.push(['', t('bLimit'), '', '', l.limit, '']);
   const sheets=[{name:t(isSplit() ? 'xNow' : 'xThisMonth'), rows, widths:[14,28,18,16,14,28], rtl:isAr}];
@@ -1408,7 +1469,7 @@ function exportBudget(){
     const hr=[[t('xMonth'), t('xDate'), t('xItem'), t('section'), t('xPaidBy'), amt, t('note')]];
     for (const p of ps){
       const m=(p.from && dayKey(p.from)!==dayKey(p.at) ? fmtShortDate(p.from)+' – ' : '')+fmtShortDate(p.at);
-      for (const i of p.items.slice().sort((a,b)=>(a.at||0)-(b.at||0))) hr.push([m, i.at?new Date(i.at):'', i.name, label(i), i.paidBy||i.by||'', i.amount, i.note||'']);
+      for (const i of p.items.slice().sort((a,b)=>(a.at||0)-(b.at||0))) hr.push([m, i.at?new Date(i.at):'', i.name, label(i), i.paidBy||i.by||'', i.amount, xnote(i)]);
       hr.push([m, '', {v:t('bTotal'), bold:true}, '', '', {v:p.total, bold:true}, '']);
     }
     sheets.push({name:t('xHistory'), rows:hr, widths:[20,14,28,18,16,14,28], rtl:isAr});
@@ -1440,8 +1501,9 @@ function renderPeriods(main){
     card.appendChild(sum);
     const rows=el('div','rows');
     for (const i of p.items.slice().sort((a,b)=>(b.at||0)-(a.at||0))){
-      const r=el('div','hrow');
+      const r=el('div','hrow'+(i.excluded?' excluded':''));
       const n=el('span','n', i.name);
+      if (i.excluded){ n.append(' '); n.appendChild(el('span','x-tag',t('bLeftOutTag'))); }
       if (i.note){ n.appendChild(document.createElement('br')); n.appendChild(el('small',null,i.note)); }
       if (i.at){ n.appendChild(document.createElement('br')); n.appendChild(el('small',null,fmtShortDate(i.at)+(i.by?' · '+(i.by===me?t('you'):i.by):''))); }
       const a=el('b','amt',(i.amount<0?'+':'')+money(Math.abs(i.amount))); a.dir='ltr';
@@ -2817,7 +2879,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=111'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=112'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -3083,7 +3145,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -3099,7 +3161,7 @@ function openList(o, lid){
     tripIds = snap.docs.map(d=>d.id);
     trips = sortTrips(snap.docs.map(d=>{ const v=d.data()||{};
       const raw = Array.isArray(v.items) ? v.items.map((i,n)=>[String(n),i]) : Object.entries(v.items||{});
-      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:(+i.qty>0?+i.qty:1), unit:UNIT_IDS.includes(i.unit)?i.unit:'', cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0, paidBy:i.paidBy?String(i.paidBy):''}));
+      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:(+i.qty>0?+i.qty:1), unit:UNIT_IDS.includes(i.unit)?i.unit:'', cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0, paidBy:i.paidBy?String(i.paidBy):'', ...(i.excluded ? {excluded:true} : {})}));
       // a budget's past month ("Start a new month"): dated when it was closed, with its total and limit
       if (v.kind==='period') return {id:d.id, at:+v.at||0, period:true, from:+v.from||0, total:+v.total||0, limit:+v.limit>0?+v.limit:null, closedBy:v.closedBy?String(v.closedBy):'', items:list};
       const last = list.reduce((m,i)=>Math.max(m,i.at), 0) || +v.at || 0;

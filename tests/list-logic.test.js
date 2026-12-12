@@ -7,7 +7,7 @@ import {
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
   inboxEvents, inboxUnread, inboxWhat, inboxFresh,
-  parseAmount, splitEntryText, budgetSummary, entryCat, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount,
+  parseAmount, splitEntryText, budgetSummary, entryCat, counted, BUDGET_COLORS, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount,
 } from '../scripts/list-logic.js';
 import { TYPES } from '../scripts/list-types.js';
 
@@ -98,6 +98,28 @@ describe('budget categories and who paid', () => {
     assert.equal(entryCat({name:'Something odd', cat:'other'}), 'other');
     assert.deepEqual(spendByCat([{name:'Coffee',amount:20,cat:'other'},{name:'Captin Amer',amount:60,cat:'other'},{name:'Rent',amount:20,cat:'other',catSet:true}]),
       [{cat:'b_kids',amount:60,pct:60},{cat:'b_dining',amount:20,pct:20},{cat:'other',amount:20,pct:20}]);
+  });
+  test('the new spending categories are guessed from the name, in English and Arabic', () => {
+    const g = n => guessCat(n, 'budget');
+    assert.equal(g('New shoes'), 'b_clothes'); assert.equal(g('عباية'), 'b_clothes');
+    assert.equal(g('Haircut'), 'b_care'); assert.equal(g('صالون'), 'b_care');
+    assert.equal(g('Hotel in Dubai'), 'b_travel'); assert.equal(g('رحلة العمرة'), 'b_travel'); assert.equal(g('Flight to Cairo'), 'b_travel');
+    assert.equal(g('Birthday gift'), 'b_gifts'); assert.equal(g('هدية'), 'b_gifts');
+    assert.equal(g('Netflix'), 'b_subs'); assert.equal(g('اشتراك شاهد'), 'b_subs');
+    assert.equal(g('Books'), 'b_edu'); assert.equal(g('كتب'), 'b_edu');
+    assert.equal(g('Zakat'), 'b_charity'); assert.equal(g('صدقة'), 'b_charity');
+    assert.equal(g('Vet visit'), 'b_pets'); assert.equal(g('أكل قطط'), 'b_pets');
+    assert.equal(g('Petrol'), 'b_transport'); assert.equal(g('Electricity bill'), 'b_bills');
+    for (const c of TYPES.budget.cats) assert.ok(BUDGET_COLORS[c.id], c.id+' has a colour');
+  });
+  test('amounts left out are not added up anywhere', () => {
+    const E = [{name:'Rent',amount:300,cat:'b_home'},{name:'Coffee',amount:20,cat:'b_dining'},{name:'Car repair',amount:500,cat:'b_transport',excluded:true}];
+    const S = budgetSummary(E, 1000);
+    assert.equal(S.total, 320); assert.equal(S.left, 680);
+    assert.deepEqual(spendByCat(E).map(p=>p.cat), ['b_home','b_dining']);
+    assert.equal(counted(E[2]), false); assert.equal(counted(E[0]), true);
+    const r = splitBudget([{amount:90,addedBy:'Ann'},{amount:60,addedBy:'Bob',excluded:true}], [{name:'Ann'},{name:'Bob'}]);
+    assert.equal(r.total, 90); assert.deepEqual(r.moves, [{from:'Bob', to:'Ann', amount:45}]);
   });
   test('an equal share for each person and the fewest payments to settle', () => {
     const r = splitBudget([{amount:90,addedBy:'Ann'},{amount:30,addedBy:'Bob'},{amount:15,addedBy:'Ann',paidBy:'Bob'}], [{name:'Ann'},{name:'Bob'},{name:'Cy'}]);
