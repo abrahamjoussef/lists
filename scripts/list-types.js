@@ -78,7 +78,7 @@ export const TYPES = {
       en:{ b_food:'grocer groceries supermarket market vegetables fruit meat bread milk carrefour lulu panda danube tamimi bakery',
            b_kids:'school schools tuition lesson lessons class classes course courses quran quraan koran coach captain captin capt tutor teacher swimming swim training football karate kids nursery daycare kindergarten stationery uniform',
            b_dining:'lunch dinner breakfast coffee cafe café latte juice restaurant pizza burger shawarma takeaway delivery hungerstation jahez starbucks',
-           b_transport:'fuel petrol gas taxi uber careem bus metro train parking car toll ticket',
+           b_transport:'fuel petrol gas taxi uber careem bus metro train parking car toll',
            b_bills:'bill bills electricity water internet phone mobile rent insurance fee fees',
            b_home:'furniture cleaning repair plumber ikea kitchen garden maid',
            b_health:'doctor pharmacy medicine clinic hospital dentist gym vitamins',

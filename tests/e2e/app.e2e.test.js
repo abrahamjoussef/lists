@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=112$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=114$/);
   await close(p);
 });
 
@@ -1118,6 +1118,21 @@ test('BUD-08 new categories, show only one category, and amounts left out of the
   await sami.click('#countAllBtn');
   await owner.locator('#budgetLeftOut').waitFor({ state: 'detached', timeout: 15000 });
   assert.match(await text(owner, '#summary'), /400 SAR left of 1,000 SAR/);
+  // the switch on the row does the same in one tap, and back again
+  const sw = entry(owner, 'Cinema').locator('.cnt-sw');
+  assert.equal(await sw.getAttribute('aria-checked'), 'true');
+  await sw.click();
+  await owner.locator('#budgetLeftOut').waitFor();
+  assert.equal(await entry(owner, 'Cinema').locator('.cnt-sw').getAttribute('aria-checked'), 'false');
+  assert.match(await text(owner, '#summary'), /500 SAR left of 1,000 SAR/);
+  await entry(owner, 'Cinema').locator('.cnt-sw').click();
+  await owner.locator('#budgetLeftOut').waitFor({ state: 'detached' });
+  assert.match(await text(owner, '#summary'), /400 SAR left of 1,000 SAR/);
+  // a slice of the chart filters too
+  await owner.locator('#budgetCats circle.donut-seg[data-cat="b_subs"]').dispatchEvent('click');
+  await owner.locator('#entriesHead', { hasText: 'Subscriptions' }).waitFor();
+  assert.equal(await owner.locator('#main .item.entry').count(), 1);
+  await owner.click('#catFilterClear');
   await close(owner, sami);
 });
 
@@ -1159,7 +1174,7 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   await p.click('.help-area-h[data-area="dates"]');
   assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['due', 'repeat']);
   await p.click('.help-area-h[data-area="dates"]');
-  for (const [area, topics] of [['start', ['templates', 'archive']], ['lists', ['units', 'assign', 'recipe', 'photos']], ['budget', ['budget-extras']], ['notif', ['push']]]){
+  for (const [area, topics] of [['start', ['templates', 'archive']], ['lists', ['units', 'assign', 'recipe', 'photos']], ['budget', ['budget-extras', 'budget-leave-out']], ['notif', ['push']]]){
     await p.click(`.help-area-h[data-area="${area}"]`);
     const ids = await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic));
     for (const t of topics) assert.ok(ids.includes(t), area + ' has ' + t);
@@ -1189,7 +1204,7 @@ test('SITE-01 the website: menu, the five tools, feature rows with app screens, 
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 28);
+  assert.equal(await p.locator('#faq details').count(), 30);
   assert.match(await text(p, '#faq'), /How do we split costs and see who owes whom\?[\s\S]*What happens when we’ve paid each other back\?[\s\S]*How do I keep track of my weight\?[\s\S]*Who sees my weight\?/);
   // v101-v102: My space's six layouts and the colour previews with light or dark
   assert.match(await text(p, '#faq'), /Can I change how My space looks\?/);

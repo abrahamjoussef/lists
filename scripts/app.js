@@ -1,18 +1,18 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=112";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=112";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=112";
-import { openHelp } from "./help-chat.js?v=112";
-import { makeXlsx } from "./xlsx.js?v=112";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=112";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=112";
-import { startInbox, bellButton, ago } from "./notifications.js?v=112";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=112";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=114";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=114";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=114";
+import { openHelp } from "./help-chat.js?v=114";
+import { makeXlsx } from "./xlsx.js?v=114";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=114";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=114";
+import { startInbox, bellButton, ago } from "./notifications.js?v=114";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=114";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=112";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=114";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -441,7 +441,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=112'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=114'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1012,8 +1012,8 @@ function entryRow(it){
   const nm=el('div','name'); nm.append(el('span','e-cat',c.e), ' '+it.name); body.appendChild(nm);
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta=el('div','meta');
-  // left out of the totals: still listed, greyed, with a tag
-  if (it.excluded) meta.appendChild(el('span','x-tag',t('bLeftOutTag')));
+  // left out of the totals: still listed, greyed, with a tag (people who can edit get the switch beside the amount instead)
+  if (it.excluded && ro) meta.appendChild(el('span','x-tag',t('bLeftOutTag')));
   // split costs: who paid (whoever added it, unless someone else was picked)
   if (isSplit()){ const pb=it.paidBy||it.addedBy||''; if (pb) meta.appendChild(el('span','paid-by',t('paidByShort',{name:(it.paidByUid?it.paidByUid===uid:pb===me)?t('you'):pb.split(' ')[0]}))); }
   if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
@@ -1021,7 +1021,14 @@ function entryRow(it){
   if (meta.childNodes.length) body.appendChild(meta);
   if (!ro){ body.onclick=()=>openEdit(it.id); body.tabIndex=0; body.setAttribute('role','button'); body.onkeydown=e=>{ if(e.key==='Enter') openEdit(it.id); }; }
   const amt=el('div','amt', (it.amount<0?'+':'')+money(Math.abs(it.amount))); amt.dir='ltr';
-  row.append(body, amt);
+  if (ro){ row.append(body, amt); return row; }
+  // a small switch under the amount: counted in the totals, or left out (one tap, for everyone sharing it)
+  const col=el('div','amt-col'), on=!it.excluded;
+  const sw=el('button','cnt-sw'+(on?' on':'')); sw.type='button'; sw.setAttribute('role','switch'); sw.setAttribute('aria-checked',String(on));
+  sw.setAttribute('aria-label', t('bCountLabel')+': '+it.name); sw.dataset.id=it.id;
+  sw.append(el('i','cnt-track'), el('span','cnt-txt', t(on?'bCountedTag':'bLeftOutTag')));
+  sw.onclick=e=>{ e.stopPropagation(); setCounted(it.id, !on); };
+  col.append(amt, sw); row.append(body, col);
   return row;
 }
 function renderBudget(){
@@ -1373,6 +1380,14 @@ function leftOutLine(card, every, ro){
   if (!ro){ const b=el('button','bc-count',t('bCountAll')); b.type='button'; b.id='countAllBtn'; b.onclick=()=>countAgain(out); lo.appendChild(b); }
   card.appendChild(lo);
 }
+// one amount in or out of the totals, straight from its row
+function setCounted(id, on){
+  if (!canEdit()) return viewOnly();
+  const it=items.get(id); if (!it || on===!it.excluded) return;
+  const nx={...it}; if (on) delete nx.excluded; else nx.excluded=true; items.set(id, nx);
+  render(); setStatus(t(on?'bCountedDone':'bLeftOutDone',{name:it.name}));
+  if (!localOnly()) change('entry.update', {...here(), id, excluded:!on}, [{path:P('items/'+id), op:'update', data:{excluded: on ? removeField() : true}}]);
+}
 function countAgain(out){
   if (!canEdit()) return viewOnly();
   for (const e of out){
@@ -1405,6 +1420,8 @@ function budgetCatsCard(entries){
     seg.setAttribute('stroke-dasharray', Math.max(0.5,len-gap)+' '+(C-Math.max(0.5,len-gap)));
     seg.setAttribute('stroke-dashoffset', String(-at)); seg.setAttribute('transform','rotate(-90 70 70)');
     seg.dataset.cat=p.cat; if (f && f!==p.cat) seg.setAttribute('opacity','0.25');
+    // tap a slice to see only that category (tap it again for all)
+    seg.setAttribute('class','donut-seg'+(f===p.cat?' on':'')); seg.addEventListener('click', ()=>setCatFilter(f===p.cat?null:p.cat));
     const tt=document.createElementNS(NS,'title'); tt.textContent=catLabel(catOf(p.cat))+': '+money(p.amount)+' ('+p.pct+'%)'; seg.appendChild(tt);
     svg.appendChild(seg); at+=len;
   }
@@ -2879,7 +2896,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=112'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=114'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){

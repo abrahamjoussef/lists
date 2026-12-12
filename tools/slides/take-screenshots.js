@@ -158,6 +158,11 @@ await shot(sara, 'budget');
 // the budget's categories, then shared with Omar: who paid
 await sara.locator('#budgetCats').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(400);
 await shot(sara, 'budget-cats');
+// show one category: tap the biggest row of the chart (v112)
+await sara.locator('#budgetCats .cl-row').first().click(); await sleep(500);
+await sara.locator('#catFilter').evaluate(e => e.scrollIntoView({ block: 'start' })); await sara.evaluate(() => window.scrollBy(0, -120)); await sleep(400);
+await shot(sara, 'budget-filter');
+await sara.click('#catFilterClear'); await sleep(300);
 await sara.evaluate(() => window.scrollTo(0, 0));
 await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail); await sara.click('#shareSheet .role-opt[data-role="edit"]');
 await sara.click('#shareAddBtn'); await sara.locator('#shareSheet .share-alert').waitFor(); await sleep(500);
