@@ -1039,7 +1039,6 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .donut-box{position:relative;width:176px;height:176px;flex:none;margin:0 auto}
 .donut{width:176px;height:176px;display:block}
 .donut circle{transition:stroke-width .15s}
-.donut circle:hover{stroke-width:22}
 .donut-mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
 .donut-mid small{color:var(--muted);font-size:11px;font-weight:700}
 .donut-mid b{font-size:17px;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -1267,6 +1266,6 @@ button.cl-row.dim{opacity:.45}
 .cnt-sw.on .cnt-track::after{inset-inline-start:14px}
 .cnt-sw.on .cnt-txt{color:var(--green-d)}
 @media (prefers-color-scheme: dark){ .cnt-sw.on .cnt-txt{color:var(--green-hi)} }
-.donut .donut-seg{cursor:pointer;transition:opacity .15s}
-.donut .donut-seg:hover{opacity:.8}
+.donut{cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (hover:hover){ .donut circle:hover{stroke-width:22} }
 .donut-mid{pointer-events:none}

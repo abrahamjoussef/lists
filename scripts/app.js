@@ -1,18 +1,18 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=114";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=114";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=114";
-import { openHelp } from "./help-chat.js?v=114";
-import { makeXlsx } from "./xlsx.js?v=114";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=114";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=114";
-import { startInbox, bellButton, ago } from "./notifications.js?v=114";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=114";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=115";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=115";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=115";
+import { openHelp } from "./help-chat.js?v=115";
+import { makeXlsx } from "./xlsx.js?v=115";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=115";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=115";
+import { startInbox, bellButton, ago } from "./notifications.js?v=115";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=115";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=114";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=115";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -441,7 +441,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=114'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=115'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1421,7 +1421,7 @@ function budgetCatsCard(entries){
     seg.setAttribute('stroke-dashoffset', String(-at)); seg.setAttribute('transform','rotate(-90 70 70)');
     seg.dataset.cat=p.cat; if (f && f!==p.cat) seg.setAttribute('opacity','0.25');
     // tap a slice to see only that category (tap it again for all)
-    seg.setAttribute('class','donut-seg'+(f===p.cat?' on':'')); seg.addEventListener('click', ()=>setCatFilter(f===p.cat?null:p.cat));
+    seg.setAttribute('class','donut-seg'+(f===p.cat?' on':''));
     const tt=document.createElementNS(NS,'title'); tt.textContent=catLabel(catOf(p.cat))+': '+money(p.amount)+' ('+p.pct+'%)'; seg.appendChild(tt);
     svg.appendChild(seg); at+=len;
   }
@@ -1429,6 +1429,14 @@ function budgetCatsCard(entries){
   const cur=((curList()||{}).currency||'').trim(), amt=fmtAmount(total, numLocale, '');
   const mid=el('div','donut-mid'+(amt.length>8?' long':'')); mid.append(el('small',null,t('bTotal')), el('b',null,amt)); mid.lastChild.dir='ltr';
   if (cur) mid.appendChild(el('small','dm-cur',cur));
+  // tap anywhere on the ring to see only that slice's category (tap it again for all). Worked out from the angle
+  // of the tap, so thin slices and phones (which can miss the thin painted stroke) work too.
+  svg.addEventListener('click', e=>{
+    const r=svg.getBoundingClientRect(), x=e.clientX-(r.left+r.width/2), y=e.clientY-(r.top+r.height/2);
+    const d=Math.hypot(x,y)/(r.width/140); if (d<R-W/2-8 || d>R+W/2+8) return;
+    let turn=(Math.atan2(y,x)/(2*Math.PI)+0.25+1)%1, acc=0;
+    for (const p of parts){ acc+=p.amount/total; if (turn<=acc+1e-9){ setCatFilter(f===p.cat?null:p.cat); return; } }
+  });
   const dw=el('div','donut-box'); dw.append(svg, mid); wrap.appendChild(dw);
   // the legend doubles as the table of numbers
   const lg=el('div','cat-legend');
@@ -2896,7 +2904,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=114'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=115'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
