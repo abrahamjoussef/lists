@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=114$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=115$/);
   await close(p);
 });
 
@@ -1129,8 +1129,11 @@ test('BUD-08 new categories, show only one category, and amounts left out of the
   await owner.locator('#budgetLeftOut').waitFor({ state: 'detached' });
   assert.match(await text(owner, '#summary'), /400 SAR left of 1,000 SAR/);
   // a slice of the chart filters too
-  await owner.locator('#budgetCats circle.donut-seg[data-cat="b_subs"]').dispatchEvent('click');
-  await owner.locator('#entriesHead', { hasText: 'Subscriptions' }).waitFor();
+  // (a real tap on the ring, just past the top: the biggest slice, Groceries)
+  await owner.locator('#budgetCats svg.donut').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(300);
+  const box = await owner.locator('#budgetCats svg.donut').boundingBox(), rr = box.width * 54 / 140, ang = -80 * Math.PI / 180;
+  await owner.mouse.click(box.x + box.width / 2 + rr * Math.cos(ang), box.y + box.height / 2 + rr * Math.sin(ang));
+  await owner.locator('#entriesHead', { hasText: 'Groceries' }).waitFor();
   assert.equal(await owner.locator('#main .item.entry').count(), 1);
   await owner.click('#catFilterClear');
   await close(owner, sami);
