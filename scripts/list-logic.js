@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=111";
-import { TYPES } from "./list-types.js?v=111";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=112";
+import { TYPES } from "./list-types.js?v=112";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -97,8 +97,13 @@ export function itemText(it){
 // one fixed colour per category, so a category keeps its colour whatever else is spent (light, dark)
 export const BUDGET_COLORS = {
   b_food:['#257de0','#338ced'], b_dining:['#f47230','#e76624'], b_transport:['#00b894','#00a888'], b_bills:['#f2a600','#d28e05'],
-  b_home:['#ee7fac','#e24d8b'], b_health:['#008a17','#0aac23'], b_shopping:['#6a4ce2','#9887ef'], b_kids:['#a0663a','#c48a5c'], b_fun:['#ec4647','#eb6263'], other:['#8a8f98','#7b8089'],
+  b_home:['#ee7fac','#e24d8b'], b_health:['#008a17','#0aac23'], b_shopping:['#6a4ce2','#9887ef'], b_kids:['#a0663a','#c48a5c'], b_fun:['#ec4647','#eb6263'],
+  b_clothes:['#8e24aa','#b55fcf'], b_care:['#9ccc65','#aed581'], b_gifts:['#ad1457','#d6407c'], b_travel:['#00838f','#26a6b3'],
+  b_subs:['#455a64','#78909c'], b_edu:['#283593','#6f7fd6'], b_charity:['#b39ddb','#c5b3e6'], b_pets:['#c0ca33','#d4e157'],
+  other:['#8a8f98','#7b8089'],
 };
+// entries left out of the totals (kept in the list, shown greyed, not added up anywhere)
+export const counted = e => !(e && e.excluded);
 // the category an entry counts under: the one it has, unless that is "Other" and nobody chose it by hand;
 // then it is guessed from the entry's name (entries saved before budgets had categories all say "Other")
 export function entryCat(e, type){
@@ -110,7 +115,7 @@ export function entryCat(e, type){
 // money spent per category (money back is left out), biggest first, with the share of the total
 export function spendByCat(entries, type){
   const by = new Map();
-  for (const e of entries){ const a = +e.amount||0; if (a <= 0) continue; const c = entryCat(e, type); by.set(c, (by.get(c)||0) + a); }
+  for (const e of entries){ if (!counted(e)) continue; const a = +e.amount||0; if (a <= 0) continue; const c = entryCat(e, type); by.set(c, (by.get(c)||0) + a); }
   const total = [...by.values()].reduce((s,v)=>s+v, 0);
   return [...by].map(([cat, amount]) => ({cat, amount:Math.round(amount*100)/100, pct: total ? Math.round(amount/total*1000)/10 : 0})).sort((a,b)=>b.amount-a.amount);
 }
@@ -119,7 +124,7 @@ export function spendByCat(entries, type){
 export function splitBudget(entries, people){
   const names = people.map(p=>p.name);
   const paid = new Map(names.map(n=>[n,0]));
-  for (const e of entries){ const who = e.paidBy || e.addedBy || ''; if (!who) continue; paid.set(who, (paid.get(who)||0) + (+e.amount||0)); }
+  for (const e of entries){ if (!counted(e)) continue; const who = e.paidBy || e.addedBy || ''; if (!who) continue; paid.set(who, (paid.get(who)||0) + (+e.amount||0)); }
   const total = [...paid.values()].reduce((s,v)=>s+v, 0), share = paid.size ? total/paid.size : 0;
   const rows = [...paid].map(([name, p]) => ({name, paid:Math.round(p*100)/100, balance:Math.round((p-share)*100)/100}));
   const owe = rows.filter(r=>r.balance<-0.004).map(r=>({...r, left:-r.balance})).sort((a,b)=>b.left-a.left);
@@ -351,9 +356,9 @@ export function splitEntryText(raw){
   }
   return { name: s, amount: null };
 }
-// what the budget looks like: total of all entries, what's left of the limit (if there is one) and how full it is
+// what the budget looks like: total of the counted entries (left-out ones are skipped), what's left of the limit (if there is one) and how full it is
 export function budgetSummary(entries, limit){
-  const cents = (entries || []).reduce((s, e) => s + Math.round((+e.amount || 0) * 100), 0);
+  const cents = (entries || []).filter(counted).reduce((s, e) => s + Math.round((+e.amount || 0) * 100), 0);
   const total = cents / 100;
   const lim = +limit > 0 ? +limit : null;
   if (lim === null) return { total, limit: null, left: null, over: false, ratio: 0 };
