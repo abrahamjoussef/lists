@@ -159,7 +159,7 @@
  "f5t": {"en": "Notebooks", "ar": "دفاتر ملاحظات"},
  "f5d": {"en": "Write notes for plans, schedules or ideas. Every change is saved as a version, and you can bring an old one back.", "ar": "اكتب ملاحظات لخططك وجداولك وأفكارك. كل تعديل يُحفظ كنسخة، ويمكنك استرجاع أي نسخة قديمة."},
  "f6t": {"en": "Budgets", "ar": "ميزانيات"},
- "f6d": {"en": "Add what you spend and see the % of your monthly limit, with a pie chart by category and an Excel export.", "ar": "أضف ما تصرفه وشاهد نسبته من حدّك الشهري، مع رسم دائري حسب الفئة وتصدير إلى Excel."},
+ "f6d": {"en": "Add what you spend and see the % of your monthly limit, with a pie chart by category, one category at a time, and an Excel export. Leave out any amount you don’t want counted.", "ar": "أضف ما تصرفه وشاهد نسبته من حدّك الشهري، مع رسم دائري حسب الفئة وعرض فئة واحدة وتصدير إلى Excel. واستبعد أي مبلغ لا تريد احتسابه."},
  "f7t": {"en": "You choose who sees what", "ar": "أنت تختار من يرى ماذا"},
  "f7d": {"en": "For each list, notebook, budget, split costs or weight tracker, give each person View or Edit, or nothing. Archive what you’re done with and bring it back any time.", "ar": "لكل قائمة أو دفتر أو ميزانية أو تقسيم مصاريف أو متابعة وزن، أعطِ كل شخص مشاهدة أو تعديل أو لا شيء. وأرشف ما انتهيت منه واستعِده متى شئت."},
  "f8t": {"en": "Arabic & English", "ar": "عربي وإنجليزي"},

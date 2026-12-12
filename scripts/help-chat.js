@@ -1,10 +1,10 @@
 // In-app help: a small help centre. Ask a question at the top, tap a popular question, or browse the
 // topics by area; answers come from the server's built-in English and Arabic topics
 // (server/Help/HelpTopics.cs). No AI. Nothing is saved: the conversation lives only while the page is open.
-import { askHelp, helpTopics } from "./data-store.js?v=112";
-import { SCALE, SCALE_SVG } from "./list-types.js?v=112";
-import { t, lang } from "./translations.js?v=112";
-import { buttonWork, busyLook } from "./loading-feedback.js?v=112";
+import { askHelp, helpTopics } from "./data-store.js?v=113";
+import { SCALE, SCALE_SVG } from "./list-types.js?v=113";
+import { t, lang } from "./translations.js?v=113";
+import { buttonWork, busyLook } from "./loading-feedback.js?v=113";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -21,7 +21,7 @@ const AREAS = [
   ['lists',  '✅', ['tick','history','units','assign','recipe','photos','search','live']],
   ['dates',  '📅', ['due','repeat']],
   ['notes',  '📓', ['notebook','versions']],
-  ['budget', '💰', ['budget','budget-pace','budget-extras','budget-month']],
+  ['budget', '💰', ['budget','budget-pace','budget-extras','budget-leave-out','budget-month']],
   ['split',  '🤝', ['split','split-paid','split-settle']],
   ['weight', 'scale', ['weight','weight-goal']],
   ['share',  '👥', ['share','access','their-lists']],
@@ -98,7 +98,7 @@ function renderHome(box){
   // greeting and the ask box
   const hero = el('div','help-hero');
   const logo = document.createElement('img'); logo.className='help-logo'; logo.alt=''; logo.width=44; logo.height=44; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=112';
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=113';
   const ht = el('div','help-hero-t'); ht.append(el('b',null,t('helpHow')), el('small',null,t('helpHello')));
   const hrow = el('div','help-hero-row'); hrow.append(logo, ht);
   hero.append(hrow, askForm());
