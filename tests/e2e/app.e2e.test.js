@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=115$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=116$/);
   await close(p);
 });
 
@@ -158,6 +158,31 @@ test('AUTH-02 sign out, then sign in again; a wrong password is refused', async 
   await p.click('#aGo');
   await p.locator('#auth.hidden').waitFor({ state: 'attached' });
   assert.match(await text(p, '#userBtn'), /Nora/);
+  await close(p);
+});
+
+test('AUTH-05 signing in or opening the app never shows a made-up "Main list" before the person\'s own lists arrive', async () => {
+  const p = await person('Omar Haddad', { list: 'Weekend' });
+  // note every time "Main list" shows anywhere on the page, however briefly
+  await p.addInitScript(() => {
+    window.__sawMain = 0;
+    const look = () => { if (document.body && /Main list/.test(document.body.innerText)) window.__sawMain++; };
+    new MutationObserver(look).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  await p.click('#userBtn'); await p.click('#uSignOut');
+  await p.locator('#auth:not(.hidden)').waitFor();
+  await p.reload();
+  await p.locator('#auth:not(.hidden)').waitFor();
+  await p.click('#heroSignin');
+  await p.fill('#aEmail', p.email); await p.fill('#aPass', 'secret123'); await p.click('#aGo');
+  await p.locator('#main .home-row', { hasText: 'Weekend' }).waitFor();
+  await sleep(500);
+  assert.equal(await p.evaluate(() => window.__sawMain), 0);
+  // opening the app again, signed in
+  await p.reload();
+  await p.locator('#main .home-row', { hasText: 'Weekend' }).waitFor();
+  await sleep(500);
+  assert.equal(await p.evaluate(() => window.__sawMain), 0);
   await close(p);
 });
 
