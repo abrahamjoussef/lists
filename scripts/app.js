@@ -1,18 +1,18 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=116";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=116";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=116";
-import { openHelp } from "./help-chat.js?v=116";
-import { makeXlsx } from "./xlsx.js?v=116";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=116";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=116";
-import { startInbox, bellButton, ago } from "./notifications.js?v=116";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=116";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=117";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=117";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=117";
+import { openHelp } from "./help-chat.js?v=117";
+import { makeXlsx } from "./xlsx.js?v=117";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=117";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=117";
+import { startInbox, bellButton, ago } from "./notifications.js?v=117";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=117";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=116";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=117";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -441,7 +441,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=116'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=117'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -601,10 +601,13 @@ function render(){
   if (readyHint && (items.size || notes.size)){ readyHint=false; setStatus(''); }
   if (hasList()) shownType=curType();
   const home = homeView && hasList() && allLists().length>0;
+  // still finding out which lists there are and the one to open isn't known yet: a loading screen, not a made-up list
+  const waitLists = !home && hasList() && !listsLoaded && !allLists().some(l=>l.id===listId);
   document.body.classList.toggle('home', home);
-  document.querySelector('header').classList.toggle('hidden', !hasList() || home);
+  document.querySelector('header').classList.toggle('hidden', !hasList() || home || waitLists);
   renderSearchBar();
   if (home) return renderHome();
+  if (waitLists){ $('mPlan').parentElement.classList.add('hidden'); return renderNoLists(); }
   // no lists or notebooks yet: no List/Shop/History tabs or progress bar, just the way to make the first one
   $('mPlan').parentElement.classList.toggle('hidden', !hasList());
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
@@ -2030,15 +2033,16 @@ let sharedLoaded=false, uid=null, myEmail='', owner=null, unsubs=[], sharedWithM
 let swDocs=[], invDocs=[], swLoaded=false, invLoaded=false, swCache=false, invCache=false, openInvite=false;
 // several lists per person: 'main' lives at ulists/{owner}/, the rest at ulists/{owner}/lists/{id}/
 // newAccount: signed up just now, so there is no main list (new accounts start with no lists or notebooks)
-let reachTimer=0, newAccount=false, listId='main', lists=[], tripIds=[], curBase='', listsLoaded=false, mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false}, mainDateFixed=false;
+let reachTimer=0, newAccount=false, listId='main', lists=[], tripIds=[], curBase='', listsLoaded=false, mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:false, unknown:true}, mainDateFixed=false;
 const pendingLists = new Set();
 const mainCustom = () => !!(mainInfo.name || mainInfo.emoji!=='🛒' || (mainInfo.type && mainInfo.type!=='shopping'));
 const mainEntry = () => ({id:'main', name:mainInfo.name||t('mainList'), emoji:mainInfo.emoji||'🛒', description:mainInfo.description||'', type:mainInfo.type||'shopping', createdAt:mainInfo.createdAt||0, archived:!!mainInfo.archived, archivedAt:mainInfo.archivedAt||0});
 // key createdAt: neutral wording for items, entries and notes (the Arabic createdOn agrees with "list")
 const fmtCreated = (ts, key='createdOn') => { if(!ts) return ''; const d=new Date(ts); return t(key,{date:d.toLocaleDateString(dateLocale,{day:'numeric', month:'long', year:'numeric'}), time:d.toLocaleTimeString(dateLocale,{hour:'numeric', minute:'2-digit'})}); };
 const curList = () => listId==='main' ? (mainCustom() ? mainEntry() : null) : (lists.find(l=>l.id===listId) || null);
-// the main list can be deleted too; 'none' means the person has no lists at all
-const mainAlive = () => !mainInfo.deleted;
+// the main list can be deleted too; 'none' means the person has no lists at all.
+// unknown: not yet heard whether this person has a main list, so it isn't shown (no "Main list" flash on sign-in)
+const mainAlive = () => !mainInfo.deleted && !mainInfo.unknown;
 const allLists = () => (mainAlive() ? [mainEntry()] : []).concat(lists);
 // v94: archived ones are kept apart, under "Archived" in My pocket
 const liveLists = () => allLists().filter(l=>!l.archived);
@@ -2904,7 +2908,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=116'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=117'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -3102,7 +3106,7 @@ function openList(o, lid){
   unsubs.forEach(f=>{ try{f()}catch(e){} }); unsubs=[];
   clearTimeout(reachTimer);   // the "can't reach" warning was for the list we're leaving
   const fresh = o===uid && newAccount;
-  if (o!==owner){ lists=[]; listsLoaded=false; mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:fresh}; }
+  if (o!==owner){ lists=[]; listsLoaded=false; mainInfo={name:'', emoji:'🛒', description:'', createdAt:0, deleted:fresh, unknown:!fresh}; }
   owner=o; store('listsOwner', o);
   listId = lid || store('lastList:'+o) || (fresh ? 'none' : 'main');
   if (listsLoaded && (listId==='none' ? allLists().length : !allLists().some(l=>l.id===listId)) && !pendingLists.has(listId)) listId=firstListId();
@@ -3131,7 +3135,10 @@ function openList(o, lid){
     unsubs.push(listen(collection('ulists/'+o+'/lists'), snap=>{
       if (o!==owner) return;
       const md = snap.docs.find(d=>d.id==='main');
-      mainInfo = parseMain(md ? (md.data()||{}) : (newAccount ? {deleted:true} : {}));
+      // no main record: a new account has no main list; an older account has one only if the server says so
+      // (a copy kept on this phone may simply not have it yet)
+      const cached = snap.metadata && snap.metadata.fromCache;
+      mainInfo = md ? parseMain(md.data()||{}) : newAccount ? parseMain({deleted:true}) : {...parseMain({}), unknown:!!cached};
       // the main list existed before dates were recorded: date it from when the account was created
       if (!mainInfo.createdAt && !mainInfo.deleted && !mainDateFixed && (!snap.metadata || !snap.metadata.fromCache)){
         mainDateFixed=true;
@@ -3152,7 +3159,7 @@ function openList(o, lid){
     mainInfo = {...mainInfo, deleted: !shared.main};
     const rebuild = ()=>{
       if (o!==owner) return;
-      if (shared.main) mainInfo = parseMain(metas.main||{});
+      if (shared.main) mainInfo = metas.main ? parseMain(metas.main) : {...parseMain({}), unknown:true};
       lists = sortLists(ids.filter(id=>id!=='main' && metas[id]).map(id=>parseList(id, metas[id])), lang);
       listsLoaded = seen.size>=ids.length;
       afterLists();

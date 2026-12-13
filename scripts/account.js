@@ -1,5 +1,5 @@
 // Sign-in against the app's own server (accounts live in Firebase's Firestore).
-import { track } from './loading-feedback.js?v=116';
+import { track } from './loading-feedback.js?v=117';
 const TOKEN = 'sl.token', USER = 'sl.user';
 const state = { user: null };
 const listeners = new Set();
