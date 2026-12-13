@@ -508,7 +508,8 @@ test('SHARE-03 view-only access says whose it is, shows a banner and hides the a
   await omar.locator('.person[data-uid]', { hasText: 'Maha Yousef' }).click();
   // their home page says whose it is and marks it view only; opening it shows the banner
   await omar.locator('#ownerStrip', { hasText: 'Shared with you by Maha Yousef' }).waitFor();
-  assert.match(await text(omar, '#main'), /Maha Yousef's space/);
+  // their lists may still be loading for a moment: then their home page
+  await omar.locator('#main .home-title', { hasText: "Maha Yousef's space" }).waitFor();
   await omar.locator('.home-row', { hasText: 'Groceries' }).locator('.tag', { hasText: 'View only' }).waitFor();
   await switchList(omar, 'Groceries');
   await omar.locator('#ownerStrip .tag', { hasText: 'View only' }).waitFor();
