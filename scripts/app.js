@@ -1,18 +1,18 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=116";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=116";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=116";
-import { openHelp } from "./help-chat.js?v=116";
-import { makeXlsx } from "./xlsx.js?v=116";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=116";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=116";
-import { startInbox, bellButton, ago } from "./notifications.js?v=116";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=116";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=117";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=117";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=117";
+import { openHelp } from "./help-chat.js?v=117";
+import { makeXlsx } from "./xlsx.js?v=117";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=117";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=117";
+import { startInbox, bellButton, ago } from "./notifications.js?v=117";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=117";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=116";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=117";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -441,7 +441,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=116'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=117'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -2044,7 +2044,7 @@ const curList = () => listId==='main' ? (mainCustom() ? mainEntry() : null) : (l
 // unknown: not yet heard whether this person has a main list, so it isn't shown (no "Main list" flash on sign-in)
 const mainAlive = () => !mainInfo.deleted && !mainInfo.unknown;
 const allLists = () => (mainAlive() ? [mainEntry()] : []).concat(lists);
-// v94: archived ones are kept apart, under "Archived" on My space
+// v94: archived ones are kept apart, under "Archived" in My pocket
 const liveLists = () => allLists().filter(l=>!l.archived);
 const archivedLists = () => allLists().filter(l=>l.archived);
 const firstListId = () => { const a=liveLists().concat(archivedLists()); return a.length ? a[0].id : 'none'; };
@@ -2212,7 +2212,7 @@ function homeSharedWith(l){
   if (owner!==uid) return [];
   return sharePeople().filter(p=>p.access && p.access[l.id]);
 }
-// v83: lists, notebooks and budgets other people share with me, shown on My space under "Shared with you"
+// v83: lists, notebooks and budgets other people share with me, shown in My pocket under "Shared with you"
 let sharedHome=null, sharedHomeBusy=false;
 function sharedHomeKey(){ return sharedWithMe.filter(sharesWithMe).map(p=>p.uid+':'+Object.keys(p.lists).sort().join(',')).join('|'); }
 async function loadSharedHome(){
@@ -2236,7 +2236,7 @@ async function loadSharedHome(){
   if (homeView && hasList() && owner===uid) render();
 }
 function openShared(o, lid){ homeQuery=''; homePage=0; openList(o, lid); window.scrollTo(0,0); }
-// ---- v101: My space view: each person picks a layout, a sort order and what rows show; kept on this device ----
+// ---- v101: My pocket view: each person picks a layout, a sort order and what rows show; kept on this device ----
 const HOME_LAYOUTS=['rows','compact','grid','cards','shelves','recent'], HOME_SORTS=['own','changed','name','newest','todo'];
 const HOME_VIEW_DEFAULT={layout:'rows', sort:'own', group:true, dates:true, desc:true};
 let homePrefs=null;
@@ -2332,7 +2332,7 @@ function homeSorter(sort){
   if (sort==='todo') return (a,b)=>b.todo-a.todo || nm(a,b);
   return null;
 }
-// everything one entry on My space needs, whatever the layout
+// everything one entry in My pocket needs, whatever the layout
 function homeInfo(l, ed, sh){
   if (sh) ed=false;
   const ty=TYPES[l.type] ? l.type : 'shopping', docs=sh ? sh.docs : homeDocs(l), st=homeStatus(l, docs);
@@ -2392,7 +2392,7 @@ function homeDateEl(l){
   return null;
 }
 const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : 'grpLists';
-// one entry on My space in the chosen layout; the button that opens it is always .home-open and the name its only <b>
+// one entry in My pocket in the chosen layout; the button that opens it is always .home-open and the name its only <b>
 function homeEntry(l, ed, sh, layout){
   const I=homeInfo(l, ed, sh), v=getHomePrefs(); ed=I.ed;
   const row=el('div','home-row lay-'+layout+' k-'+(isChecklist(l)?'list':l.type)+(sh?' shared':'')); row.dataset.list=l.id;
@@ -2467,7 +2467,7 @@ function renderHome(){
   const top=el('div','home-top');
   const hd=el('div','home-hd');
   hd.appendChild(el('h1','home-title', ed || !op ? t('myLists') : t('listsOf',{name:op.name})));
-  // v94: archived lists, notebooks and budgets leave My space and wait under the "Archived" chip
+  // v94: archived lists, notebooks and budgets leave My pocket and wait under the "Archived" chip
   const all=liveLists(), arch=archivedLists();
   if (ed) hd.appendChild(el('div','home-sub', t('homeTagline')));
   top.appendChild(hd);
@@ -2494,7 +2494,7 @@ function renderHome(){
   const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
   const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
-  // on My space, what other people share with me comes last, in its own section
+  // in My pocket, what other people share with me comes last, in its own section
   if (ed) loadSharedHome();
   const shAll = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
   const shRows = shAll.filter(r=>!r.l.archived), shArch = shAll.filter(r=>r.l.archived);
@@ -2841,7 +2841,7 @@ function saveList(){
   setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : 'listCreated',{name})); readyHint=true;
 }
 // v94: archive (on=true) or restore a list, notebook or budget. Nothing in it is deleted; while archived it
-// waits under "Archived" on My space, for the people it is shared with too, and nobody can change it.
+// waits under "Archived" in My pocket, for the people it is shared with too, and nobody can change it.
 function archiveList(l, on){
   if (owner!==uid || !l) return;
   const o=owner, at=Date.now(), K=kindK(l.type);
@@ -2851,7 +2851,7 @@ function archiveList(l, on){
   const ref='ulists/'+o+'/lists/'+l.id;
   change('list.archive', {id:l.id, archived:on}, [{path:ref, op:'merge', data: on ? {archived:true, archivedAt:at, archivedBy:me||null} : {archived:removeField(), archivedAt:removeField(), archivedBy:removeField()}}]);
   if (on){
-    // it leaves My space: go back there (it was probably open) and say where it went
+    // it leaves My pocket: go back there (it was probably open) and say where it went
     if (!homeView) goHome(); else { renderLists(); render(); }
     setStatus(t('archived'+K, {name:l.name}));
   } else {
@@ -2908,7 +2908,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=116'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=117'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){

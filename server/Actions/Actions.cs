@@ -454,7 +454,7 @@ public static partial class Actions
             return null;
         },
 
-        // v94: archiving puts a list, notebook or budget away without deleting anything. It leaves My space (for the
+        // v94: archiving puts a list, notebook or budget away without deleting anything. It leaves My pocket (for the
         // people it is shared with too) and shows under "Archived", where it can still be opened but not changed,
         // until its owner restores it. { id, archived: true | false }
         ["list.archive"] = async a =>

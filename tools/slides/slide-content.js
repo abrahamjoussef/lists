@@ -49,7 +49,7 @@ export const SLIDES = [
       ['wallet', 'Budgets & split costs', '% of your limit, a pie chart by category, one category at a time; who paid and who owes whom.'],
       ['scale', 'Weight tracker', 'Lose or gain: weigh-ins, a goal, how much is left to go, and a chart.'],
       ['lock', 'Share each one', 'None, View or Edit for each person, on each one you make.'],
-      ['search', 'My space & archive', 'Everything on one page, in six layouts; archive what you’re done with.'],
+      ['search', 'My pocket & archive', 'Everything on one page, in six layouts; archive what you’re done with.'],
       ['globe', 'Arabic & English', 'Full right-to-left layout and Arabic input.'],
       ['cloud', 'Opens instantly', 'Opens at once from your phone, works with no signal, syncs later.'] ] },
     ar: { kicker: 'الميزات باختصار', h: 'عشرة أشياء يقوم بها التطبيق لك', cards: [
@@ -60,7 +60,7 @@ export const SLIDES = [
       ['wallet', 'الميزانيات وتقسيم المصاريف', 'نسبة الصرف من حدّك ورسم دائري للفئات وفئة واحدة عند الحاجة؛ ومن دفع ومن يدين لمن.'],
       ['scale', 'متابعة الوزن', 'إنقاص أو زيادة: أوزانك، وهدف، وكم بقي لك، ورسم بياني.'],
       ['lock', 'شارك كل واحدة', 'لا شيء أو عرض أو تعديل لكل شخص، على كل ما تنشئه.'],
-      ['search', 'مساحتي والأرشيف', 'كل شيء في صفحة واحدة بستة أشكال، وأرشف ما انتهيت منه.'],
+      ['search', 'جيبي والأرشيف', 'كل شيء في صفحة واحدة بستة أشكال، وأرشف ما انتهيت منه.'],
       ['globe', 'عربي وإنجليزي', 'واجهة كاملة من اليمين لليسار وكتابة بالعربي.'],
       ['cloud', 'يفتح فورًا', 'يفتح فورًا من جوالك، ويعمل بلا شبكة، ويتزامن لاحقًا.'] ] } },
 
@@ -84,13 +84,13 @@ export const SLIDES = [
 
   { kind: 'quality',
     en: { kicker: 'Quality', h: 'Tested on every change', labels: ['automated checks', 'passed in the latest run', 'failed'],
-      p: 'Before any change goes live, automated checks use the real app the way people do: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, budgets with categories, split costs and who owes whom, a weight tracker with its goal and chart, My space and its six layouts, archiving, units, due dates, repeating items, templates, recipes, photos, working offline, sharing, a note edited from two phones, notifications, restoring versions, all sixteen colours in light and dark, and Arabic. Installing on a real phone is checked by hand.' },
+      p: 'Before any change goes live, automated checks use the real app the way people do: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, budgets with categories, split costs and who owes whom, a weight tracker with its goal and chart, My pocket and its six layouts, archiving, units, due dates, repeating items, templates, recipes, photos, working offline, sharing, a note edited from two phones, notifications, restoring versions, all sixteen colours in light and dark, and Arabic. Installing on a real phone is checked by hand.' },
     ar: { kicker: 'الجودة', h: 'يُختبر مع كل تغيير', labels: ['فحص تلقائي', 'نجح في آخر تشغيل', 'فشل'],
-      p: 'قبل أن يصل أي تغيير إلى المستخدمين، تستخدم فحوص تلقائية التطبيق الحقيقي كما يستخدمه الناس: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، الميزانيات بفئاتها، تقسيم المصاريف ومن يدين لمن، متابعة الوزن بهدفها ورسمها، «مساحتي» وأشكالها الستة، الأرشفة، الوحدات، المواعيد، الأغراض المتكررة، القوالب، الوصفات، الصور، العمل بلا شبكة، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، الألوان الستة عشر فاتحةً وداكنة، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
+      p: 'قبل أن يصل أي تغيير إلى المستخدمين، تستخدم فحوص تلقائية التطبيق الحقيقي كما يستخدمه الناس: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، الميزانيات بفئاتها، تقسيم المصاريف ومن يدين لمن، متابعة الوزن بهدفها ورسمها، «جيبي» وأشكالها الستة، الأرشفة، الوحدات، المواعيد، الأغراض المتكررة، القوالب، الوصفات، الصور، العمل بلا شبكة، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، الألوان الستة عشر فاتحةً وداكنة، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
 
   { kind: 'part',
-    en: { kicker: 'Part 2', h: 'User guide', p: 'Twenty-two steps, from signing up to due dates, photos, notebooks with full history, budgets, split costs, a weight tracker, your own view of My space, archiving and notifications.' },
-    ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'اثنتان وعشرون خطوة، من التسجيل إلى المواعيد والصور ودفاتر الملاحظات بسجلها الكامل والميزانيات وتقسيم المصاريف ومتابعة الوزن وعرض «مساحتي» على ذوقك والأرشفة والإشعارات.' } },
+    en: { kicker: 'Part 2', h: 'User guide', p: 'Twenty-two steps, from signing up to due dates, photos, notebooks with full history, budgets, split costs, a weight tracker, your own view of My pocket, archiving and notifications.' },
+    ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'اثنتان وعشرون خطوة، من التسجيل إلى المواعيد والصور ودفاتر الملاحظات بسجلها الكامل والميزانيات وتقسيم المصاريف ومتابعة الوزن وعرض «جيبي» على ذوقك والأرشفة والإشعارات.' } },
 
   { kind: 'step', shots: ['welcome', 'signup'],
     en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **tickwise.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The short welcome screen sums it up — tap **Get started** (or **I already have an account**).', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
@@ -129,9 +129,9 @@ export const SLIDES = [
       note: 'تُصغَّر الصور على جوالك قبل حفظها لتُحمَّل بسرعة. وإضافتها تحتاج اتصالًا.' } },
 
   { kind: 'step', shots: ['newmenu', 'newlist'],
-    en: { kicker: 'Step 7 · + New', h: 'One button for every list', ol: ['Tap **+ New** on My space — or **+** at the top of an open list — then **List**.', 'Pick a type: **Shopping**, **To-do**, **Packing** or **Event**.', 'Type a name and an optional description, pick an icon, tap **Create**.', 'Each type brings its own sections and suggestions — chores, calls and bills for a to-do list, for example.'],
+    en: { kicker: 'Step 7 · + New', h: 'One button for every list', ol: ['Tap **+ New** in My pocket — or **+** at the top of an open list — then **List**.', 'Pick a type: **Shopping**, **To-do**, **Packing** or **Event**.', 'Type a name and an optional description, pick an icon, tap **Create**.', 'Each type brings its own sections and suggestions — chores, calls and bills for a to-do list, for example.'],
       note: 'Change a list’s type, name, icon or description any time with ✎. The same menu makes a **Notebook** (step 9), a **Budget** (step 11), **Split costs** (step 13) or a **Weight tracker** (step 14), and can start from a template (step 8).' },
-    ar: { kicker: 'الخطوة ٧ · «+ جديد»', h: 'زر واحد لكل قائمة', ol: ['اضغط **«+ جديد»** في «مساحتي» — أو **+** أعلى القائمة المفتوحة — ثم **قائمة**.', 'اختر النوع: **تسوق** أو **مهام** أو **تجهيز سفر** أو **مناسبة**.', 'اكتب اسمًا ووصفًا اختياريًا، واختر أيقونة، ثم اضغط **إنشاء**.', 'لكل نوع أقسامه واقتراحاته — أعمال المنزل والمكالمات والفواتير لقائمة المهام مثلًا.'],
+    ar: { kicker: 'الخطوة ٧ · «+ جديد»', h: 'زر واحد لكل قائمة', ol: ['اضغط **«+ جديد»** في «جيبي» — أو **+** أعلى القائمة المفتوحة — ثم **قائمة**.', 'اختر النوع: **تسوق** أو **مهام** أو **تجهيز سفر** أو **مناسبة**.', 'اكتب اسمًا ووصفًا اختياريًا، واختر أيقونة، ثم اضغط **إنشاء**.', 'لكل نوع أقسامه واقتراحاته — أعمال المنزل والمكالمات والفواتير لقائمة المهام مثلًا.'],
       note: 'غيّر نوع القائمة أو اسمها أو أيقونتها أو وصفها في أي وقت من ✎. والقائمة نفسها تنشئ **دفتر ملاحظات** (الخطوة ٩) أو **ميزانية** (الخطوة ١١) أو **تقسيم مصاريف** (الخطوة ١٣) أو **متابعة الوزن** (الخطوة ١٤)، ويمكن أن تبدأ من قالب (الخطوة ٨).' } },
 
   { kind: 'step', shots: ['recipe', 'template'],
@@ -177,21 +177,21 @@ export const SLIDES = [
       note: 'التغيّر نحو هدفك يظهر بالأخضر. اضغط على أي وزن لتغيير الرقم أو التاريخ أو لإضافة ملاحظة أو لحذفه. والرقم البعيد عن وزنك السابق يُسأل عنه أولًا: اضغط **إضافة** مرة أخرى لحفظه. وهي خاصة بك ما لم تشاركها.' } },
 
   { kind: 'step', shots: ['home', 'home-search'],
-    en: { kicker: 'Step 15 · My space', h: 'Everything you have, on one page', ol: ['The app opens on **My space**: every list, notebook, budget, split costs and weight tracker, with its progress and who it’s shared with.', 'Each row shows the day it was created — so do items, amounts and notes.', 'Tap **Lists**, **Notebooks**, **Budgets**, **Split costs**, **Weight trackers** or **Shared with you** to see one kind.', 'Type in the search box to find a name or anything inside — an item or a note.'],
+    en: { kicker: 'Step 15 · My pocket', h: 'Everything you have, on one page', ol: ['The app opens on **My pocket**: every list, notebook, budget, split costs and weight tracker, with its progress and who it’s shared with.', 'Each row shows the day it was created — so do items, amounts and notes.', 'Tap **Lists**, **Notebooks**, **Budgets**, **Split costs**, **Weight trackers** or **Shared with you** to see one kind.', 'Type in the search box to find a name or anything inside — an item or a note.'],
       note: 'Tap a row to open it, or **⋯** to edit it. From an open list, tap **‹** at the top to come back. With more than 20, Previous and Next page through them.' },
-    ar: { kicker: 'الخطوة ١٥ · مساحتي', h: 'كل ما لديك في صفحة واحدة', ol: ['يفتح التطبيق على **«مساحتي»**: كل قائمة ودفتر وميزانية وتقسيم مصاريف ومتابعة وزن، مع تقدّمها ومن تشاركها معهم.', 'كل صف يعرض تاريخ إنشائه — وكذلك الأغراض والمبالغ والملاحظات.', 'اضغط **القوائم** أو **الدفاتر** أو **الميزانيات** أو **تقسيم المصاريف** أو **متابعة الوزن** أو **مشتركة معك** لترى نوعًا واحدًا.', 'اكتب في مربع البحث لتجد اسمًا أو أي شيء بداخلها — غرضًا أو ملاحظة.'],
+    ar: { kicker: 'الخطوة ١٥ · جيبي', h: 'كل ما لديك في صفحة واحدة', ol: ['يفتح التطبيق على **«جيبي»**: كل قائمة ودفتر وميزانية وتقسيم مصاريف ومتابعة وزن، مع تقدّمها ومن تشاركها معهم.', 'كل صف يعرض تاريخ إنشائه — وكذلك الأغراض والمبالغ والملاحظات.', 'اضغط **القوائم** أو **الدفاتر** أو **الميزانيات** أو **تقسيم المصاريف** أو **متابعة الوزن** أو **مشتركة معك** لترى نوعًا واحدًا.', 'اكتب في مربع البحث لتجد اسمًا أو أي شيء بداخلها — غرضًا أو ملاحظة.'],
       note: 'اضغط على الصف لفتحه، أو **⋯** لتعديله. ومن القائمة المفتوحة اضغط **‹** في الأعلى للعودة. وإذا زادت عن ٢٠ تتنقل بينها بالسابق والتالي.' } },
 
   { kind: 'step', shots: ['view-menu', 'home-cards'],
-    en: { kicker: 'Step 16 · Your view', h: 'Make My space look the way you like', ol: ['Tap the **View** button beside the search box on My space.', 'Pick a layout: **Rows**, **Compact**, **Grid**, **Cards** with a done ring, **Shelves** — a sideways row for each kind — or **Recent**, the latest changes first.', 'Under **Sort by**, choose **Your order**, **Last changed**, **Name A–Z**, **Newest first** or **Most to do**.', 'Under **Show**, switch kind sections, created dates and descriptions on or off. Tap **Done**.'],
+    en: { kicker: 'Step 16 · Your view', h: 'Make My pocket look the way you like', ol: ['Tap the **View** button beside the search box in My pocket.', 'Pick a layout: **Rows**, **Compact**, **Grid**, **Cards** with a done ring, **Shelves** — a sideways row for each kind — or **Recent**, the latest changes first.', 'Under **Sort by**, choose **Your order**, **Last changed**, **Name A–Z**, **Newest first** or **Most to do**.', 'Under **Show**, switch kind sections, created dates and descriptions on or off. Tap **Done**.'],
       note: 'Each phone or computer remembers its own view. **Back to the usual view** undoes it all.' },
-    ar: { kicker: 'الخطوة ١٦ · طريقة العرض', h: 'اجعل «مساحتي» بالشكل الذي تحبه', ol: ['اضغط زر **العرض** بجانب مربع البحث في «مساحتي».', 'اختر الشكل: **صفوف** أو **مضغوط** أو **شبكة** أو **بطاقات** بدائرة الإنجاز أو **رفوف** — صف جانبي لكل نوع — أو **آخر النشاط**، الأحدث تعديلًا أولًا.', 'تحت **الترتيب حسب** اختر **ترتيبك** أو **آخر تعديل** أو **الاسم أ–ي** أو **الأحدث إنشاءً** أو **الأكثر متبقياً**.', 'تحت **إظهار** شغّل أو أوقف أقسام الأنواع وتاريخ الإنشاء والوصف، ثم اضغط **تم**.'],
+    ar: { kicker: 'الخطوة ١٦ · طريقة العرض', h: 'اجعل «جيبي» بالشكل الذي تحبه', ol: ['اضغط زر **العرض** بجانب مربع البحث في «جيبي».', 'اختر الشكل: **صفوف** أو **مضغوط** أو **شبكة** أو **بطاقات** بدائرة الإنجاز أو **رفوف** — صف جانبي لكل نوع — أو **آخر النشاط**، الأحدث تعديلًا أولًا.', 'تحت **الترتيب حسب** اختر **ترتيبك** أو **آخر تعديل** أو **الاسم أ–ي** أو **الأحدث إنشاءً** أو **الأكثر متبقياً**.', 'تحت **إظهار** شغّل أو أوقف أقسام الأنواع وتاريخ الإنشاء والوصف، ثم اضغط **تم**.'],
       note: 'كل جوال أو كمبيوتر يتذكر عرضه. و**العودة إلى العرض المعتاد** تلغي كل ذلك.' } },
 
   { kind: 'step', shots: ['archive', 'archived'],
-    en: { kicker: 'Step 17 · Archive', h: 'Put away what you’re done with', ol: ['Tap ⋯ on a row on My space — or ✎ in an open list, notebook, budget or split costs — and tap **Archive**.', 'It leaves My space but keeps everything in it.', 'Tap the **Archived** chip to find it: it opens read-only for everyone.', 'Tap **Restore** to bring it back to My space and use it again.'],
+    en: { kicker: 'Step 17 · Archive', h: 'Put away what you’re done with', ol: ['Tap ⋯ on a row in My pocket — or ✎ in an open list, notebook, budget or split costs — and tap **Archive**.', 'It leaves My pocket but keeps everything in it.', 'Tap the **Archived** chip to find it: it opens read-only for everyone.', 'Tap **Restore** to bring it back to My pocket and use it again.'],
       note: 'Only the owner can archive or restore. People it’s shared with find it under their own Archived chip.' },
-    ar: { kicker: 'الخطوة ١٧ · الأرشيف', h: 'ضع جانبًا ما انتهيت منه', ol: ['اضغط ⋯ على صف في «مساحتي» — أو ✎ في القائمة أو الدفتر أو الميزانية أو تقسيم المصاريف المفتوح — ثم **أرشفة**.', 'تختفي من «مساحتي» لكنها تحتفظ بكل ما فيها.', 'اضغط زر **الأرشيف** لتجدها: تُفتح للقراءة فقط للجميع.', 'اضغط **استعادة** لإعادتها إلى «مساحتي» واستخدامها مجددًا.'],
+    ar: { kicker: 'الخطوة ١٧ · الأرشيف', h: 'ضع جانبًا ما انتهيت منه', ol: ['اضغط ⋯ على صف في «جيبي» — أو ✎ في القائمة أو الدفتر أو الميزانية أو تقسيم المصاريف المفتوح — ثم **أرشفة**.', 'تختفي من «جيبي» لكنها تحتفظ بكل ما فيها.', 'اضغط زر **الأرشيف** لتجدها: تُفتح للقراءة فقط للجميع.', 'اضغط **استعادة** لإعادتها إلى «جيبي» واستخدامها مجددًا.'],
       note: 'المالك فقط يستطيع الأرشفة والاستعادة، ومن تشاركها معهم يجدونها تحت «الأرشيف» عندهم.' } },
 
   { kind: 'step', shots: ['share', 'share-access'],
@@ -201,9 +201,9 @@ export const SLIDES = [
       note: 'لم يسجّل بعد؟ تصله دعوة تتحول إلى صلاحية عندما يسجّل بذلك البريد. زر **إزالة** الأحمر، بأيقونة الشخص، يلغي كل صلاحياته دفعة واحدة.' } },
 
   { kind: 'step', shots: ['omar-home', 'omar-viewonly'],
-    en: { kicker: 'Step 19 · Shared with you', h: 'Open what others share with you', ol: ['What others share with you shows on **My space** under **Shared with you**, with the owner’s name. Tap one to open it.', 'A row at the top shows **Me** and each person who shares with you — tap a name to see only theirs.', 'With **Edit**, add items or write notes — their phone updates right away.', 'With view-only access, a yellow banner explains you can look but not change.'],
+    en: { kicker: 'Step 19 · Shared with you', h: 'Open what others share with you', ol: ['What others share with you shows in **My pocket** under **Shared with you**, with the owner’s name. Tap one to open it.', 'A row at the top shows **Me** and each person who shares with you — tap a name to see only theirs.', 'With **Edit**, add items or write notes — their phone updates right away.', 'With view-only access, a yellow banner explains you can look but not change.'],
       note: 'Your changes to a shared note are kept in its history, under your name.' },
-    ar: { kicker: 'الخطوة ١٩ · المشارَك معك', h: 'افتح ما يشاركه الآخرون معك', ol: ['ما يشاركه الآخرون معك يظهر في **«مساحتي»** تحت **مشتركة معك** مع اسم صاحبه. اضغط عليه لفتحه.', 'يظهر في الأعلى صف فيه **أنا** وكل شخص يشاركك — اضغط على الاسم لترى ما شاركه فقط.', 'مع **تعديل** أضف الأغراض أو اكتب الملاحظات — وجواله يتحدّث فورًا.', 'مع صلاحية العرض فقط، يوضح شريط أصفر أنك ترى ولا تعدّل.'],
+    ar: { kicker: 'الخطوة ١٩ · المشارَك معك', h: 'افتح ما يشاركه الآخرون معك', ol: ['ما يشاركه الآخرون معك يظهر في **«جيبي»** تحت **مشتركة معك** مع اسم صاحبه. اضغط عليه لفتحه.', 'يظهر في الأعلى صف فيه **أنا** وكل شخص يشاركك — اضغط على الاسم لترى ما شاركه فقط.', 'مع **تعديل** أضف الأغراض أو اكتب الملاحظات — وجواله يتحدّث فورًا.', 'مع صلاحية العرض فقط، يوضح شريط أصفر أنك ترى ولا تعدّل.'],
       note: 'تعديلاتك على الملاحظة المشتركة تُحفظ في سجلها باسمك.' } },
 
   { kind: 'step', shots: ['bell', 'inbox'],
@@ -213,9 +213,9 @@ export const SLIDES = [
       note: 'تظهر هنا تغييرات الآخرين فقط، لا تغييراتك. اضغط اسمك › **إشعارات الهاتف** لتصلك على جوالك أيضًا حتى والتطبيق مغلق (على آيفون من تطبيق الشاشة الرئيسية).' } },
 
   { kind: 'step', shots: ['search', 'editnotebook'],
-    en: { kicker: 'Step 21 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 next to the tabs, under the name, to search the items or notes in the open list or notebook.', 'Tap the name in the bar at the top (▾) to jump to any other list, notebook or budget.', 'Tap ✎ — or ⋯ on My space — to rename it, change its icon or description, archive it (step 17), or tap the red **Delete** button.', 'The edit sheet also shows when it was created, to the minute.'],
+    en: { kicker: 'Step 21 · Search & manage', h: 'Find, edit and delete', ol: ['Tap 🔍 next to the tabs, under the name, to search the items or notes in the open list or notebook.', 'Tap the name in the bar at the top (▾) to jump to any other list, notebook or budget.', 'Tap ✎ — or ⋯ in My pocket — to rename it, change its icon or description, archive it (step 17), or tap the red **Delete** button.', 'The edit sheet also shows when it was created, to the minute.'],
       note: 'Only the owner can create, edit or delete; every delete button is soft red with a bin icon. A short message confirms what was deleted, then fades away. Delete everything and the app offers **+ Create your first one**.' },
-    ar: { kicker: 'الخطوة ٢١ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 بجانب التبويبات، تحت الاسم، للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط الاسم في الشريط بالأعلى (▾) للانتقال إلى أي قائمة أو دفتر أو ميزانية أخرى.', 'اضغط ✎ — أو ⋯ في «مساحتي» — لتغيير الاسم أو الأيقونة أو الوصف، أو للأرشفة (الخطوة ١٧)، أو اضغط زر **حذف** الأحمر.', 'وتعرض نافذة التعديل أيضًا وقت الإنشاء بالدقيقة.'],
+    ar: { kicker: 'الخطوة ٢١ · البحث والإدارة', h: 'ابحث وعدّل واحذف', ol: ['اضغط 🔍 بجانب التبويبات، تحت الاسم، للبحث في أغراض أو ملاحظات المفتوح أمامك.', 'اضغط الاسم في الشريط بالأعلى (▾) للانتقال إلى أي قائمة أو دفتر أو ميزانية أخرى.', 'اضغط ✎ — أو ⋯ في «جيبي» — لتغيير الاسم أو الأيقونة أو الوصف، أو للأرشفة (الخطوة ١٧)، أو اضغط زر **حذف** الأحمر.', 'وتعرض نافذة التعديل أيضًا وقت الإنشاء بالدقيقة.'],
       note: 'صاحب القائمة فقط ينشئ ويعدّل ويحذف، وكل زر حذف أحمر فاتح بأيقونة سلة. تؤكد رسالة قصيرة ما حُذف ثم تختفي. وإذا حذفت كل شيء يعرض التطبيق **«+ أنشئ أول واحد»**.' } },
 
   { kind: 'step', shots: { en: ['ar:items', 'en:theme'], ar: ['en:items', 'ar:theme'] },
