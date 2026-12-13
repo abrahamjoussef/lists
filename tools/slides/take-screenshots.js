@@ -25,7 +25,7 @@ const dueAt = () => { const d = new Date(); d.setDate(d.getDate() + 1); const z 
 const shot = async (p, name) => { await sleep(700); await p.screenshot({ path: path.join(out, name + '.png') }); };
 
 await omar.goto(BASE + '/'); await register(omar, who.other, who.otherEmail);
-// Omar has one list of his own, so his My space shows it above what Sara shares with him
+// Omar has one list of his own, so his My pocket shows it above what Sara shares with him
 await omar.click('#createFirstList'); await omar.click('#newListBtn'); await omar.click('.type-pick .chip[data-type="todo"]');
 await omar.fill('#lName', X.omarList); await omar.click('#lSave'); await omar.locator('#listSearchBtn.on', { hasText: X.omarList }).waitFor();
 for (const it of X.omarItems){ await omar.fill('#addInput', it); await omar.press('#addInput', 'Enter'); await sleep(250); }
@@ -216,21 +216,21 @@ await sara.locator('#weightCard').evaluate(e => window.scrollTo(0, e.getBounding
 await shot(sara, 'weight');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
-// My space (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made
+// My pocket (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made
 await sara.click('#homeBtn'); await sara.locator('body.home .home-row').nth(3).waitFor(); await sleep(900);
 await shot(sara, 'home');
 await sara.fill('#homeSearch', X.search); await sleep(1500);
 await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'home-search');
 await sara.fill('#homeSearch', ''); await sleep(300);
-// the View menu, then My space as cards; back to the usual rows after
+// the View menu, then My pocket as cards; back to the usual rows after
 await sara.click('#homeViewBtn'); await sara.locator('#viewSheet .vw-lay').first().waitFor();
 await sara.click('#viewSheet .vw-lay[data-layout="cards"]'); await sleep(400);
 await shot(sara, 'view-menu');
 await sara.click('#viewDone'); await sara.locator('.home-row.lay-cards').first().waitFor(); await sleep(600);
 await shot(sara, 'home-cards');
 await sara.click('#homeViewBtn'); await sara.click('#viewReset'); await sara.click('#viewDone'); await sleep(400);
-// Omar's My space: what Sara shared with him, in "Shared with you"
+// Omar's My pocket: what Sara shared with him, in "Shared with you"
 await omar.locator('.person[data-uid]').first().click(); await sleep(800);
 await omar.locator('#homeBtn').click().catch(() => {});
 await omar.locator('body.home .home-row.shared').first().waitFor(); await sleep(900);
@@ -256,7 +256,7 @@ await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'template');
 await sara.keyboard.press('Escape'); await sleep(300);
 await sara.locator('#listSheet').evaluate(e => e.remove()).catch(() => {});
-// archive the to-do list from My space, then the Archived view
+// archive the to-do list from My pocket, then the Archived view
 await sara.click('#homeBtn'); await sara.locator('body.home .home-row').first().waitFor(); await sleep(500);
 await sara.locator('.home-row', { hasText: X.todo }).first().locator('.home-edit').click();
 await sara.locator('#lArchive').waitFor(); await sara.locator('#lArchive').scrollIntoViewIfNeeded();

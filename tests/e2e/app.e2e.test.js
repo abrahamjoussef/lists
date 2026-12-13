@@ -60,7 +60,7 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareSheet .icon-btn');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen: a short intro and thirteen short features, notebooks, budgets, split costs, the weight tracker, reminders, photos and My space among them', async () => {
+test('WEL-01 welcome screen: a short intro and thirteen short features, notebooks, budgets, split costs, the weight tracker, reminders, photos and My pocket among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
   assert.equal(await p.locator('#auth .feature').count(), 13);
@@ -71,9 +71,9 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /2 kg rice[\s\S]*recipe[\s\S]*template/);
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
-  assert.match(await text(p, '#auth .features'), /My space, your way[\s\S]*grid, cards, shelves/);
+  assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=115$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=116$/);
   await close(p);
 });
 
@@ -483,7 +483,7 @@ test('SHARE-03 view-only access says whose it is, shows a banner and hides the a
   await omar.locator('.person[data-uid]', { hasText: 'Maha Yousef' }).click();
   // their home page says whose it is and marks it view only; opening it shows the banner
   await omar.locator('#ownerStrip', { hasText: 'Shared with you by Maha Yousef' }).waitFor();
-  assert.match(await text(omar, '#main'), /Maha Yousef's space/);
+  assert.match(await text(omar, '#main'), /Maha Yousef's pocket/);
   await omar.locator('.home-row', { hasText: 'Groceries' }).locator('.tag', { hasText: 'View only' }).waitFor();
   await switchList(omar, 'Groceries');
   await omar.locator('#ownerStrip .tag', { hasText: 'View only' }).waitFor();
@@ -612,7 +612,7 @@ test('FLICK-01 scrolling down a short list on an iPhone: the title shrinks once 
   await close(p);
 });
 
-test('HOME-01 the home page (My space) lists every list, notebook and budget with filter chips and search inside; a tap opens one, ‹ comes back, ⋯ manages it', async () => {
+test('HOME-01 the home page (My pocket) lists every list, notebook and budget with filter chips and search inside; a tap opens one, ‹ comes back, ⋯ manages it', async () => {
   const p = await person('Lama Fahad', { list: 'Groceries' });
   await newList(p, 'Weekend jobs', 'todo');
   await newNotebook(p, 'Recipes');
@@ -620,7 +620,7 @@ test('HOME-01 the home page (My space) lists every list, notebook and budget wit
   // ‹ goes to the home page: grouped, with + New, and no list bar or list title
   await p.click('#homeBtn');
   await p.locator('body.home').waitFor();
-  assert.match(await text(p, '#main'), /My space[\s\S]*Lists\s*2[\s\S]*Groceries[\s\S]*Weekend jobs[\s\S]*Notebooks\s*1[\s\S]*Recipes[\s\S]*Budgets\s*1[\s\S]*December/i);
+  assert.match(await text(p, '#main'), /My pocket[\s\S]*Lists\s*2[\s\S]*Groceries[\s\S]*Weekend jobs[\s\S]*Notebooks\s*1[\s\S]*Recipes[\s\S]*Budgets\s*1[\s\S]*December/i);
   // filter chips narrow it to one kind
   await p.click('.home-filter .chip[data-filter="notes"]');
   assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Recipes']);
@@ -656,7 +656,7 @@ test('HOME-01 the home page (My space) lists every list, notebook and budget wit
   await close(p);
 });
 
-test('DATE-01 creation dates: on each My space row, on items, budget entries and note cards, and in full when an item is opened', async () => {
+test('DATE-01 creation dates: on each My pocket row, on items, budget entries and note cards, and in full when an item is opened', async () => {
   const p = await person('Dana Khalid', { list: 'Groceries' });
   // items and notes are dated by the server, so the test uses the real day (the page's clock can't move the server's)
   const now = new Date(), day = `${now.getDate()} ${now.toLocaleDateString('en-GB', { month: 'short' })}`;
@@ -681,7 +681,7 @@ test('DATE-01 creation dates: on each My space row, on items, budget entries and
   await close(p);
 });
 
-test('HOME-03 lists other people share with me show on My space under Shared with you, and open in their space', async () => {
+test('HOME-03 lists other people share with me show on My pocket under Shared with you, and open in their space', async () => {
   const amira = await person('Amira Saleh', { list: 'Weekly groceries' }), me = await person('Hadi Omar', { list: 'Mine' });
   await newList(amira, 'Eid party', 'event');
   await share(amira, me.email, { role: 'edit', open: ['Weekly groceries', 'Eid party'] }); await closeShare(amira);
@@ -697,7 +697,7 @@ test('HOME-03 lists other people share with me show on My space under Shared wit
   await close(amira, me);
 });
 
-test('HOME-04 the View menu changes how My space looks, sorts it, and is remembered', async () => {
+test('HOME-04 the View menu changes how My pocket looks, sorts it, and is remembered', async () => {
   const p = await person('Rana Haddad', { list: 'Zucchini shopping' });
   await addItems(p, ['milk', 'eggs']);
   await newList(p, 'Apple chores', 'todo');
@@ -1209,8 +1209,8 @@ test('SITE-01 the website: menu, the five tools, feature rows with app screens, 
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
   assert.equal(await p.locator('#faq details').count(), 30);
   assert.match(await text(p, '#faq'), /How do we split costs and see who owes whom\?[\s\S]*What happens when we’ve paid each other back\?[\s\S]*How do I keep track of my weight\?[\s\S]*Who sees my weight\?/);
-  // v101-v102: My space's six layouts and the colour previews with light or dark
-  assert.match(await text(p, '#faq'), /Can I change how My space looks\?/);
+  // v101-v102: My pocket's six layouts and the colour previews with light or dark
+  assert.match(await text(p, '#faq'), /Can I change how My pocket looks\?/);
   assert.match(await text(p, '.show'), /Six layouts/);
   assert.match(await text(p, '.show .more'), /Sixteen colours, light or dark/);
   // v107: the site speaks plain language, naming no hosting or database brands; every row's phone screen is there
@@ -1409,13 +1409,13 @@ test('SPLIT-01 split costs: its own kind; pick who paid while adding, see who ow
   await owner.click('#newMonthYes');
   await owner.locator('#main .empty').waitFor();
   await owner.click('#mHist'); await owner.locator('#main .trip.period').first().waitFor();
-  // My space lists it under Split costs
+  // My pocket lists it under Split costs
   await owner.click('#homeBtn');
   await owner.locator('.home-filter .chip[data-filter="split"]').waitFor();
   await close(owner, amr);
 });
 
-test('SPLIT-02 split costs everywhere on My space: the subtitle, its own section and chip in all six layouts, search inside, archive and restore', async () => {
+test('SPLIT-02 split costs everywhere on My pocket: the subtitle, its own section and chip in all six layouts, search inside, archive and restore', async () => {
   const p = await person('Hala Mansour', { list: 'Groceries' });
   await newNotebook(p, 'Ideas');
   await newBudget(p, 'December');
@@ -1456,7 +1456,7 @@ test('SPLIT-02 split costs everywhere on My space: the subtitle, its own section
   assert.equal(await p.locator('.home-filter .chip[data-filter="split"]').count(), 0);
   await p.click('.home-filter .chip[data-filter="archived"]');
   await p.locator('.home-row.archived', { hasText: 'Trip to Abha' }).locator('.home-restore').click();
-  await p.locator('#status', { hasText: /Trip to Abha.*back on My space/ }).waitFor();
+  await p.locator('#status', { hasText: /Trip to Abha.*back on My pocket/ }).waitFor();
   await p.locator('.home-filter .chip[data-filter="split"]').waitFor();
   await close(p);
 });
@@ -1479,7 +1479,7 @@ test('SPLIT-03 shared split costs: the share box has a Split costs group, the be
   await close(nora, amr);
 });
 
-test('SPLIT-04 Arabic: My space names split costs, and help has its own Split costs area', async () => {
+test('SPLIT-04 Arabic: My pocket names split costs, and help has its own Split costs area', async () => {
   const p = await person('ليلى سعد', { lang: 'ar' });
   await newSplit(p, 'رحلة أبها');
   await p.click('#homeBtn'); await p.locator('body.home').waitFor();
@@ -1566,12 +1566,12 @@ test('SCROLL-01 with a pop-up open the page behind it does not scroll; the pop-u
   await close(p);
 });
 
-test('ARCH-01 the owner archives a list: it leaves My space, waits under Archived read-only, and comes back when restored', async () => {
+test('ARCH-01 the owner archives a list: it leaves My pocket, waits under Archived read-only, and comes back when restored', async () => {
   const p = await person('Rana Haddad', { list: 'Groceries' });
   await addItems(p, ['milk', 'bread']);
   await newList(p, 'Summer trip', 'packing');
   await addItems(p, ['sunscreen']);
-  // archive the open list from its ✎ sheet: back to My space, where only Groceries is left
+  // archive the open list from its ✎ sheet: back to My pocket, where only Groceries is left
   await p.click('#editListBtn'); await p.click('#lArchive');
   await p.locator('body.home').waitFor();
   await p.locator('#status', { hasText: /Summer trip.*archived/ }).waitFor();
@@ -1597,9 +1597,9 @@ test('ARCH-01 the owner archives a list: it leaves My space, waits under Archive
   await p.reload(); await p.locator('body.home').waitFor();
   assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Groceries']);
   await p.click('.home-filter .chip[data-filter="archived"]');
-  // restore from the row: back on My space and editable
+  // restore from the row: back on My pocket and editable
   await p.locator('.home-row.archived .home-restore').click();
-  await p.locator('#status', { hasText: /Summer trip.*back on My space/ }).waitFor();
+  await p.locator('#status', { hasText: /Summer trip.*back on My pocket/ }).waitFor();
   await p.locator('.home-filter .chip[data-filter="archived"]').waitFor({ state: 'detached' });
   assert.deepEqual((await p.locator('.home-row b').allTextContents()).sort(), ['Groceries', 'Summer trip']);
   await p.locator('.home-row', { hasText: 'Summer trip' }).locator('.home-open').click();
@@ -1610,7 +1610,7 @@ test('ARCH-01 the owner archives a list: it leaves My space, waits under Archive
   await close(p);
 });
 
-test('ARCH-02 a shared list the owner archives leaves the other person\'s My space too and opens read-only from Archived', async () => {
+test('ARCH-02 a shared list the owner archives leaves the other person\'s My pocket too and opens read-only from Archived', async () => {
   const owner = await person('Samir Nasser', { list: 'Party food' }), friend = await person('Lina Khoury', { list: 'Mine' });
   await addItems(owner, ['cake']);
   await share(owner, friend.email, { role: 'edit', open: ['Party food'] }); await closeShare(owner);
@@ -1811,7 +1811,7 @@ test('WEIGHT-01 weight tracker: weigh-ins, progress to the goal, chart, edit the
   await p.locator('#wCheer', { hasText: 'You reached your goal' }).waitFor();
   assert.match(await text(p, '#wToGo'), /Done/);
   assert.match(await text(p, '#summary'), /goal reached/);
-  // it survives a reload (saved by the server) and shows on My space under its own filter
+  // it survives a reload (saved by the server) and shows on My pocket under its own filter
   await p.reload(); await switchList(p, 'My weight');
   await p.locator('#wCurrent', { hasText: '81.9 kg' }).waitFor({ timeout: 15000 });
   await p.click('#homeBtn');

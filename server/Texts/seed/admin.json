@@ -278,7 +278,7 @@
  "fPush": {"en": "People with phone notifications on", "ar": "أشخاص فعّلوا إشعارات الهاتف"},
  "fPushD": {"en": "On {n} phones or computers", "ar": "على {n} من الهواتف أو الحواسيب"},
  "fPushD1": {"en": "On 1 phone or computer", "ar": "على هاتف أو حاسوب واحد"},
- "fDeviceNote": {"en": "App colour, light or dark, and the My space view are kept on each phone, so they aren’t counted here.", "ar": "لون التطبيق والوضع الفاتح أو الداكن وطريقة عرض مساحتي محفوظة على كل هاتف، لذلك لا تُعدّ هنا."},
+ "fDeviceNote": {"en": "App colour, light or dark, and the My pocket view are kept on each phone, so they aren’t counted here.", "ar": "لون التطبيق والوضع الفاتح أو الداكن وطريقة عرض جيبي محفوظة على كل هاتف، لذلك لا تُعدّ هنا."},
  "dPush": {"en": "Phone notifications", "ar": "إشعارات الهاتف"},
  "dPushOn": {"en": "On, {n} devices", "ar": "مفعّلة، الأجهزة: {n}"},
  "dPushOn1": {"en": "On, 1 device", "ar": "مفعّلة، جهاز واحد"},

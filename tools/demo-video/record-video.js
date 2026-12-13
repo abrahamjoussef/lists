@@ -238,7 +238,7 @@ await app.locator('#shareEmail').fill(who.otherEmail);
 await tap(app.locator('#shareSheet .role-opt[data-role="edit"]'), { wait: 300 });
 await tap(app.locator('#shareAddBtn'), { wait: 300 }); await app.locator('#shareSheet .share-alert').waitFor();
 await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
-// the app picks up the new person on its next start: open it again from My space
+// the app picks up the new person on its next start: open it again from My pocket
 await frame().evaluate(() => location.reload());
 await app.locator('body.home .home-row.k-split').first().waitFor({ timeout: 20000 }); await sleep(600);
 await tap(app.locator('.home-row.k-split', { hasText: C.split }).first().locator('.home-open'), { wait: 900 });
@@ -271,7 +271,7 @@ await frame().evaluate(() => document.activeElement && document.activeElement.bl
 await frame().evaluate(() => { const c = document.querySelector('#weightChart'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
 await hold(said, 400);
 
-// 9 My space: everything on one page, then a search that finds an item inside a list
+// 9 My pocket: everything on one page, then a search that finds an item inside a list
 said = await step('home');
 await tap(app.locator('#homeBtn'), { wait: 1400 });
 await tap(app.locator('#homeSearch'), { wait: 200 });
@@ -348,7 +348,7 @@ await hold(said);
 said = await step('lang');
 await tap(app.locator('#userBtn'), { wait: 600 });
 await tap(app.locator('#uLang'), { wait: 300 });
-await sleep(1500); await app.locator('body.home .home-row').first().waitFor({ timeout: 15000 }); await sleep(800);   // the app comes back on My space, in the other language
+await sleep(1500); await app.locator('body.home .home-row').first().waitFor({ timeout: 15000 }); await sleep(800);   // the app comes back on My pocket, in the other language
 await scrollApp(300); await sleep(1200); await scrollApp(0);
 await hold(said, 800);
 

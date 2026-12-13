@@ -930,7 +930,7 @@ main.home-page{padding:4px 16px 24px}
 .listbar > .ltab.new{width:44px;height:46px;padding:0;justify-content:center}
 .ls-switch .ls-n{display:none}
 /* v81: ten colours: two rows of five; v100: sixteen colours: four rows of four */
-/* v82: home page — "My space": search inside everything, rows that say where each list stands, who it's shared with, ⋯ to manage */
+/* v82: home page — "My pocket": search inside everything, rows that say where each list stands, who it's shared with, ⋯ to manage */
 main.home-page{--kind:var(--green)}
 .home-top{align-items:flex-start;margin:12px 2px 14px}
 .home-hd{flex:1;min-width:0}
@@ -992,7 +992,7 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .home-pager .btn{width:auto;margin:0;padding:9px 14px;border-radius:999px;font-size:14px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 .home-pager .btn:disabled{opacity:.4;cursor:default}
 .home-range{color:var(--muted);font-size:13.5px;font-weight:700}
-/* v83: "Shared with you" on My space: the owner's avatar on each row */
+/* v83: "Shared with you" on My pocket: the owner's avatar on each row */
 .home-label.k-shared::before{background:var(--amber)}
 .home-side .home-owner{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;margin-inline-start:8px;flex:none}
 
@@ -1062,7 +1062,7 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .entry .e-cat{font-size:15px}
 .meta .paid-by{font-weight:700}
 .export-btn{margin-top:10px}
-/* v94: archiving — lists, notebooks and budgets put away under "Archived" on My space, read-only until restored */
+/* v94: archiving — lists, notebooks and budgets put away under "Archived" on My pocket, read-only until restored */
 .sheet .archive-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:12px;border-radius:12px;font:inherit;font-weight:800;border:1px dashed var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .sheet .archive-btn::before{content:'📦'}
 .sheet .archive-btn.restore{border-style:solid;border-color:var(--green);color:var(--green-d);background:var(--green-l)}
@@ -1101,7 +1101,7 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .pv-bar{position:absolute;top:calc(env(safe-area-inset-top) + 10px);inset-inline:12px;display:flex;justify-content:space-between;gap:8px}
 .pv-btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:99px;padding:10px 16px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
 .pv-btn.pv-rm{background:rgba(255,90,80,.85)}
-/* v101: My space view: View button beside search, six layouts (rows, compact, grid, cards, shelves, recent) and the View sheet */
+/* v101: My pocket view: View button beside search, six layouts (rows, compact, grid, cards, shelves, recent) and the View sheet */
 .home-srow{display:flex;gap:8px;align-items:stretch;margin:0 0 6px}
 .home-srow .home-search{flex:1;min-width:0;margin:0}
 .home-view-btn{flex:none;width:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
