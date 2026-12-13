@@ -3,49 +3,49 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v117';
+const VERSION = 'v118';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=117',
-  'scripts/app.js?v=117',
-  'scripts/translations.js?v=117',
-  'scripts/list-types.js?v=117',
-  'scripts/list-logic.js?v=117',
-  'scripts/data-store.js?v=117',
-  'scripts/account.js?v=117',
-  'scripts/help-chat.js?v=117',
-  'scripts/xlsx.js?v=117',
-  'scripts/photos.js?v=117',
-  'scripts/loading-feedback.js?v=117',
-  'scripts/notifications.js?v=117',
-  'scripts/themes.js?v=117',
-  'scripts/scroll-lock.js?v=117',
+  'styles.css?v=118',
+  'scripts/app.js?v=118',
+  'scripts/translations.js?v=118',
+  'scripts/list-types.js?v=118',
+  'scripts/list-logic.js?v=118',
+  'scripts/data-store.js?v=118',
+  'scripts/account.js?v=118',
+  'scripts/help-chat.js?v=118',
+  'scripts/xlsx.js?v=118',
+  'scripts/photos.js?v=118',
+  'scripts/loading-feedback.js?v=118',
+  'scripts/notifications.js?v=118',
+  'scripts/themes.js?v=118',
+  'scripts/scroll-lock.js?v=118',
   'manifest.webmanifest',
-  'icons/icon-192.png?v=117',
-  'icons/icon-512.png?v=117',
-  'icons/apple-touch-icon.png?v=117',
-  'icons/favicon-32.png?v=117',
-  'icons/icon.svg?v=117',
-  'icons/theme-ocean.svg?v=117',
-  'icons/theme-indigo.svg?v=117',
-  'icons/theme-sunset.svg?v=117',
-  'icons/theme-plum.svg?v=117',
-  'icons/theme-green.svg?v=117',
-  'icons/theme-teal.svg?v=117',
-  'icons/theme-rose.svg?v=117',
-  'icons/theme-amber.svg?v=117',
-  'icons/theme-slate.svg?v=117',
-  'icons/theme-cocoa.svg?v=117',
-  'icons/theme-berry.svg?v=117',
-  'icons/theme-olive.svg?v=117',
-  'icons/theme-navy.svg?v=117',
-  'icons/theme-graphite.svg?v=117',
-  'icons/theme-wine.svg?v=117',
-  'icons/theme-forest.svg?v=117',
+  'icons/icon-192.png?v=118',
+  'icons/icon-512.png?v=118',
+  'icons/apple-touch-icon.png?v=118',
+  'icons/favicon-32.png?v=118',
+  'icons/icon.svg?v=118',
+  'icons/theme-ocean.svg?v=118',
+  'icons/theme-indigo.svg?v=118',
+  'icons/theme-sunset.svg?v=118',
+  'icons/theme-plum.svg?v=118',
+  'icons/theme-green.svg?v=118',
+  'icons/theme-teal.svg?v=118',
+  'icons/theme-rose.svg?v=118',
+  'icons/theme-amber.svg?v=118',
+  'icons/theme-slate.svg?v=118',
+  'icons/theme-cocoa.svg?v=118',
+  'icons/theme-berry.svg?v=118',
+  'icons/theme-olive.svg?v=118',
+  'icons/theme-navy.svg?v=118',
+  'icons/theme-graphite.svg?v=118',
+  'icons/theme-wine.svg?v=118',
+  'icons/theme-forest.svg?v=118',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;
@@ -91,7 +91,8 @@ self.addEventListener('fetch', event => {
   // and fetch a fresh one in the background for next time. The server runs on Azure's free plan and sleeps when
   // idle, so waiting for it first meant a blank white page for 10+ seconds. The app then shows what this phone
   // kept and its "server is waking up" pill (loading-feedback.js) while the server wakes. A new release still arrives:
-  // the browser checks sw.js on every open, installs the new version and the page reloads into it (index.html).
+  // the browser checks sw.js on every open, installs the new version and the page switches to it as soon as
+  // nobody is typing or in a pop-up (index.html).
   if (req.mode === 'navigate' && sameOrigin && APP_PAGES.includes(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
