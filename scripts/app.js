@@ -2040,7 +2040,7 @@ const curList = () => listId==='main' ? (mainCustom() ? mainEntry() : null) : (l
 // the main list can be deleted too; 'none' means the person has no lists at all
 const mainAlive = () => !mainInfo.deleted;
 const allLists = () => (mainAlive() ? [mainEntry()] : []).concat(lists);
-// v94: archived ones are kept apart, under "Archived" on My pocket
+// v94: archived ones are kept apart, under "Archived" in My pocket
 const liveLists = () => allLists().filter(l=>!l.archived);
 const archivedLists = () => allLists().filter(l=>l.archived);
 const firstListId = () => { const a=liveLists().concat(archivedLists()); return a.length ? a[0].id : 'none'; };
@@ -2208,7 +2208,7 @@ function homeSharedWith(l){
   if (owner!==uid) return [];
   return sharePeople().filter(p=>p.access && p.access[l.id]);
 }
-// v83: lists, notebooks and budgets other people share with me, shown on My pocket under "Shared with you"
+// v83: lists, notebooks and budgets other people share with me, shown in My pocket under "Shared with you"
 let sharedHome=null, sharedHomeBusy=false;
 function sharedHomeKey(){ return sharedWithMe.filter(sharesWithMe).map(p=>p.uid+':'+Object.keys(p.lists).sort().join(',')).join('|'); }
 async function loadSharedHome(){
@@ -2328,7 +2328,7 @@ function homeSorter(sort){
   if (sort==='todo') return (a,b)=>b.todo-a.todo || nm(a,b);
   return null;
 }
-// everything one entry on My pocket needs, whatever the layout
+// everything one entry in My pocket needs, whatever the layout
 function homeInfo(l, ed, sh){
   if (sh) ed=false;
   const ty=TYPES[l.type] ? l.type : 'shopping', docs=sh ? sh.docs : homeDocs(l), st=homeStatus(l, docs);
@@ -2388,7 +2388,7 @@ function homeDateEl(l){
   return null;
 }
 const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : 'grpLists';
-// one entry on My pocket in the chosen layout; the button that opens it is always .home-open and the name its only <b>
+// one entry in My pocket in the chosen layout; the button that opens it is always .home-open and the name its only <b>
 function homeEntry(l, ed, sh, layout){
   const I=homeInfo(l, ed, sh), v=getHomePrefs(); ed=I.ed;
   const row=el('div','home-row lay-'+layout+' k-'+(isChecklist(l)?'list':l.type)+(sh?' shared':'')); row.dataset.list=l.id;
@@ -2490,7 +2490,7 @@ function renderHome(){
   const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
   const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
-  // on My pocket, what other people share with me comes last, in its own section
+  // in My pocket, what other people share with me comes last, in its own section
   if (ed) loadSharedHome();
   const shAll = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
   const shRows = shAll.filter(r=>!r.l.archived), shArch = shAll.filter(r=>r.l.archived);
@@ -2837,7 +2837,7 @@ function saveList(){
   setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : 'listCreated',{name})); readyHint=true;
 }
 // v94: archive (on=true) or restore a list, notebook or budget. Nothing in it is deleted; while archived it
-// waits under "Archived" on My pocket, for the people it is shared with too, and nobody can change it.
+// waits under "Archived" in My pocket, for the people it is shared with too, and nobody can change it.
 function archiveList(l, on){
   if (owner!==uid || !l) return;
   const o=owner, at=Date.now(), K=kindK(l.type);

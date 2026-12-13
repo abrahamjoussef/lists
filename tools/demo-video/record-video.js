@@ -348,7 +348,7 @@ await hold(said);
 said = await step('lang');
 await tap(app.locator('#userBtn'), { wait: 600 });
 await tap(app.locator('#uLang'), { wait: 300 });
-await sleep(1500); await app.locator('body.home .home-row').first().waitFor({ timeout: 15000 }); await sleep(800);   // the app comes back on My pocket, in the other language
+await sleep(1500); await app.locator('body.home .home-row').first().waitFor({ timeout: 15000 }); await sleep(800);   // the app comes back in My pocket, in the other language
 await scrollApp(300); await sleep(1200); await scrollApp(0);
 await hold(said, 800);
 

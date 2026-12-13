@@ -681,7 +681,7 @@ test('DATE-01 creation dates: on each My pocket row, on items, budget entries an
   await close(p);
 });
 
-test('HOME-03 lists other people share with me show on My pocket under Shared with you, and open in their space', async () => {
+test('HOME-03 lists other people share with me show in My pocket under Shared with you, and open in their space', async () => {
   const amira = await person('Amira Saleh', { list: 'Weekly groceries' }), me = await person('Hadi Omar', { list: 'Mine' });
   await newList(amira, 'Eid party', 'event');
   await share(amira, me.email, { role: 'edit', open: ['Weekly groceries', 'Eid party'] }); await closeShare(amira);
@@ -1415,7 +1415,7 @@ test('SPLIT-01 split costs: its own kind; pick who paid while adding, see who ow
   await close(owner, amr);
 });
 
-test('SPLIT-02 split costs everywhere on My pocket: the subtitle, its own section and chip in all six layouts, search inside, archive and restore', async () => {
+test('SPLIT-02 split costs everywhere in My pocket: the subtitle, its own section and chip in all six layouts, search inside, archive and restore', async () => {
   const p = await person('Hala Mansour', { list: 'Groceries' });
   await newNotebook(p, 'Ideas');
   await newBudget(p, 'December');
@@ -1456,7 +1456,7 @@ test('SPLIT-02 split costs everywhere on My pocket: the subtitle, its own sectio
   assert.equal(await p.locator('.home-filter .chip[data-filter="split"]').count(), 0);
   await p.click('.home-filter .chip[data-filter="archived"]');
   await p.locator('.home-row.archived', { hasText: 'Trip to Abha' }).locator('.home-restore').click();
-  await p.locator('#status', { hasText: /Trip to Abha.*back on My pocket/ }).waitFor();
+  await p.locator('#status', { hasText: /Trip to Abha.*back in My pocket/ }).waitFor();
   await p.locator('.home-filter .chip[data-filter="split"]').waitFor();
   await close(p);
 });
@@ -1597,9 +1597,9 @@ test('ARCH-01 the owner archives a list: it leaves My pocket, waits under Archiv
   await p.reload(); await p.locator('body.home').waitFor();
   assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Groceries']);
   await p.click('.home-filter .chip[data-filter="archived"]');
-  // restore from the row: back on My pocket and editable
+  // restore from the row: back in My pocket and editable
   await p.locator('.home-row.archived .home-restore').click();
-  await p.locator('#status', { hasText: /Summer trip.*back on My pocket/ }).waitFor();
+  await p.locator('#status', { hasText: /Summer trip.*back in My pocket/ }).waitFor();
   await p.locator('.home-filter .chip[data-filter="archived"]').waitFor({ state: 'detached' });
   assert.deepEqual((await p.locator('.home-row b').allTextContents()).sort(), ['Groceries', 'Summer trip']);
   await p.locator('.home-row', { hasText: 'Summer trip' }).locator('.home-open').click();
@@ -1811,7 +1811,7 @@ test('WEIGHT-01 weight tracker: weigh-ins, progress to the goal, chart, edit the
   await p.locator('#wCheer', { hasText: 'You reached your goal' }).waitFor();
   assert.match(await text(p, '#wToGo'), /Done/);
   assert.match(await text(p, '#summary'), /goal reached/);
-  // it survives a reload (saved by the server) and shows on My pocket under its own filter
+  // it survives a reload (saved by the server) and shows in My pocket under its own filter
   await p.reload(); await switchList(p, 'My weight');
   await p.locator('#wCurrent', { hasText: '81.9 kg' }).waitFor({ timeout: 15000 });
   await p.click('#homeBtn');
