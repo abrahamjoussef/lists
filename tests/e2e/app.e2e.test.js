@@ -491,6 +491,9 @@ async function writeFormatted(p, title){
   await p.locator('#nBody').click();
   const k = p.keyboard;
   await k.type('Before we go'); await p.click('#rtText'); await p.click('#rtH3');
+  // the row became a heading and the cursor is still at its end, in the note
+  const at = await p.evaluate(() => { const s = getSelection(); return document.activeElement.id + ' ' + (s.anchorNode && s.anchorNode.parentElement.tagName) + ' ' + s.anchorOffset; });
+  assert.equal(at, 'nBody H3 12', 'after Heading: ' + at + ' ' + await noteHtml(p));
   await k.press('End'); await k.press('Enter');
   await p.click('#rtChecks'); await k.type('Passports'); await k.press('Enter'); await k.type('Camera');
   await k.press('Enter'); await p.click('#rtChecks');

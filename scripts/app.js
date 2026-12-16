@@ -1637,7 +1637,8 @@ function newNote(){
   if (!canEdit()) return viewOnly();
   noteEd={id:doc(collection(curBase+'notes')).id, isNew:true, base:0, title:'', body:'', html:'', dirty:false, view:'edit', msg:'', state:'', versions:null};
   renderNoteSheet();
-  setTimeout(()=>{ const i=$('nTitle'); if(i) i.focus(); },120);
+  // (unless the person already tapped into the note)
+  setTimeout(()=>{ const i=$('nTitle'), sh=$('noteSheet'); if(i && !(sh && sh.contains(document.activeElement))) i.focus(); },120);
 }
 function openNote(id, view){
   const n=notes.get(id); if(!n) return;
