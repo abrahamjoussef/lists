@@ -186,7 +186,10 @@ export function richEditor(ed, { t, onChange }){
   function setBlock(tag){
     focus();
     const r = range(), b = r && blockOf(ed, r.startContainer);
-    exec('formatBlock', b && b.tagName === tag.toUpperCase() ? 'div' : tag);
+    // keep the cursor where it was (some browsers move it to the start of the row)
+    const at = getOffsets(ed);
+    document.execCommand('formatBlock', false, b && b.tagName === tag.toUpperCase() ? 'div' : tag);
+    setOffsets(ed, at); changed();
   }
   // bullets, numbers or a checklist; the same button again turns it back into plain rows
   function setList(kind){
@@ -253,7 +256,7 @@ export function richEditor(ed, { t, onChange }){
       const g = grid('rt-styles');
       choice(g, 'rt-st h2', esc(t('fmtTitle')), t('fmtTitle'), () => setBlock('h2'), st.block === 'H2').id = 'rtH2';
       choice(g, 'rt-st h3', esc(t('fmtHeading')), t('fmtHeading'), () => setBlock('h3'), st.block === 'H3').id = 'rtH3';
-      choice(g, 'rt-st', esc(t('fmtNormal')), t('fmtNormal'), () => { focus(); exec('formatBlock', 'div'); }, !/^H[23]$/.test(st.block)).id = 'rtBody';
+      choice(g, 'rt-st', esc(t('fmtNormal')), t('fmtNormal'), () => setBlock('div'), !/^H[23]$/.test(st.block)).id = 'rtBody';
       head(t('fmtSize'));
       const g2 = grid('rt-sizes');
       for (const s of SIZES) choice(g2, 'rt-sz fs-' + s, 'A', t('fmtSize_' + s), () => applyClass('fs', s), st.size === s).id = 'rtSize-' + s;
