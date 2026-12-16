@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=118";
-import { TYPES } from "./list-types.js?v=118";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=119";
+import { TYPES } from "./list-types.js?v=119";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -115,18 +115,41 @@ export function entryCat(e, type){
 // money spent per category (money back is left out), biggest first, with the share of the total
 export function spendByCat(entries, type){
   const by = new Map();
-  for (const e of entries){ if (!counted(e)) continue; const a = +e.amount||0; if (a <= 0) continue; const c = entryCat(e, type); by.set(c, (by.get(c)||0) + a); }
+  for (const e of entries){ if (!spending(e)) continue; const a = +e.amount||0; if (a <= 0) continue; const c = entryCat(e, type); by.set(c, (by.get(c)||0) + a); }
   const total = [...by.values()].reduce((s,v)=>s+v, 0);
   return [...by].map(([cat, amount]) => ({cat, amount:Math.round(amount*100)/100, pct: total ? Math.round(amount/total*1000)/10 : 0})).sort((a,b)=>b.amount-a.amount);
 }
-// who paid how much, an equal share for each person, and the fewest payments that settle it
-// people: [{uid, name}] (everyone sharing the budget); payer of an entry: its paidBy name, else who added it
+// split costs: a payment between two people ("Amr paid Sara 50") rather than something bought
+export const isPayment = e => !!(e && e.pay);
+// what counts as spending: counted in the totals and not a payment between people
+export const spending = e => counted(e) && !isPayment(e);
+// who paid how much, each person's share, and the fewest payments that settle it
+// people: [{uid, name}] (everyone sharing the budget); payer of an entry: its paidBy name, else who added it.
+// An expense is shared equally by everyone, or only by the people in its forNames.
+// A payment (pay: true) from paidBy to paidTo moves money between two people: it isn't spending.
 export function splitBudget(entries, people){
+  const payer = e => e.paidBy || e.addedBy || '';
   const names = people.map(p=>p.name);
-  const paid = new Map(names.map(n=>[n,0]));
-  for (const e of entries){ if (!counted(e)) continue; const who = e.paidBy || e.addedBy || ''; if (!who) continue; paid.set(who, (paid.get(who)||0) + (+e.amount||0)); }
-  const total = [...paid.values()].reduce((s,v)=>s+v, 0), share = paid.size ? total/paid.size : 0;
-  const rows = [...paid].map(([name, p]) => ({name, paid:Math.round(p*100)/100, balance:Math.round((p-share)*100)/100}));
+  // everyone who appears: the people sharing it, and anyone who paid or was paid before they left
+  const all = [...new Set([...names, ...(entries||[]).filter(counted).flatMap(e => isPayment(e) ? [payer(e), e.paidTo||''] : [payer(e)]).filter(Boolean)])];
+  const row = new Map(all.map(n=>[n, {name:n, paid:0, share:0, sent:0, got:0}]));
+  let total = 0, custom = false;
+  for (const e of entries||[]){
+    if (!counted(e)) continue;
+    const a = +e.amount||0, who = payer(e);
+    if (isPayment(e)){
+      if (!who || !e.paidTo || who===e.paidTo) continue;
+      row.get(who).sent += a; row.get(e.paidTo).got += a; continue;
+    }
+    if (!who) continue;
+    total += a; row.get(who).paid += a;
+    const among = Array.isArray(e.forNames) ? [...new Set(e.forNames.filter(n=>row.has(n)))] : [];
+    if (among.length && among.length < all.length) custom = true;
+    const by = among.length ? among : all;
+    for (const n of by) row.get(n).share += a/by.length;
+  }
+  const r2 = v => Math.round(v*100)/100;
+  const rows = [...row.values()].map(x => ({name:x.name, paid:r2(x.paid), share:r2(x.share), sent:r2(x.sent), got:r2(x.got), balance:r2(x.paid - x.share + x.sent - x.got)}));
   const owe = rows.filter(r=>r.balance<-0.004).map(r=>({...r, left:-r.balance})).sort((a,b)=>b.left-a.left);
   const get = rows.filter(r=>r.balance>0.004).map(r=>({...r, left:r.balance})).sort((a,b)=>b.left-a.left);
   const moves = [];
@@ -134,10 +157,11 @@ export function splitBudget(entries, people){
     for (const g of get){
       if (o.left < 0.005) break; if (g.left < 0.005) continue;
       const x = Math.min(o.left, g.left); o.left -= x; g.left -= x;
-      moves.push({from:o.name, to:g.name, amount:Math.round(x*100)/100});
+      moves.push({from:o.name, to:g.name, amount:r2(x)});
     }
   }
-  return {total:Math.round(total*100)/100, share:Math.round(share*100)/100, rows, moves};
+  const share = all.length ? total/all.length : 0;
+  return {total:r2(total), share:r2(share), custom, rows, moves, payments: rows.some(r=>r.sent||r.got)};
 }
 
 // ---- recipe → shopping items: one ingredient per line ----
@@ -358,7 +382,7 @@ export function splitEntryText(raw){
 }
 // what the budget looks like: total of the counted entries (left-out ones are skipped), what's left of the limit (if there is one) and how full it is
 export function budgetSummary(entries, limit){
-  const cents = (entries || []).filter(counted).reduce((s, e) => s + Math.round((+e.amount || 0) * 100), 0);
+  const cents = (entries || []).filter(spending).reduce((s, e) => s + Math.round((+e.amount || 0) * 100), 0);
   const total = cents / 100;
   const lim = +limit > 0 ? +limit : null;
   if (lim === null) return { total, limit: null, left: null, over: false, ratio: 0 };
