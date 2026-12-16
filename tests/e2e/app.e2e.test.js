@@ -1684,7 +1684,12 @@ test('SPLIT-05 split costs: split a cost between only some people, and record wh
   // "Split between" shows under "Paid by" while adding: everyone is on; a tap leaves Sara out
   await nora.click('#addInput');
   await nora.locator('#forPick .chip.on', { hasText: 'Everyone' }).waitFor();
-  await nora.locator('#forPick .chip', { hasText: 'Sara Saleh' }).click();
+  // the chip rows are drawn again whenever the list changes, which can move them under a pointer mid-click,
+  // so the tap goes straight to the chip
+  await entry(nora, 'Hotel').locator('.paid-by').waitFor();
+  await nora.locator('#forPick .chip', { hasText: 'Sara Saleh' }).dispatchEvent('click');
+  await nora.locator('#forPick .chip[aria-pressed="false"]', { hasText: 'Sara Saleh' }).waitFor();
+  await nora.locator('#forPick .chip[aria-pressed="true"]', { hasText: 'Amr Saleh' }).waitFor();
   assert.equal(await nora.locator('#forPick .chip.on', { hasText: 'Everyone' }).count(), 0);
   await spend(nora, 'Wine', '60');
   await entry(nora, 'Wine').locator('.for-who', { hasText: 'for you, Amr' }).waitFor();
