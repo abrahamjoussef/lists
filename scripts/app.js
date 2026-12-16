@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=119";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=119";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=119";
-import { openHelp } from "./help-chat.js?v=119";
-import { makeXlsx } from "./xlsx.js?v=119";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=119";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=119";
-import { startInbox, bellButton, ago } from "./notifications.js?v=119";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=119";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=119";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=120";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=120";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=120";
+import { openHelp } from "./help-chat.js?v=120";
+import { makeXlsx } from "./xlsx.js?v=120";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=120";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=120";
+import { startInbox, bellButton, ago } from "./notifications.js?v=120";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=120";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=120";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=119";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=120";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -201,6 +201,7 @@ function openEdit(id){
   if(!canEdit()) return;
   const it = items.get(id); if(!it) return;
   if (isWeight()) return openWeighInEdit(it);
+  if (isPayment(it)) return openPay({edit:it});
   for (const x of ['eName','eNameLabel']) $(x).classList.remove('hidden');
   $('eDayBox').classList.add('hidden'); $('eNoteLabel').textContent=t('note'); $('eNote').placeholder=t('descPh');
   $('eAmountBox').querySelector('label').textContent=t('amount');
@@ -211,6 +212,7 @@ function openEdit(id){
   $('eTitle').textContent=t(bl?'editEntryTitle':'editTitle');
   $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', false);
   editPaid = isSplit() ? (it.paidByUid||null) : null;
+  editFor = isSplit() && Array.isArray(it.forUids) && it.forUids.length ? [...it.forUids] : null;
   $('eCatsBox').querySelector('label').textContent = t(bl?'bCategory':'section');
   $('eAmount').value = bl ? String(it.amount) : '';
   // budgets and split costs: whether this amount counts in the totals
@@ -250,7 +252,7 @@ function renderEditWho(){
   const c=peopleCache.get(owner+'/'+listId), people=(c&&c.people)||[], box=$('eWho');
   // only lists that someone else can edit too
   $('eWhoBox').classList.toggle('hidden', isBudget() || people.length<2);
-  renderEditPaid(people);
+  renderEditPaid(people); renderEditFor(people);
   box.innerHTML='';
   const chip=(uid, label)=>{ const b=el('button','chip'+((editWho||null)===uid?' on':''), label); b.type='button'; b.dataset.uid=uid||''; b.onclick=()=>{ editWho=uid; renderEditWho(); }; box.appendChild(b); };
   chip(null, t('whoNobody'));
@@ -267,6 +269,30 @@ function renderEditPaid(people){
   chip(null, t('paidByAdder',{name:it.addedBy===me?t('me'):(it.addedBy||t('someone'))}));
   for (const x of people) if (x.name!==it.addedBy) chip(x.uid, x.uid===uid ? t('me') : x.name || '•');
 }
+// split costs: who shares an expense (null = everyone); in the edit sheet and while adding
+let editFor=null, pickedFor=null;
+function renderEditFor(people){
+  $('eForBox').classList.toggle('hidden', !isSplit() || people.length<2);
+  forChips($('eFor'), people, editFor, v=>{ editFor=v; renderEditFor(people); });
+}
+// one chip per person, all on for "everyone"; a tap leaves that person out (or back in); the last one stays
+function forChips(box, people, cur, set){
+  box.innerHTML='';
+  const on = x => !cur || cur.includes(x.uid);
+  const all=el('button','chip'+(!cur?' on':''), t('splitForAll')); all.type='button'; all.dataset.uid=''; all.setAttribute('aria-pressed',String(!cur)); all.onclick=()=>set(null); box.appendChild(all);
+  for (const x of [...people.filter(p=>p.uid===uid), ...people.filter(p=>p.uid!==uid)]){
+    const b=el('button','chip'+(on(x)?' on':''), x.uid===uid ? t('me') : (x.name||'•')); b.type='button'; b.dataset.uid=x.uid; b.setAttribute('aria-pressed',String(on(x)));
+    b.onclick=()=>{
+      let next = cur ? [...cur] : people.map(p=>p.uid);
+      next = next.includes(x.uid) ? next.filter(u=>u!==x.uid) : [...next, x.uid];
+      if (!next.length) return;
+      set(people.every(p=>next.includes(p.uid)) ? null : next);
+    };
+    box.appendChild(b);
+  }
+}
+// the names of the people an expense is shared by, from their uids
+function forPeople(uids){ const people=((peopleCache.get(owner+'/'+listId)||{}).people||[]); return (uids||[]).map(u=>people.find(p=>p.uid===u)).filter(Boolean); }
 function whoLabel(it){ return it.assignee===uid ? t('me') : String(it.assigneeName||'').split(' ')[0]; }
 function renderEditCats(){
   const box=$('eCats'); box.innerHTML='';
@@ -442,7 +468,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=119'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=120'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -621,7 +647,7 @@ function render(){
   $('addAmount').classList.toggle('hidden', !bl);
   // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
   $('titleCount').textContent=''; updateSwitchSub();
-  if (!isSplit()) $('paidPick').classList.add('hidden');
+  if (!isSplit()){ $('paidPick').classList.add('hidden'); $('forPick').classList.add('hidden'); }
   if (!wl) $('addInput').inputMode='';
   if (bl) return renderBudget();
   if (wl) return renderWeight();
@@ -825,14 +851,14 @@ function renderCatPick(){
 
 // the section chips under the add box show only while adding (box focused, something typed or a section picked)
 function syncAdding(){ const bar=$('addbar'), ins=bar.contains(document.activeElement);
-  bar.classList.toggle('adding', ins || !!$('addInput').value || pickedCat!==null || pickedPaid!==null); }
+  bar.classList.toggle('adding', ins || !!$('addInput').value || pickedCat!==null || pickedPaid!==null || pickedFor!==null); }
 // split costs: who paid for the entry being added (me unless another person is picked), shown with the category chips
 function renderPaidPick(){
   const box=$('paidPick');
-  if (!isSplit() || !canEdit()){ box.classList.add('hidden'); return; }
+  if (!isSplit() || !canEdit()){ box.classList.add('hidden'); $('forPick').classList.add('hidden'); return; }
   const c=peopleCache.get(owner+'/'+listId), people=(c&&c.people)||[];
   if (!c && !localOnly()) loadPeople().then(p=>{ if (isSplit() && p.length>1) renderPaidPick(); });
-  if (people.length<2){ box.classList.add('hidden'); return; }
+  if (people.length<2){ box.classList.add('hidden'); $('forPick').classList.add('hidden'); return; }
   if (pickedPaid && !people.some(p=>p.uid===pickedPaid)) pickedPaid=null;
   box.classList.remove('hidden'); box.innerHTML='';
   box.setAttribute('aria-label', t('paidByLabel'));
@@ -843,6 +869,15 @@ function renderPaidPick(){
     b.onclick=()=>{ pickedPaid = x.uid===uid ? null : x.uid; renderPaidPick(); syncAdding(); };
     box.appendChild(b);
   }
+  renderForPick(people);
+}
+// split costs: who shares the entry being added (everyone unless some are left out), under "Paid by"
+function renderForPick(people){
+  const box=$('forPick');
+  if (pickedFor && !pickedFor.every(u=>people.some(p=>p.uid===u))) pickedFor=null;
+  box.classList.remove('hidden'); box.setAttribute('aria-label', t('splitForLabel'));
+  const wrap=el('span','pp-chips'); forChips(wrap, people, pickedFor, v=>{ pickedFor=v; renderForPick(people); syncAdding(); $('addInput').focus(); });
+  box.innerHTML=''; box.appendChild(el('span','pp-label',t('splitForLabel'))); box.append(...wrap.childNodes);
 }
 $('addbar').addEventListener('focusin', syncAdding);
 $('addbar').addEventListener('focusout', ()=>setTimeout(syncAdding, 300));
@@ -962,6 +997,8 @@ function addEntry(name, amount){
     const p=((peopleCache.get(owner+'/'+listId)||{}).people||[]).find(x=>x.uid===pickedPaid);
     if (p){ data.paidBy=p.name; data.paidByUid=p.uid; args.paidBy=p.uid; }
   }
+  // split costs: shared by only some people
+  if (isSplit() && pickedFor){ const ps=forPeople(pickedFor); if (ps.length){ data.forUids=ps.map(p=>p.uid); data.forNames=ps.map(p=>p.name); args.forUids=data.forUids; } }
   if (localOnly()){ const id='l'+Date.now(); items.set(id,{id,...data}); render(); return; }
   const ref=db.collection('items').doc();
   items.set(ref.id,{id:ref.id,...data}); render();
@@ -976,7 +1013,7 @@ function submitEntry(){
   if (!name){ ni.focus(); return; }
   if (amount===null){ ai.focus(); if (!ai.dataset.hinted){ ai.dataset.hinted='1'; setStatus(t('needAmount')); } return; }
   addEntry(name, amount);
-  ni.value=''; ai.value=''; pickedCat=null; pickedPaid=null; renderCatPick(); renderPaidPick(); ni.focus();
+  ni.value=''; ai.value=''; pickedCat=null; pickedPaid=null; pickedFor=null; renderCatPick(); renderPaidPick(); ni.focus();
 }
 function saveEntryEdit(){
   const id=editing, it=items.get(id); if(!it) return closeEdit();
@@ -985,24 +1022,30 @@ function saveEntryEdit(){
   const cat=editCat||'other', paid=isSplit() ? (editPaid||null) : (it.paidByUid||null), excluded=!$('eCount').checked;
   closeEdit();
   const exChanged = excluded!==!!it.excluded;
-  if (name===it.name && note===(it.note||'') && amount===it.amount && cat===it.cat && paid===(it.paidByUid||null) && !exChanged) return;
+  const forNow = isSplit() ? (editFor ? forPeople(editFor) : null) : undefined, forBefore=(it.forUids||[]).join(',');
+  const forChanged = forNow!==undefined && (forNow ? forNow.map(p=>p.uid).join(',') : '')!==forBefore;
+  if (name===it.name && note===(it.note||'') && amount===it.amount && cat===it.cat && paid===(it.paidByUid||null) && !exChanged && !forChanged) return;
   const p=((peopleCache.get(owner+'/'+listId)||{}).people||[]).find(x=>x.uid===paid);
   const paidBy = paid ? (p?p.name:'') : '';
   // a category saved from the edit sheet counts as chosen, "Other" too
   const nx={...it,name,note,amount,cat,catSet:true,paidBy,paidByUid:paid}; if (excluded) nx.excluded=true; else delete nx.excluded;
+  if (forChanged){ if (forNow && forNow.length){ nx.forUids=forNow.map(p=>p.uid); nx.forNames=forNow.map(p=>p.name); } else { delete nx.forUids; delete nx.forNames; } }
   items.set(id,nx); render();
   const args={...here(), id, name, note, amount, cat}, data={name,note,amount,cat,catSet:true};
   if (exChanged){ args.excluded=excluded; data.excluded=excluded ? true : removeField(); setStatus(t(excluded?'bLeftOutDone':'bCountedDone',{name})); }
   if (paid!==(it.paidByUid||null)){ args.paidBy=paid; data.paidBy=paidBy||removeField(); data.paidByUid=paid||removeField(); }
+  if (forChanged){ args.forUids=nx.forUids||null; data.forUids=nx.forUids||removeField(); data.forNames=nx.forNames||removeField(); }
   if (!localOnly()) change('entry.update', args, [{path:P('items/'+id), op:'update', data}]);
 }
+// a payment and who shares an expense go to History with the entry
+const splitExtra = i => ({...(i.pay ? {pay:true, paidTo:i.paidTo||''} : {}), ...(Array.isArray(i.forNames) && i.forNames.length ? {forNames:[...i.forNames]} : {})});
 function startNewMonth(){
   if (!canEdit()) return viewOnly();
   const all=[...items.values()]; if (!all.length) return;
   const l=curList()||{}, S=budgetSummary(all, l.limit), now=Date.now(), pid=String(now), key='p-'+pid;
-  const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||null, ...(i.excluded ? {excluded:true} : {})};
+  const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||null, ...(i.excluded ? {excluded:true} : {}), ...splitExtra(i)};
   const data={kind:'period', day:dayKey(now), at:now, from:Math.min(...all.map(i=>i.createdAt||now)), total:S.total, limit:S.limit, closedBy:me||null, items:kept};
-  trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||'', ...(i.excluded ? {excluded:true} : {})}))}, ...trips];
+  trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||'', ...(i.excluded ? {excluded:true} : {}), ...splitExtra(i)}))}, ...trips];
   for (const i of all) items.delete(i.id);
   budgetConfirm=false; render(); setStatus(t(isSplit() ? 'sSettleDone' : 'newMonthDone'));
   if (localOnly()) return;
@@ -1012,20 +1055,24 @@ function fmtShortDate(ts){ const d=new Date(ts); return d.toLocaleDateString(dat
 function entryRow(it){
   const ro=!canEdit(), row=el('div','item entry'+(ro?' ro':'')+(it.amount<0?' money-in':'')+(it.excluded?' excluded':''));
   const body=el('div','body');
-  const c=catOf(ecat(it));
-  const nm=el('div','name'); nm.append(el('span','e-cat',c.e), ' '+it.name); body.appendChild(nm);
+  const c=catOf(ecat(it)), pay=isPayment(it);
+  if (pay) row.classList.add('payment');
+  const nm=el('div','name'); nm.append(el('span','e-cat',pay?'💸':c.e), ' '+(pay ? payText(it) : it.name)); body.appendChild(nm);
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta=el('div','meta');
   // left out of the totals: still listed, greyed, with a tag (people who can edit get the switch beside the amount instead)
   if (it.excluded && ro) meta.appendChild(el('span','x-tag',t('bLeftOutTag')));
   // split costs: who paid (whoever added it, unless someone else was picked)
-  if (isSplit()){ const pb=it.paidBy||it.addedBy||''; if (pb) meta.appendChild(el('span','paid-by',t('paidByShort',{name:(it.paidByUid?it.paidByUid===uid:pb===me)?t('you'):pb.split(' ')[0]}))); }
+  if (isSplit() && !pay){ const pb=it.paidBy||it.addedBy||''; if (pb) meta.appendChild(el('span','paid-by',t('paidByShort',{name:(it.paidByUid?it.paidByUid===uid:pb===me)?t('you'):pb.split(' ')[0]}))); }
+  // split costs: shared by only some people
+  if (isSplit() && !pay && Array.isArray(it.forNames) && it.forNames.length) meta.appendChild(el('span','for-who',t('forShort',{names:it.forNames.map(n=>n===me?t('you'):n.split(' ')[0]).join(', ')})));
   if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
   if (it.addedBy && names[it.addedBy]){ const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
   if (meta.childNodes.length) body.appendChild(meta);
   if (!ro){ body.onclick=()=>openEdit(it.id); body.tabIndex=0; body.setAttribute('role','button'); body.onkeydown=e=>{ if(e.key==='Enter') openEdit(it.id); }; }
   const amt=el('div','amt', (it.amount<0?'+':'')+money(Math.abs(it.amount))); amt.dir='ltr';
-  if (ro){ row.append(body, amt); return row; }
+  // a payment between people has no count switch (it's never spending)
+  if (ro || pay){ row.append(body, amt); return row; }
   // a small switch under the amount: counted in the totals, or left out (one tap, for everyone sharing it)
   const col=el('div','amt-col'), on=!it.excluded;
   const sw=el('button','cnt-sw'+(on?' on':'')); sw.type='button'; sw.setAttribute('role','switch'); sw.setAttribute('aria-checked',String(on));
@@ -1206,7 +1253,7 @@ function renderWeight(){
   $('addInput').placeholder=t('wAddPh',{unit:wUnitText()}); $('addInput').inputMode='decimal';
   // only a number: digits (Arabic ones too) and one decimal point
   $('addInput').oninput=()=>{ if (!isWeight()) return; const i=$('addInput'), v=i.value.replace(/[^0-9٠-٩.,٫]/g,''); if (v!==i.value) i.value=v; };
-  $('addAmount').classList.add('hidden'); $('catPick').classList.add('hidden'); $('catPick').dataset.type=''; $('paidPick').classList.add('hidden');
+  $('addAmount').classList.add('hidden'); $('catPick').classList.add('hidden'); $('catPick').dataset.type=''; $('paidPick').classList.add('hidden'); $('forPick').classList.add('hidden');
   $('addbar').classList.toggle('hidden', ro);
   document.body.style.paddingBottom = ro ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
   const main=$('main'); main.innerHTML=''; main.className='budget weight';
@@ -1308,7 +1355,14 @@ function renderSplit(main, every, shown, S){
   const card=el('section','budget-card split-card'); card.setAttribute('aria-label', $('summary').textContent);
   const top=el('div','bc-top');
   const sp=el('div','bc-spent'); sp.append(el('span',null,t('sTotal')), el('b',null,money(S.total))); sp.lastChild.dir='ltr'; top.appendChild(sp);
-  if (n>1){ const ea=el('div','bc-left'); ea.append(el('span',null,t('sEach',{n})), el('b',null,money(Math.round(S.total/n*100)/100))); ea.lastChild.dir='ltr'; top.appendChild(ea); }
+  if (n>1){
+    // shared by only some people: each share differs, so show mine
+    const P=splitBudget(every, c.people), mine=P.rows.find(r=>r.name===me);
+    const ea=el('div','bc-left'); ea.id='splitShare';
+    if (P.custom && mine) ea.append(el('span',null,t('sYourShare')), el('b',null,money(mine.share)));
+    else ea.append(el('span',null,t('sEach',{n})), el('b',null,money(Math.round(S.total/n*100)/100)));
+    ea.lastChild.dir='ltr'; top.appendChild(ea);
+  }
   card.appendChild(top); leftOutLine(card, every, ro); main.appendChild(card);
   if (itemQuery){
     main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
@@ -1350,7 +1404,7 @@ function setCatFilter(c){
 }
 // chips above the amounts: All, then each category that has amounts
 function catFilterChips(every){
-  const have=new Set(every.map(ecat)), f=catFilter();
+  const have=new Set(every.filter(e=>!isPayment(e)).map(ecat)), f=catFilter();
   if (have.size<2 && !f) return null;
   const box=el('div','chips cat-filter'); box.id='catFilter'; box.setAttribute('role','group'); box.setAttribute('aria-label',t('bFilterLabel'));
   const chip=(id,label)=>{ const on=(f||null)===id, b=el('button','chip'+(on?' on':''),label); b.type='button'; b.dataset.cat=id||''; b.setAttribute('aria-pressed',String(on)); b.onclick=()=>setCatFilter(on?null:id); box.appendChild(b); };
@@ -1361,9 +1415,9 @@ function catFilterChips(every){
 // the list of amounts, only the picked category's when one is picked (with what it adds up to)
 function entriesGroup(main, every, shown, icon){
   let f=itemQuery ? null : catFilter();
-  if (f && !every.some(e=>ecat(e)===f)){ catFilterId=null; f=null; }
+  if (f && !every.some(e=>!isPayment(e) && ecat(e)===f)){ catFilterId=null; f=null; }
   if (!itemQuery){ const ch=catFilterChips(every); if (ch) main.appendChild(ch); }
-  const list = f ? shown.filter(e=>ecat(e)===f) : shown;
+  const list = f ? shown.filter(e=>!isPayment(e) && ecat(e)===f) : shown;
   const g=el('div','group'+(f?' filtered':''));
   const gh=el('div','gh', f ? catOf(f).e+' '+catLabel(catOf(f)) : icon+' '+t('tabEntries')); gh.id='entriesHead';
   let n=entriesCount(list.length);
@@ -1465,31 +1519,109 @@ function budgetPaidCard(entries){
   const S=splitBudget(entries, c.people);
   const sec=el('section','bx-card paid-card'); sec.id='budgetPaid';
   sec.appendChild(el('h4',null,t('bWhoPaid')));
-  sec.appendChild(el('p','sub',t('bShareEach',{share:money(S.share), n:c.people.length})));
+  sec.appendChild(el('p','sub',S.custom ? t('bShareCustom') : t('bShareEach',{share:money(S.share), n:c.people.length})));
   for (const r of S.rows){
     const row=el('div','pp-row'+(r.balance>0?' plus':r.balance<0?' minus':''));
-    const nm=r.name===me ? t('me') : r.name;
+    const nm=el('span','pp-nm',r.name===me ? t('me') : r.name);
+    // under the name: the share (when it differs per person) and money paid back between people
+    const sub=[S.custom ? t('ppShare',{amount:money(r.share)}) : '', r.sent ? t('ppSent',{amount:money(r.sent)}) : '', r.got ? t('ppGot',{amount:money(r.got)}) : ''].filter(Boolean);
+    if (sub.length) nm.appendChild(el('small','pp-sub',sub.join(' · ')));
     const a=el('b',null,money(r.paid)); a.dir='ltr';
     const bal=el('span','pp-bal', r.balance===0 ? t('bEven') : (r.balance>0?'+':'−')+money(Math.abs(r.balance))); bal.dir='ltr';
-    row.append(el('span','pp-nm',nm), a, bal); sec.appendChild(row);
+    row.append(nm, a, bal); sec.appendChild(row);
   }
+  const ro=!canEdit(), uidOf=name=>(c.people.find(p=>p.name===name)||{}).uid;
   if (S.moves.length){
     const mv=el('div','pp-moves'); mv.appendChild(el('b',null,t('bSettle')));
-    for (const m of S.moves){ const l=el('div','pp-move'); l.textContent = m.to===me ? t('bPaysYou',{from:m.from, amount:money(m.amount)}) : m.from===me ? t('bYouPay',{to:m.to, amount:money(m.amount)}) : t('bPays',{from:m.from, to:m.to, amount:money(m.amount)}); mv.appendChild(l); }
+    for (const m of S.moves){
+      const l=el('div','pp-move'); l.appendChild(el('span',null, m.to===me ? t('bPaysYou',{from:m.from, amount:money(m.amount)}) : m.from===me ? t('bYouPay',{to:m.to, amount:money(m.amount)}) : t('bPays',{from:m.from, to:m.to, amount:money(m.amount)})));
+      // one tap records that this payment was made
+      const f=uidOf(m.from), to=uidOf(m.to);
+      if (!ro && f && to){ const b=el('button','pp-pay',t('payMark')); b.type='button'; b.onclick=()=>openPay({from:f, to, amount:m.amount}); l.appendChild(b); }
+      mv.appendChild(l);
+    }
     sec.appendChild(mv);
   }
+  if (!ro){ const b=el('button','clear pay-btn','💸 '+t('payRecord')); b.type='button'; b.id='payBtn'; b.onclick=()=>openPay({}); sec.appendChild(b); }
   return sec;
 }
+// ---- split costs: a payment from one person to another ("Amr paid Sara 50") ----
+// It evens out balances and is not counted as spending. Opened from "Record a payment", from "Mark as paid"
+// beside a suggested payment (filled in), or by tapping a payment in the list (to change or delete it).
+function payText(it){
+  const from=it.paidBy||it.addedBy||'', to=it.paidTo||'';
+  const fromMe = it.paidByUid ? it.paidByUid===uid : from===me, toMe = it.paidToUid ? it.paidToUid===uid : to===me;
+  if (!from || !to) return it.name;
+  return fromMe ? t('payYouTo',{to}) : toMe ? t('payToYou',{from}) : t('payName',{from, to});
+}
+let payDraft=null;   // {id (when changing one), from, to}
+function openPay(o){
+  if (!canEdit()) return viewOnly();
+  const it=o.edit;
+  payDraft = it ? {id:it.id, from:it.paidByUid||((forPeopleByName(it.paidBy||it.addedBy))||{}).uid||uid, to:it.paidToUid||((forPeopleByName(it.paidTo))||{}).uid||null}
+           : {id:null, from:o.from||uid, to:o.to||null};
+  $('payTitle').textContent=t(it?'payEditTitle':'payTitle');
+  $('payAmount').value = it ? String(it.amount) : o.amount ? String(o.amount) : '';
+  $('payNote').value = it ? (it.note||'') : '';
+  $('payDel').classList.toggle('hidden', !it);
+  renderPay(); $('paySheet').classList.remove('hidden');
+  if (!localOnly()) loadPeople().then(()=>{ if (payDraft) renderPay(); });
+  setTimeout(()=>{ if (!$('payAmount').value) $('payAmount').focus(); }, 50);
+}
+function forPeopleByName(name){ return ((peopleCache.get(owner+'/'+listId)||{}).people||[]).find(p=>p.name===name); }
+function renderPay(){
+  const people=((peopleCache.get(owner+'/'+listId)||{}).people||[]);
+  const order=[...people.filter(p=>p.uid===uid), ...people.filter(p=>p.uid!==uid)];
+  for (const [id, k] of [['payFrom','from'], ['payTo','to']]){
+    const box=$(id); box.innerHTML='';
+    for (const x of order){
+      const on=payDraft[k]===x.uid, b=el('button','chip'+(on?' on':''), x.uid===uid ? t('me') : (x.name||'•')); b.type='button'; b.dataset.uid=x.uid; b.setAttribute('aria-pressed',String(on));
+      b.onclick=()=>{ payDraft[k]=x.uid; if (k==='from' && payDraft.to===x.uid) payDraft.to=null; if (k==='to' && payDraft.from===x.uid) payDraft.from=null; renderPay(); };
+      box.appendChild(b);
+    }
+  }
+}
+function closePay(){ payDraft=null; $('paySheet').classList.add('hidden'); }
+function savePay(){
+  if (!payDraft) return closePay();
+  const amount=parseAmount($('payAmount').value), note=$('payNote').value.trim().slice(0,120);
+  if (amount===null || amount<=0){ setStatus(t('badAmount'), true); $('payAmount').focus(); return; }
+  if (!payDraft.from || !payDraft.to || payDraft.from===payDraft.to) return setStatus(t('paySame'), true);
+  const people=((peopleCache.get(owner+'/'+listId)||{}).people||[]);
+  const f=people.find(p=>p.uid===payDraft.from), to=people.find(p=>p.uid===payDraft.to);
+  if (!f || !to) return setStatus(t('paySame'), true);
+  // the stored name reads well in History, notifications and search
+  const name=t('payName',{from:f.name, to:to.name}).slice(0,120);
+  const id=payDraft.id; closePay();
+  if (id){
+    const it=items.get(id); if (!it) return;
+    const nx={...it, name, amount, note, paidBy:f.name, paidByUid:f.uid, paidTo:to.name, paidToUid:to.uid};
+    items.set(id, nx); render();
+    if (!localOnly()) change('entry.update', {...here(), id, name, amount, note, paidBy:f.uid, paidTo:to.uid}, [{path:P('items/'+id), op:'update', data:{name, amount, note, paidBy:f.name, paidByUid:f.uid, paidTo:to.name, paidToUid:to.uid}}]);
+  } else {
+    const data={name, amount, note, qty:1, cat:'other', done:false, addedBy:me||null, doneBy:null, createdAt:Date.now(), pay:true, paidTo:to.name, paidToUid:to.uid};
+    if (f.uid!==uid){ data.paidBy=f.name; data.paidByUid=f.uid; }
+    const args={name, amount, note, cat:'other', pay:true, paidTo:to.uid, ...(f.uid!==uid ? {paidBy:f.uid} : {})};
+    if (localOnly()){ const lid='l'+Date.now(); items.set(lid,{id:lid,...data}); render(); }
+    else { const ref=db.collection('items').doc(); items.set(ref.id,{id:ref.id,...data}); render(); change('entry.add', {...here(), ...args, id:ref.id}, [{path:P('items/'+ref.id), op:'set', data}]); }
+  }
+  setStatus(t('payDone',{what:payText({paidBy:f.name, paidByUid:f.uid, paidTo:to.name, paidToUid:to.uid, name}), amount:money(amount)}));
+}
+$('payCancel').onclick=closePay;
+$('paySave').onclick=savePay;
+$('paySheet').onclick=e=>{ if(e.target.id==='paySheet') closePay(); };
+$('payAmount').onkeydown=e=>{ if (e.key==='Enter') savePay(); };
+$('payDel').onclick=()=>{ const id=payDraft&&payDraft.id; closePay(); if (id) removeItem(id); };
 // the budget as an Excel file: this month's entries, and every past month in a second sheet
 function exportBudget(){
   const l=curList()||{}, cur=(l.currency||'').trim(), amt=t('amount')+(cur?' ('+cur+')':'');
   const head=[t('xDate'), t('xItem'), t('section'), t('xPaidBy'), amt, t('note')];
-  const label=i=>catLabel(catOf(ecat(i)));
+  const label=i=>isPayment(i) ? t('payCat') : catLabel(catOf(ecat(i)));
   const now=[...items.values()].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   // an amount left out of the totals says so in its note column
-  const xnote=i=>[i.excluded?t('bLeftOutTag'):'', i.note||''].filter(Boolean).join(' · ');
+  const xnote=i=>[i.excluded?t('bLeftOutTag'):'', Array.isArray(i.forNames)&&i.forNames.length ? t('forShort',{names:i.forNames.join(', ')}) : '', i.note||''].filter(Boolean).join(' · ');
   const rows=[head, ...now.map(i=>[i.createdAt?new Date(i.createdAt):'', i.name, label(i), i.paidBy||i.addedBy||'', i.amount, xnote(i)])];
-  const total=now.filter(counted).reduce((s,i)=>s+(+i.amount||0),0);
+  const total=now.filter(spending).reduce((s,i)=>s+(+i.amount||0),0);
   rows.push(['', {v:t('bTotal'), bold:true}, '', '', {v:Math.round(total*100)/100, bold:true}, '']);
   if (l.limit) rows.push(['', t('bLimit'), '', '', l.limit, '']);
   const sheets=[{name:t(isSplit() ? 'xNow' : 'xThisMonth'), rows, widths:[14,28,18,16,14,28], rtl:isAr}];
@@ -2931,7 +3063,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=119'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=120'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -3200,7 +3332,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -3216,7 +3348,7 @@ function openList(o, lid){
     tripIds = snap.docs.map(d=>d.id);
     trips = sortTrips(snap.docs.map(d=>{ const v=d.data()||{};
       const raw = Array.isArray(v.items) ? v.items.map((i,n)=>[String(n),i]) : Object.entries(v.items||{});
-      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:(+i.qty>0?+i.qty:1), unit:UNIT_IDS.includes(i.unit)?i.unit:'', cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0, paidBy:i.paidBy?String(i.paidBy):'', ...(i.excluded ? {excluded:true} : {})}));
+      const list = raw.filter(([k,i])=>i&&i.name).map(([k,i])=>({key:k, name:String(i.name), qty:(+i.qty>0?+i.qty:1), unit:UNIT_IDS.includes(i.unit)?i.unit:'', cat:String(i.cat||'other'), note:String(i.note||''), by:i.by?String(i.by):(v.by?String(v.by):null), at:+i.at||0, amount:+i.amount||0, paidBy:i.paidBy?String(i.paidBy):'', ...(i.excluded ? {excluded:true} : {}), ...(i.pay ? {pay:true, paidTo:String(i.paidTo||'')} : {}), ...(Array.isArray(i.forNames) && i.forNames.length ? {forNames:i.forNames.map(String)} : {})}));
       // a budget's past month ("Start a new month"): dated when it was closed, with its total and limit
       if (v.kind==='period') return {id:d.id, at:+v.at||0, period:true, from:+v.from||0, total:+v.total||0, limit:+v.limit>0?+v.limit:null, closedBy:v.closedBy?String(v.closedBy):'', items:list};
       const last = list.reduce((m,i)=>Math.max(m,i.at), 0) || +v.at || 0;

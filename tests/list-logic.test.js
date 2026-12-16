@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
+  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, isPayment, spending, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
@@ -126,6 +126,32 @@ describe('budget categories and who paid', () => {
     assert.equal(r.total, 135); assert.equal(r.share, 45);
     assert.deepEqual(r.rows.map(x=>[x.name,x.paid,x.balance]), [['Ann',90,45],['Bob',45,0],['Cy',0,-45]]);
     assert.deepEqual(r.moves, [{from:'Cy', to:'Ann', amount:45}]);
+  });
+  test('an expense split between only some people is shared by them alone', () => {
+    // 90 for all three, 60 only for Ann and Bob: Ann 30+30, Bob 30+30, Cy 30
+    const P = [{name:'Ann'},{name:'Bob'},{name:'Cy'}];
+    const r = splitBudget([{amount:90,addedBy:'Ann'},{amount:60,addedBy:'Cy',forNames:['Ann','Bob']}], P);
+    assert.equal(r.total, 150); assert.equal(r.custom, true);
+    assert.deepEqual(r.rows.map(x=>[x.name,x.paid,x.share,x.balance]), [['Ann',90,60,30],['Bob',0,60,-60],['Cy',60,30,30]]);
+    assert.deepEqual(r.moves, [{from:'Bob', to:'Ann', amount:30},{from:'Bob', to:'Cy', amount:30}]);
+    // naming everyone is the same as no choice; a name that left is ignored
+    const e = splitBudget([{amount:90,addedBy:'Ann',forNames:['Ann','Bob','Cy','Zed']}], P);
+    assert.equal(e.custom, false); assert.deepEqual(e.rows.map(x=>x.share), [30,30,30]);
+  });
+  test('a payment between two people evens out balances but is not spending', () => {
+    const P = [{name:'Ann'},{name:'Bob'}];
+    const E = [{amount:100,addedBy:'Ann',cat:'b_food'},{name:'Bob paid Ann',amount:30,addedBy:'Ann',paidBy:'Bob',paidTo:'Ann',pay:true}];
+    const r = splitBudget(E, P);
+    assert.equal(r.total, 100); assert.equal(r.payments, true);
+    assert.deepEqual(r.rows.map(x=>[x.name,x.sent,x.got,x.balance]), [['Ann',0,30,20],['Bob',30,0,-20]]);
+    assert.deepEqual(r.moves, [{from:'Bob', to:'Ann', amount:20}]);
+    assert.equal(isPayment(E[1]), true); assert.equal(spending(E[1]), false); assert.equal(spending(E[0]), true);
+    assert.equal(budgetSummary(E, null).total, 100);
+    assert.deepEqual(spendByCat(E).map(x=>[x.cat,x.amount]), [['b_food',100]]);
+    // paid back in full: nothing left to settle
+    assert.deepEqual(splitBudget([...E, {amount:20,pay:true,paidBy:'Bob',paidTo:'Ann'}], P).moves, []);
+    // a payment left out of the totals doesn't count either
+    assert.equal(splitBudget([E[0], {...E[1], excluded:true}], P).moves[0].amount, 50);
   });
 });
 

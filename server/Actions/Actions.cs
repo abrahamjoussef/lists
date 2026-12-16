@@ -251,6 +251,16 @@ public static partial class Actions
                     entry["paidBy"] = person.Name; entry["paidByUid"] = puid;
                 }
             }
+            // split costs: a payment from one person to another ("Amr paid Sara 50"), not something bought
+            if (a.Has("pay") && a.Bool("pay"))
+            {
+                var people = await ListPeople(a, a.Id("owner"), a.Id("list"));
+                var to = people.FirstOrDefault(x => x.Uid == a.Id("paidTo")) ?? throw new ActionError("not-a-member");
+                if (to.Uid == ((string?)entry["paidByUid"] ?? a.Me.Uid)) throw new ActionError("invalid-argument");
+                entry["pay"] = true; entry["paidTo"] = to.Name; entry["paidToUid"] = to.Uid;
+            }
+            // split costs: shared by only some of the people (everyone when none or all are picked)
+            else if (a.Has("forUids") && !a.IsNull("forUids")) await SetSplitFor(a, entry);
             await a.Set(b + "items/" + id, entry);
             await TellItem(a, "added", id, $"{name} ({FormatAmount(amount)})");
             return null;
@@ -275,6 +285,18 @@ public static partial class Actions
                 }
             }
             if (a.Has("note")) patch["note"] = a.Text("note", 120);
+            // split costs: who a payment went to
+            if (a.Has("paidTo"))
+            {
+                var to = (await ListPeople(a, a.Id("owner"), a.Id("list"))).FirstOrDefault(x => x.Uid == a.Id("paidTo")) ?? throw new ActionError("not-a-member");
+                patch["paidTo"] = to.Name; patch["paidToUid"] = to.Uid;
+            }
+            // split costs: who shares an expense (null = everyone)
+            if (a.Has("forUids"))
+            {
+                if (a.IsNull("forUids")) { patch["forUids"] = Del(); patch["forNames"] = Del(); }
+                else if (!await SetSplitFor(a, patch)) { patch["forUids"] = Del(); patch["forNames"] = Del(); }
+            }
             // left out of the totals (kept in the list, not added up), or counted again
             if (a.Has("excluded")) patch["excluded"] = a.Bool("excluded") ? true : Del();
             if (patch.Count == 0) throw new ActionError("invalid-argument");
@@ -298,11 +320,15 @@ public static partial class Actions
                 double amt = (double?)it["amount"] ?? 0;
                 // entries left out of the totals are filed too, but not added up
                 bool excluded = it["excluded"] is JsonValue ev && ev.TryGetValue<bool>(out var ex) && ex;
-                if (!excluded) total += amt;
+                bool pay = it["pay"] is JsonValue pv && pv.TryGetValue<bool>(out var pb) && pb;
+                // payments between people are filed with the rest but aren't spending
+                if (!excluded && !pay) total += amt;
                 long at = (long?)it["createdAt"] ?? now; from = Math.Min(from, at);
                 kept[id] = new JsonObject { ["name"] = it["name"]?.DeepClone(), ["amount"] = amt, ["note"] = (string?)it["note"] ?? "", ["by"] = it["addedBy"]?.DeepClone(), ["at"] = at,
                                             ["cat"] = (string?)it["cat"] ?? "other", ["paidBy"] = (string?)it["paidBy"] ?? (string?)it["addedBy"] };
                 if (excluded) kept[id]!["excluded"] = true;
+                if (pay) { kept[id]!["pay"] = true; kept[id]!["paidTo"] = it["paidTo"]?.DeepClone(); }
+                if (it["forNames"] is JsonArray fn) kept[id]!["forNames"] = fn.DeepClone();
             }
             // the app names the period (so it can show it at once); without a name it is named by the time
             var pid = a.Has("id") ? a.Id("id") : now.ToString();
@@ -710,6 +736,19 @@ public static partial class Actions
             if (at is double t) { r[key] = new JsonObject { ["at"] = t }; Reminders.Due((long)t); } else r.Remove(key);
             return Task.FromResult<JsonObject?>(new JsonObject { ["r"] = r.DeepClone() });
         });
+    }
+
+    // split costs: the people an expense is shared by, from the uids in "forUids" (only the list's people count).
+    // Writes forUids + forNames and returns true, or writes nothing when none or everyone is picked (shared by all).
+    static async Task<bool> SetSplitFor(Act a, JsonObject into)
+    {
+        var picked = a.Ids("forUids", 50).ToHashSet();
+        var people = await ListPeople(a, a.Id("owner"), a.Id("list"));
+        var some = people.Where(p => picked.Contains(p.Uid)).ToList();
+        if (some.Count == 0 || some.Count >= people.Count) return false;
+        into["forUids"] = new JsonArray(some.Select(p => (JsonNode)JsonValue.Create(p.Uid)!).ToArray());
+        into["forNames"] = new JsonArray(some.Select(p => (JsonNode)JsonValue.Create(p.Name)!).ToArray());
+        return true;
     }
 
     public sealed record Person(string Uid, string Name);
