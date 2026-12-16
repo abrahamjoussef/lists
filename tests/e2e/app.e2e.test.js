@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=120$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=121$/);
   await close(p);
 });
 
@@ -1696,6 +1696,12 @@ test('SPLIT-05 split costs: split a cost between only some people, and record wh
   await nora.locator('#payFrom .chip.on', { hasText: 'Amr Saleh' }).waitFor();
   await nora.locator('#payTo .chip.on', { hasText: 'Me' }).waitFor();
   assert.equal(await nora.inputValue('#payAmount'), '130');
+  // clear words, the currency beside the amount and a summary of the payment
+  assert.match(await text(nora, '#paySheet .pay-head'), /Record a payment/);
+  assert.match(await text(nora, '#paySheet .pay-flow'), /From[\s\S]*To/i);
+  assert.equal(await text(nora, '#payCur'), 'SAR');
+  assert.equal(await text(nora, '#paySummary'), 'Amr Saleh pays you 130 SAR');
+  assert.equal(await nora.getAttribute('#payNote', 'placeholder'), 'e.g. Bank transfer');
   await nora.click('#paySave');
   await entry(nora, 'Amr Saleh paid you').waitFor();
   // a payment isn't spending: the total stays, Amr is even, only Sara is left
