@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=119$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=120$/);
   await close(p);
 });
 
@@ -476,11 +476,161 @@ test('VER-01 version history shows who changed what, and restore brings an old v
   assert.equal(await sara.locator('.ver-text ins').first().innerText(), 'Dinner at 9');
   await sara.click('#nBack'); await sara.locator('.ver-row').nth(1).click(); await sara.click('#nRestore');
   await sara.locator('#nBody').waitFor();
-  assert.equal(await sara.locator('#nBody').inputValue(), 'Dinner at 8');
+  assert.equal(await sara.locator('#nBody').innerText(), 'Dinner at 8');
   await sara.click('#nHist');
   await sara.locator('.ver-row', { hasText: /Version 3/ }).waitFor();
   assert.match(await sara.locator('.ver-row').first().innerText(), /restored|Restored/);
   await close(sara, omar);
+});
+
+// ---- v119: formatted text in notes (scripts/rich-text.js) ----
+const noteHtml = p => p.locator('#nBody').evaluate(e => e.innerHTML.replace(/​/g, ''));
+// write a formatted note: a heading, a checklist, bold words, a bulleted list and a red amount
+async function writeFormatted(p, title){
+  await p.click('#newNoteBtn'); await p.fill('#nTitle', title);
+  await p.locator('#nBody').click();
+  const k = p.keyboard;
+  await k.type('Before we go'); await p.click('#rtText'); await p.click('#rtH3');
+  // the row became a heading and the cursor is still at its end, in the note
+  const at = await p.evaluate(() => { const s = getSelection(); return document.activeElement.id + ' ' + (s.anchorNode && s.anchorNode.parentElement.tagName) + ' ' + s.anchorOffset; });
+  assert.equal(at, 'nBody H3 12', 'after Heading: ' + at + ' ' + await noteHtml(p));
+  await k.press('End'); await k.press('Enter');
+  await p.click('#rtChecks'); await k.type('Passports'); await k.press('Enter'); await k.type('Camera');
+  await k.press('Enter'); await p.click('#rtChecks');
+  await k.type('Book '); await p.click('#rtBold'); await k.type('the hotel'); await p.click('#rtBold');
+  await k.press('Enter'); await p.click('#rtBullets'); await k.type('Out on Friday'); await k.press('Enter'); await k.type('Back on Sunday');
+  await k.press('Enter'); await p.click('#rtBullets');
+  await k.type('Budget '); await p.click('#rtColour'); await p.click('#rtC-red'); await k.type('1200');
+  await p.locator('#nState', { hasText: /Saved|تم الحفظ/ }).waitFor({ timeout: 10000 });
+}
+
+test('RICH-01 a note can have a heading, bold words, bullets, a checklist and colours, and keeps them after a reload', async () => {
+  const p = await person('Lina Faris');
+  await newNotebook(p, 'Trips');
+  await writeFormatted(p, 'Trip plan');
+  let h = await noteHtml(p);
+  assert.match(h, /<h3>Before we go<\/h3>/);
+  assert.match(h, /<ul class="checks"><li>Passports<\/li><li>Camera<\/li><\/ul>/);
+  assert.match(h, /<b>the hotel<\/b>/);
+  assert.match(h, /<ul><li>Out on Friday<\/li><li>Back on Sunday<\/li><\/ul>/);
+  assert.match(h, /<span class="c-red">1200<\/span>/);
+  // the buttons show the look of the text at the cursor
+  await p.locator('#nBody li', { hasText: 'Out on Friday' }).click();
+  await p.locator('#rtBullets[aria-pressed="true"]').waitFor();
+  assert.equal(await p.locator('#rtChecks').getAttribute('aria-pressed'), 'false');
+  await p.locator('#rtIndent').waitFor();          // moving rows in and out shows only in a list
+  await p.locator('#nBody h3').click();
+  await p.locator('#rtIndent').waitFor({ state: 'hidden' });
+  // ticking a row: tap its box; the cursor stays where it was
+  await p.locator('#nBody h3').click(); await p.keyboard.press('End');
+  const li = p.locator('#nBody ul.checks > li', { hasText: 'Passports' }), box = await li.boundingBox();
+  await p.mouse.click(box.x - 14, box.y + box.height / 2);
+  assert.equal(await li.getAttribute('data-checked'), '1');
+  assert.equal(await p.evaluate(() => getSelection().anchorNode.parentElement.closest('h3') ? 'h3' : 'moved'), 'h3');
+  await p.locator('#nState', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+  // size and highlight on a selected word
+  await p.locator('#nBody b').dblclick();
+  await p.click('#rtText'); await p.click('#rtSize-l');
+  await p.click('#rtColour'); await p.click('#rtH-yellow');
+  await p.locator('#nState', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+  assert.match(await noteHtml(p), /<span class="(h-yellow fs-l|fs-l h-yellow)">/);
+  // the note card shows the words, without formatting
+  await p.click('#nBack');
+  const card = await p.locator('.note-card', { hasText: 'Trip plan' }).innerText();
+  assert.match(card, /Before we go ☑ Passports ☐ Camera Book the hotel • Out on Friday • Back on Sunday Budget 1200/);
+  // after a reload everything is still there
+  await p.reload(); await switchList(p, 'Trips');
+  await p.locator('.note-card', { hasText: 'Trip plan' }).click();
+  h = await noteHtml(p);
+  assert.match(h, /<h3>Before we go<\/h3>/); assert.match(h, /<li data-checked="1">Passports<\/li>/);
+  assert.match(h, /<span class="c-red">1200<\/span>/); assert.match(h, /fs-l/);
+  const red = await p.locator('#nBody .c-red').evaluate(e => getComputedStyle(e).color);
+  assert.notEqual(red, await p.locator('#nBody').evaluate(e => getComputedStyle(e).color), 'red text looks red');
+  await close(p);
+});
+
+test('RICH-02 History shows formatted text, says when only the formatting changed, and restore brings the old look back', async () => {
+  const sara = await person('Rana Hadi'), omar = await person('Tarek Nabil');
+  await newNotebook(sara, 'Plans');
+  await writeNote(sara, 'Friday', 'Dinner at 8');
+  await share(sara, omar.email); await closeShare(sara);
+  await omar.reload(); await omar.locator('#main').waitFor();
+  await openShared(omar, 'Rana Hadi', 'Plans');
+  await omar.locator('.note-card').click();
+  await omar.locator('#nBody').selectText(); await omar.click('#rtBold');
+  await omar.locator('#nState', { hasText: 'Saved' }).waitFor({ timeout: 10000 }); await omar.click('#nBack');
+  // Sara's open note picks up the new look live
+  await sara.locator('.note-card').click();
+  await sara.locator('#nBody b', { hasText: 'Dinner at 8' }).waitFor({ timeout: 10000 });
+  await sara.click('#nHist');
+  await sara.locator('.ver-row').nth(1).waitFor();
+  await sara.locator('.ver-row').first().click();
+  await sara.locator('.ver-text', { hasText: 'Only the formatting changed' }).waitFor();
+  await sara.locator('.ver-seg .seg-b').nth(1).click();
+  assert.equal(await sara.locator('.ver-body b').innerText(), 'Dinner at 8');
+  // version 1 had no bold; restoring it brings that back
+  await sara.click('#nBack'); await sara.locator('.ver-row').nth(1).click(); await sara.click('#nRestore');
+  await sara.locator('#nBody').waitFor();
+  assert.equal(await sara.locator('#nBody b').count(), 0);
+  assert.equal(await sara.locator('#nBody').innerText(), 'Dinner at 8');
+  await close(sara, omar);
+});
+
+test('RICH-03 pasted text keeps bold and lists but never pictures, links or scripts', async () => {
+  const p = await person('Nour Sami');
+  await newNotebook(p, 'Clips');
+  await p.click('#newNoteBtn'); await p.fill('#nTitle', 'Pasted');
+  await p.locator('#nBody').click();
+  await p.evaluate(() => {
+    const d = new DataTransfer();
+    d.setData('text/html', '<p>Hello <strong>bold</strong> <a href="javascript:window.__hit=1" onclick="window.__hit=1">link</a><img src=x onerror="window.__hit=1"><script>window.__hit=1</script></p><ul><li style="color:red">One</li></ul><span style="font-weight:700">Heavy</span>');
+    d.setData('text/plain', 'Hello bold link One Heavy');
+    document.getElementById('nBody').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+  });
+  await p.locator('#nState', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+  const h = await noteHtml(p);
+  assert.match(h, /<b>bold<\/b>/); assert.match(h, /<li>One<\/li>/); assert.match(h, /<b>Heavy<\/b>/);
+  assert.doesNotMatch(h, /<a|<img|<script|onclick|onerror|style=/);
+  assert.equal(await p.evaluate(() => window.__hit), undefined);
+  await close(p);
+});
+
+test('RICH-04 Arabic: the bar is in Arabic, checklist boxes sit on the right, a reader sees the look but no bar, and an older plain note still reads line by line', async () => {
+  const a = await person('Huda Salem', { lang: 'ar' }), b = await person('Karim Fawzi', { lang: 'ar' });
+  await newNotebook(a, 'رحلة');
+  await a.click('#newNoteBtn'); await a.fill('#nTitle', 'الخطة');
+  await a.locator('#nBody').click();
+  assert.equal(await a.locator('#rtBold').getAttribute('aria-label'), 'عريض');
+  await a.click('#rtChecks'); await a.keyboard.type('جوازات السفر'); await a.keyboard.press('Enter'); await a.keyboard.type('الكاميرا');
+  await a.locator('#nState', { hasText: 'تم الحفظ' }).waitFor({ timeout: 10000 });
+  const li = a.locator('#nBody ul.checks > li').first(), box = await li.boundingBox();
+  assert.equal(await li.evaluate(e => getComputedStyle(e).direction), 'rtl');
+  await a.mouse.click(box.x + box.width + 14, box.y + box.height / 2);
+  assert.equal(await li.getAttribute('data-checked'), '1');
+  await a.locator('#nState', { hasText: 'تم الحفظ' }).waitFor({ timeout: 10000 });
+  // a note saved as plain text (as an app from before formatting does) shows line by line
+  await a.click('#nBack');
+  const id = await a.locator('.note-card').first().getAttribute('data-note');
+  const r = await a.evaluate(async id => {
+    const path = Object.keys(localStorage).join('\n').match(new RegExp('ulists/([^/]+)/(?:lists/([^/]+)/)?notes'));
+    const res = await fetch('/api/act/note.save', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('sl.token') },
+      body: JSON.stringify({ owner: path[1], list: path[2] || 'main', id, body: 'سطر أول\nسطر ثانٍ' }) });
+    return res.status + ' ' + path[0];
+  }, id);
+  assert.match(r, /^200 /);
+  await a.reload(); await switchList(a, 'رحلة');
+  await a.locator('.note-card').first().click();
+  assert.equal(await a.locator('#nBody').innerText(), 'سطر أول\nسطر ثانٍ');
+  await a.click('#nBack');
+  // a reader: the look, no bar, can't type
+  await share(a, b.email, { role: 'view' }); await closeShare(a);
+  await b.reload(); await b.locator('#main').waitFor();
+  await openShared(b, 'Huda Salem', 'رحلة');
+  await b.locator('.note-card').first().click();
+  await b.locator('#nBody').waitFor();
+  assert.equal(await b.locator('.rt-bar').count(), 0);
+  assert.equal(await b.locator('#nBody').getAttribute('contenteditable'), null);
+  await close(a, b);
 });
 
 test('VER-02 the notebook History tab lists created and edited notes', async () => {

@@ -1,18 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=119";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=119";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=119";
-import { openHelp } from "./help-chat.js?v=119";
-import { makeXlsx } from "./xlsx.js?v=119";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=119";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=119";
-import { startInbox, bellButton, ago } from "./notifications.js?v=119";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=119";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=120";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=120";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=120";
+import { openHelp } from "./help-chat.js?v=120";
+import { makeXlsx } from "./xlsx.js?v=120";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=120";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=120";
+import { startInbox, bellButton, ago } from "./notifications.js?v=120";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=120";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=120";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=119";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=120";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -467,7 +468,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=119'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=120'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1681,7 +1682,7 @@ function renderPeriods(main){
 let notes=new Map(), notesLoaded=false, notesSeen=false, activity=[], notesFor=null, noteEd=null;
 const isNotes = () => hasList() && curType()==='notes';
 const parsePhoto = p => p && typeof p==='object' && /^[\w-]{1,64}$/.test(String(p.id||'')) ? {id:String(p.id), thumb:String(p.thumb||''), by:String(p.by||''), at:+p.at||0} : null;
-const parseNote = (id,v) => ({id, photos:(Array.isArray(v.photos)?v.photos:[]).map(parsePhoto).filter(Boolean).slice(0,6), title:String(v.title||'').slice(0,120), body:String(v.body||''), createdAt:+v.createdAt||0, createdBy:v.createdBy?String(v.createdBy):'',
+const parseNote = (id,v) => ({id, photos:(Array.isArray(v.photos)?v.photos:[]).map(parsePhoto).filter(Boolean).slice(0,6), title:String(v.title||'').slice(0,120), body:String(v.body||''), html:String(v.html||''), createdAt:+v.createdAt||0, createdBy:v.createdBy?String(v.createdBy):'',
   updatedAt:+v.updatedAt||0, updatedBy:v.updatedBy?String(v.updatedBy):'', rev:+v.rev||1, versions:+v.versions||0});
 const whoName = n => n===me ? t('you') : n;
 const when = ts => { const {day,time}=fmtDate(ts); return day+' '+time; };
@@ -1766,13 +1767,14 @@ function renderActivity(main){
 // ---- the note editor ----
 function newNote(){
   if (!canEdit()) return viewOnly();
-  noteEd={id:doc(collection(curBase+'notes')).id, isNew:true, base:0, title:'', body:'', dirty:false, view:'edit', msg:'', state:'', versions:null};
+  noteEd={id:doc(collection(curBase+'notes')).id, isNew:true, base:0, title:'', body:'', html:'', dirty:false, view:'edit', msg:'', state:'', versions:null};
   renderNoteSheet();
-  setTimeout(()=>{ const i=$('nTitle'); if(i) i.focus(); },120);
+  // (unless the person already tapped into the note)
+  setTimeout(()=>{ const i=$('nTitle'), sh=$('noteSheet'); if(i && !(sh && sh.contains(document.activeElement))) i.focus(); },120);
 }
 function openNote(id, view){
   const n=notes.get(id); if(!n) return;
-  noteEd={id, isNew:false, base:n.rev, title:n.title, body:n.body, dirty:false, view:'edit', msg:'', state:'', versions:null};
+  noteEd={id, isNew:false, base:n.rev, title:n.title, body:n.body, html:noteHtml(n), dirty:false, view:'edit', msg:'', state:'', versions:null};
   renderNoteSheet();
   if (view==='history') showVersions();
 }
@@ -1795,8 +1797,15 @@ addEventListener('pagehide', ()=>saveNote());
 
 function noteInput(){
   const E=noteEd; if(!E) return;
-  E.title=$('nTitle').value; E.body=$('nBody').value; E.dirty=true; E.state='saving'; setNoteState();
+  E.title=$('nTitle').value; readNoteBody(E); E.dirty=true; E.state='saving'; setNoteState();
   clearTimeout(E.timer); E.timer=setTimeout(saveNote, 1200);
+}
+// the note's words and formatting, from the editor (v119: formatted text, see rich-text.js)
+function readNoteBody(E){
+  const ed=$('nBody'); if (!ed) return;
+  E.html=cleanHtml(ed); E.body=htmlToText(ed);
+  const blank=!E.body.trim() && !ed.querySelector('ul,ol'); if (blank) E.html='';
+  ed.classList.toggle('blank', blank);
 }
 function setNoteState(){
   const s=$('nState'); if(!s || !noteEd) return;
@@ -1817,20 +1826,21 @@ function saveNote(){
   clearTimeout(E.timer);
   const problem=noteTitleProblem(E);
   if (problem || !E.title.trim()){ E.state='problem'; E.problem=problem; setNoteState(); return; }   // kept until the title is fixed
+  if (E.body.length>20000 || E.html.length>HTML_MAX){ E.state='problem'; E.problem=t('noteTooLong'); setNoteState(); return; }
   E.dirty=false;
-  const id=E.id, title=E.title.trim().slice(0,120), body=E.body.slice(0,20000), path=P('notes/'+id), now=Date.now();
+  const id=E.id, title=E.title.trim().slice(0,120), body=E.body, html=E.html, path=P('notes/'+id), now=Date.now();
   let call;
   if (E.isNew){
     E.isNew=false; E.base=1;
-    const data={title, body, createdAt:now, createdBy:me||null, updatedAt:now, updatedBy:me||null, updatedByUid:uid, rev:1, versions:1};
+    const data={title, body, html, createdAt:now, createdBy:me||null, updatedAt:now, updatedBy:me||null, updatedByUid:uid, rev:1, versions:1};
     notes.set(id, parseNote(id, data));
-    call = noteAct(E, 'note.create', {...here(), id, title, body}, [{path, op:'set', data}]);
+    call = noteAct(E, 'note.create', {...here(), id, title, body, html}, [{path, op:'set', data}]);
   } else {
     const cur=notes.get(id);
-    if (cur && cur.title===title && cur.body===body){ E.state='saved'; setNoteState(); return; }
-    const upd={title, body, updatedAt:now, updatedBy:me||null, updatedByUid:uid};
+    if (cur && cur.title===title && cur.body===body && cur.html===html){ E.state='saved'; setNoteState(); return; }
+    const upd={title, body, html, updatedAt:now, updatedBy:me||null, updatedByUid:uid};
     if (cur) notes.set(id, {...cur, ...upd});
-    call = noteAct(E, 'note.save', {...here(), id, title, body, base:E.base}, [{path, op:'update', data:upd}]);
+    call = noteAct(E, 'note.save', {...here(), id, title, body, html, base:E.base}, [{path, op:'update', data:upd}]);
   }
   const offlineTimer=setTimeout(()=>{ if (noteEd===E && E.state==='saving'){ E.state='offline'; setNoteState(); } }, 2500);
   call.then(r=>{
@@ -1849,7 +1859,7 @@ function noteAct(E, name, args, ops){
     if (noteEd!==E){ handleWriteError(err); return null; }
     E.msg = err && err.code==='duplicate-name' ? t('dupNoteName',{name:args.title||E.title.trim()}) : err && err.code==='permission-denied' ? t('errPerm') : t('errSave');
     const n=notes.get(E.id);
-    if (name==='note.create'){ E.isNew=true; E.base=0; } else if (n){ E.title=n.title; E.body=n.body; }
+    if (name==='note.create'){ E.isNew=true; E.base=0; } else if (n){ E.title=n.title; E.body=n.body; E.html=noteHtml(n); }
     E.dirty=false; E.state=''; renderNoteSheet();
     return null;
   });
@@ -1878,15 +1888,18 @@ function noteArrived(){
   if (E.isNew) return;
   const n=notes.get(E.id);
   if (!n){ if (notesLoaded){ noteEd.dirty=false; closeNote(true); setStatus(t('noteGone'), true); } return; }
-  if (E.dirty || (n.title===E.title.trim() && n.body===E.body)) return;
+  const html=noteHtml(n);
+  if (E.dirty || (n.title===E.title.trim() && n.body===E.body && html===E.html)) return;
   // not typing right now: show their text, keeping the cursor where it was
-  E.title=n.title; E.body=n.body; E.base=n.rev;
+  E.title=n.title; E.body=n.body; E.html=html; E.base=n.rev;
   if (E.view==='edit'){
-    for (const [fid,val] of [['nTitle',n.title],['nBody',n.body]]){
-      const f=$(fid); if(!f || f.value===val) continue;
-      const focused=document.activeElement===f, a=f.selectionStart, b=f.selectionEnd;
+    const f=$('nTitle');
+    if (f && f.value!==n.title){
+      const focused=document.activeElement===f, a=f.selectionStart, b=f.selectionEnd, val=n.title;
       f.value=val; if (focused) try{ f.setSelectionRange(Math.min(a,val.length), Math.min(b,val.length)); }catch(e){}
     }
+    const ed=$('nBody');
+    if (ed && cleanHtml(ed)!==html){ const at=document.activeElement===ed ? getOffsets(ed) : null; ed.innerHTML=html; if (at) setOffsets(ed, at); ed.classList.toggle('blank', !n.body.trim() && !/<(ul|ol)/.test(html)); }
     renderNoteMeta();
   }
 }
@@ -1902,7 +1915,7 @@ function showVersions(){
   E.view='history';
   if (!E.unV) E.unV = listen(collection(P('notes/'+E.id+'/versions')), s=>{
     if (noteEd!==E) return;
-    E.versions = sortVersions(s.docs.map(d=>{ const v=d.data()||{}; return {id:d.id, n:+v.n||0, title:String(v.title||''), body:String(v.body||''), by:String(v.by||''), at:+v.at||0, restored:v.restored?+v.restored:null}; }));
+    E.versions = sortVersions(s.docs.map(d=>{ const v=d.data()||{}; return {id:d.id, n:+v.n||0, title:String(v.title||''), body:String(v.body||''), html:String(v.html||''), by:String(v.by||''), at:+v.at||0, restored:v.restored?+v.restored:null}; }));
     if (E.view!=='edit') renderNoteSheet();
   }, ()=>{ if (noteEd===E){ E.versions=[]; renderNoteSheet(); } });
   renderNoteSheet();
@@ -1910,9 +1923,9 @@ function showVersions(){
 function restoreVersion(v){
   const E=noteEd; if(!E || !canEdit()) return;
   saveNote();
-  const now=Date.now(), upd={title:v.title, body:v.body, updatedAt:now, updatedBy:me||null, updatedByUid:uid};
+  const now=Date.now(), upd={title:v.title, body:v.body, html:v.html||'', updatedAt:now, updatedBy:me||null, updatedByUid:uid};
   const cur=notes.get(E.id); if (cur) notes.set(E.id, {...cur, ...upd});
-  E.title=v.title; E.body=v.body; E.view='edit'; E.msg=t('versionRestoredMsg',{n:v.n});
+  E.title=v.title; E.body=v.body; E.html=noteHtml(v); E.view='edit'; E.msg=t('versionRestoredMsg',{n:v.n});
   noteAct(E, 'note.restore', {...here(), id:E.id, version:v.n}, [{path:P('notes/'+E.id), op:'update', data:upd}])
     .then(r=>{ if (r && r.rev && noteEd===E && !E.dirty) E.base=r.rev; });
   renderNoteSheet();
@@ -1926,6 +1939,14 @@ function deleteNote(){
   render();
   if (!E.isNew) setStatus(t('noteDeleted'));
 }
+// With the phone keyboard up the note fills only what can be seen, so the formatting bar sits on the keyboard
+function fitNoteSheet(){
+  const sh=$('noteSheet'), v=window.visualViewport; if (!sh || !v) return;
+  const kb = innerHeight - v.height > 120;
+  sh.classList.toggle('kb', kb);
+  sh.style.top = kb ? v.offsetTop+'px' : ''; sh.style.height = kb ? v.height+'px' : ''; sh.style.bottom = kb ? 'auto' : '';
+}
+if (window.visualViewport){ visualViewport.addEventListener('resize', fitNoteSheet); visualViewport.addEventListener('scroll', fitNoteSheet); }
 function renderNoteSheet(){
   const E=noteEd; if(!E) return;
   const ro=!canEdit();
@@ -1950,10 +1971,12 @@ function renderNoteSheet(){
     if (ro) box.appendChild(el('div','viewonly',t('viewOnlyNote')));
     const ti=document.createElement('input'); ti.id='nTitle'; ti.className='n-title'; ti.maxLength=120; ti.value=E.title; ti.placeholder=t('noteTitlePh'); ti.autocomplete='off'; ti.readOnly=ro; ti.dir='auto'; ti.setAttribute('aria-label',t('noteTitlePh'));
     ti.oninput=noteInput; ti.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('nBody').focus(); } };
-    const ta=document.createElement('textarea'); ta.id='nBody'; ta.className='n-body'; ta.maxLength=20000; ta.value=E.body; ta.placeholder=t('noteBodyPh'); ta.readOnly=ro; ta.dir='auto'; ta.setAttribute('aria-label',t('noteBodyPh'));
-    ta.oninput=noteInput;
+    // v119: formatted text (rich-text.js); the toolbar stays just above the keyboard
+    const ta=el('div','n-body rt-ed'); ta.id='nBody'; ta.innerHTML=E.html; ta.dir='auto'; ta.dataset.ph=t('noteBodyPh'); ta.setAttribute('aria-label',t('noteBodyPh')); ta.classList.toggle('blank', !E.body.trim() && !/<(ul|ol)/.test(E.html));
     const pr=el('div','n-problem hidden'); pr.id='nProblem'; pr.setAttribute('role','alert');
     box.append(ti, pr, ta);
+    if (!ro){ const rt=richEditor(ta, {t, onChange:noteInput}); box.appendChild(rt.bar); }
+    else ta.classList.add('ro');
     const phs=el('div','n-photos'); phs.id='nPhotos'; box.appendChild(phs);
     const meta=el('div','n-meta'); meta.id='nMeta'; box.appendChild(meta);
     if (!ro){
@@ -1970,7 +1993,7 @@ function renderNoteSheet(){
       }
     }
     wrap.appendChild(box);
-    renderNoteMeta(); setNoteState(); renderNotePhotos();
+    renderNoteMeta(); setNoteState(); renderNotePhotos(); fitNoteSheet();
     return;
   }
 
@@ -2015,11 +2038,11 @@ function renderNoteSheet(){
     if (prev && prev.title!==v.title){ const d=el('div','diff-title'); d.append(el('del',null,prev.title||t('untitled')), document.createTextNode(' → '), el('ins',null,v.title||t('untitled'))); pane.appendChild(d); }
     else pane.appendChild(el('div','diff-title',v.title||t('untitled')));
     const diff=lineDiff(prev?prev.body:'', v.body);
-    if (prev && !diff.some(x=>x.t!=='same') && prev.title===v.title) pane.appendChild(el('div','ver-note',t('noChanges')));
+    if (prev && !diff.some(x=>x.t!=='same') && prev.title===v.title) pane.appendChild(el('div','ver-note',t(noteHtml(prev)!==noteHtml(v) ? 'fmtOnlyChanged' : 'noChanges')));
     for (const x of diff) pane.appendChild(el(x.t==='add'?'ins':x.t==='del'?'del':'div','dl', x.s||' '));
   } else {
     pane.appendChild(el('div','diff-title',v.title||t('untitled')));
-    pane.appendChild(el('div','ver-body',v.body));
+    const vb=el('div','ver-body rt-ed ro'); vb.innerHTML=noteHtml(v); pane.appendChild(vb);
   }
   box.appendChild(pane);
   if (!ro && i!==0){ const rb=el('button','btn btn-primary ver-restore',t('restoreVersion')); rb.type='button'; rb.id='nRestore'; rb.onclick=()=>restoreVersion(v); box.appendChild(rb); }
@@ -3040,7 +3063,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=119'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=120'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
