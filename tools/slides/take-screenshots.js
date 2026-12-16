@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, BASE, phone, register, openShared, switchList, sleep, seedWeighIns } from '../demo-video/app-harness.js';
+import { chromium, BASE, phone, register, openShared, switchList, sleep, seedWeighIns, writeRichNote } from '../demo-video/app-harness.js';
 import { PEOPLE, CONTENT } from '../demo-video/video-script.js';
 import { makePhoto } from '../demo-video/demo-photos.js';
 
@@ -89,8 +89,18 @@ await sara.click('#newBtn'); await sara.click('#newNotebookBtn');
 await sara.fill('#lName', C.notebook); await sara.fill('#lDesc', C.notebookDesc);
 await shot(sara, 'newnotebook');
 await sara.click('#lSave'); await sleep(400);
-await sara.click('#newNoteBtn'); await sara.fill('#nTitle', C.noteTitle); await sara.fill('#nBody', C.noteBody); await sleep(2200);
+// the first note is formatted (v119): a heading, a bold time, a red time and a checklist
+await sara.click('#newNoteBtn'); await sara.fill('#nTitle', C.noteTitle);
+await writeRichNote(sara, sara, C.rich, { rtl: lang === 'ar' }); await sleep(2200);
+await sara.locator('#nBody h3').click(); await sara.keyboard.press('End'); await sleep(300);
 await shot(sara, 'note');
+// the Aa menu (style, size, more) with the cursor in the heading, then the colours with the red time selected
+await sara.click('#rtText'); await sara.locator('.rt-pop').waitFor();
+await shot(sara, 'note-style');
+await sara.click('#rtText'); await sara.locator('#nBody .c-red').evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event('selectionchange')); });
+await sara.click('#rtColour'); await sara.locator('.rt-pop').waitFor();
+await shot(sara, 'note-colour');
+await sara.click('#rtColour'); await sleep(1500);
 await sara.click('#nBack'); await sleep(300);
 await sara.click('#newNoteBtn'); await sara.fill('#nTitle', X.note2); await sara.fill('#nBody', X.note2Body); await sleep(2200);
 await sara.click('#nBack');
@@ -169,8 +179,8 @@ await sara.click('#shareAddBtn'); await sara.locator('#shareSheet .share-alert')
 await sara.click('#shareSheet .icon-btn'); await sleep(500);
 // Split costs (its own kind since v99): shared with Omar, "Paid by" picked while adding, then who owes whom
 const SP = lang === 'ar'
-  ? { name: 'رحلة أبها', rows: [['فندق', '600', null], ['عشاء', '200', who.other], ['بنزين', '150', null]] }
-  : { name: 'Trip to Abha', rows: [['Hotel', '600', null], ['Dinner', '200', who.other], ['Petrol', '150', null]] };
+  ? { name: 'رحلة أبها', rows: [['فندق', '600', null], ['عشاء', '200', who.other], ['بنزين', '150', null]], only: ['تذكرة عمر', '150'] }
+  : { name: 'Trip to Abha', rows: [['Hotel', '600', null], ['Dinner', '200', who.other], ['Petrol', '150', null]], only: ['Omar’s ticket', '150'] };
 await sara.click('#newBtn'); await sara.click('#newSplitBtn');
 await sara.fill('#lName', SP.name); await sara.fill('#lCurrency', C.budgetCurrency);
 await sara.click('#lSave'); await sara.locator('#addAmount:not(.hidden)').waitFor();
@@ -183,18 +193,26 @@ for (const [n, a, by] of SP.rows){
   await (by ? sara.locator('#paidPick .chip', { hasText: by }) : sara.locator('#paidPick .chip')).first().click();
   await sara.fill('#addInput', n); await sara.fill('#addAmount', a); await sara.press('#addAmount', 'Enter'); await sleep(400);
 }
-await sara.locator('#main .item.entry').nth(SP.rows.length - 1).waitFor();
+// v119: a cost for Omar only. Sara pays, and taps herself off under "Split between"
+await sara.click('#addInput'); await sara.locator('#forPick .chip').nth(2).waitFor();
+await sara.locator('#forPick .chip').nth(1).click();
+await sara.fill('#addInput', SP.only[0]); await sara.fill('#addAmount', SP.only[1]); await sleep(400);
+await shot(sara, 'split-add');
+await sara.press('#addAmount', 'Enter'); await sleep(400);
+await sara.locator('#main .item.entry').nth(SP.rows.length).waitFor();
 await sara.evaluate(() => document.activeElement.blur());
 await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
 await shot(sara, 'split');
-// adding the next amount: the "Paid by" chips under the add box, someone else picked
-await sara.click('#addInput'); await sara.locator('#paidPick .chip', { hasText: who.other }).first().click();
-await sara.fill('#addInput', lang === 'ar' ? 'تاكسي' : 'Taxi'); await sara.fill('#addAmount', '80'); await sleep(400);
-await shot(sara, 'split-add');
-await sara.fill('#addInput', ''); await sara.fill('#addAmount', ''); await sara.locator('#paidPick .chip').first().click();
-await sara.evaluate(() => document.activeElement.blur()); await sleep(300);
+// who owes whom, with "Mark as paid" beside each payment to make
 await sara.locator('#budgetPaid').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(600);
 await shot(sara, 'budget-paid');
+// Omar paid Sara back: "Mark as paid" fills in the payment
+await sara.locator('#budgetPaid .pp-pay').first().click(); await sara.locator('#paySheet:not(.hidden)').waitFor(); await sleep(400);
+await sara.evaluate(() => document.activeElement && document.activeElement.blur());
+await shot(sara, 'split-pay');
+await sara.click('#paySave'); await sara.locator('#budgetPaid .pp-move').waitFor({ state: 'detached' }); await sleep(4800);   // the short message fades first
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
+await shot(sara, 'split-paid');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
 // a weight tracker: the new-tracker form (lose weight, kg, start and goal), then six weeks of weigh-ins

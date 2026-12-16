@@ -1,10 +1,10 @@
 // In-app help: a small help centre. Ask a question at the top, tap a popular question, or browse the
 // topics by area; answers come from the server's built-in English and Arabic topics
 // (server/Help/HelpTopics.cs). No AI. Nothing is saved: the conversation lives only while the page is open.
-import { askHelp, helpTopics } from "./data-store.js?v=120";
-import { SCALE, SCALE_SVG } from "./list-types.js?v=120";
-import { t, lang } from "./translations.js?v=120";
-import { buttonWork, busyLook } from "./loading-feedback.js?v=120";
+import { askHelp, helpTopics } from "./data-store.js?v=121";
+import { SCALE, SCALE_SVG } from "./list-types.js?v=121";
+import { t, lang } from "./translations.js?v=121";
+import { buttonWork, busyLook } from "./loading-feedback.js?v=121";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -98,7 +98,7 @@ function renderHome(box){
   // greeting and the ask box
   const hero = el('div','help-hero');
   const logo = document.createElement('img'); logo.className='help-logo'; logo.alt=''; logo.width=44; logo.height=44; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=120';
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=121';
   const ht = el('div','help-hero-t'); ht.append(el('b',null,t('helpHow')), el('small',null,t('helpHello')));
   const hrow = el('div','help-hero-row'); hrow.append(logo, ht);
   hero.append(hrow, askForm());

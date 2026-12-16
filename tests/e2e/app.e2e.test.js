@@ -66,14 +66,15 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.equal(await p.locator('#auth .feature').count(), 13);
   assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*who owes whom[\s\S]*Weight tracker[\s\S]*how much is left to your goal/);
   assert.equal(await p.locator('#auth .feature svg.ic-scale').count(), 1);
-  assert.match(await text(p, '#auth .features'), /Notebooks/);
+  assert.match(await text(p, '#auth .features'), /Notebooks[\s\S]*headings, bullets, checklists, bold words and colours/);
+  assert.match(await text(p, '#auth .features'), /Split costs[\s\S]*shared by everyone or only some[\s\S]*mark it paid/);
   assert.match(await text(p, '#auth .features'), /Due dates & reminders[\s\S]*Photos/);
   assert.match(await text(p, '#auth .features'), /2 kg rice[\s\S]*recipe[\s\S]*template/);
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=120$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=121$/);
   await close(p);
 });
 
@@ -1383,7 +1384,10 @@ test('SITE-01 the website: menu, the five tools, feature rows with app screens, 
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 30);
+  assert.equal(await p.locator('#faq details').count(), 32);
+  // v121: formatted notes and split-costs payments are on the site too
+  assert.match(await text(p, '#faq'), /Can I make a note look nicer, with bullets or colours\?[\s\S]*Can we split one cost between only some of us, and record who paid whom back\?/);
+  assert.match(await text(p, '#features'), /Headings, bullets, checklists, bold words and colours[\s\S]*Mark a payment as paid/);
   assert.match(await text(p, '#faq'), /How do we split costs and see who owes whom\?[\s\S]*What happens when we’ve paid each other back\?[\s\S]*How do I keep track of my weight\?[\s\S]*Who sees my weight\?/);
   // v101-v102: My pocket's six layouts and the colour previews with light or dark
   assert.match(await text(p, '#faq'), /Can I change how My pocket looks\?/);

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chromium, BASE, offlineAssets, phone, register, openShared, sleep, seedWeighIns } from './app-harness.js';
+import { chromium, BASE, offlineAssets, phone, register, openShared, sleep, seedWeighIns, writeRichNote } from './app-harness.js';
 import { STEPS, PEOPLE, CONTENT, BRAND, STEP_OF } from './video-script.js';
 import { makePhoto } from './demo-photos.js';
 
@@ -203,8 +203,9 @@ await tap(app.locator('#lSave'), { wait: 900 });
 await tap(app.locator('#newNoteBtn'), { wait: 500 });
 await type(app.locator('#nTitle'), C.noteTitle, 55);
 await app.locator('#nTitle').press('Enter');
-await type(app.locator('#nBody'), C.noteBody, 45);
-await sleep(2200);
+// formatted (v119): a heading, a bold time, a red time and a checklist, using the bar under the note
+await writeRichNote(app, page, C.rich, { click: l => tap(l, { wait: 250 }), delay: 45, rtl: lang === 'ar' });
+await sleep(2400);
 await tap(app.locator('#nBack'), { wait: 800 });
 await hold(said);
 
@@ -248,9 +249,18 @@ for (const [it, by] of C.splitRows){
   await tap((by ? app.locator('#paidPick .chip', { hasText: who.other }) : app.locator('#paidPick .chip')).first(), { wait: 300 });
   await type(add, it, 45); await add.press('Enter'); await sleep(700);
 }
+// v119: a cost for Omar only: Sara taps herself off under "Split between"
+await add.click(); await app.locator('#forPick .chip').nth(2).waitFor({ timeout: 15000 });
+await tap(app.locator('#forPick .chip').nth(1), { wait: 500 });
+await type(add, C.splitOnly, 45); await add.press('Enter'); await sleep(900);
 await frame().evaluate(() => document.activeElement && document.activeElement.blur());
 await sleep(600);
-await frame().evaluate(() => { const c = document.querySelector('#budgetPaid'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
+await frame().evaluate(() => { const c = document.querySelector('#budgetPaid'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2200);
+// Omar pays Sara back: "Mark as paid" fills it in, Save, and they're even
+await tap(app.locator('#budgetPaid .pp-pay').first(), { wait: 1600 });
+await tap(app.locator('#paySave'), { wait: 600 });
+await app.locator('#budgetPaid .pp-move').waitFor({ state: 'detached', timeout: 15000 });
+await frame().evaluate(() => { const c = document.querySelector('#budgetPaid'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(1800); await scrollApp(0);
 await hold(said, 400);
 
 // 8c a weight tracker: lose weight toward a goal; the weeks before are filled in, today's weight is typed
