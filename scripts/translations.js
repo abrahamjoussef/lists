@@ -18,6 +18,20 @@ const TEXTS = (() => {
   } catch(e){}
   return { en: {}, ar: {} };
 })();
+// A page the old server filled during a deploy has the new labels but not their words, so key names like "payTitle"
+// would show: drop that copy and load the page again, once (the new server answers by then)
+(function wordsForEveryLabel(){
+  if (!TEXTS.en || !Object.keys(TEXTS.en).length) return;
+  const missing = [...document.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-aria]')]
+    .some(e => [e.dataset.i18n, e.dataset.i18nPh, e.dataset.i18nAria].some(k => k && TEXTS.en[k] == null));
+  if (!missing) return;
+  try {
+    if (sessionStorage.getItem('textsRetry')) return;
+    sessionStorage.setItem('textsRetry', '1');
+    Promise.resolve(self.caches && caches.keys()).then(ks => Promise.all((ks || []).map(k => caches.open(k).then(c => c.delete('index.html')))))
+      .finally(() => location.reload());
+  } catch(e){}
+})();
 
 // settings used to be saved under 'shop…' names: move them once to the new names
 (function moveOldSettings(){

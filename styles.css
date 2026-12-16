@@ -1345,3 +1345,24 @@ button.cl-row.dim{opacity:.45}
 .paid-card .pay-btn{display:block;margin:10px 0 0;width:100%}
 @media (prefers-color-scheme: dark){ .meta .for-who,.pp-pay{color:var(--green-hi)} }
 .forpick{flex-wrap:wrap;overflow:visible}
+/* Record a payment sheet (v121): a From → To card, a big amount, a live summary */
+.pay-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.pay-head h3{margin:2px 0 4px}
+.pay-head .sub{margin:0}
+.pay-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--green-l)}
+.pay-flow{border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:4px 12px}
+.pay-side{padding:8px 0}
+.pay-lbl{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pay-side .chips{padding:0;margin:0;flex-wrap:wrap}
+.pay-side .chip{background:var(--card)}
+.pay-side .chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.pay-arrow{display:flex;align-items:center;gap:10px;color:var(--green)}
+.pay-arrow::before,.pay-arrow::after{content:"";flex:1;height:1px;background:var(--line)}
+.pay-arrow svg{flex:none;width:30px;height:30px;padding:6px;border-radius:50%;background:var(--card);border:1px solid var(--line)}
+.pay-amt{position:relative}
+.pay-amt input{font-size:22px;font-weight:800;padding-right:70px}
+.pay-cur{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--muted);pointer-events:none}
+[dir=rtl] .pay-amt input{padding-right:12px;padding-left:70px;text-align:right}
+[dir=rtl] .pay-cur{right:auto;left:14px}
+.pay-sum{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:var(--green-l);color:var(--green-d);font-weight:700;font-size:14px}
+@media (prefers-color-scheme: dark){ .pay-sum{color:var(--green-hi)} .pay-arrow{color:var(--green-hi)} }

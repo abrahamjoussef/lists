@@ -3,50 +3,50 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v120';
+const VERSION = 'v121';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=120',
-  'scripts/app.js?v=120',
-  'scripts/translations.js?v=120',
-  'scripts/list-types.js?v=120',
-  'scripts/list-logic.js?v=120',
-  'scripts/data-store.js?v=120',
-  'scripts/account.js?v=120',
-  'scripts/help-chat.js?v=120',
-  'scripts/xlsx.js?v=120',
-  'scripts/photos.js?v=120',
-  'scripts/loading-feedback.js?v=120',
-  'scripts/notifications.js?v=120',
-  'scripts/themes.js?v=120',
-  'scripts/scroll-lock.js?v=120',
-  'scripts/rich-text.js?v=120',
+  'styles.css?v=121',
+  'scripts/app.js?v=121',
+  'scripts/translations.js?v=121',
+  'scripts/list-types.js?v=121',
+  'scripts/list-logic.js?v=121',
+  'scripts/data-store.js?v=121',
+  'scripts/account.js?v=121',
+  'scripts/help-chat.js?v=121',
+  'scripts/xlsx.js?v=121',
+  'scripts/photos.js?v=121',
+  'scripts/loading-feedback.js?v=121',
+  'scripts/notifications.js?v=121',
+  'scripts/themes.js?v=121',
+  'scripts/scroll-lock.js?v=121',
+  'scripts/rich-text.js?v=121',
   'manifest.webmanifest',
-  'icons/icon-192.png?v=120',
-  'icons/icon-512.png?v=120',
-  'icons/apple-touch-icon.png?v=120',
-  'icons/favicon-32.png?v=120',
-  'icons/icon.svg?v=120',
-  'icons/theme-ocean.svg?v=120',
-  'icons/theme-indigo.svg?v=120',
-  'icons/theme-sunset.svg?v=120',
-  'icons/theme-plum.svg?v=120',
-  'icons/theme-green.svg?v=120',
-  'icons/theme-teal.svg?v=120',
-  'icons/theme-rose.svg?v=120',
-  'icons/theme-amber.svg?v=120',
-  'icons/theme-slate.svg?v=120',
-  'icons/theme-cocoa.svg?v=120',
-  'icons/theme-berry.svg?v=120',
-  'icons/theme-olive.svg?v=120',
-  'icons/theme-navy.svg?v=120',
-  'icons/theme-graphite.svg?v=120',
-  'icons/theme-wine.svg?v=120',
-  'icons/theme-forest.svg?v=120',
+  'icons/icon-192.png?v=121',
+  'icons/icon-512.png?v=121',
+  'icons/apple-touch-icon.png?v=121',
+  'icons/favicon-32.png?v=121',
+  'icons/icon.svg?v=121',
+  'icons/theme-ocean.svg?v=121',
+  'icons/theme-indigo.svg?v=121',
+  'icons/theme-sunset.svg?v=121',
+  'icons/theme-plum.svg?v=121',
+  'icons/theme-green.svg?v=121',
+  'icons/theme-teal.svg?v=121',
+  'icons/theme-rose.svg?v=121',
+  'icons/theme-amber.svg?v=121',
+  'icons/theme-slate.svg?v=121',
+  'icons/theme-cocoa.svg?v=121',
+  'icons/theme-berry.svg?v=121',
+  'icons/theme-olive.svg?v=121',
+  'icons/theme-navy.svg?v=121',
+  'icons/theme-graphite.svg?v=121',
+  'icons/theme-wine.svg?v=121',
+  'icons/theme-forest.svg?v=121',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;
@@ -76,8 +76,17 @@ const isFont = url => url.hostname === 'fonts.googleapis.com' || url.hostname ==
 const isVersionedLib = url => url.href === SIGNALR;
 
 // The server fills the app page's words into <script id="texts">. During a deploy the old server can still answer
-// with the bare template (empty texts), which would show a page of key names, so such a page is never kept.
-const wholePage = html => html.includes('id="texts">{');
+// with the bare template (empty texts), or with the new page filled with its old words (new labels missing), which
+// would show key names like "payTitle". Such a page is never kept.
+function wholePage(html){
+  const m = /id="texts">(\{[\s\S]*?\})<\/script>/.exec(html);
+  if (!m) return false;
+  let en;
+  try { en = JSON.parse(m[1]).en; } catch (e) { return false; }
+  if (!en) return false;
+  for (const k of html.matchAll(/data-i18n(?:-ph|-aria)?="([^"]+)"/g)) if (en[k[1]] == null) return false;
+  return true;
+}
 async function keepIfWhole(cache, res){
   if (wholePage(await res.clone().text())) await cache.put('index.html', res);
 }

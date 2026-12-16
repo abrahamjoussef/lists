@@ -16,9 +16,9 @@ if (location.hostname.endsWith('github.io')) location.replace('https://tickwise.
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tickwise">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=120">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=120">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=120">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=121">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=121">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=121">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -38,13 +38,13 @@ if (location.hostname.endsWith('github.io')) location.replace('https://tickwise.
 @media (prefers-color-scheme: dark){#splash{background:#121714;color:#97a69c}#splash .sp-name{color:#eef3ef}}
 @media (prefers-reduced-motion: reduce){#splash .sp-dots i{animation:none;opacity:.7}}
 </style>
-<link rel="stylesheet" href="styles.css?v=120">
-<script src="scripts/themes.js?v=120"></script>
-<script src="scripts/scroll-lock.js?v=120"></script>
+<link rel="stylesheet" href="styles.css?v=121">
+<script src="scripts/themes.js?v=121"></script>
+<script src="scripts/scroll-lock.js?v=121"></script>
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite">
-  <img class="sp-logo" data-theme-icon src="icons/icon.svg?v=120" alt="" width="84" height="84">
+  <img class="sp-logo" data-theme-icon src="icons/icon.svg?v=121" alt="" width="84" height="84">
   <div class="sp-name" data-i18n="docTitle"></div>
   <div class="sp-dots" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="sp-slow" id="spSlow" data-i18n="busySlow"></div>
@@ -124,17 +124,21 @@ if (location.hostname.endsWith('github.io')) location.replace('https://tickwise.
 </div>
 
 <div class="sheet hidden" id="paySheet">
-  <div class="box">
-    <h3 id="payTitle" data-i18n="payTitle"></h3>
-    <p class="sub" data-i18n="payIntro"></p>
-    <label data-i18n="payFrom"></label><div class="chips" id="payFrom" role="group" style="padding-left:0"></div>
-    <label data-i18n="payTo"></label><div class="chips" id="payTo" role="group" style="padding-left:0"></div>
-    <label for="payAmount" data-i18n="amount"></label><input id="payAmount" inputmode="decimal" dir="ltr">
-    <label for="payNote" data-i18n="payNoteLabel"></label><input id="payNote" maxlength="120">
+  <div class="box pay-box">
+    <div class="pay-head"><span class="pay-ic" aria-hidden="true">💸</span><div><h3 id="payTitle" data-i18n="payTitle"></h3><p class="sub" data-i18n="payIntro"></p></div></div>
+    <div class="pay-flow">
+      <div class="pay-side"><span class="pay-lbl" id="payFromLbl" data-i18n="payFrom"></span><div class="chips" id="payFrom" role="group" aria-labelledby="payFromLbl"></div></div>
+      <div class="pay-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v15m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="pay-side"><span class="pay-lbl" id="payToLbl" data-i18n="payTo"></span><div class="chips" id="payTo" role="group" aria-labelledby="payToLbl"></div></div>
+    </div>
+    <label for="payAmount" data-i18n="amount"></label>
+    <div class="pay-amt"><input id="payAmount" inputmode="decimal" dir="ltr" placeholder="0"><span class="pay-cur" id="payCur"></span></div>
+    <p class="pay-sum hidden" id="paySummary" aria-live="polite"></p>
+    <label for="payNote" data-i18n="payNoteLabel"></label><input id="payNote" maxlength="120" data-i18n-ph="payNotePh">
     <div class="row">
       <button class="danger hidden" id="payDel" data-i18n="delete"></button>
       <button id="payCancel" data-i18n="cancel"></button>
-      <button class="primary" id="paySave" data-i18n="save"></button>
+      <button class="primary" id="paySave" data-i18n="paySave"></button>
     </div>
   </div>
 </div>
@@ -142,7 +146,7 @@ if (location.hostname.endsWith('github.io')) location.replace('https://tickwise.
 <div id="auth" class="hidden">
   <div class="hero">
     <button type="button" class="lang-btn" id="landLang" data-i18n="langSwitch"></button>
-    <img class="logo" data-theme-icon src="icons/icon.svg?v=120" alt="" width="76" height="76">
+    <img class="logo" data-theme-icon src="icons/icon.svg?v=121" alt="" width="76" height="76">
     <h2 data-i18n="heroTitle"></h2>
     <p data-i18n="heroText"></p>
     <a class="hero-cta" id="heroCta" href="#authForm" data-i18n="getStarted"></a>
@@ -182,7 +186,7 @@ if (location.hostname.endsWith('github.io')) location.replace('https://tickwise.
   </div>
 </div>
 
-<script type="module" src="scripts/app.js?v=120"></script>
+<script type="module" src="scripts/app.js?v=121"></script>
 <script>
 // install to home screen + open offline (see sw.js)
 if ('serviceWorker' in navigator) {

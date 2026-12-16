@@ -29,3 +29,15 @@ test('the service worker app files are listed once each and all exist', () => {
     if (path) read(path);   // throws if the file is missing
   }
 });
+
+test('the service worker never keeps an app page whose labels lack their words (filled by the old server mid-deploy)', () => {
+  const src = read('sw.js'), start = src.indexOf('function wholePage('), end = src.indexOf('\n}\n', start) + 2;
+  const wholePage = new Function(src.slice(start, end) + '; return wholePage;')();
+  const page = (texts, body) => `<h3 data-i18n="payTitle"></h3>${body||''}<script type="application/json" id="texts">${texts}</script>`;
+  assert.equal(wholePage(page('{"en":{"payTitle":"Record a payment"},"ar":{}}')), true);
+  // the old server's words: the new label has none
+  assert.equal(wholePage(page('{"en":{"cancel":"Cancel"},"ar":{}}')), false);
+  assert.equal(wholePage(page('{"en":{"payTitle":"x"},"ar":{}}', '<input data-i18n-ph="payNotePh">')), false);
+  // the bare template
+  assert.equal(wholePage('<h3 data-i18n="payTitle"></h3><script id="texts"></script>'), false);
+});

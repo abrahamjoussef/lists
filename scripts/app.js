@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=120";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=120";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=120";
-import { openHelp } from "./help-chat.js?v=120";
-import { makeXlsx } from "./xlsx.js?v=120";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=120";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=120";
-import { startInbox, bellButton, ago } from "./notifications.js?v=120";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=120";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=120";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=121";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=121";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=121";
+import { openHelp } from "./help-chat.js?v=121";
+import { makeXlsx } from "./xlsx.js?v=121";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=121";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=121";
+import { startInbox, bellButton, ago } from "./notifications.js?v=121";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=121";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=121";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=120";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=121";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -468,7 +468,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=120'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=121'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1564,6 +1564,7 @@ function openPay(o){
   $('payAmount').value = it ? String(it.amount) : o.amount ? String(o.amount) : '';
   $('payNote').value = it ? (it.note||'') : '';
   $('payDel').classList.toggle('hidden', !it);
+  $('payCur').textContent=((curList()||{}).currency||'').trim();
   renderPay(); $('paySheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (payDraft) renderPay(); });
   setTimeout(()=>{ if (!$('payAmount').value) $('payAmount').focus(); }, 50);
@@ -1580,7 +1581,19 @@ function renderPay(){
       box.appendChild(b);
     }
   }
+  renderPaySummary();
 }
+// "You pay Amira 43.33 SAR" under the amount, once both people and the amount are filled in
+function renderPaySummary(){
+  const box=$('paySummary'); if (!payDraft) return;
+  const people=((peopleCache.get(owner+'/'+listId)||{}).people||[]);
+  const f=people.find(p=>p.uid===payDraft.from), to=people.find(p=>p.uid===payDraft.to), a=parseAmount($('payAmount').value);
+  if (!f || !to || a===null || a<=0){ box.classList.add('hidden'); return; }
+  const amount=money(a);
+  box.textContent = f.uid===uid ? t('bYouPay',{to:to.name, amount}) : to.uid===uid ? t('bPaysYou',{from:f.name, amount}) : t('bPays',{from:f.name, to:to.name, amount});
+  box.classList.remove('hidden');
+}
+$('payAmount').addEventListener('input', renderPaySummary);
 function closePay(){ payDraft=null; $('paySheet').classList.add('hidden'); }
 function savePay(){
   if (!payDraft) return closePay();
@@ -3063,7 +3076,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=120'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=121'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
