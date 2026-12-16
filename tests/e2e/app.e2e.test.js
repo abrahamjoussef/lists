@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=121$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=122$/);
   await close(p);
 });
 
@@ -1385,7 +1385,7 @@ test('SITE-01 the website: menu, the five tools, feature rows with app screens, 
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
   assert.equal(await p.locator('#faq details').count(), 32);
-  // v121: formatted notes and split-costs payments are on the site too
+  // v122: formatted notes and split-costs payments are on the site too
   assert.match(await text(p, '#faq'), /Can I make a note look nicer, with bullets or colours\?[\s\S]*Can we split one cost between only some of us, and record who paid whom back\?/);
   assert.match(await text(p, '#features'), /Headings, bullets, checklists, bold words and colours[\s\S]*Mark a payment as paid/);
   assert.match(await text(p, '#faq'), /How do we split costs and see who owes whom\?[\s\S]*What happens when we’ve paid each other back\?[\s\S]*How do I keep track of my weight\?[\s\S]*Who sees my weight\?/);
