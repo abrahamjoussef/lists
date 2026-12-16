@@ -483,16 +483,16 @@ public static partial class Actions
             var b = await a.ListBase(edit: true);
             var id = a.Id("id");
             var path = b + "notes/" + id;
-            var title = a.Text("title", NoteTitleMax, required: true); var body = a.NoteBody();
+            var title = a.Text("title", NoteTitleMax, required: true); var body = a.NoteBody(); var html = a.NoteHtml();
             if (await a.Get(path) is not null) throw new ActionError("already-exists", 409);
             await CheckNoteTitle(a, b, title, id);
             long now = Now();
             await a.Set(path, new JsonObject
             {
-                ["title"] = title, ["body"] = body, ["createdAt"] = now, ["createdBy"] = a.MyName,
+                ["title"] = title, ["body"] = body, ["html"] = html, ["createdAt"] = now, ["createdBy"] = a.MyName,
                 ["updatedAt"] = now, ["updatedBy"] = a.MyName, ["updatedByUid"] = a.Me.Uid, ["rev"] = 1, ["versions"] = 1,
             });
-            await a.Set(path + "/versions/" + VersionId(1), Version(a, title, body, now, 1, null));
+            await a.Set(path + "/versions/" + VersionId(1), Version(a, title, body, html, now, 1, null));
             await LogActivity(a, b, id, title, "created", now);
             await TellNote(a, "noteCreated", id, title);
             return new { rev = 1 };
@@ -506,11 +506,13 @@ public static partial class Actions
             var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
             var title = a.Has("title") ? a.Text("title", NoteTitleMax, required: true) : (string?)cur["title"] ?? "";
             var body = a.Has("body") ? a.NoteBody() : (string?)cur["body"] ?? "";
+            // formatting (v119); an app from before v119 sends only the text, and then the formatting goes
+            var html = a.Has("html") ? a.NoteHtml() : a.Has("body") ? "" : (string?)cur["html"] ?? "";
             if (NameKey(title) != NameKey((string?)cur["title"] ?? "")) await CheckNoteTitle(a, b, title, DocPath.Id(path));
             int rev = (int?)cur["rev"] ?? 1;
             bool conflict = a.Has("base") && a.Int("base") != rev && (string?)cur["updatedByUid"] != a.Me.Uid;
-            if (title == ((string?)cur["title"] ?? "") && body == ((string?)cur["body"] ?? "")) return new { rev, conflict };
-            return new { rev = await SaveNote(a, b, path, cur, title, body, null), conflict };
+            if (title == ((string?)cur["title"] ?? "") && body == ((string?)cur["body"] ?? "") && html == ((string?)cur["html"] ?? "")) return new { rev, conflict };
+            return new { rev = await SaveNote(a, b, path, cur, title, body, html, null), conflict };
         },
         // bring back an earlier version: saved as a new version, so nothing in between is lost
         ["note.restore"] = async a =>
@@ -523,7 +525,7 @@ public static partial class Actions
             // an old version without a title keeps the note's title; a title another note has taken since is refused
             var title = (string?)ver["title"] is { Length: > 0 } vt ? vt : (string?)cur["title"] ?? "";
             if (NameKey(title) != NameKey((string?)cur["title"] ?? "")) await CheckNoteTitle(a, b, title, DocPath.Id(path));
-            return new { rev = await SaveNote(a, b, path, cur, title, (string?)ver["body"] ?? "", n) };
+            return new { rev = await SaveNote(a, b, path, cur, title, (string?)ver["body"] ?? "", global::SharedLists.NoteHtml.Clean((string?)ver["html"]), n) };
         },
         ["note.delete"] = async a =>
         {
@@ -772,15 +774,15 @@ public static partial class Actions
 
     public static string VersionId(int n) => "v" + n.ToString("D6");
 
-    static JsonObject Version(Act a, string title, string body, long at, int n, int? restored)
+    static JsonObject Version(Act a, string title, string body, string html, long at, int n, int? restored)
     {
-        var v = new JsonObject { ["title"] = title, ["body"] = body, ["by"] = a.MyName, ["byUid"] = a.Me.Uid, ["at"] = at, ["n"] = n };
+        var v = new JsonObject { ["title"] = title, ["body"] = body, ["html"] = html, ["by"] = a.MyName, ["byUid"] = a.Me.Uid, ["at"] = at, ["n"] = n };
         if (restored is not null) v["restored"] = restored;
         return v;
     }
 
     /// <summary>Saves a note's new text and files it in the note's history; returns the note's new rev.</summary>
-    static async Task<int> SaveNote(Act a, string b, string path, JsonObject cur, string title, string body, int? restored)
+    static async Task<int> SaveNote(Act a, string b, string path, JsonObject cur, string title, string body, string html, int? restored)
     {
         long now = Now();
         int rev = ((int?)cur["rev"] ?? 1) + 1, n = (int?)cur["versions"] ?? 0;
@@ -789,11 +791,11 @@ public static partial class Actions
         bool sameSitting = restored is null && last is not null && last["restored"] is null
             && (string?)last["byUid"] == a.Me.Uid && now - ((long?)last["at"] ?? 0) < NoteMergeWindow.TotalMilliseconds;
         if (!sameSitting) n++;
-        await a.Set(path + "/versions/" + VersionId(n), Version(a, title, body, now, n, restored));
+        await a.Set(path + "/versions/" + VersionId(n), Version(a, title, body, html, now, n, restored));
         if (!sameSitting && n > NoteVersionsKept) await a.Delete(path + "/versions/" + VersionId(n - NoteVersionsKept));
         await a.Merge(path, new JsonObject
         {
-            ["title"] = title, ["body"] = body, ["updatedAt"] = now, ["updatedBy"] = a.MyName, ["updatedByUid"] = a.Me.Uid,
+            ["title"] = title, ["body"] = body, ["html"] = html, ["updatedAt"] = now, ["updatedBy"] = a.MyName, ["updatedByUid"] = a.Me.Uid,
             ["rev"] = rev, ["versions"] = n,
         });
         await LogActivity(a, b, DocPath.Id(path), title, restored is null ? "edited" : "restored", now);
@@ -874,6 +876,14 @@ public static partial class Actions
         {
             var v = args["body"] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : (args["body"] is null ? "" : throw new ActionError("invalid-argument"));
             return v.Length > NoteBodyMax ? v[..NoteBodyMax] : v;
+        }
+        /// <summary>A note's formatting, cleaned (NoteHtml.cs); too long to keep and only the text is kept.</summary>
+        public string NoteHtml()
+        {
+            var v = args["html"] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : (args["html"] is null ? "" : throw new ActionError("invalid-argument"));
+            if (v.Length > global::SharedLists.NoteHtml.Max * 2) return "";
+            var clean = global::SharedLists.NoteHtml.Clean(v);
+            return clean.Length > global::SharedLists.NoteHtml.Max ? "" : clean;
         }
         public int Int(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 0 && d <= int.MaxValue && d == Math.Floor(d) ? (int)d : throw new ActionError("invalid-argument");
         public bool Bool(string k) => args[k] is JsonValue jv && jv.TryGetValue<bool>(out var b) ? b : throw new ActionError("invalid-argument");

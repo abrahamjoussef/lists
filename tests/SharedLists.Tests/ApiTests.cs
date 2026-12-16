@@ -533,6 +533,40 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Formatted_notes_keep_their_formatting_in_every_version()
+    {
+        var a = await Register(name: "Alex"); var b = await Register(name: "Bea");
+        await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "main" }));
+        var at = new { owner = a.Uid, list = "main" };
+        var n = $"ulists/{a.Uid}/notes/f1";
+        await Ok(Act(a, "note.create", new { at.owner, at.list, id = "f1", title = "Plan", body = "Milk", html = "<div><b>Milk</b><script>x()</script><img src=x onerror=y()></div>" }));
+        Assert.Equal("<div><b>Milk</b></div>", (string)(await Read(a, n))!["html"]!);
+        Assert.Equal("<div><b>Milk</b></div>", (string)(await Read(a, n + "/versions/v000001"))!["html"]!);
+
+        // only the formatting changed: still a change (Bea's, so it is a version of its own)
+        await Ok(Act(b, "note.save", new { at.owner, at.list, id = "f1", body = "Milk", html = "<div><span class=\"c-red\">Milk</span></div>" }));
+        Assert.Equal("<div><span class=\"c-red\">Milk</span></div>", (string)(await Read(a, n))!["html"]!);
+        Assert.Equal(2, (int)(await Read(a, n))!["rev"]!);
+        // a title-only change keeps the formatting; an app from before formatting sends only text, which drops it
+        await Ok(Act(a, "note.save", new { at.owner, at.list, id = "f1", title = "Plans" }));
+        Assert.Equal("<div><span class=\"c-red\">Milk</span></div>", (string)(await Read(a, n))!["html"]!);
+        await Ok(Act(a, "note.save", new { at.owner, at.list, id = "f1", body = "Milk and eggs" }));
+        Assert.Equal("", (string)(await Read(a, n))!["html"]!);
+        // formatting too long to keep: the text is still saved
+        await Ok(Act(a, "note.save", new { at.owner, at.list, id = "f1", body = "Long", html = string.Concat(Enumerable.Repeat("<b>x</b>", 10000)) }));
+        Assert.Equal("Long", (string)(await Read(a, n))!["body"]!);
+        Assert.Equal("", (string)(await Read(a, n))!["html"]!);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "note.save", new { at.owner, at.list, id = "f1", html = 5 })));
+
+        // restoring brings the formatting of that version back
+        Assert.Equal("<div><span class=\"c-red\">Milk</span></div>", (string)(await Read(a, n + "/versions/v000002"))!["html"]!);
+        await Ok(Act(a, "note.restore", new { at.owner, at.list, id = "f1", version = 1 }));
+        Assert.Equal("<div><b>Milk</b></div>", (string)(await Read(a, n))!["html"]!);
+        Assert.Equal("Milk", (string)(await Read(a, n))!["body"]!);
+    }
+
+    [Fact]
     public async Task Notes_lists_stay_notes_and_are_deleted_with_their_notes()
     {
         var a = await Register();
