@@ -1564,6 +1564,7 @@ function openPay(o){
   $('payAmount').value = it ? String(it.amount) : o.amount ? String(o.amount) : '';
   $('payNote').value = it ? (it.note||'') : '';
   $('payDel').classList.toggle('hidden', !it);
+  $('payCur').textContent=((curList()||{}).currency||'').trim();
   renderPay(); $('paySheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (payDraft) renderPay(); });
   setTimeout(()=>{ if (!$('payAmount').value) $('payAmount').focus(); }, 50);
@@ -1580,7 +1581,19 @@ function renderPay(){
       box.appendChild(b);
     }
   }
+  renderPaySummary();
 }
+// "You pay Amira 43.33 SAR" under the amount, once both people and the amount are filled in
+function renderPaySummary(){
+  const box=$('paySummary'); if (!payDraft) return;
+  const people=((peopleCache.get(owner+'/'+listId)||{}).people||[]);
+  const f=people.find(p=>p.uid===payDraft.from), to=people.find(p=>p.uid===payDraft.to), a=parseAmount($('payAmount').value);
+  if (!f || !to || a===null || a<=0){ box.classList.add('hidden'); return; }
+  const amount=money(a);
+  box.textContent = f.uid===uid ? t('bYouPay',{to:to.name, amount}) : to.uid===uid ? t('bPaysYou',{from:f.name, amount}) : t('bPays',{from:f.name, to:to.name, amount});
+  box.classList.remove('hidden');
+}
+$('payAmount').addEventListener('input', renderPaySummary);
 function closePay(){ payDraft=null; $('paySheet').classList.add('hidden'); }
 function savePay(){
   if (!payDraft) return closePay();

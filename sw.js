@@ -76,8 +76,17 @@ const isFont = url => url.hostname === 'fonts.googleapis.com' || url.hostname ==
 const isVersionedLib = url => url.href === SIGNALR;
 
 // The server fills the app page's words into <script id="texts">. During a deploy the old server can still answer
-// with the bare template (empty texts), which would show a page of key names, so such a page is never kept.
-const wholePage = html => html.includes('id="texts">{');
+// with the bare template (empty texts), or with the new page filled with its old words (new labels missing), which
+// would show key names like "payTitle". Such a page is never kept.
+function wholePage(html){
+  const m = /id="texts">(\{[\s\S]*?\})<\/script>/.exec(html);
+  if (!m) return false;
+  let en;
+  try { en = JSON.parse(m[1]).en; } catch (e) { return false; }
+  if (!en) return false;
+  for (const k of html.matchAll(/data-i18n(?:-ph|-aria)?="([^"]+)"/g)) if (en[k[1]] == null) return false;
+  return true;
+}
 async function keepIfWhole(cache, res){
   if (wholePage(await res.clone().text())) await cache.put('index.html', res);
 }
