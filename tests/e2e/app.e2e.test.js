@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=118$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=119$/);
   await close(p);
 });
 
@@ -1514,10 +1514,85 @@ test('SPLIT-04 Arabic: My pocket names split costs, and help has its own Split c
   await p.click('#helpBtn');
   await p.locator('.help-area-h[data-area="split"]').waitFor();
   await p.click('.help-area-h[data-area="split"]');
-  assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['split', 'split-paid', 'split-settle']);
+  assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['split', 'split-between', 'split-payment', 'split-paid', 'split-settle']);
   await p.click('.help-area.open .help-q[data-topic="split-settle"]');
   await p.locator('.help-msg.bot').last().filter({ hasText: /سوِّ الحساب وابدأ من جديد/ }).waitFor();
   await close(p);
+});
+
+test('SPLIT-05 split costs: split a cost between only some people, and record who paid whom back', async () => {
+  const nora = await person('Nora Saleh'), amr = await person('Amr Saleh'), sara = await person('Sara Saleh');
+  await newSplit(nora, 'Weekend away', { currency: 'SAR' });
+  await share(nora, amr.email, { role: 'edit' }); await closeShare(nora);
+  await share(nora, sara.email, { role: 'edit' }); await closeShare(nora);
+  await nora.reload(); await switchList(nora, 'Weekend away');
+  await spend(nora, 'Hotel', '300');
+  // "Split between" shows under "Paid by" while adding: everyone is on; a tap leaves Sara out
+  await nora.click('#addInput');
+  await nora.locator('#forPick .chip.on', { hasText: 'Everyone' }).waitFor();
+  await nora.locator('#forPick .chip', { hasText: 'Sara Saleh' }).click();
+  assert.equal(await nora.locator('#forPick .chip.on', { hasText: 'Everyone' }).count(), 0);
+  await spend(nora, 'Wine', '60');
+  await entry(nora, 'Wine').locator('.for-who', { hasText: 'for you, Amr' }).waitFor();
+  assert.equal(await entry(nora, 'Hotel').locator('.for-who').count(), 0);
+  // Nora 100+30, Amr 100+30, Sara 100: shares differ, so the card shows mine
+  await nora.locator('#splitShare', { hasText: /Your share\s*130 SAR/i }).waitFor();
+  assert.match(await text(nora, '#budgetPaid'), /only some people/);
+  await nora.locator('#budgetPaid .pp-move', { hasText: 'Amr Saleh pays you 130 SAR' }).waitFor();
+  await nora.locator('#budgetPaid .pp-move', { hasText: 'Sara Saleh pays you 100 SAR' }).waitFor();
+  // "Mark as paid" fills in a payment from Amr to Nora
+  await nora.locator('#budgetPaid .pp-move', { hasText: 'Amr Saleh' }).locator('.pp-pay').click();
+  await nora.locator('#paySheet:not(.hidden)').waitFor();
+  await nora.locator('#payFrom .chip.on', { hasText: 'Amr Saleh' }).waitFor();
+  await nora.locator('#payTo .chip.on', { hasText: 'Me' }).waitFor();
+  assert.equal(await nora.inputValue('#payAmount'), '130');
+  await nora.click('#paySave');
+  await entry(nora, 'Amr Saleh paid you').waitFor();
+  // a payment isn't spending: the total stays, Amr is even, only Sara is left
+  assert.match(await text(nora, '.split-card'), /Total paid\s*360 SAR/i);
+  await nora.locator('#budgetPaid .pp-row', { hasText: 'Amr Saleh' }).locator('.pp-bal', { hasText: 'Even' }).waitFor();
+  assert.equal(await nora.locator('#budgetPaid .pp-move').count(), 1);
+  // a payment by hand: Sara gave Nora 40, so 60 is left
+  await nora.click('#payBtn'); await nora.locator('#paySheet:not(.hidden)').waitFor();
+  await nora.locator('#payFrom .chip', { hasText: 'Sara Saleh' }).click();
+  // nobody picked under "Paid to" yet: it stays open and asks
+  await nora.fill('#payAmount', '40'); await nora.click('#paySave');
+  await nora.locator('#status, .toast', { hasText: 'Pick two different people' }).first().waitFor();
+  assert.equal(await nora.locator('#paySheet:not(.hidden)').count(), 1);
+  await nora.locator('#payTo .chip', { hasText: 'Me' }).click(); await nora.click('#paySave');
+  await nora.locator('#budgetPaid .pp-move', { hasText: 'Sara Saleh pays you 60 SAR' }).waitFor();
+  // tapping a payment changes it: 100 evens everyone out
+  await entry(nora, 'Sara Saleh paid you').locator('.body').click();
+  await nora.locator('#paySheet:not(.hidden) #payTitle', { hasText: 'Edit payment' }).waitFor();
+  await nora.fill('#payAmount', '100'); await nora.click('#paySave');
+  await nora.locator('#budgetPaid .pp-move').waitFor({ state: 'detached' });
+  // the others see the same from their side
+  await amr.reload(); await openShared(amr, 'Nora', 'Weekend away');
+  await entry(amr, 'You paid Nora Saleh').waitFor({ timeout: 15000 });
+  await amr.locator('#splitShare', { hasText: /Your share\s*130 SAR/i }).waitFor();
+  // the edit sheet: put Sara back in, so the wine is shared by all three again
+  await entry(amr, 'Wine').locator('.body').click();
+  await amr.locator('#eForBox:not(.hidden)').waitFor();
+  await amr.locator('#eFor .chip', { hasText: 'Sara Saleh' }).click();
+  await amr.locator('#eFor .chip.on', { hasText: 'Everyone' }).waitFor();
+  await amr.click('#eSave');
+  await amr.locator('#splitShare', { hasText: /Each of 3\s*120 SAR/i }).waitFor();
+  assert.equal(await entry(amr, 'Wine').locator('.for-who').count(), 0);
+  await close(nora, amr, sara);
+});
+
+test('SPLIT-06 Arabic: split between and payments read right to left', async () => {
+  const p = await person('ليلى سعد', { lang: 'ar' }), q = await person('هند سعد', { lang: 'ar' });
+  await newSplit(p, 'سكن');
+  await share(p, q.email, { role: 'edit' }); await closeShare(p);
+  await p.reload(); await switchList(p, 'سكن');
+  await spend(p, 'إيجار', '1000');
+  await p.click('#addInput'); await p.locator('#forPick .pp-label', { hasText: 'يُقسَم على' }).waitFor();
+  await p.locator('#budgetPaid .pp-pay', { hasText: 'تم الدفع' }).click();
+  await p.click('#paySave');
+  await entry(p, 'هند سعد دفع لك').waitFor();
+  await p.locator('#budgetPaid .pp-move').waitFor({ state: 'detached' });
+  await close(p, q);
 });
 
 test('BUD-03 a shared budget: an editor adds an amount, the owner sees the new total and is told; a viewer cannot add', async () => {

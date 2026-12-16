@@ -735,6 +735,45 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Split_costs_record_payments_between_people_and_costs_split_between_some_of_them()
+    {
+        var a = await Register(); var b = await Register(); var c = await Register(); var stranger = await Register();
+        foreach (var x in new[] { b, c, stranger }) await Ok(Act(x, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "trip", name = "Trip", type = "split", emoji = "🤝" }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "trip" }));
+        await Ok(Act(a, "share.add", new { email = c.Email, role = "edit", list = "trip" }));
+        string P(string id) => $"ulists/{a.Uid}/lists/trip/items/{id}";
+
+        // shared by only some people: stored by id and name; everyone (or nobody) picked stores nothing
+        await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "trip", id = "e1", name = "Wine", amount = 60, forUids = new[] { a.Uid, b.Uid } }));
+        var e1 = (await Read(a, P("e1")))!;
+        Assert.Equal(new[] { a.Uid, b.Uid }, e1["forUids"]!.AsArray().Select(n => (string)n!).ToArray());
+        Assert.Equal(2, e1["forNames"]!.AsArray().Count);
+        await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "trip", id = "e2", name = "Hotel", amount = 300, forUids = new[] { a.Uid, b.Uid, c.Uid } }));
+        Assert.Null((await Read(a, P("e2")))!["forUids"]);
+        // a stranger's id is ignored; changed later, and back to everyone
+        await Ok(Act(b, "entry.update", new { owner = a.Uid, list = "trip", id = "e2", forUids = new[] { c.Uid, stranger.Uid } }));
+        Assert.Equal(new[] { c.Uid }, (await Read(a, P("e2")))!["forUids"]!.AsArray().Select(n => (string)n!).ToArray());
+        await Ok(Act(a, "entry.update", new { owner = a.Uid, list = "trip", id = "e2", forUids = (string[]?)null }));
+        var e2 = (await Read(a, P("e2")))!; Assert.Null(e2["forUids"]); Assert.Null(e2["forNames"]);
+
+        // a payment: from someone (me unless picked) to another person on the list
+        await Ok(Act(b, "entry.add", new { owner = a.Uid, list = "trip", id = "p1", name = "B paid A", amount = 50, pay = true, paidTo = a.Uid }));
+        var p1 = (await Read(a, P("p1")))!;
+        Assert.True((bool)p1["pay"]!); Assert.Equal(a.Uid, (string)p1["paidToUid"]!); Assert.Null(p1["paidByUid"]);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "entry.add", new { owner = a.Uid, list = "trip", id = "p2", name = "X", amount = 5, pay = true, paidTo = a.Uid })));
+        Assert.Equal("not-a-member", await Code(await Act(a, "entry.add", new { owner = a.Uid, list = "trip", id = "p3", name = "X", amount = 5, pay = true, paidTo = stranger.Uid })));
+        await Ok(Act(a, "entry.update", new { owner = a.Uid, list = "trip", id = "p1", paidTo = c.Uid, amount = 40 }));
+        Assert.Equal(c.Uid, (string)(await Read(a, P("p1")))!["paidToUid"]!);
+
+        // settle up: the payment is filed with the rest but isn't spending; who shared what is kept
+        var r = await Ok(Act(a, "budget.close", new { owner = a.Uid, list = "trip", day = "2026-12-31", id = "settled1" }));
+        Assert.Equal(360, (double)r["result"]!["total"]!);
+        var kept = (await Read(a, $"ulists/{a.Uid}/lists/trip/trips/p-settled1"))!["items"]!;
+        Assert.True((bool)kept["p1"]!["pay"]!); Assert.Equal(2, kept["e1"]!["forNames"]!.AsArray().Count);
+    }
+
+    [Fact]
     public async Task Weight_trackers_keep_dated_weigh_ins_and_stay_weight_trackers()
     {
         var a = await Register(); var b = await Register();
