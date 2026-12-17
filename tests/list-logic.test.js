@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, isPayment, spending, repeatDue, repeatWaiting, repeatIsDue, repeatDays, daysRepeat, okRepeat, guessCat, guessShopCat, guessTypeCat,
+  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, isPayment, spending, repeatDue, repeatWaiting, repeatIsDue, repeatDays, daysRepeat, okRepeat, nextStart, nextRound, remindAt, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
@@ -184,6 +184,19 @@ describe('repeating items', () => {
     assert.equal(daysRepeat([4, 1, 4]), 'days:1,4'); assert.equal(daysRepeat([]), '');
     for (const bad of ['days:', 'days:4,1', 'days:1,1', 'days:7', 'days:1;2', 'yearly']) assert.ok(!okRepeat(bad), bad);
     assert.ok(okRepeat('week') && okRepeat('days:0,1,2,3,4,5,6'));
+  });
+  test('a reminder that comes back: its next round, and the days it shows on', () => {
+    const from = new Date(2026, 11, 17, 23, 5).getTime();   // Thursday 23:05
+    assert.equal(nextStart(from, 'week', from), new Date(2026, 11, 24, 23, 5).getTime());
+    assert.equal(nextStart(from, 'days:0,3', from), new Date(2026, 11, 20, 23, 5).getTime());
+    assert.equal(nextStart(from, 'week', new Date(2027, 0, 1).getTime()), new Date(2027, 0, 7, 23, 5).getTime());   // skips rounds already gone
+    assert.equal(nextStart(new Date(2026, 0, 31, 9).getTime(), 'month', new Date(2026, 1, 1).getTime()), new Date(2026, 1, 28, 9).getTime());
+    // every 15 minutes from 23:05 until 00:01, every week: the window moves on a week
+    const it = { due: from + 30 * 60000, roundAt: from, every: 15, until: new Date(2026, 11, 18, 0, 1).getTime(), repeat: 'week' };
+    assert.deepEqual(nextRound(it, from + 3600000), { due: nextStart(from, 'week', from), roundAt: nextStart(from, 'week', from), until: new Date(2026, 11, 25, 0, 1).getTime() });
+    assert.equal(nextRound({ due: from }, from), null);
+    assert.equal(remindAt(it, new Date(2026, 11, 24).getTime()), new Date(2026, 11, 24, 23, 5).getTime());
+    assert.equal(remindAt(it, new Date(2026, 11, 23).getTime()), null);
   });
 });
 

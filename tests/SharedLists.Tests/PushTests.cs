@@ -131,6 +131,43 @@ public class PushTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task A_window_of_reminders_comes_back_every_week_and_ticking_moves_it_on()
+    {
+        var ann = await Register("Ann");
+        long seven = DateTimeOffset.UtcNow.AddDays(80).ToUnixTimeMilliseconds(), M = 60000, W = 7 * 24 * 60 * M;   // far ahead, clear of the other tests
+        // every 15 minutes from 7 until 8, and all of that again every week
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "reminders", id = "k1", name = "Kids' medicine", qty = 1 });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "k1", due = seven, every = 15, until = seven + 60 * M, repeat = "week", tz = 180 });
+        Assert.Equal("invalid-argument", (string?)(await (await ann.Http.PostAsJsonAsync("/api/act/item.update", new { owner = ann.Uid, list = "reminders", id = "k1", tz = 2000 })).Content.ReadFromJsonAsync<JsonObject>())!["code"]);
+        await Ok(ann, "inbox.clear", new { });
+        var rem = f.Services.GetRequiredService<Reminders>();
+        async Task<JsonObject> Item() => (await (await ann.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString($"ulists/{ann.Uid}/lists/reminders/items/k1"))).Content.ReadFromJsonAsync<JsonObject>())!["data"]!.AsObject();
+        for (int m = 0; m <= 120; m += 5) await rem.RunDueAsync(seven + m * M + 1000);
+        Assert.Equal(5, (await Inbox(ann)).Count);
+        // the window is over: it waits for next week, 7 until 8 again
+        var it = await Item();
+        Assert.Equal(seven + W, (double)it["due"]!); Assert.Equal(seven + W, (double)it["roundAt"]!); Assert.Equal(seven + W + 60 * M, (double)it["until"]!);
+        Assert.Equal(1, await rem.RunDueAsync(seven + W + 1000));
+        // ticked during the window: done for this week, back the next
+        await Ok(ann, "item.tick", new { owner = ann.Uid, list = "reminders", id = "k1", done = true, day = "2026-12-17" });
+        it = await Item();
+        Assert.False((bool)it["done"]!); Assert.Equal(seven + 2 * W, (double)it["due"]!);
+        Assert.Equal(0, await rem.RunDueAsync(seven + W + 30 * M));
+        Assert.Equal(1, await rem.RunDueAsync(seven + 2 * W + 1000));
+    }
+
+    [Theory]
+    [InlineData("days:0,3", 180, "2026-12-17T23:05:00+03:00", "2026-12-20T23:05:00+03:00")]   // Thursday -> Sunday
+    [InlineData("days:4", 180, "2026-12-17T23:05:00+03:00", "2026-12-24T23:05:00+03:00")]     // same day: a week on
+    [InlineData("month", 0, "2026-01-31T09:00:00+00:00", "2026-02-28T09:00:00+00:00")]
+    [InlineData("2weeks", 0, "2026-01-31T09:00:00+00:00", "2026-02-14T09:00:00+00:00")]
+    public void The_next_round_follows_the_persons_own_calendar(string repeat, int tz, string from, string next)
+    {
+        var f0 = DateTimeOffset.Parse(from).ToUnixTimeMilliseconds();
+        Assert.Equal(DateTimeOffset.Parse(next).ToUnixTimeMilliseconds(), Reminders.NextStart(f0, repeat, tz, f0));
+    }
+
+    [Fact]
     public async Task Repeats_stop_after_their_until_time()
     {
         var ann = await Register("Ann");

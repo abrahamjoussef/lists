@@ -147,6 +147,7 @@ public static partial class Actions
             if ((double?)it["due"] is double due) copy["due"] = due;
             if ((double?)it["every"] is double ev) copy["every"] = ev;
             if ((double?)it["until"] is double un) copy["until"] = un;
+            if (OkRepeat((string?)it["repeat"])) { copy["repeat"] = (string?)it["repeat"]; copy["roundAt"] = it["roundAt"]?.DeepClone(); copy["tz"] = it["tz"]?.DeepClone(); }
             await a.Set(cpath, copy);
             await QueueReminder(a, uid, RemindersId, cid, !done && (double?)it["due"] is double d && d > now ? d : null);
         }

@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=131";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=131";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=131";
-import { openHelp } from "./help-chat.js?v=131";
-import { makeXlsx } from "./xlsx.js?v=131";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=131";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=131";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=131";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=131";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=131";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=132";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=132";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=132";
+import { openHelp } from "./help-chat.js?v=132";
+import { makeXlsx } from "./xlsx.js?v=132";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=132";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=132";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=132";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=132";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=132";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=131";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=132";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -151,6 +151,17 @@ function toggle(id){
   }
   const done = !it.done;
   if (navigator.vibrate) try{navigator.vibrate(12)}catch(e){}
+  // v132: a reminder that comes back is done for this round only: it moves on to its next start
+  const nr = done && isReminders() ? nextRound(it, Date.now()) : null;
+  if (nr){
+    items.set(id,{...it, ...nr, done:false, doneBy:null, doneAt:null}); render();
+    setStatus(t('rRoundDone',{when:fmtDue(nr.due)}));
+    if (localOnly()) return;
+    const now=Date.now();
+    change('item.tick', {...here(), id, done:true, day:dayKey(now)},
+      [{path:P('items/'+id), op:'update', data:{...nr, done:false, doneBy:null, doneAt:null}}, logHistory(it, true, now)]);
+    return;
+  }
   const doneAt = done ? Date.now() : null;
   items.set(id,{...it,done,doneBy:done?me:null,doneAt}); render();
   if (localOnly()) return;
@@ -256,7 +267,9 @@ function openEdit(id, draft){
     for (const u of ['', ...UNIT_IDS]){ const o=document.createElement('option'); o.value=u; o.textContent=u?unitLabel(u,2):t('unitNone'); sel.appendChild(o); }
     sel.value = it.unit||'';
   }
-  $('eRepeatBox').classList.toggle('hidden', bl || rl);
+  // v132: on the Reminders page Repeat brings the whole reminder back (every week, on chosen days…); shown once it has a time
+  $('eRepeatBox').classList.toggle('hidden', bl || (rl && !it.due));
+  $('eRepeatBox').querySelector('label').textContent = t(rl ? 'rRepeatLabel' : 'repeatLabel');
   if (!bl){
     const rs=$('eRepeat'); rs.innerHTML='';
     for (const r of ['', ...REPEATS, 'days']){ const o=document.createElement('option'); o.value=r; o.textContent=t(r?'repeat_'+r:'repeatNever'); rs.appendChild(o); }
@@ -275,7 +288,8 @@ function openEdit(id, draft){
   $('ePhotoBox').classList.toggle('hidden', bl || rl);
   // a reminder someone shared with me: I can see it, tick it or take it off my page; only they change it
   const copy = rl && !!it.from;
-  for (const x of ['eName','eNote','eDue','eDueClear','eEvery','eEveryN','eEveryUnit','eUntil','eUntilClear']) $(x).disabled = copy;
+  for (const x of ['eName','eNote','eDue','eDueClear','eEvery','eEveryN','eEveryUnit','eUntil','eUntilClear','eRepeat']) $(x).disabled = copy;
+  $('eRepeatDays').querySelectorAll('.chip').forEach(b=>{ b.disabled = copy; });
   $('eSave').classList.toggle('hidden', copy);
   $('eFrom').classList.toggle('hidden', !copy); $('eFrom').textContent = copy ? t('rFromNote',{name:it.from.name||t('someone')}) : '';
   $('eDel').classList.toggle('hidden', !!draft); $('eDel').textContent = t(copy ? 'rRemoveMine' : 'delete');
@@ -321,6 +335,7 @@ $('eDueClear').onclick=()=>{ $('eDue').value=''; showEvery(); };
 let everyOn = false;
 function showEvery(){
   const on = everyOn && !!$('eDue').value;
+  if (everyOn) $('eRepeatBox').classList.toggle('hidden', !on);
   $('eEveryBox').classList.toggle('hidden', !on);
   $('eEveryCustom').classList.toggle('hidden', !on || $('eEvery').value!=='custom');
   $('eUntilBox').classList.toggle('hidden', !on || $('eEvery').value==='0');
@@ -428,16 +443,19 @@ $('eSave').onclick=()=>{
   const every = timed ? readEvery() : (it.every||0), everyChanged = every!==(it.every||0);
   // repeats can stop at a time: that time on the due day (or the next day, for 23:00 to 01:00)
   const until = !timed ? (it.until||null) : every ? untilFrom(due, $('eUntil').value) : null, untilChanged = (until||null)!==(it.until||null);
-  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null) && readRepeat()===(it.repeat||'') && !dueChanged && !everyChanged && !untilChanged) return;
+  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null) && (timed && !due ? '' : readRepeat())===(it.repeat||'') && !dueChanged && !everyChanged && !untilChanged) return;
   // a time already past that reminds again shows its next time (the server moves it the same way)
   const nx = due && every && !it.done && due<=Date.now() ? nextRemind(due, every, Date.now()) : null;
   const shown = nx && !(until && nx>until) ? nx : due;
-  items.set(id,{...it,name,note,cat:editCat,qty,unit,repeat:readRepeat(),due:shown,every:every||undefined,until:until||undefined}); render();
+  const rep = timed && !due ? '' : readRepeat();
+  items.set(id,{...it,name,note,cat:editCat,qty,unit,repeat:rep,due:shown,every:every||undefined,until:until||undefined, ...(timed && rep && (dueChanged || rep!==(it.repeat||'')) ? {roundAt:due} : {})}); render();
   const args = {...here(), id, name, note, cat:editCat}, data = {name,note,cat:editCat};
   if (qty!==it.qty){ args.qty=qty; data.qty=qty; }
   if (unit!==(it.unit||'')){ args.unit=unit; data.unit=unit; }
-  const repeat=readRepeat();
+  const repeat=rep;
   if (repeat!==(it.repeat||'')){ args.repeat=repeat; data.repeat=repeat; }
+  // a reminder that comes back follows the person's own calendar (days of the week, months)
+  if (timed && repeat){ args.tz=-new Date().getTimezoneOffset(); data.tz=args.tz; if (due && (dueChanged || repeat!==(it.repeat||''))) data.roundAt=due; }
   if (dueChanged){ args.due=due; data.due=due===null ? removeField() : due; }
   if (everyChanged){ args.every=every; data.every=every ? every : removeField(); }
   if (untilChanged){ args.until=until; data.until=until ? until : removeField(); }
@@ -474,13 +492,13 @@ function itemRow(it){
   if (it.note) body.appendChild(el('div','desc',it.note));
   const meta = el('div','meta');
   if (mode==='plan' && showWho() && it.addedBy && names[it.addedBy]) { const w=el('span','who',initials(it.addedBy)); w.title=t('addedBy',{name:names[it.addedBy]}); meta.appendChild(w); }
-  if (it.repeat){
+  if (it.repeat && !isReminders()){
     const due = it.done && it.doneAt ? repeatDue(it.doneAt, it.repeat) : null;
     const r = el('span','repeat', '🔁 '+(due ? t('repeatBack',{when:new Date(due).toLocaleDateString(dateLocale,{weekday:'short', day:'numeric', month:'short'})}) : repeatText(it.repeat)));
     meta.appendChild(r);
   }
   if (isReminders() && it.due && !it.done){
-    const over = +it.due < Date.now(), d=el('span','due'+(over?' over':''), '⏰ '+(over ? t('dueOver')+' · ' : '')+fmtDue(it.due)+(it.every ? ' · 🔁 '+everyText(it.every)+(it.until ? ' '+t('everyUntilShort',{time:new Date(+it.until).toLocaleTimeString(dateLocale,{hour:'2-digit', minute:'2-digit'})}) : '') : ''));
+    const over = +it.due < Date.now(), d=el('span','due'+(over?' over':''), '⏰ '+(over ? t('dueOver')+' · ' : '')+fmtDue(it.due)+(it.every ? ' · 🔁 '+everyText(it.every)+(it.until ? ' '+t('everyUntilShort',{time:new Date(+it.until).toLocaleTimeString(dateLocale,{hour:'2-digit', minute:'2-digit'})}) : '') : '')+(okRepeat(it.repeat) ? ' · 📅 '+repeatText(it.repeat) : ''));
     d.title=t('dueTitle',{when:new Date(+it.due).toLocaleString(dateLocale,{dateStyle:'full', timeStyle:'short'})}); meta.appendChild(d);
   } else if (isReminders() && !it.done && !ro){
     // a reminder without a time yet: one tap opens the item with its date and time box ready
@@ -533,7 +551,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=131'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=132'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -3430,7 +3448,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=131'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=132'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -3714,7 +3732,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();

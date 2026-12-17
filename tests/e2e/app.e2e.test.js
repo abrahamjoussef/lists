@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=131$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=132$/);
   await close(p);
 });
 
@@ -1992,7 +1992,7 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   await newReminder(p);
   assert.equal(await p.textContent('#eTitle'), 'New reminder');
   await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'eName');
-  assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #eRepeatBox:visible, #ePhotoBox:visible, #eDel:visible').count(), 0);
+  assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #ePhotoBox:visible, #eDel:visible').count(), 0);
   // the next whole hour is filled in
   assert.match(await p.inputValue('#eDue'), /T\d\d:00$/);
   // a name is needed
@@ -2097,6 +2097,30 @@ test('REMIND-03 repeats can stop at a time: every 15 minutes from 7 pm until 8 p
   assert.equal(await p.inputValue('#eUntil'), '20:00');
   await p.click('#eUntilClear'); await p.click('#eSave');
   await p.waitForFunction(() => { const r = [...document.querySelectorAll('#main .item')].find(x => /medicine/i.test(x.innerText)); return r && /Every 15 minutes/.test(r.innerText) && !/until/.test(r.innerText); });
+  await close(p);
+});
+
+test('REMIND-05 the whole reminder can come back: every 15 minutes from 7 pm until 8 pm, every week; ticked, it waits for next week', async () => {
+  const p = await person('Huda Saleh');
+  await newReminder(p, 'Kids medicine');
+  // nothing to bring back until there is a time
+  await p.click('#eDueClear'); assert.equal(await p.locator('#eRepeatBox:visible').count(), 0);
+  await p.fill('#eDue', local(tomorrowAt(19)));
+  await p.locator('#eRepeatBox:visible').waitFor();
+  assert.equal(await p.locator('#eRepeatBox label').innerText(), 'Repeat the whole reminder');
+  await p.selectOption('#eEvery', '15'); await p.fill('#eUntil', '20:00');
+  await p.selectOption('#eRepeat', 'week'); await p.click('#eSave');
+  await item(p, 'medicine').locator('.due', { hasText: /Tomorrow 19:00 · 🔁 Every 15 minutes until 20:00 · 📅 Every week/ }).waitFor();
+  // kept on the server; the week after shows it in the calendar too
+  await p.reload(); await p.locator('body.home').waitFor(); await p.click('#remBtn'); await p.locator('#main.reminders').waitFor();
+  await item(p, 'medicine').locator('.due', { hasText: /📅 Every week/ }).waitFor({ timeout: 10000 });
+  // ticked: done for now, back a week later, not under Done
+  await item(p, 'medicine').locator('.check').click();
+  await p.locator('#status', { hasText: 'comes back' }).waitFor();
+  await item(p, 'medicine').locator('.due', { hasText: /19:00/ }).waitFor();
+  assert.equal(await p.locator('#main .item.done', { hasText: 'medicine' }).count(), 0);
+  await p.reload(); await p.locator('body.home').waitFor(); await p.click('#remBtn'); await p.locator('#main.reminders').waitFor();
+  await p.waitForFunction(d => { const r = [...document.querySelectorAll('#main .item')].find(x => /medicine/i.test(x.innerText)); return r && !r.classList.contains('done') && !/Tomorrow/.test(r.innerText); }, null, { timeout: 10000 });
   await close(p);
 });
 
