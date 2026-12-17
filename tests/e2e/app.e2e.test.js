@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=126$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=127$/);
   await close(p);
 });
 
@@ -1983,8 +1983,9 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   await p.fill('#eName', "Mum's birthday"); await p.fill('#eDue', local(tomorrowAt(9))); await p.click('#eSave');
   await item(p, 'birthday').locator('.due', { hasText: /Tomorrow 09:00/ }).waitFor();
   await p.locator('#main .r-group[data-sec="rLater"] .gh-nm', { hasText: 'Coming up' }).waitFor();
-  // the page is not a list: no rename/delete pencil
-  assert.equal(await p.locator('#editListBtn').count(), 0);
+  // the page is not a list: no list switcher, people row, tabs, created date or rename pencil; ‹ goes back
+  assert.equal(await p.locator('#editListBtn:visible, #listSearchBtn:visible, #listbar:visible, header .mode:visible, #listCreated:visible').count(), 0);
+  await p.locator('#pageBack:visible').waitFor();
   // the add bar on the page: what, then the same sheet; Cancel leaves nothing behind
   await p.fill('#addInput', 'Call grandma'); await p.press('#addInput', 'Enter');
   await p.locator('#sheet:not(.hidden) #eDue').waitFor();
@@ -2001,13 +2002,16 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   // ticked: under Done
   await item(p, 'birthday').locator('.check').click();
   await p.locator('#main .r-group[data-sec="rDone"] .item', { hasText: 'birthday' }).waitFor();
-  // My space: one Reminders row, with nothing to manage; + New again lands on the same page
-  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
-  const row = p.locator('.home-row[data-list="reminders"]');
-  await row.waitFor(); assert.equal(await row.locator('.home-edit').count(), 0);
-  assert.equal(await p.locator('.home-row').count(), 1);
+  // My pocket: a Reminders card of its own (not a row among the lists); + New again lands on the same page
+  await p.click('#pageBack'); await p.locator('body.home').waitFor();
+  await p.locator('#remCard', { hasText: 'Reminders' }).waitFor();
+  assert.equal(await p.locator('.home-row').count(), 0);
+  // ⏰ in the top bar opens it from anywhere
+  await p.click('#remBtn'); await p.locator('body.rpage #main.reminders').waitFor();
+  await p.click('#pageBack'); await p.locator('body.home').waitFor();
   await newReminder(p, 'Water the plants'); await p.click('#eSave');
   await item(p, 'plants').waitFor(); await item(p, 'grandma').waitFor();
+  await p.click('#pageBack'); await p.locator('body.home').waitFor();
   // a to-do list: no Reminders section, and no Remind me again for its items
   await newList(p, 'Jobs', 'todo');
   await addItems(p, ['remind me to pay the rent']);
@@ -2031,7 +2035,7 @@ test('REMIND-02 a reminder can come again every so often, from a preset or any n
   await p.selectOption('#eEvery', '120'); await p.click('#eSave');
   await item(p, 'water').locator('.due', { hasText: /Tomorrow 09:00 · 🔁 Every 2 hours/ }).waitFor();
   // kept on the server, and shown again in the sheet
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Reminders');
+  await p.reload(); await p.locator('body.home').waitFor(); await p.click('#remCard'); await p.locator('#main.reminders').waitFor();
   await item(p, 'water').locator('.due', { hasText: /Every 2 hours/ }).waitFor({ timeout: 10000 });
   await item(p, 'water').locator('.body').click();
   assert.equal(await p.inputValue('#eEvery'), '120');
@@ -2057,7 +2061,7 @@ test('REMIND-03 repeats can stop at a time: every 15 minutes from 7 pm until 8 p
   await p.locator('#eUntilBox:visible').waitFor();
   await p.fill('#eUntil', '20:00'); await p.click('#eSave');
   await item(p, 'medicine').locator('.due', { hasText: /Tomorrow 19:00 · 🔁 Every 15 minutes until 20:00/ }).waitFor();
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Reminders');
+  await p.reload(); await p.locator('body.home').waitFor(); await p.click('#remCard'); await p.locator('#main.reminders').waitFor();
   await item(p, 'medicine').locator('.due', { hasText: /until 20:00/ }).waitFor({ timeout: 10000 });
   await item(p, 'medicine').locator('.body').click();
   assert.equal(await p.inputValue('#eUntil'), '20:00');
@@ -2079,8 +2083,8 @@ test('REMIND-04 one reminder can be shared: it lands on their Reminders page, on
   // Bob: on his own Reminders page, from Amal, with the same time; he gets told in the bell
   await bob.locator('#bellBtn .bell-n').waitFor({ timeout: 15000 });
   await bob.reload(); await bob.locator('body.home').waitFor();
-  await bob.locator('.home-row[data-list="reminders"]').waitFor({ timeout: 10000 });
-  await switchList(bob, 'Reminders');
+  await bob.locator('#remCard', { hasText: /Next:/ }).waitFor({ timeout: 10000 });
+  await bob.click('#remCard'); await bob.locator('#main.reminders').waitFor();
   await item(bob, 'kids').locator('.r-from-tag', { hasText: 'From Amal' }).waitFor({ timeout: 10000 });
   await item(bob, 'kids').locator('.due', { hasText: /Tomorrow 15:00/ }).waitFor();
   // only Amal changes it: Bob sees it, can't save it, can take it off his page

@@ -297,7 +297,7 @@ await hold(said, 400);
 
 // 9 My pocket: everything on one page, then a search that finds an item inside a list
 said = await step('home');
-await tap(app.locator('#homeBtn'), { wait: 1400 });
+await tap(app.locator('#pageBack'), { wait: 1400 });   // from the Reminders page, ‹ goes back to My pocket
 await tap(app.locator('#homeSearch'), { wait: 200 });
 await type(app.locator('#homeSearch'), C.homeSearch, 90); await sleep(1600);
 await app.locator('#homeSearch').fill(''); await sleep(500);
