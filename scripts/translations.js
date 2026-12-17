@@ -80,6 +80,12 @@ export const expensesCount = n => plural('expenses', n);
 // "27 days left in December" (today counts), "Last day of December" on the last day
 export const daysLeftText = (n, month) => n <= 1 ? t('bLastDay', { month }) : plural('daysLeft', n).replace('{month}', month);
 
+// how often a reminder comes again: "Every hour", "Every 2 days" (minutes, see everyParts in list-logic.js)
+export function everyText(min){
+  const u = min % 10080 === 0 ? ['Week', 10080] : min % 1440 === 0 ? ['Day', 1440] : min % 60 === 0 ? ['Hour', 60] : ['Min', 1];
+  return plural('every' + u[0], min / u[1]);
+}
+
 // the word for a unit ("kg", "bottles"): units_{id} when there is more than one, unit_{id} otherwise
 export const unitLabel = (id, q) => t(q !== 1 && has('units_' + id) ? 'units_' + id : 'unit_' + id);
 

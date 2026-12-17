@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=122$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=123$/);
   await close(p);
 });
 
@@ -1952,6 +1952,85 @@ test('DUE-01 an item with a due date shows when it is due, turns red once overdu
   assert.equal(await p.inputValue('#eDue'), local(tomorrow));
   await p.click('#eDueClear'); await p.click('#eSave');
   await p.waitForFunction(() => !document.querySelector('#main .item .due'));
+  await close(p);
+});
+
+test('REMIND-01 to-do lists have a Reminders section, and a reminder without a time offers Set a time', async () => {
+  const p = await person('Huda Saleh');
+  await newList(p, 'Family jobs', 'todo');
+  await addItems(p, ["Mum's birthday", 'remind Ali about football', 'wash the car']);
+  // the guessed section is Reminders, with its own rail button
+  await p.locator('#main .group[data-cat="t_remind"] .gh-nm', { hasText: 'Reminders' }).waitFor();
+  await p.locator('#main .cat-rail .rail-btn', { hasText: 'Reminders' }).waitFor();
+  assert.equal(await p.locator('#main .group[data-cat="t_remind"] .item').count(), 2);
+  // only reminders without a time get the Set a time button
+  assert.equal(await item(p, 'wash the car').locator('.due-add').count(), 0);
+  await item(p, 'birthday').locator('.due-add', { hasText: 'Set a time' }).click();
+  await p.locator('#sheet:not(.hidden) #eDue').waitFor();
+  assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.id), 'eDue');
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+  const z = n => String(n).padStart(2, '0');
+  await p.fill('#eDue', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T09:00`); await p.click('#eSave');
+  await item(p, 'birthday').locator('.due', { hasText: /Tomorrow 09:00/ }).waitFor();
+  assert.equal(await item(p, 'birthday').locator('.due-add').count(), 0);
+  // the section can also be picked by hand in the edit sheet
+  await item(p, 'wash the car').locator('.body').click();
+  await p.locator('#eCats .chip', { hasText: 'Reminders' }).click(); await p.click('#eSave');
+  await p.waitForFunction(() => document.querySelectorAll('#main .group[data-cat="t_remind"] .item').length === 3);
+  await close(p);
+});
+
+test('REMIND-02 a reminder can come again every so often, from a preset or any number of minutes, hours, days or weeks', async () => {
+  const p = await person('Sami Nasser');
+  await newList(p, 'Health', 'todo');
+  await addItems(p, ['remind me to drink water']);
+  await item(p, 'water').locator('.due-add').click();
+  // nothing to repeat until there is a time
+  assert.equal(await p.locator('#eEveryBox:visible').count(), 0);
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+  const z = n => String(n).padStart(2, '0');
+  await p.fill('#eDue', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T09:00`);
+  await p.locator('#eEveryBox:visible').waitFor();
+  assert.equal(await p.inputValue('#eEvery'), '0');
+  await p.selectOption('#eEvery', '120'); await p.click('#eSave');
+  await item(p, 'water').locator('.due', { hasText: /Tomorrow 09:00 · 🔁 Every 2 hours/ }).waitFor();
+  // kept on the server, and shown again in the sheet
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Health');
+  await item(p, 'water').locator('.due', { hasText: /Every 2 hours/ }).waitFor({ timeout: 10000 });
+  await item(p, 'water').locator('.body').click();
+  assert.equal(await p.inputValue('#eEvery'), '120');
+  // Other…: any number of a unit
+  await p.selectOption('#eEvery', 'custom'); await p.locator('#eEveryCustom:visible').waitFor();
+  await p.fill('#eEveryN', '3'); await p.selectOption('#eEveryUnit', 'day'); await p.click('#eSave');
+  await item(p, 'water').locator('.due', { hasText: /Every 3 days/ }).waitFor();
+  await item(p, 'water').locator('.body').click();
+  assert.equal(await p.inputValue('#eEvery'), 'custom'); assert.equal(await p.inputValue('#eEveryN'), '3'); assert.equal(await p.inputValue('#eEveryUnit'), 'day');
+  // only once again
+  await p.selectOption('#eEvery', '0'); await p.click('#eSave');
+  await p.waitForFunction(() => { const r = [...document.querySelectorAll('#main .item')].find(x => /water/i.test(x.innerText)); return r && r.querySelector('.due') && !/Every/.test(r.querySelector('.due').textContent); });
+  await close(p);
+});
+
+test('REMIND-03 repeats can stop at a time: every 15 minutes from 7 pm until 8 pm', async () => {
+  const p = await person('Rana Aziz');
+  await newList(p, 'Evening', 'todo');
+  await addItems(p, ['remind me to take the medicine']);
+  await item(p, 'medicine').locator('.due-add').click();
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  const z = n => String(n).padStart(2, '0');
+  await p.fill('#eDue', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T19:00`);
+  // no end time to pick while it reminds only once
+  assert.equal(await p.locator('#eUntilBox:visible').count(), 0);
+  await p.selectOption('#eEvery', '15');
+  await p.locator('#eUntilBox:visible').waitFor();
+  await p.fill('#eUntil', '20:00'); await p.click('#eSave');
+  await item(p, 'medicine').locator('.due', { hasText: /Tomorrow 19:00 · 🔁 Every 15 minutes until 20:00/ }).waitFor();
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Evening');
+  await item(p, 'medicine').locator('.due', { hasText: /until 20:00/ }).waitFor({ timeout: 10000 });
+  await item(p, 'medicine').locator('.body').click();
+  assert.equal(await p.inputValue('#eUntil'), '20:00');
+  await p.click('#eUntilClear'); await p.click('#eSave');
+  await p.waitForFunction(() => { const r = [...document.querySelectorAll('#main .item')].find(x => /medicine/i.test(x.innerText)); return r && /Every 15 minutes/.test(r.innerText) && !/until/.test(r.innerText); });
   await close(p);
 });
 
