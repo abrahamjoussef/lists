@@ -232,7 +232,7 @@ await tap(app.locator('#newSplitBtn'), { wait: 500 });
 await type(app.locator('#lName'), C.split, 50);
 await app.locator('#lCurrency').fill(C.budgetCurrency); await sleep(400);
 await tap(app.locator('#lSave'), { wait: 800 });
-await app.locator('#addAmount:not(.hidden)').waitFor();
+await app.locator('#addExpenseBtn').waitFor();
 await tap(app.locator('#shareBtn'), { wait: 500 });
 await app.locator('#shareEmail').fill(who.otherEmail);
 await tap(app.locator('#shareSheet .role-opt[data-role="edit"]'), { wait: 300 });
@@ -242,15 +242,17 @@ await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
 await frame().evaluate(() => location.reload());
 await app.locator('body.home .home-row.k-split').first().waitFor({ timeout: 20000 }); await sleep(600);
 await tap(app.locator('.home-row.k-split', { hasText: C.split }).first().locator('.home-open'), { wait: 900 });
-await app.locator('#addAmount:not(.hidden)').waitFor();
+await app.locator('#addExpenseBtn').waitFor();
+// each expense through "+ Add expense": what for, how much, who paid
 for (const [it, by] of C.splitRows){
-  await add.click(); await app.locator('#paidPick .chip').nth(1).waitFor({ timeout: 15000 });
-  await tap((by ? app.locator('#paidPick .chip', { hasText: who.other }) : app.locator('#paidPick .chip')).first(), { wait: 300 });
-  await type(add, it, 45); await add.press('Enter'); await sleep(700);
+  const m = /^(.*\S)\s+(\S+)$/.exec(it);
+  await tap(app.locator('#addExpenseBtn'), { wait: 500 }); await app.locator('#expPaid .chip').nth(1).waitFor({ timeout: 15000 });
+  await type(app.locator('#expName'), m[1], 45); await type(app.locator('#expAmount'), m[2], 60);
+  if (by) await tap(app.locator('#expPaid .chip', { hasText: who.other }).first(), { wait: 300 });
+  await tap(app.locator('#expSave'), { wait: 700 });
 }
-await frame().evaluate(() => document.activeElement && document.activeElement.blur());
 await sleep(600);
-await frame().evaluate(() => { const c = document.querySelector('#budgetPaid'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
+await frame().evaluate(() => { const c = document.querySelector('#splitWho'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
 await hold(said, 400);
 
 // 8c a weight tracker: lose weight toward a goal; the weeks before are filled in, today's weight is typed
