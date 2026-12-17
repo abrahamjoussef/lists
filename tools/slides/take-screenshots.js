@@ -56,9 +56,9 @@ await sara.fill('#addInput', X.typing);
 await shot(sara, 'typing');
 await sara.fill('#addInput', '');
 await sara.evaluate(() => document.activeElement.blur());
-// a due date that repeats every week, then a photo
-await itemRow(sara, C.due).locator('.body').click(); await sara.locator('#eDue').waitFor();
-await sara.fill('#eDue', dueAt()); await sara.selectOption('#eRepeat', 'week');
+// an item that comes back every week (times are for the Reminders page), then a photo
+await itemRow(sara, C.due).locator('.body').click(); await sara.locator('#eRepeat').waitFor();
+await sara.selectOption('#eRepeat', 'week');
 await sara.locator('#eRepeat').scrollIntoViewIfNeeded(); await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'due-edit');
 await sara.click('#eSave'); await sleep(500);

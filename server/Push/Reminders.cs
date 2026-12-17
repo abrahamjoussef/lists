@@ -48,7 +48,8 @@ public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub,
         {
             var parts = key.Split('|');
             double? next = null;
-            if (parts.Length == 3 && await SendAsync(parts[0], parts[1], parts[2], at, now) is var (ok, nx) && ok) { sent++; next = nx; }
+            // v129: only the Reminders page reminds; a time left on a list item from before is dropped
+            if (parts.Length == 3 && parts[1] == "reminders" && await SendAsync(parts[0], parts[1], parts[2], at, now) is var (ok, nx) && ok) { sent++; next = nx; }
             await store.MutateAsync(QueuePath, cur =>
             {
                 // only if it wasn't moved meanwhile; a repeating reminder takes its next time

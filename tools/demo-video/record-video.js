@@ -158,9 +158,7 @@ await hold(said);
 said = await step('due');
 const row = name => app.locator('#main .item:not(.done)').filter({ hasText: name }).first();
 await tap(row(C.due).locator('.body'), { wait: 700 });
-{ const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0); const z = n => String(n).padStart(2, '0');
-  await app.locator('#eDue').scrollIntoViewIfNeeded(); await sleep(300);
-  await app.locator('#eDue').fill(`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T18:00`); await sleep(700); }
+await app.locator('#eRepeat').scrollIntoViewIfNeeded(); await sleep(300);
 await app.locator('#eRepeat').selectOption('week'); await sleep(900);
 await tap(app.locator('#eSave'), { wait: 1600 });
 await hold(said);

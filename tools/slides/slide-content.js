@@ -24,9 +24,9 @@ export const SLIDES = [
 
   { kind: 'solution', shots: ['notebook'],
     en: { kicker: 'The solution', h: 'Live lists and notebooks, shared one by one', p: 'Make a list for anything — shopping, to-dos, packing or an event — or a notebook for what you write. Share each one with the people who need it. Everyone sees each change on their phone right away.',
-      bullets: ['Opens in any phone browser — nothing to install from a store', 'One **+ New** button: a list to tick off, a notebook to write in, a budget, split costs or a weight tracker', 'Every note keeps its history: who changed what, and every earlier version', 'You choose who can view or edit each list and notebook', 'A 🔔 bell — and your phone — tells you what others did and what’s due', 'Due dates, photos, templates and recipes', 'Arabic and English, sixteen colours, light or dark'] },
+      bullets: ['Opens in any phone browser — nothing to install from a store', 'One **+ New** button: a list to tick off, a notebook to write in, a budget, split costs or a weight tracker', 'Every note keeps its history: who changed what, and every earlier version', 'You choose who can view or edit each list and notebook', 'A 🔔 bell — and your phone — tells you what others did and what’s due', 'Reminders, photos, templates and recipes', 'Arabic and English, sixteen colours, light or dark'] },
     ar: { kicker: 'الحل', h: 'قوائم ودفاتر حيّة، تشاركها واحدة واحدة', p: 'أنشئ قائمة لأي شيء — تسوق أو مهام أو تجهيز سفر أو مناسبة — أو دفترًا لما تكتبه. شارك كل واحدة مع من يحتاجها، والجميع يرى كل تغيير على جواله فورًا.',
-      bullets: ['يفتح في متصفح أي جوال — بدون تثبيت من متجر', 'زر **«+ جديد»** واحد: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة للوزن', 'كل ملاحظة تحتفظ بسجلها: من غيّر ماذا، وكل نسخة سابقة', 'تختار من يرى أو يعدّل كل قائمة وكل دفتر', 'جرس 🔔 — وجوالك — يخبرك بما فعله الآخرون وما حان موعده', 'مواعيد وصور وقوالب ووصفات', 'عربي وإنجليزي، ستة عشر لونًا، فاتح أو داكن'] } },
+      bullets: ['يفتح في متصفح أي جوال — بدون تثبيت من متجر', 'زر **«+ جديد»** واحد: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة للوزن', 'كل ملاحظة تحتفظ بسجلها: من غيّر ماذا، وكل نسخة سابقة', 'تختار من يرى أو يعدّل كل قائمة وكل دفتر', 'جرس 🔔 — وجوالك — يخبرك بما فعله الآخرون وما حان موعده', 'تذكيرات وصور وقوالب ووصفات', 'عربي وإنجليزي، ستة عشر لونًا، فاتح أو داكن'] } },
 
   { kind: 'cards', cols: 2,
     en: { kicker: 'What you gain', h: 'Less forgetting, less repeating, nothing lost', cards: [
@@ -45,7 +45,7 @@ export const SLIDES = [
       ['bell', 'Live sync & alerts', 'Changes reach every phone in seconds; the bell shows what others did.'],
       ['list', 'Lists of every kind', 'Shopping, to-do, packing, events; “2 kg rice”, repeats, templates, recipes.'],
       ['book', 'Shared notebooks', 'Notes you write together, with headings, checklists, colours, photos and every version kept.'],
-      ['clock', 'Due dates & reminders', 'A due date on any item; one Reminders page that reminds you again and again, and reminders you can share.'],
+      ['clock', 'Reminders', 'One Reminders page with a calendar that reminds you again and again, and reminders you can share.'],
       ['wallet', 'Budgets & split costs', '% of your limit, a pie chart by category, one category at a time; who paid, for whom, and who owes whom.'],
       ['scale', 'Weight tracker', 'Lose or gain: weigh-ins, a goal, how much is left to go, and a chart.'],
       ['lock', 'Share each one', 'None, View or Edit for each person, on each one you make.'],
@@ -56,7 +56,7 @@ export const SLIDES = [
       ['bell', 'مزامنة فورية وتنبيهات', 'التغييرات تصل كل الجوالات خلال ثوانٍ، والجرس يعرض ما فعله الآخرون.'],
       ['list', 'قوائم لكل شيء', 'تسوق، مهام، سفر، مناسبات؛ «٢ كيلو رز»، أغراض تتكرر، قوالب ووصفات.'],
       ['book', 'دفاتر ملاحظات مشتركة', 'ملاحظات تكتبونها معًا، بعناوين وقوائم مهام وألوان وصور، وكل نسخة محفوظة.'],
-      ['clock', 'مواعيد وتذكيرات', 'موعد لأي غرض، وقائمة تذكيرات تتكرر في الجرس وعلى جوالك.'],
+      ['clock', 'التذكيرات', 'صفحة تذكيرات واحدة بتقويم، تذكّرك مرة بعد مرة في الجرس وعلى جوالك.'],
       ['wallet', 'الميزانيات وتقسيم المصاريف', 'نسبة الصرف من حدّك ورسم دائري للفئات وفئة واحدة عند الحاجة؛ ومن دفع، ولمن، ومن يدين لمن.'],
       ['scale', 'متابعة الوزن', 'إنقاص أو زيادة: أوزانك، وهدف، وكم بقي لك، ورسم بياني.'],
       ['lock', 'شارك كل واحدة', 'لا شيء أو عرض أو تعديل لكل شخص، على كل ما تنشئه.'],
@@ -117,10 +117,10 @@ export const SLIDES = [
       note: 'المربعات في الأعلى تعرض عدد مرات الاستخدام، وعدد هذا الشهر، والغرض الأكثر إضافة.' } },
 
   { kind: 'step', shots: ['due-edit', 'due'],
-    en: { kicker: 'Step 5 · Due dates', h: 'Due dates, reminders and repeats', ol: ['Tap an item and pick a day and time under **Due**, then tap **Save**. The item shows “Tomorrow 18:00”, and turns red once it’s overdue.', 'When it’s due and not ticked yet, a reminder arrives in the bell — and on your phone, with phone notifications on.', 'Under **Repeat**, choose every day, week, 2 weeks or month: once ticked it waits under **Coming back**, then returns by itself.', 'On a shared list, pick a person under **Who gets it**: they see **Me** on it and get a notification.'],
-      note: 'Tap **Clear** under Due to remove the date. A ticked item has nothing left to be due.' },
-    ar: { kicker: 'الخطوة ٥ · المواعيد', h: 'مواعيد وتذكيرات وتكرار', ol: ['اضغط على الغرض واختر يومًا ووقتًا تحت **الموعد**، ثم اضغط **حفظ**. يعرض الغرض «غدًا ١٨:٠٠»، ويصبح أحمر إذا تأخر.', 'وعندما يحين موعده ولم يُؤشَّر عليه، يصل تذكير في الجرس — وعلى جوالك إذا فعّلت إشعارات الهاتف.', 'تحت **التكرار** اختر كل يوم أو أسبوع أو أسبوعين أو شهر: بعد التأشير ينتظر تحت **سيعود** ثم يرجع وحده.', 'في القائمة المشتركة اختر شخصًا تحت **مَن يتولّاه**: يرى **أنا** عليه ويصله إشعار.'],
-      note: 'اضغط **مسح** تحت الموعد لإزالة التاريخ. والغرض المؤشَّر عليه لا موعد له.' } },
+    en: { kicker: 'Step 5 · Repeats', h: 'Items that come back, and who gets them', ol: ['Tap an item to open **Edit item**.', 'Under **Repeat**, choose every day, week, 2 weeks or month: once ticked it waits under **Coming back**, then returns by itself.', 'On a shared list, pick a person under **Who gets it**: they see **Me** on it and get a notification.', 'Tap **Save**.'],
+      note: 'Times and reminders live on your **Reminders** page, not on list items.' },
+    ar: { kicker: 'الخطوة ٥ · التكرار', h: 'أغراض ترجع وحدها، ومن يتولّاها', ol: ['اضغط على الغرض لفتح **تعديل الغرض**.', 'تحت **التكرار** اختر كل يوم أو أسبوع أو أسبوعين أو شهر: بعد التأشير ينتظر تحت **سيعود** ثم يرجع وحده.', 'في القائمة المشتركة اختر شخصًا تحت **مَن يتولّاه**: يرى **أنا** عليه ويصله إشعار.', 'اضغط **حفظ**.'],
+      note: 'الأوقات والتذكيرات في صفحة **التذكيرات**، لا على أغراض القوائم.' } },
 
   { kind: 'step', shots: ['remind', 'remind-edit'],
     en: { kicker: 'Step 6 · Reminders', h: 'Reminders that come again', ol: ['Tap **+ New**, then **Reminder**. Write what to remember, like “Take my medicine”, and pick the day and time — there is nothing to create first: all reminders are on your one **Reminders** page.', 'Under **Remind me again**, choose how often — every 15 minutes, every hour, every day, every week — or **Other…** for any number of minutes, hours, days or weeks. Set **Until** to stop at a time, like **until 8 pm**.', 'Under **Share this reminder with**, pick people: it lands on their Reminders page and their phone reminds them too. A week strip shows a dot on each day with reminders: tap a day for its timeline, or the month name for the whole month. **Missed** ones stay pinned on top.'],
@@ -213,9 +213,9 @@ export const SLIDES = [
       note: 'المالك فقط يستطيع الأرشفة والاستعادة، ومن تشاركها معهم يجدونها تحت «الأرشيف» عندهم.' } },
 
   { kind: 'step', shots: ['share', 'share-access'],
-    en: { kicker: 'Step 21 · Sharing', h: 'Share each one with the right people', ol: ['Tap the 👥 **Sharing** button at the top and type their email under **Share with someone**.', 'Under **What can they open?**, tick the lists, notebooks, budgets and split costs — the one you have open is ticked already.', 'Under **What can they do?**, choose **Can edit** or **View only**, then tap **Share**.', 'Tap a person under **People** to set **None**, **View** or **Edit** for each list and notebook, or to **Email** them.'],
+    en: { kicker: 'Step 21 · Sharing', h: 'Share each one with the right people', ol: ['Tap 👥 **Sharing** at the bottom and type their email under **Share with someone**.', 'Under **What can they open?**, tick the lists, notebooks, budgets and split costs — the one you have open is ticked already.', 'Under **What can they do?**, choose **Can edit** or **View only**, then tap **Share**.', 'Tap a person under **People** to set **None**, **View** or **Edit** for each list and notebook, or to **Email** them.'],
       note: 'Not signed up yet? They get an invite that turns into access when they register with that email. The red **Remove** button, with a person icon, takes away all their access at once.' },
-    ar: { kicker: 'الخطوة ٢١ · المشاركة', h: 'شارك كل قائمة وكل دفتر مع الأشخاص المناسبين', ol: ['اضغط زر 👥 **المشاركة** في الأعلى واكتب بريده تحت **المشاركة مع شخص**.', 'تحت **ماذا يمكنه أن يفتح؟** حدّد القوائم والدفاتر والميزانيات وتقسيم المصاريف — المفتوح أمامك محدد مسبقًا.', 'تحت **ماذا يمكنه أن يفعل؟** اختر **يمكنه التعديل** أو **عرض فقط**، ثم اضغط **مشاركة**.', 'اضغط على الشخص تحت **الأشخاص** لتختار **لا شيء** أو **عرض** أو **تعديل** لكل قائمة ودفتر، أو لمراسلته.'],
+    ar: { kicker: 'الخطوة ٢١ · المشاركة', h: 'شارك كل قائمة وكل دفتر مع الأشخاص المناسبين', ol: ['اضغط 👥 **المشاركة** في الأسفل واكتب بريده تحت **المشاركة مع شخص**.', 'تحت **ماذا يمكنه أن يفتح؟** حدّد القوائم والدفاتر والميزانيات وتقسيم المصاريف — المفتوح أمامك محدد مسبقًا.', 'تحت **ماذا يمكنه أن يفعل؟** اختر **يمكنه التعديل** أو **عرض فقط**، ثم اضغط **مشاركة**.', 'اضغط على الشخص تحت **الأشخاص** لتختار **لا شيء** أو **عرض** أو **تعديل** لكل قائمة ودفتر، أو لمراسلته.'],
       note: 'لم يسجّل بعد؟ تصله دعوة تتحول إلى صلاحية عندما يسجّل بذلك البريد. زر **إزالة** الأحمر، بأيقونة الشخص، يلغي كل صلاحياته دفعة واحدة.' } },
 
   { kind: 'step', shots: ['omar-home', 'omar-viewonly'],
@@ -225,9 +225,9 @@ export const SLIDES = [
       note: 'تعديلاتك على الملاحظة المشتركة تُحفظ في سجلها باسمك.' } },
 
   { kind: 'step', shots: ['bell', 'inbox'],
-    en: { kicker: 'Step 23 · Notifications', h: 'See what others changed', ol: ['When someone else changes something you share, the bell 🔔 at the bottom shows a red number.', 'Tap it to see who shared with you, added or ticked off items, added an amount, or wrote, edited or deleted a note.', 'Tap an entry to open that list, notebook or note.', 'Tap **Mark all as read** or **Clear all** to tidy up.'],
+    en: { kicker: 'Step 23 · Notifications', h: 'See what others changed', ol: ['When someone else changes something you share, the bell 🔔 at the top shows a red number.', 'Tap it to see who shared with you, added or ticked off items, added an amount, or wrote, edited or deleted a note.', 'Tap an entry to open that list, notebook or note.', 'Tap **Mark all as read** or **Clear all** to tidy up.'],
       note: 'Only other people’s changes show here, never your own. Tap your name › **Phone notifications** to get them on your phone too, even with the app closed (on iPhone, from the Home Screen app).' },
-    ar: { kicker: 'الخطوة ٢٣ · الإشعارات', h: 'اعرف ما غيّره الآخرون', ol: ['عندما يغيّر غيرك شيئًا تشاركونه، يظهر رقم أحمر على الجرس 🔔 في الأسفل.', 'اضغط عليه لترى من شاركك، ومن أضاف أو شطب أغراضًا، ومن أضاف مبلغًا، ومن كتب أو عدّل أو حذف ملاحظة.', 'اضغط على أي إشعار لتفتح القائمة أو الدفتر أو الملاحظة.', 'اضغط **تعليم الكل كمقروء** أو **مسح الكل** للترتيب.'],
+    ar: { kicker: 'الخطوة ٢٣ · الإشعارات', h: 'اعرف ما غيّره الآخرون', ol: ['عندما يغيّر غيرك شيئًا تشاركونه، يظهر رقم أحمر على الجرس 🔔 في الأعلى.', 'اضغط عليه لترى من شاركك، ومن أضاف أو شطب أغراضًا، ومن أضاف مبلغًا، ومن كتب أو عدّل أو حذف ملاحظة.', 'اضغط على أي إشعار لتفتح القائمة أو الدفتر أو الملاحظة.', 'اضغط **تعليم الكل كمقروء** أو **مسح الكل** للترتيب.'],
       note: 'تظهر هنا تغييرات الآخرين فقط، لا تغييراتك. اضغط اسمك › **إشعارات الهاتف** لتصلك على جوالك أيضًا حتى والتطبيق مغلق (على آيفون من تطبيق الشاشة الرئيسية).' } },
 
   { kind: 'step', shots: ['search', 'editnotebook'],
