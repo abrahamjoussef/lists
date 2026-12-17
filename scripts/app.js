@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=121";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=121";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=121";
-import { openHelp } from "./help-chat.js?v=121";
-import { makeXlsx } from "./xlsx.js?v=121";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=121";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=121";
-import { startInbox, bellButton, ago } from "./notifications.js?v=121";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=121";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=121";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=122";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=122";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=122";
+import { openHelp } from "./help-chat.js?v=122";
+import { makeXlsx } from "./xlsx.js?v=122";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=122";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=122";
+import { startInbox, bellButton, ago } from "./notifications.js?v=122";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=122";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=122";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=121";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=122";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -202,6 +202,7 @@ function openEdit(id){
   const it = items.get(id); if(!it) return;
   if (isWeight()) return openWeighInEdit(it);
   if (isPayment(it)) return openPay({edit:it});
+  if (isSplit()) return openExpense(it);
   for (const x of ['eName','eNameLabel']) $(x).classList.remove('hidden');
   $('eDayBox').classList.add('hidden'); $('eNoteLabel').textContent=t('note'); $('eNote').placeholder=t('descPh');
   $('eAmountBox').querySelector('label').textContent=t('amount');
@@ -211,8 +212,6 @@ function openEdit(id){
   const bl=isBudget();
   $('eTitle').textContent=t(bl?'editEntryTitle':'editTitle');
   $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', false);
-  editPaid = isSplit() ? (it.paidByUid||null) : null;
-  editFor = isSplit() && Array.isArray(it.forUids) && it.forUids.length ? [...it.forUids] : null;
   $('eCatsBox').querySelector('label').textContent = t(bl?'bCategory':'section');
   $('eAmount').value = bl ? String(it.amount) : '';
   // budgets and split costs: whether this amount counts in the totals
@@ -252,47 +251,11 @@ function renderEditWho(){
   const c=peopleCache.get(owner+'/'+listId), people=(c&&c.people)||[], box=$('eWho');
   // only lists that someone else can edit too
   $('eWhoBox').classList.toggle('hidden', isBudget() || people.length<2);
-  renderEditPaid(people); renderEditFor(people);
   box.innerHTML='';
   const chip=(uid, label)=>{ const b=el('button','chip'+((editWho||null)===uid?' on':''), label); b.type='button'; b.dataset.uid=uid||''; b.onclick=()=>{ editWho=uid; renderEditWho(); }; box.appendChild(b); };
   chip(null, t('whoNobody'));
   for (const x of people) chip(x.uid, x.uid===uid ? t('me') : x.name || '•');
 }
-// split costs: who paid for an entry (shared only); nobody picked = whoever added it
-let editPaid=null;
-function renderEditPaid(people){
-  const box=$('ePaid'), it=items.get(editing);
-  $('ePaidBox').classList.toggle('hidden', !isSplit() || people.length<2);
-  box.innerHTML='';
-  if (!it) return;
-  const chip=(uid, label)=>{ const b=el('button','chip'+((editPaid||null)===uid?' on':''), label); b.type='button'; b.dataset.uid=uid||''; b.onclick=()=>{ editPaid=uid; renderEditPaid(people); }; box.appendChild(b); };
-  chip(null, t('paidByAdder',{name:it.addedBy===me?t('me'):(it.addedBy||t('someone'))}));
-  for (const x of people) if (x.name!==it.addedBy) chip(x.uid, x.uid===uid ? t('me') : x.name || '•');
-}
-// split costs: who shares an expense (null = everyone); in the edit sheet and while adding
-let editFor=null, pickedFor=null;
-function renderEditFor(people){
-  $('eForBox').classList.toggle('hidden', !isSplit() || people.length<2);
-  forChips($('eFor'), people, editFor, v=>{ editFor=v; renderEditFor(people); });
-}
-// one chip per person, all on for "everyone"; a tap leaves that person out (or back in); the last one stays
-function forChips(box, people, cur, set){
-  box.innerHTML='';
-  const on = x => !cur || cur.includes(x.uid);
-  const all=el('button','chip'+(!cur?' on':''), t('splitForAll')); all.type='button'; all.dataset.uid=''; all.setAttribute('aria-pressed',String(!cur)); all.onclick=()=>set(null); box.appendChild(all);
-  for (const x of [...people.filter(p=>p.uid===uid), ...people.filter(p=>p.uid!==uid)]){
-    const b=el('button','chip'+(on(x)?' on':''), x.uid===uid ? t('me') : (x.name||'•')); b.type='button'; b.dataset.uid=x.uid; b.setAttribute('aria-pressed',String(on(x)));
-    b.onclick=()=>{
-      let next = cur ? [...cur] : people.map(p=>p.uid);
-      next = next.includes(x.uid) ? next.filter(u=>u!==x.uid) : [...next, x.uid];
-      if (!next.length) return;
-      set(people.every(p=>next.includes(p.uid)) ? null : next);
-    };
-    box.appendChild(b);
-  }
-}
-// the names of the people an expense is shared by, from their uids
-function forPeople(uids){ const people=((peopleCache.get(owner+'/'+listId)||{}).people||[]); return (uids||[]).map(u=>people.find(p=>p.uid===u)).filter(Boolean); }
 function whoLabel(it){ return it.assignee===uid ? t('me') : String(it.assigneeName||'').split(' ')[0]; }
 function renderEditCats(){
   const box=$('eCats'); box.innerHTML='';
@@ -468,7 +431,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=121'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=122'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -640,14 +603,13 @@ function render(){
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
   const nl = isNotes(), bl = isBudget(), wl = isWeight();
-  $('mPlan').textContent = t(nl ? 'tabNotes' : bl ? 'tabEntries' : wl ? 'wTab' : 'tabList');
+  $('mPlan').textContent = t(nl ? 'tabNotes' : isSplit() ? 'sExpenses' : bl ? 'tabEntries' : wl ? 'wTab' : 'tabList');
   $('mTick').classList.toggle('hidden', nl || bl || wl);
   $('mHist').classList.toggle('hidden', wl);
   $('bar').parentElement.classList.toggle('hidden', nl);
   $('addAmount').classList.toggle('hidden', !bl);
   // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
   $('titleCount').textContent=''; updateSwitchSub();
-  if (!isSplit()){ $('paidPick').classList.add('hidden'); $('forPick').classList.add('hidden'); }
   if (!wl) $('addInput').inputMode='';
   if (bl) return renderBudget();
   if (wl) return renderWeight();
@@ -851,34 +813,7 @@ function renderCatPick(){
 
 // the section chips under the add box show only while adding (box focused, something typed or a section picked)
 function syncAdding(){ const bar=$('addbar'), ins=bar.contains(document.activeElement);
-  bar.classList.toggle('adding', ins || !!$('addInput').value || pickedCat!==null || pickedPaid!==null || pickedFor!==null); }
-// split costs: who paid for the entry being added (me unless another person is picked), shown with the category chips
-function renderPaidPick(){
-  const box=$('paidPick');
-  if (!isSplit() || !canEdit()){ box.classList.add('hidden'); $('forPick').classList.add('hidden'); return; }
-  const c=peopleCache.get(owner+'/'+listId), people=(c&&c.people)||[];
-  if (!c && !localOnly()) loadPeople().then(p=>{ if (isSplit() && p.length>1) renderPaidPick(); });
-  if (people.length<2){ box.classList.add('hidden'); $('forPick').classList.add('hidden'); return; }
-  if (pickedPaid && !people.some(p=>p.uid===pickedPaid)) pickedPaid=null;
-  box.classList.remove('hidden'); box.innerHTML='';
-  box.setAttribute('aria-label', t('paidByLabel'));
-  box.appendChild(el('span','pp-label',t('paidByLabel')));
-  const cur=pickedPaid||uid;
-  for (const x of [...people.filter(p=>p.uid===uid), ...people.filter(p=>p.uid!==uid)]){
-    const b=el('button','chip'+(x.uid===cur?' on':''), x.uid===uid ? t('me') : (x.name||'•')); b.type='button'; b.dataset.uid=x.uid;
-    b.onclick=()=>{ pickedPaid = x.uid===uid ? null : x.uid; renderPaidPick(); syncAdding(); };
-    box.appendChild(b);
-  }
-  renderForPick(people);
-}
-// split costs: who shares the entry being added (everyone unless some are left out), under "Paid by"
-function renderForPick(people){
-  const box=$('forPick');
-  if (pickedFor && !pickedFor.every(u=>people.some(p=>p.uid===u))) pickedFor=null;
-  box.classList.remove('hidden'); box.setAttribute('aria-label', t('splitForLabel'));
-  const wrap=el('span','pp-chips'); forChips(wrap, people, pickedFor, v=>{ pickedFor=v; renderForPick(people); syncAdding(); $('addInput').focus(); });
-  box.innerHTML=''; box.appendChild(el('span','pp-label',t('splitForLabel'))); box.append(...wrap.childNodes);
-}
+  bar.classList.toggle('adding', ins || !!$('addInput').value || pickedCat!==null ); }
 $('addbar').addEventListener('focusin', syncAdding);
 $('addbar').addEventListener('focusout', ()=>setTimeout(syncAdding, 300));
 $('addInput').addEventListener('input', syncAdding);
@@ -978,11 +913,10 @@ $('mHist').onclick=()=>{mode='trips'; render();};
 const isBudget = () => hasList() && !!TYPES[curType()].budget;
 const isSplit = () => hasList() && curType()==='split';
 const ecat = it => entryCat(it, curType());   // an entry's category (guessed from its name when it was never chosen)
-let pickedPaid=null;   // split costs: who paid for the next entry (null = me)
 const numLocale = isAr ? 'ar-u-nu-latn' : 'en';
 const money = (v, l) => fmtAmount(v, numLocale, ((l||curList()||{}).currency)||'');
 let budgetConfirm=false;
-function addEntry(name, amount){
+function addEntry(name, amount, split){
   if (!hasList()) return;
   if (!canEdit()) return viewOnly();
   name=String(name||'').trim().slice(0,120); if (!name) return;
@@ -993,12 +927,12 @@ function addEntry(name, amount){
   const args={id:null, name, amount, cat};
   if (catSet) args.catSet=true;
   // split costs: someone else paid
-  if (isSplit() && pickedPaid && pickedPaid!==uid){
-    const p=((peopleCache.get(owner+'/'+listId)||{}).people||[]).find(x=>x.uid===pickedPaid);
+  if (isSplit() && split && split.paid && split.paid!==uid){
+    const p=peopleNow().find(x=>x.uid===split.paid);
     if (p){ data.paidBy=p.name; data.paidByUid=p.uid; args.paidBy=p.uid; }
   }
   // split costs: shared by only some people
-  if (isSplit() && pickedFor){ const ps=forPeople(pickedFor); if (ps.length){ data.forUids=ps.map(p=>p.uid); data.forNames=ps.map(p=>p.name); args.forUids=data.forUids; } }
+  if (isSplit() && split && split.forUids){ const ps=forPeople(split.forUids); if (ps.length){ data.forUids=ps.map(p=>p.uid); data.forNames=ps.map(p=>p.name); args.forUids=data.forUids; } }
   if (localOnly()){ const id='l'+Date.now(); items.set(id,{id,...data}); render(); return; }
   const ref=db.collection('items').doc();
   items.set(ref.id,{id:ref.id,...data}); render();
@@ -1013,28 +947,23 @@ function submitEntry(){
   if (!name){ ni.focus(); return; }
   if (amount===null){ ai.focus(); if (!ai.dataset.hinted){ ai.dataset.hinted='1'; setStatus(t('needAmount')); } return; }
   addEntry(name, amount);
-  ni.value=''; ai.value=''; pickedCat=null; pickedPaid=null; pickedFor=null; renderCatPick(); renderPaidPick(); ni.focus();
+  ni.value=''; ai.value=''; pickedCat=null; renderCatPick(); ni.focus();
 }
 function saveEntryEdit(){
   const id=editing, it=items.get(id); if(!it) return closeEdit();
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim(), amount=parseAmount($('eAmount').value);
   if (amount===null){ setStatus(t('badAmount'), true); $('eAmount').focus(); return; }
-  const cat=editCat||'other', paid=isSplit() ? (editPaid||null) : (it.paidByUid||null), excluded=!$('eCount').checked;
+  const cat=editCat||'other', paid=(it.paidByUid||null), excluded=!$('eCount').checked;
   closeEdit();
   const exChanged = excluded!==!!it.excluded;
-  const forNow = isSplit() ? (editFor ? forPeople(editFor) : null) : undefined, forBefore=(it.forUids||[]).join(',');
-  const forChanged = forNow!==undefined && (forNow ? forNow.map(p=>p.uid).join(',') : '')!==forBefore;
-  if (name===it.name && note===(it.note||'') && amount===it.amount && cat===it.cat && paid===(it.paidByUid||null) && !exChanged && !forChanged) return;
+  if (name===it.name && note===(it.note||'') && amount===it.amount && cat===it.cat && !exChanged) return;
   const p=((peopleCache.get(owner+'/'+listId)||{}).people||[]).find(x=>x.uid===paid);
   const paidBy = paid ? (p?p.name:'') : '';
   // a category saved from the edit sheet counts as chosen, "Other" too
   const nx={...it,name,note,amount,cat,catSet:true,paidBy,paidByUid:paid}; if (excluded) nx.excluded=true; else delete nx.excluded;
-  if (forChanged){ if (forNow && forNow.length){ nx.forUids=forNow.map(p=>p.uid); nx.forNames=forNow.map(p=>p.name); } else { delete nx.forUids; delete nx.forNames; } }
   items.set(id,nx); render();
   const args={...here(), id, name, note, amount, cat}, data={name,note,amount,cat,catSet:true};
   if (exChanged){ args.excluded=excluded; data.excluded=excluded ? true : removeField(); setStatus(t(excluded?'bLeftOutDone':'bCountedDone',{name})); }
-  if (paid!==(it.paidByUid||null)){ args.paidBy=paid; data.paidBy=paidBy||removeField(); data.paidByUid=paid||removeField(); }
-  if (forChanged){ args.forUids=nx.forUids||null; data.forUids=nx.forUids||removeField(); data.forNames=nx.forNames||removeField(); }
   if (!localOnly()) change('entry.update', args, [{path:P('items/'+id), op:'update', data}]);
 }
 // a payment and who shares an expense go to History with the entry
@@ -1089,7 +1018,7 @@ function renderBudget(){
   const waiting = !itemsSeen && !every.length;
   if (mode==='tick') mode='plan';
   $('summary').textContent = waiting ? t('loading')
-    : sp_ ? t('sSummary',{n:entriesCount(every.length), total:money(S.total)})
+    : sp_ ? t('sSummary',{n:expensesCount(every.filter(e=>!isPayment(e)).length), total:money(S.total)})
     : S.limit===null ? t('bSummary',{n:entriesCount(every.length), total:money(S.total)})
     : S.over ? t('bSummaryOver',{over:money(-S.left), limit:money(S.limit)})
     : t('bSummaryLeft',{left:money(S.left), limit:money(S.limit)});
@@ -1100,9 +1029,9 @@ function renderBudget(){
   $('addInput').placeholder=t('addEntryPh'); $('addAmount').placeholder=t('addAmountPh');
   // the category chips (and for split costs who paid) show under the add box while adding, like a list's sections
   if ($('catPick').dataset.type!==curType()) renderCatPick();
-  renderPaidPick();
-  $('addbar').classList.toggle('hidden', mode==='trips' || ro);
-  document.body.style.paddingBottom = (mode==='trips' || ro) ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
+  // split costs add through "+ Add expense" (a form), not the add bar
+  $('addbar').classList.toggle('hidden', mode==='trips' || ro || sp_);
+  document.body.style.paddingBottom = (mode==='trips' || ro) ? 'calc(env(safe-area-inset-bottom) + 24px)' : sp_ ? 'calc(env(safe-area-inset-bottom) + 96px)' : '';
   const main=$('main'); main.innerHTML=''; main.className='budget';
   if (ro) roNote(main);
   if (waiting && !itemQuery){ main.appendChild(loadingBlock(t('loadingList'))); return; }
@@ -1222,7 +1151,7 @@ function submitWeighIn(){
 function openWeighInEdit(it){
   editing=it.id;
   $('eTitle').textContent=t('wEditTitle');
-  for (const x of ['eName','eNameLabel','eCatsBox','eQtyBox','eRepeatBox','eDueBox','ePhotoBox','eWhoBox','ePaidBox','eCountBox']) $(x).classList.add('hidden');
+  for (const x of ['eName','eNameLabel','eCatsBox','eQtyBox','eRepeatBox','eDueBox','ePhotoBox','eWhoBox','eCountBox']) $(x).classList.add('hidden');
   $('eAmountBox').classList.remove('hidden'); $('eAmountBox').querySelector('label').textContent=t('wWeightLabel',{unit:wUnitText()});
   $('eAmount').value=String(it.weight);
   $('eDayBox').classList.remove('hidden'); $('eDay').value=it.day||dayKey(it.createdAt||Date.now()); $('eDay').max=dayKey(Date.now());
@@ -1253,7 +1182,7 @@ function renderWeight(){
   $('addInput').placeholder=t('wAddPh',{unit:wUnitText()}); $('addInput').inputMode='decimal';
   // only a number: digits (Arabic ones too) and one decimal point
   $('addInput').oninput=()=>{ if (!isWeight()) return; const i=$('addInput'), v=i.value.replace(/[^0-9٠-٩.,٫]/g,''); if (v!==i.value) i.value=v; };
-  $('addAmount').classList.add('hidden'); $('catPick').classList.add('hidden'); $('catPick').dataset.type=''; $('paidPick').classList.add('hidden'); $('forPick').classList.add('hidden');
+  $('addAmount').classList.add('hidden'); $('catPick').classList.add('hidden'); $('catPick').dataset.type='';
   $('addbar').classList.toggle('hidden', ro);
   document.body.style.paddingBottom = ro ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
   const main=$('main'); main.innerHTML=''; main.className='budget weight';
@@ -1349,27 +1278,38 @@ function weighInRow(w, prev, W, ro, many){
   row.append(body, amt);
   return row;
 }
+// ---- split costs: "You get back 100 SAR", who owes what (with Settle), and the expenses ----
+// The people sharing it (owner and editors) come from list.people. Each expense has who paid (paidBy, else who
+// added it) and who shares it (forNames, else everyone); payments between people even out balances (see payText).
+const peopleNow = () => ((peopleCache.get(owner+'/'+listId)||{}).people||[]);
+function forPeople(uids){ const people=peopleNow(); return (uids||[]).map(u=>people.find(p=>p.uid===u)).filter(Boolean); }
+const first = name => String(name||'').trim().split(/\s+/)[0] || '•';
+const youOr = name => name===me ? t('sYou') : first(name);
+// "You, Amr and Sara"
+const andNames = a => a.length<2 ? (a[0]||'') : a.slice(0,-1).join(t('sComma'))+t('sAnd')+a[a.length-1];
 function renderSplit(main, every, shown, S){
   const ro=!canEdit();
-  const c=peopleCache.get(owner+'/'+listId), n=c ? c.people.length : 0;
-  const card=el('section','budget-card split-card'); card.setAttribute('aria-label', $('summary').textContent);
-  const top=el('div','bc-top');
-  const sp=el('div','bc-spent'); sp.append(el('span',null,t('sTotal')), el('b',null,money(S.total))); sp.lastChild.dir='ltr'; top.appendChild(sp);
-  if (n>1){
-    // shared by only some people: each share differs, so show mine
-    const P=splitBudget(every, c.people), mine=P.rows.find(r=>r.name===me);
-    const ea=el('div','bc-left'); ea.id='splitShare';
-    if (P.custom && mine) ea.append(el('span',null,t('sYourShare')), el('b',null,money(mine.share)));
-    else ea.append(el('span',null,t('sEach',{n})), el('b',null,money(Math.round(S.total/n*100)/100)));
-    ea.lastChild.dir='ltr'; top.appendChild(ea);
-  }
-  card.appendChild(top); leftOutLine(card, every, ro); main.appendChild(card);
+  const c=peopleCache.get(owner+'/'+listId);
+  if (!c && !localOnly()) loadPeople().then(()=>{ if (isSplit()) render(); });
+  const people=c ? c.people : [], n=people.length;
+  const P=splitBudget(every, people), mine=P.rows.find(r=>r.name===me);
+  // the answer to "do I owe or am I owed?"
+  const hero=el('section','split-hero'); hero.id='splitHero'; hero.setAttribute('aria-live','polite');
+  const bal=mine ? mine.balance : 0, big=el('div','sh-big');
+  if (n<2){ big.textContent=t('sHeroTotal',{total:money(P.total)}); hero.classList.add('even'); }
+  else if (bal>0.004){ big.textContent=t('sYouGetBack',{amount:money(bal)}); hero.classList.add('get'); }
+  else if (bal<-0.004){ big.textContent=t('sYouOwe',{amount:money(-bal)}); hero.classList.add('owe'); }
+  else { big.textContent=t('sAllSquare'); hero.classList.add('even'); }
+  hero.appendChild(big);
+  if (n>1) hero.appendChild(el('div','sh-sub',t('sHeroSub',{total:money(P.total), share:money(mine?mine.share:0)})));
+  leftOutLine(hero, every.filter(e=>!isPayment(e)), ro);
+  // nothing added yet: no totals to show
+  if (every.length) main.appendChild(hero);
   if (itemQuery){
     main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
     const oh=otherHitsEl(); if(oh) main.appendChild(oh);
     if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>🔍</b>'; e.appendChild(document.createTextNode(t('noMatches'))); main.appendChild(e); return; }
   }
-  if (!ro && !itemQuery) addAgainChips(main, every);
   // nobody to split with yet: say how to add them
   if (c && n<2 && !itemQuery){
     const h=el('div','bx-card split-hint'); h.id='splitHint';
@@ -1377,23 +1317,145 @@ function renderSplit(main, every, shown, S){
     if (owner===uid){ const b=el('button','btn btn-primary',t('sAloneShare')); b.type='button'; b.id='splitShareBtn'; b.onclick=openSharing; h.appendChild(b); }
     main.appendChild(h);
   }
-  if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>🤝</b>'; e.appendChild(document.createTextNode(t(ro?'emptySplitRo':'emptySplit'))); main.appendChild(e); return; }
-  if (!itemQuery){ const pc=budgetPaidCard(every); if (pc) main.appendChild(pc); const cc=budgetCatsCard(every); if (cc) main.appendChild(cc); }
-  entriesGroup(main, every, shown, '🤝');
-  if (!itemQuery){ const xb=el('button','clear export-btn','⬇️ '+t('exportExcel')); xb.type='button'; xb.id='exportBtn'; xb.onclick=exportBudget; main.appendChild(xb); }
-  if (ro || itemQuery) return;
-  // "Settle up": once everyone has paid back, these go to History and it starts again from 0
-  if (budgetConfirm){
-    const cf=el('div','confirm budget-confirm'); cf.appendChild(el('div',null,t('sSettleConfirm',{n:entriesCount(every.length), total:money(S.total)})));
-    const r=el('div','row2');
-    const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ budgetConfirm=false; render(); };
-    const yes=el('button','btn btn-primary',t('sSettleYes')); yes.type='button'; yes.id='newMonthYes'; yes.onclick=startNewMonth;
-    r.append(no,yes); cf.appendChild(r); main.appendChild(cf);
+  if (n>1 && every.length && !itemQuery) main.appendChild(splitWhoCard(P, people, ro));
+  if (!shown.length){
+    const e=el('div','empty'); e.innerHTML='<b>🤝</b>'; e.appendChild(document.createTextNode(t(ro?'emptySplitRo':'emptySplit'))); main.appendChild(e);
   } else {
-    const b=el('button','clear new-month','✅ '+t('sSettle')); b.type='button'; b.id='newMonthBtn'; b.onclick=()=>{ budgetConfirm=true; render(); const y=$('newMonthYes'); if(y) y.focus(); };
-    main.appendChild(b);
+    const g=el('section','bx-card split-exps'); g.id='splitExpenses';
+    const gh=el('div','se-head'); gh.append(el('b',null,t('sExpenses'))); const tot=el('span',null,money(P.total)); tot.dir='ltr'; gh.appendChild(tot); g.appendChild(gh);
+    const all=P.rows.length || 1;
+    for (const it of sortEntries(shown)) g.appendChild(splitRow(it, all, ro));
+    main.appendChild(g);
+  }
+  if (!itemQuery && every.length){
+    const foot=el('div','split-foot');
+    const xb=el('button','link-btn','⬇️ '+t('exportExcel')); xb.type='button'; xb.id='exportBtn'; xb.onclick=exportBudget; foot.appendChild(xb);
+    if (!ro && !budgetConfirm){ const b=el('button','link-btn',t('sNewSplitLink')); b.type='button'; b.id='newMonthBtn'; b.onclick=()=>{ budgetConfirm=true; render(); const y=$('newMonthYes'); if(y) y.focus(); }; foot.appendChild(b); }
+    main.appendChild(foot);
+    // a new split: these move to History and everyone starts from 0
+    if (!ro && budgetConfirm){
+      const cf=el('div','confirm budget-confirm'); cf.appendChild(el('div',null,t('sNewSplitConfirm',{n:every.length})));
+      const r=el('div','row2');
+      const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ budgetConfirm=false; render(); };
+      const yes=el('button','btn btn-primary',t('sNewSplitYes')); yes.type='button'; yes.id='newMonthYes'; yes.onclick=startNewMonth;
+      r.append(no,yes); cf.appendChild(r); main.appendChild(cf);
+    }
+  }
+  if (!ro && mode!=='trips'){ const f=el('button','split-fab','+ '+t('sAddExpense')); f.type='button'; f.id='addExpenseBtn'; f.onclick=()=>openExpense(null); main.appendChild(f); }
+}
+// "Who owes what": every payment still needed, from my side where I'm in it, with Settle; the rest are square
+function splitWhoCard(P, people, ro){
+  const sec=el('section','bx-card split-who'); sec.id='splitWho';
+  sec.appendChild(el('h4',null,t('sWhoOwes')));
+  const uidOf=name=>(people.find(p=>p.name===name)||{}).uid, inMove=new Set();
+  const row=(who, line, cls, act)=>{
+    const r=el('div','sw-row'); const av=el('span','sw-av',String(who).trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()); av.style.background=avatarColor(who);
+    const tx=el('div','sw-tx'); tx.append(el('b',null,who), el('span','sw-line '+cls,line));
+    r.append(av, tx); if (act) r.appendChild(act); sec.appendChild(r);
+  };
+  for (const m of P.moves){
+    inMove.add(m.from); inMove.add(m.to);
+    const amount=money(m.amount), f=uidOf(m.from), to=uidOf(m.to);
+    const b = !ro && f && to ? (()=>{ const x=el('button','sw-settle',t('sSettleBtn')); x.type='button'; x.onclick=()=>openPay({from:f, to, amount:m.amount, settle:true}); return x; })() : null;
+    if (m.to===me) row(m.from, t('sOwesYou',{amount}), 'owe', b);
+    else if (m.from===me) row(m.to, t('sYouOweThem',{amount}), 'owe', b);
+    else row(m.from, t('sOwesOther',{to:first(m.to), amount}), 'owe', b);
+  }
+  for (const r of P.rows) if (r.name!==me && !inMove.has(r.name)) row(r.name, '✓ '+t('sSquare'), 'even', null);
+  if (!P.moves.length) sec.appendChild(el('p','sw-done','✓ '+t('sEveryoneSquare')));
+  if (!ro){ const b=el('button','link-btn sw-other','💸 '+t('payRecord')); b.type='button'; b.id='payBtn'; b.onclick=()=>openPay({}); sec.appendChild(b); }
+  return sec;
+}
+// one expense: "Dinner · You paid · You and Sara · your share 60", or a payment "Sara paid you back"
+function splitRow(it, all, ro){
+  const pay=isPayment(it), row=el('div','sx-row'+(pay?' sx-pay':'')+(it.excluded?' excluded':''));
+  const ic=el('span','sx-ic', pay ? '💸' : catOf(ecat(it)).e);
+  const body=el('div','sx-body');
+  if (pay){ body.appendChild(el('b',null,payText(it))); if (it.note) body.appendChild(el('span','sx-desc',it.note)); }
+  else {
+    body.appendChild(el('b',null,it.name));
+    const payer=it.paidBy||it.addedBy||'', fn=Array.isArray(it.forNames)&&it.forNames.length ? it.forNames : null;
+    const parts=[payer===me || (it.paidByUid && it.paidByUid===uid) ? t('sYouPaid') : t('sNamePaid',{name:first(payer)})];
+    parts.push(fn ? andNames(fn.map(youOr)) : t('sSplitWays',{n:all}));
+    const mineIn = fn ? fn.includes(me) : true;
+    if (mineIn && !it.excluded) parts.push(t('sYourPart',{amount:money(Math.round((+it.amount||0)/(fn?fn.length:all)*100)/100)}));
+    if (it.excluded) parts.push(t('bLeftOutTag'));
+    body.appendChild(el('span','sx-desc',parts.join(' · ')));
+    if (it.note) body.appendChild(el('span','sx-desc sx-note',it.note));
+  }
+  const amt=el('b','sx-amt',money(Math.abs(+it.amount||0))); amt.dir='ltr';
+  row.append(ic, body, amt);
+  if (!ro){ row.tabIndex=0; row.setAttribute('role','button'); row.onclick=()=>openEdit(it.id); row.onkeydown=e=>{ if(e.key==='Enter') openEdit(it.id); }; }
+  return row;
+}
+// ---- the "Add expense" form: what for, how much, who paid, split between (with each person's part) ----
+let expDraft=null;   // {id (when changing one), paid: uid, for: [uid] (everyone when all are in)}
+function openExpense(it){
+  if (!canEdit()) return viewOnly();
+  const people=peopleNow();
+  const paid = it ? (it.paidByUid || (people.find(p=>p.name===(it.paidBy||it.addedBy))||{}).uid || uid) : uid;
+  const fu = it && Array.isArray(it.forUids) && it.forUids.length ? [...it.forUids] : null;
+  expDraft={id:it?it.id:null, paid, for:fu};
+  $('expTitle').textContent=t(it?'sEditExpense':'sAddExpense'); $('expSave').textContent=t(it?'save':'sAddExpense');
+  $('expName').value=it?it.name:''; $('expAmount').value=it?String(it.amount):'';
+  $('expCur').textContent=((curList()||{}).currency||'').trim();
+  $('expDel').classList.toggle('hidden', !it);
+  renderExpense(); $('expSheet').classList.remove('hidden');
+  if (!localOnly()) loadPeople().then(()=>{ if (expDraft) renderExpense(); });
+  if (!it) setTimeout(()=>$('expName').focus(), 50);
+}
+function renderExpense(){
+  if (!expDraft) return;
+  const people=peopleNow(), order=[...people.filter(p=>p.uid===uid), ...people.filter(p=>p.uid!==uid)];
+  $('expPeople').classList.toggle('hidden', people.length<2);
+  const paid=$('expPaid'); paid.innerHTML='';
+  for (const x of order){
+    const on=expDraft.paid===x.uid, b=el('button','chip'+(on?' on':''), x.uid===uid ? t('sYou') : x.name||'•'); b.type='button'; b.dataset.uid=x.uid; b.setAttribute('aria-pressed',String(on));
+    b.onclick=()=>{ expDraft.paid=x.uid; renderExpense(); }; paid.appendChild(b);
+  }
+  const box=$('expFor'); box.innerHTML='';
+  const ins=expDraft.for ? order.filter(x=>expDraft.for.includes(x.uid)) : order, a=parseAmount($('expAmount').value);
+  const part = a!==null && ins.length ? money(Math.round(a/ins.length*100)/100) : '';
+  for (const x of order){
+    const on=ins.includes(x);
+    const b=el('button','ef-row'+(on?' on':'')); b.type='button'; b.dataset.uid=x.uid; b.setAttribute('role','checkbox'); b.setAttribute('aria-checked',String(on));
+    const part_=el('span','ef-part', on ? part : '—'); part_.dir='ltr';
+    b.append(el('span','ef-box', on?'✓':''), el('span','ef-name', x.uid===uid ? t('sYou') : x.name||'•'), part_);
+    b.onclick=()=>{
+      let next=ins.map(p=>p.uid); next = on ? next.filter(u=>u!==x.uid) : [...next, x.uid];
+      if (!next.length) return setStatus(t('sNeedOne'), true);
+      expDraft.for = order.every(p=>next.includes(p.uid)) ? null : next; renderExpense();
+    };
+    box.appendChild(b);
   }
 }
+$('expAmount').addEventListener('input', renderExpense);
+function closeExpense(){ expDraft=null; $('expSheet').classList.add('hidden'); }
+function saveExpense(){
+  if (!expDraft) return closeExpense();
+  const name=$('expName').value.trim().slice(0,120), amount=parseAmount($('expAmount').value);
+  if (!name){ $('expName').focus(); return setStatus(t('sNeedName'), true); }
+  if (amount===null){ $('expAmount').focus(); return setStatus(t('badAmount'), true); }
+  const d=expDraft; closeExpense();
+  const forUids = d.for ? forPeople(d.for).map(p=>p.uid) : null;
+  if (!d.id) return addEntry(name, amount, {paid:d.paid, forUids});
+  const it=items.get(d.id); if (!it) return;
+  const p=peopleNow().find(x=>x.uid===d.paid), paidUid = d.paid===uid && (it.addedBy===me) && !it.paidByUid ? null : d.paid;
+  const fs = forUids ? forPeople(forUids) : null;
+  const args={...here(), id:d.id, name, amount}, data={name, amount};
+  const nx={...it, name, amount};
+  if ((paidUid||null)!==(it.paidByUid||null)){ args.paidBy=paidUid; data.paidBy=paidUid&&p?p.name:removeField(); data.paidByUid=paidUid||removeField(); nx.paidBy=paidUid&&p?p.name:''; nx.paidByUid=paidUid; }
+  if ((fs?fs.map(x=>x.uid).join(','):'')!==(it.forUids||[]).join(',')){
+    args.forUids=fs?fs.map(x=>x.uid):null; data.forUids=fs?fs.map(x=>x.uid):removeField(); data.forNames=fs?fs.map(x=>x.name):removeField();
+    if (fs){ nx.forUids=fs.map(x=>x.uid); nx.forNames=fs.map(x=>x.name); } else { delete nx.forUids; delete nx.forNames; }
+  }
+  items.set(d.id, nx); render();
+  if (!localOnly()) change('entry.update', args, [{path:P('items/'+d.id), op:'update', data}]);
+}
+$('expCancel').onclick=closeExpense;
+$('expSave').onclick=saveExpense;
+$('expSheet').onclick=e=>{ if(e.target.id==='expSheet') closeExpense(); };
+$('expDel').onclick=()=>{ const id=expDraft&&expDraft.id; closeExpense(); if (id) removeItem(id); };
 // ---- budgets and split costs: show only one category, and amounts left out of the totals ----
 // The category filter is each person's own view (nothing is saved) and goes back to All when another list opens.
 let catFilterAt='', catFilterId=null;
@@ -1511,40 +1573,6 @@ function budgetCatsCard(entries){
   sec.appendChild(el('p','cl-hint',t('bFilterHint')));
   return sec;
 }
-// split costs: what each person paid, an equal share, and who should pay whom to even it out
-function budgetPaidCard(entries){
-  const c=peopleCache.get(owner+'/'+listId);
-  if (!c){ if (!localOnly()) loadPeople().then(people=>{ if (isSplit()) render(); }); return null; }
-  if (c.people.length<2) return null;
-  const S=splitBudget(entries, c.people);
-  const sec=el('section','bx-card paid-card'); sec.id='budgetPaid';
-  sec.appendChild(el('h4',null,t('bWhoPaid')));
-  sec.appendChild(el('p','sub',S.custom ? t('bShareCustom') : t('bShareEach',{share:money(S.share), n:c.people.length})));
-  for (const r of S.rows){
-    const row=el('div','pp-row'+(r.balance>0?' plus':r.balance<0?' minus':''));
-    const nm=el('span','pp-nm',r.name===me ? t('me') : r.name);
-    // under the name: the share (when it differs per person) and money paid back between people
-    const sub=[S.custom ? t('ppShare',{amount:money(r.share)}) : '', r.sent ? t('ppSent',{amount:money(r.sent)}) : '', r.got ? t('ppGot',{amount:money(r.got)}) : ''].filter(Boolean);
-    if (sub.length) nm.appendChild(el('small','pp-sub',sub.join(' · ')));
-    const a=el('b',null,money(r.paid)); a.dir='ltr';
-    const bal=el('span','pp-bal', r.balance===0 ? t('bEven') : (r.balance>0?'+':'−')+money(Math.abs(r.balance))); bal.dir='ltr';
-    row.append(nm, a, bal); sec.appendChild(row);
-  }
-  const ro=!canEdit(), uidOf=name=>(c.people.find(p=>p.name===name)||{}).uid;
-  if (S.moves.length){
-    const mv=el('div','pp-moves'); mv.appendChild(el('b',null,t('bSettle')));
-    for (const m of S.moves){
-      const l=el('div','pp-move'); l.appendChild(el('span',null, m.to===me ? t('bPaysYou',{from:m.from, amount:money(m.amount)}) : m.from===me ? t('bYouPay',{to:m.to, amount:money(m.amount)}) : t('bPays',{from:m.from, to:m.to, amount:money(m.amount)})));
-      // one tap records that this payment was made
-      const f=uidOf(m.from), to=uidOf(m.to);
-      if (!ro && f && to){ const b=el('button','pp-pay',t('payMark')); b.type='button'; b.onclick=()=>openPay({from:f, to, amount:m.amount}); l.appendChild(b); }
-      mv.appendChild(l);
-    }
-    sec.appendChild(mv);
-  }
-  if (!ro){ const b=el('button','clear pay-btn','💸 '+t('payRecord')); b.type='button'; b.id='payBtn'; b.onclick=()=>openPay({}); sec.appendChild(b); }
-  return sec;
-}
 // ---- split costs: a payment from one person to another ("Amr paid Sara 50") ----
 // It evens out balances and is not counted as spending. Opened from "Record a payment", from "Mark as paid"
 // beside a suggested payment (filled in), or by tapping a payment in the list (to change or delete it).
@@ -1561,6 +1589,15 @@ function openPay(o){
   payDraft = it ? {id:it.id, from:it.paidByUid||((forPeopleByName(it.paidBy||it.addedBy))||{}).uid||uid, to:it.paidToUid||((forPeopleByName(it.paidTo))||{}).uid||null}
            : {id:null, from:o.from||uid, to:o.to||null};
   $('payTitle').textContent=t(it?'payEditTitle':'payTitle');
+  // Settle (from "Who owes what"): already filled in, so only the amount shows, with who pays whom in words
+  const quick=!!o.settle, box=$('paySheet').querySelector('.box'); box.classList.toggle('quick', quick);
+  $('payIntroP').textContent=t('payIntro'); $('paySave').textContent=t('paySave');
+  if (quick){
+    const fn=(peopleNow().find(p=>p.uid===o.from)||{}).name||'', tn=(peopleNow().find(p=>p.uid===o.to)||{}).name||'', amount=money(o.amount||0);
+    $('payTitle').textContent = o.from===uid ? t('sSettleTitle',{name:first(tn)}) : o.to===uid ? t('sSettleTitle',{name:first(fn)}) : t('sSettleTitleOthers',{from:first(fn), to:first(tn)});
+    $('payIntroP').textContent = o.from===uid ? t('sSettleYouOwe',{name:tn, amount}) : o.to===uid ? t('sSettleOwesYou',{name:fn, amount}) : t('sSettleOthers',{from:fn, to:tn, amount});
+    $('paySave').textContent=t('sRecordPayment');
+  }
   $('payAmount').value = it ? String(it.amount) : o.amount ? String(o.amount) : '';
   $('payNote').value = it ? (it.note||'') : '';
   $('payDel').classList.toggle('hidden', !it);
@@ -2354,7 +2391,8 @@ function homeStatus(l, docs){
   }
   if (l.type==='split'){
     const S=budgetSummary(docs, null);
-    return {text: docs.length ? t('sSummary',{n:entriesCount(docs.length), total:money(S.total,l)}) : t('homeEmptySplit'), ratio:null};
+    const ex=docs.filter(d=>!isPayment(d)).length;
+    return {text: ex ? t('sSummary',{n:expensesCount(ex), total:money(S.total,l)}) : t('homeEmptySplit'), ratio:null};
   }
   if (l.type==='budget'){
     const S=budgetSummary(docs, l.limit), m=v=>money(v,l);
@@ -3076,7 +3114,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=121'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=122'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
