@@ -74,14 +74,24 @@ public static partial class Actions
     }
 
     // ---- phone notifications (Push/WebPush.cs) for some inbox events ----
-    static readonly HashSet<string> PushKinds = ["added", "assigned", "due", "shared", "noteCreated"];
+    static readonly HashSet<string> PushKinds = ["added", "assigned", "due", "shared", "noteCreated", "reminderShared"];
     public static void PushEvent(string uid, JsonObject e)
     {
         var push = WebPush.Instance;
         if (push is null || !PushKinds.Contains((string?)e["kind"] ?? "")) return;
         _ = Task.Run(() => push.SendAsync(uid, lang => new WebPush.Message(
             TextStore.Shared.Text("app", "docTitle", lang == "ar"), PushText(e, lang == "ar"),
-            $"{e["owner"]}/{e["list"]}/{e["kind"]}", $"./?open={e["owner"]}:{e["list"]}")));
+            PushTag(e), $"./?open={e["owner"]}:{e["list"]}")));
+    }
+    /// <summary>A phone shows one notification per tag, a newer one taking the older one's place. Each reminder
+    /// (and each time it repeats) gets its own tag: some phones (iPhone) replace a same-tag notification silently,
+    /// so a reminder that repeats every 15 minutes would only be seen the first time.</summary>
+    public static string PushTag(JsonObject e)
+    {
+        var tag = $"{e["owner"]}/{e["list"]}/{e["kind"]}";
+        if ((string?)e["kind"] is "due" or "reminderShared")
+            tag += "/" + string.Join(",", (e["ids"] as JsonArray ?? []).Select(x => (string?)x)) + "/" + ((double?)e["due"] ?? 0).ToString("0");
+        return tag;
     }
     /// <summary>The event as one sentence in the person's language, the same words as the bell (scripts/notifications.js).</summary>
     public static string PushText(JsonObject e, bool ar)
@@ -89,7 +99,7 @@ public static partial class Actions
         string T(string k) => TextStore.Shared.Text("app", k, ar);
         string K = e["reminders"] is JsonValue rm && rm.TryGetValue<bool>(out var rv) && rv ? "Reminders" : e["weight"] is JsonValue wt && wt.TryGetValue<bool>(out var wv) && wv ? "Weight" : e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
         var kind = (string?)e["kind"] ?? "";
-        var key = kind switch { "added" => "nAdded", "ticked" => "nTicked", "assigned" => "nAssigned", "due" => K == "Reminders" ? "nDueReminders" : "nDue", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
+        var key = kind switch { "added" => "nAdded", "ticked" => "nTicked", "assigned" => "nAssigned", "due" => (string?)e["list"] == RemindersId ? "nDueReminder" : K == "Reminders" ? "nDueReminders" : "nDue", "reminderShared" => "nReminderShared", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
         if (key == "") return "";
         var names = (e["names"] as JsonArray ?? []).Select(x => (string?)x).Where(x => !string.IsNullOrEmpty(x)).Take(3).ToList();
         int total = Math.Max((int?)e["n"] ?? 0, names.Count);

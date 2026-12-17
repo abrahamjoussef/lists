@@ -27,7 +27,7 @@ export const CONTENT = {
     // [weight, days ago] for the weeks before; then today's, typed in
     weighIns: [[91.6, 40], [91.0, 36], [90.8, 32], [91.1, 28], [90.2, 24], [89.6, 20], [89.1, 16], [88.7, 12], [88.0, 8], [87.6, 4]],
     weighToday: '87.1',
-    reminders: 'My reminders', reminder: 'Take my medicine',
+    reminder: 'Take my medicine',
   },
   ar: {
     list: 'المقاضي',
@@ -46,7 +46,7 @@ export const CONTENT = {
     weight: 'وزني', weightStart: '٩٢', weightGoal: '٨٠', weightDesc: 'المشي كل يوم والأكل الصحي',
     weighIns: [[91.6, 40], [91.0, 36], [90.8, 32], [91.1, 28], [90.2, 24], [89.6, 20], [89.1, 16], [88.7, 12], [88.0, 8], [87.6, 4]],
     weighToday: '٨٧٫١',
-    reminders: 'تذكيراتي', reminder: 'أخذ الدواء',
+    reminder: 'أخذ الدواء',
   },
 };
 
@@ -92,8 +92,8 @@ export const STEPS = [
     en: ['Follow your weight', 'Choose lose or gain, set a goal, and type just the number whenever you weigh yourself. See how far you’ve come and how much is left.', 'Watching your weight? Write down each weigh-in, and see how far you’ve come, and how much is left to your goal.'],
     ar: ['تابع وزنك', 'اختر إنقاص الوزن أو زيادته، وحدّد هدفًا، واكتب الرقم فقط كلما وزنت نفسك. شاهد كم تقدّمت وكم بقي.', 'تتابع وزنك؟ سجّل وزنك كل مرة، وشوف كم تقدّمت، وكم باقي لهدفك.'] },
   { id: 'reminders',
-    en: ['Reminders, again and again', 'Make a Reminders list, write what to remember and pick when — like every 15 minutes from 7 pm until 8 pm. Your phone reminds you until it’s done.', 'Never forget the medicine. Write it in your reminders, pick a time, and how often. Every fifteen minutes, until eight. Your phone does the rest.'],
-    ar: ['تذكيرات تتكرر', 'أنشئ قائمة تذكيرات، واكتب ما تريد تذكّره واختر متى — مثل كل ١٥ دقيقة من ٧ حتى ٨ مساءً. ويذكّرك جوالك حتى تنجزه.', 'لا تنسَ الدواء. اكتبه في تذكيراتك، واختر الوقت، وكل كم. كل ربع ساعة، لين الثمانية. وجوالك يتكفّل بالباقي.'] },
+    en: ['Reminders, again and again', 'Tap + New, then Reminder: write what to remember and pick when — like every 15 minutes from 7 pm until 8 pm. All your reminders live on one page, and your phone reminds you until it’s done.', 'Never forget the medicine. New, Reminder. Write it, pick a time, and how often. Every fifteen minutes, until eight. Your phone does the rest.'],
+    ar: ['تذكيرات تتكرر', 'اضغط + جديد ثم تذكير: اكتب ما تريد تذكّره واختر متى — مثل كل ١٥ دقيقة من ٧ حتى ٨ مساءً. كل تذكيراتك في صفحة واحدة، ويذكّرك جوالك حتى تنجزه.', 'لا تنسَ الدواء. جديد، ثم تذكير. اكتبه، واختر الوقت، وكل كم. كل ربع ساعة، لين الثمانية. وجوالك يتكفّل بالباقي.'] },
   { id: 'home',
     en: ['Everything in My pocket', 'All your lists, notebooks, budgets, split costs, weight trackers and reminders on one page. Search what’s inside, and tap View for rows, a grid, cards and more.', 'My pocket shows everything on one page. Search what’s inside, and make it look the way you like.'],
     ar: ['كل شيء في «جيبي»', 'كل قوائمك ودفاترك وميزانياتك وتقسيم مصاريفك ومتابعة وزنك في صفحة واحدة. ابحث فيما بداخلها، واضغط «العرض» لصفوف أو شبكة أو بطاقات وغيرها.', 'و«جيبي» يعرض كل شي في صفحة وحدة. ابحث باللي داخلها، وخلّ شكلها مثل ما تحب.'] },

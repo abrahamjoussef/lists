@@ -154,22 +154,111 @@ public class PushTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "m1", until = (object?)null });
     }
 
+    async Task<JsonObject?> Doc(string path) => await f.Services.GetRequiredService<IDocumentStore>().GetAsync(path);
+    static async Task Refused(Person p, string name, object args)
+    {
+        var res = await p.Http.PostAsJsonAsync("/api/act/" + name, args);
+        Assert.False(res.IsSuccessStatusCode, name + " should be refused");
+    }
+
     [Fact]
-    public async Task Reminders_are_their_own_kind_and_their_due_items_remind()
+    public async Task Reminders_are_one_built_in_page_that_cant_be_made_renamed_or_shared()
     {
         var ann = await Register("Ann");
-        await Ok(ann, "list.create", new { id = "rm", name = "My reminders", emoji = "⏰", type = "reminders" });
-        // a list never changes kind: reminders can't become a to-do list
-        var res = await ann.Http.PostAsJsonAsync("/api/act/list.update", new { id = "rm", name = "My reminders", emoji = "⏰", type = "todo" });
-        Assert.False(res.IsSuccessStatusCode);
-        long soon = DateTimeOffset.UtcNow.AddDays(60).ToUnixTimeMilliseconds();
-        await Ok(ann, "item.add", new { owner = ann.Uid, list = "rm", id = "x1", name = "Call grandma", qty = 1, cat = "other" });
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "rm", id = "x1", due = soon });
+        // nobody makes a Reminders list any more
+        await Refused(ann, "list.create", new { id = "rm", name = "My reminders", emoji = "⏰", type = "reminders" });
+        // the page appears with the first reminder
+        Assert.Null(await Doc($"ulists/{ann.Uid}/lists/reminders"));
+        long soon = DateTimeOffset.UtcNow.AddDays(61).ToUnixTimeMilliseconds();
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "reminders", id = "x1", name = "Call grandma", qty = 1, cat = "other" });
+        var page = (await Doc($"ulists/{ann.Uid}/lists/reminders"))!;
+        Assert.Equal("reminders", (string?)page["type"]);
+        Assert.True((bool?)page["builtIn"]);
+        // it can't be renamed, archived, deleted or shared as a whole
+        await Refused(ann, "list.update", new { id = "reminders", name = "Mine", emoji = "⏰", type = "reminders" });
+        await Refused(ann, "list.archive", new { id = "reminders", archived = true });
+        await Refused(ann, "list.delete", new { id = "reminders" });
+        await Refused(ann, "share.add", new { email = "someone@example.com", role = "edit", list = "reminders" });
+        Assert.NotNull(await Doc($"ulists/{ann.Uid}/lists/reminders"));
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "x1", due = soon });
         await Ok(ann, "inbox.clear", new { });
         await f.Services.GetRequiredService<Reminders>().RunDueAsync(soon + 1000);
         var e = Assert.Single(await Inbox(ann));
         Assert.Equal("due", (string?)e["kind"]);
-        Assert.Equal("Reminder: Call grandma (⏰ My reminders)", Actions.PushText(e, false));
+        Assert.Equal("⏰ Reminder: Call grandma", Actions.PushText(e, false));
+    }
+
+    [Fact]
+    public async Task A_repeating_reminder_reaches_the_phone_every_time_not_only_the_first()
+    {
+        var ann = await Register("Ann");
+        long start = DateTimeOffset.UtcNow.AddDays(62).ToUnixTimeMilliseconds();
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "reminders", id = "pill", name = "Take my medicine", qty = 1, cat = "other" });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "pill", due = start, every = 15, until = start + 60 * 60000 });
+        await Ok(ann, "inbox.clear", new { });
+        var rem = f.Services.GetRequiredService<Reminders>();
+        for (int i = 0; i < 3; i++) await rem.RunDueAsync(start + i * 15 * 60000 + 1000);
+        var sent = (await Inbox(ann)).Where(x => (string?)x["kind"] == "due" && (x["ids"] as JsonArray)?[0]?.ToString() == "pill").ToList();
+        Assert.Equal(3, sent.Count);
+        // each one is its own notification on the phone: the same tag would let a phone (iPhone) swap it in silently
+        Assert.Equal(3, sent.Select(Actions.PushTag).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task One_reminder_can_be_shared_and_reminds_each_person_on_their_own_page()
+    {
+        var ann = await Register("Ann");
+        var bob = await Register("Bob");
+        var stranger = await Register("Cy");
+        await Ok(ann, "share.add", new { email = bob.Email, role = "edit" });   // Bob is one of Ann's people (no list shared)
+        long soon = DateTimeOffset.UtcNow.AddDays(63).ToUnixTimeMilliseconds();
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "reminders", id = "r1", name = "Mum's birthday", qty = 1, cat = "other" });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "r1", due = soon });
+        // only people Ann shares with (or who share with her)
+        await Refused(ann, "reminder.share", new { owner = ann.Uid, list = "reminders", id = "r1", uids = new[] { stranger.Uid } });
+        await Ok(bob, "inbox.clear", new { });
+        await Ok(ann, "reminder.share", new { owner = ann.Uid, list = "reminders", id = "r1", uids = new[] { bob.Uid } });
+        var cid = $"s{ann.Uid}_r1";
+        var copy = (await Doc($"ulists/{bob.Uid}/lists/reminders/items/{cid}"))!;
+        Assert.Equal("Mum's birthday", (string?)copy["name"]);
+        Assert.Equal(soon, (double?)copy["due"]);
+        Assert.Equal("Ann", (string?)copy["from"]?["name"]);
+        Assert.Equal("Bob", (string?)(await Doc($"ulists/{ann.Uid}/lists/reminders/items/r1"))!["with"]?[bob.Uid]);
+        var told = Assert.Single(await Inbox(bob));
+        Assert.Equal("Ann shared a reminder with you: Mum's birthday", Actions.PushText(told, false));
+        // Bob can't change it; when Ann does, his copy follows
+        await Refused(bob, "item.update", new { owner = bob.Uid, list = "reminders", id = cid, name = "Something else" });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "r1", name = "Mum's birthday cake", due = soon + 60000 });
+        copy = (await Doc($"ulists/{bob.Uid}/lists/reminders/items/{cid}"))!;
+        Assert.Equal("Mum's birthday cake", (string?)copy["name"]);
+        Assert.Equal(soon + 60000, (double?)copy["due"]);
+        // both are reminded
+        await Ok(ann, "inbox.clear", new { }); await Ok(bob, "inbox.clear", new { });
+        await f.Services.GetRequiredService<Reminders>().RunDueAsync(soon + 61000);
+        Assert.Contains(await Inbox(ann), x => (string?)x["kind"] == "due");
+        Assert.Contains(await Inbox(bob), x => (string?)x["kind"] == "due");
+        // Bob takes it off his page: Ann's no longer lists him
+        await Ok(bob, "items.remove", new { owner = bob.Uid, list = "reminders", ids = new[] { cid } });
+        Assert.Null((await Doc($"ulists/{ann.Uid}/lists/reminders/items/r1"))!["with"]?[bob.Uid]);
+        // shared again, then Ann deletes it: Bob's copy goes too
+        await Ok(ann, "reminder.share", new { owner = ann.Uid, list = "reminders", id = "r1", uids = new[] { bob.Uid } });
+        Assert.NotNull(await Doc($"ulists/{bob.Uid}/lists/reminders/items/{cid}"));
+        await Ok(ann, "items.remove", new { owner = ann.Uid, list = "reminders", ids = new[] { "r1" } });
+        Assert.Null(await Doc($"ulists/{bob.Uid}/lists/reminders/items/{cid}"));
+    }
+
+    [Fact]
+    public async Task Reminders_lists_from_before_move_into_the_page()
+    {
+        var ann = await Register("Ann");
+        var store = f.Services.GetRequiredService<IDocumentStore>();
+        await store.MutateAsync($"ulists/{ann.Uid}/lists/old", _ => Task.FromResult<JsonObject?>(new JsonObject { ["name"] = "My reminders", ["emoji"] = "⏰", ["type"] = "reminders" }));
+        await store.MutateAsync($"ulists/{ann.Uid}/lists/old/items/a1", _ => Task.FromResult<JsonObject?>(new JsonObject { ["name"] = "Water the plants", ["done"] = false, ["qty"] = 1, ["cat"] = "other" }));
+        var res = await ann.Http.PostAsJsonAsync("/api/act/reminders.ensure", new { });
+        Assert.True(res.IsSuccessStatusCode);
+        Assert.Equal(1, (int?)(await res.Content.ReadFromJsonAsync<JsonObject>())!["result"]?["moved"]);
+        Assert.Null(await Doc($"ulists/{ann.Uid}/lists/old"));
+        Assert.Equal("Water the plants", (string?)(await Doc($"ulists/{ann.Uid}/lists/reminders/items/a1"))?["name"]);
     }
 
     /// <summary>Counts reads of the reminders queue (PR 75: the minute timer must not keep the database awake).</summary>

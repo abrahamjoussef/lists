@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=125$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=126$/);
   await close(p);
 });
 
@@ -340,7 +340,7 @@ test('NEW-01 one + New button offers a list, a notebook, a budget, split costs, 
   await openNew(p);
   await p.locator('#newSheet').waitFor();
   assert.equal(await p.locator('#newSheet .new-opt').count(), 6);
-  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/); assert.match(await text(p, '#newRemindersBtn'), /Reminders/);
+  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/); assert.match(await text(p, '#newReminderBtn'), /Reminder/);
   await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
   await close(p);
 });
@@ -1960,43 +1960,54 @@ test('DUE-01 an item with a due date shows when it is due, turns red once overdu
   await close(p);
 });
 
-// ---- reminders (v125): their own kind, each with a time, repeating every so often until a time ----
-async function newReminders(p, name){
-  await openNew(p); await p.click('#newRemindersBtn');
-  assert.equal(await p.locator('.type-pick, #lLimit').count(), 0);
-  await p.fill('#lName', name); await p.click('#lSave');
-  await p.locator('#main.reminders').waitFor(); await p.locator('#addInput').waitFor();
+// ---- reminders (v126): one built-in Reminders page; + New > Reminder writes one straight away ----
+// + New > Reminder: the Reminders page opens with the New reminder sheet; name filled in when given
+async function newReminder(p, name){
+  await openNew(p); await p.click('#newReminderBtn');
+  await p.locator('#main.reminders').waitFor(); await p.locator('#sheet:not(.hidden) #eName').waitFor();
+  if (name) await p.fill('#eName', name);
 }
 const local = d => { const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
 const tomorrowAt = (h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); return d; };
 
-test('REMIND-01 reminders are their own kind: write one, pick when, and to-do lists stay without a Reminders section', async () => {
+test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straight away, nothing to create first', async () => {
   const p = await person('Huda Saleh');
-  await newReminders(p, 'Family dates');
-  await p.locator('#main .empty', { hasText: 'Nothing to remember yet' }).waitFor();
-  // writing one opens it straight away, with the next whole hour filled in
-  await p.fill('#addInput', "Mum's birthday"); await p.press('#addInput', 'Enter');
-  await p.locator('#sheet:not(.hidden) #eDue').waitFor();
-  assert.equal(await p.textContent('#eTitle'), 'Reminder');
-  assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #eRepeatBox:visible, #ePhotoBox:visible').count(), 0);
+  await newReminder(p);
+  assert.equal(await p.textContent('#eTitle'), 'New reminder');
+  await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'eName');
+  assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #eRepeatBox:visible, #ePhotoBox:visible, #eDel:visible').count(), 0);
+  // the next whole hour is filled in
   assert.match(await p.inputValue('#eDue'), /T\d\d:00$/);
-  await p.fill('#eDue', local(tomorrowAt(9))); await p.click('#eSave');
+  // a name is needed
+  await p.click('#eSave'); await p.locator('#sheet:not(.hidden)').waitFor();
+  await p.fill('#eName', "Mum's birthday"); await p.fill('#eDue', local(tomorrowAt(9))); await p.click('#eSave');
   await item(p, 'birthday').locator('.due', { hasText: /Tomorrow 09:00/ }).waitFor();
   await p.locator('#main .r-group[data-sec="rLater"] .gh-nm', { hasText: 'Coming up' }).waitFor();
-  // closed without a time: it waits under No time yet, with Set a time
+  // the page is not a list: no rename/delete pencil
+  assert.equal(await p.locator('#editListBtn').count(), 0);
+  // the add bar on the page: what, then the same sheet; Cancel leaves nothing behind
   await p.fill('#addInput', 'Call grandma'); await p.press('#addInput', 'Enter');
-  await p.locator('#sheet:not(.hidden)').waitFor(); await p.click('#eCancel');
+  await p.locator('#sheet:not(.hidden) #eDue').waitFor();
+  assert.equal(await p.inputValue('#eName'), 'Call grandma');
+  await p.click('#eCancel'); await sleep(300);
+  assert.equal(await p.locator('#main .item', { hasText: 'grandma' }).count(), 0);
+  // saved with no time: under No time yet, with Set a time
+  await p.fill('#addInput', 'Call grandma'); await p.press('#addInput', 'Enter');
+  await p.locator('#sheet:not(.hidden)').waitFor(); await p.click('#eDueClear'); await p.click('#eSave');
   await p.locator('#main .r-group[data-sec="rNoTime"]').waitFor();
   await item(p, 'grandma').locator('.due-add', { hasText: 'Set a time' }).click();
   await p.locator('#sheet:not(.hidden) #eDue').waitFor();
-  assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.id), 'eDue');
   await p.click('#eCancel');
   // ticked: under Done
   await item(p, 'birthday').locator('.check').click();
   await p.locator('#main .r-group[data-sec="rDone"] .item', { hasText: 'birthday' }).waitFor();
-  // My pocket shows the kind with its own chip
+  // My space: one Reminders row, with nothing to manage; + New again lands on the same page
   await p.click('#homeBtn'); await p.locator('body.home').waitFor();
-  await p.locator('.home-filter .chip[data-filter="reminders"]').waitFor();
+  const row = p.locator('.home-row[data-list="reminders"]');
+  await row.waitFor(); assert.equal(await row.locator('.home-edit').count(), 0);
+  assert.equal(await p.locator('.home-row').count(), 1);
+  await newReminder(p, 'Water the plants'); await p.click('#eSave');
+  await item(p, 'plants').waitFor(); await item(p, 'grandma').waitFor();
   // a to-do list: no Reminders section, and no Remind me again for its items
   await newList(p, 'Jobs', 'todo');
   await addItems(p, ['remind me to pay the rent']);
@@ -2011,9 +2022,7 @@ test('REMIND-01 reminders are their own kind: write one, pick when, and to-do li
 
 test('REMIND-02 a reminder can come again every so often, from a preset or any number of minutes, hours, days or weeks', async () => {
   const p = await person('Sami Nasser');
-  await newReminders(p, 'Health');
-  await p.fill('#addInput', 'Drink water'); await p.press('#addInput', 'Enter');
-  await p.locator('#sheet:not(.hidden) #eEveryBox').waitFor();
+  await newReminder(p, 'Drink water');
   // nothing to repeat until there is a time
   await p.click('#eDueClear'); assert.equal(await p.locator('#eEveryBox:visible').count(), 0);
   await p.fill('#eDue', local(tomorrowAt(9)));
@@ -2022,7 +2031,7 @@ test('REMIND-02 a reminder can come again every so often, from a preset or any n
   await p.selectOption('#eEvery', '120'); await p.click('#eSave');
   await item(p, 'water').locator('.due', { hasText: /Tomorrow 09:00 · 🔁 Every 2 hours/ }).waitFor();
   // kept on the server, and shown again in the sheet
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Health');
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Reminders');
   await item(p, 'water').locator('.due', { hasText: /Every 2 hours/ }).waitFor({ timeout: 10000 });
   await item(p, 'water').locator('.body').click();
   assert.equal(await p.inputValue('#eEvery'), '120');
@@ -2040,9 +2049,7 @@ test('REMIND-02 a reminder can come again every so often, from a preset or any n
 
 test('REMIND-03 repeats can stop at a time: every 15 minutes from 7 pm until 8 pm', async () => {
   const p = await person('Rana Aziz');
-  await newReminders(p, 'Evening');
-  await p.fill('#addInput', 'Take the medicine'); await p.press('#addInput', 'Enter');
-  await p.locator('#sheet:not(.hidden) #eDue').waitFor();
+  await newReminder(p, 'Take the medicine');
   await p.fill('#eDue', local(tomorrowAt(19)));
   // no end time to pick while it reminds only once
   assert.equal(await p.locator('#eUntilBox:visible').count(), 0);
@@ -2050,13 +2057,48 @@ test('REMIND-03 repeats can stop at a time: every 15 minutes from 7 pm until 8 p
   await p.locator('#eUntilBox:visible').waitFor();
   await p.fill('#eUntil', '20:00'); await p.click('#eSave');
   await item(p, 'medicine').locator('.due', { hasText: /Tomorrow 19:00 · 🔁 Every 15 minutes until 20:00/ }).waitFor();
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Evening');
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Reminders');
   await item(p, 'medicine').locator('.due', { hasText: /until 20:00/ }).waitFor({ timeout: 10000 });
   await item(p, 'medicine').locator('.body').click();
   assert.equal(await p.inputValue('#eUntil'), '20:00');
   await p.click('#eUntilClear'); await p.click('#eSave');
   await p.waitForFunction(() => { const r = [...document.querySelectorAll('#main .item')].find(x => /medicine/i.test(x.innerText)); return r && /Every 15 minutes/.test(r.innerText) && !/until/.test(r.innerText); });
   await close(p);
+});
+
+test('REMIND-04 one reminder can be shared: it lands on their Reminders page, only its sender changes it', async () => {
+  const ann = await person('Amal Haddad', { list: 'Home' });
+  const bob = await person('Basel Omar');
+  await share(ann, bob.email); await closeShare(ann);
+  await newReminder(ann, 'Pick up the kids'); await ann.fill('#eDue', local(tomorrowAt(15)));
+  // the people Ann shares with can be picked
+  await ann.locator('#eShareBox:visible').waitFor();
+  await ann.locator('#eShare .chip', { hasText: 'Basel' }).click();
+  await ann.click('#eSave');
+  await item(ann, 'kids').locator('.r-with', { hasText: 'Basel' }).waitFor();
+  // Bob: on his own Reminders page, from Amal, with the same time; he gets told in the bell
+  await bob.locator('#bellBtn .bell-n').waitFor({ timeout: 15000 });
+  await bob.reload(); await bob.locator('body.home').waitFor();
+  await bob.locator('.home-row[data-list="reminders"]').waitFor({ timeout: 10000 });
+  await switchList(bob, 'Reminders');
+  await item(bob, 'kids').locator('.r-from-tag', { hasText: 'From Amal' }).waitFor({ timeout: 10000 });
+  await item(bob, 'kids').locator('.due', { hasText: /Tomorrow 15:00/ }).waitFor();
+  // only Amal changes it: Bob sees it, can't save it, can take it off his page
+  await item(bob, 'kids').locator('.body').click();
+  await bob.locator('#eFrom:visible', { hasText: 'only Amal Haddad can change it' }).waitFor();
+  assert.equal(await bob.locator('#eSave:visible, #eShareBox:visible').count(), 0);
+  assert.equal(await bob.locator('#eName').isDisabled(), true);
+  assert.equal(await bob.textContent('#eDel'), 'Remove from my reminders');
+  await bob.click('#eCancel');
+  // Amal moves it to 16:00: Bob's copy follows
+  await item(ann, 'kids').locator('.body').click();
+  await ann.fill('#eDue', local(tomorrowAt(16))); await ann.click('#eSave');
+  await item(bob, 'kids').locator('.due', { hasText: /Tomorrow 16:00/ }).waitFor({ timeout: 10000 });
+  // Bob takes it off: Amal's no longer says shared
+  await item(bob, 'kids').locator('.body').click(); await bob.click('#eDel');
+  await bob.waitForFunction(() => !document.querySelector('#main .item'));
+  await ann.waitForFunction(() => !document.querySelector('#main .item .r-with'), null, { timeout: 10000 });
+  await close(ann, bob);
 });
 
 test('PUSH-01 phone notifications turn on and off from the account menu', async () => {

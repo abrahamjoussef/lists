@@ -107,6 +107,7 @@ public static partial class Actions
         // ---- items ----
         ["item.add"] = async a =>
         {
+            if (a.Id("list") == RemindersId && a.Id("owner") == a.Me.Uid) await EnsureRemindersPage(a, a.Me.Uid);
             var b = await a.ListBase(edit: true);
             var id = a.Id("id");
             var name = a.Text("name", 120, required: true);
@@ -143,6 +144,8 @@ public static partial class Actions
             if (a.Has("due")) { due = a.IsNull("due") ? null : a.When("due"); patch["due"] = due is null ? Del() : due; }
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
+            // a reminder someone shared with me: only they change it
+            if (cur["from"] is JsonObject) throw new ActionError("permission-denied", 403);
             await a.Merge(path, patch);
             if (a.Has("due") || every is not null || a.Has("until"))
             {
@@ -156,6 +159,7 @@ public static partial class Actions
                 if (at is double t && t <= now && ev > 0 && !isDone && Reminders.NextAt(t, ev, now) is var n && !(n > end)) { at = n; await a.Merge(path, new JsonObject { ["due"] = at }); }
                 await SetReminder(a, a.Id("id"), isDone || at is null || at <= now ? null : at);
             }
+            await AfterReminderChange(a, a.Id("owner"), a.Id("list"), a.Id("id"));
             return null;
         },
         // who can be given an item on this list: the owner and everyone who may edit it
@@ -232,6 +236,7 @@ public static partial class Actions
                 removed.Add(it);
                 await a.Delete(b + "items/" + id);
                 if (it["due"] is not null) await SetReminder(a, id, null);
+                await ReminderRemoved(a, a.Id("owner"), a.Id("list"), it, id);
                 if ((string?)it["photo"]?["id"] is string ph) await a.Delete(b + "photos/" + ph);
             }
             if (removed.Count > 0)
@@ -397,7 +402,10 @@ public static partial class Actions
             if (id == "main") throw new ActionError("invalid-argument");
             var path = $"ulists/{a.Me.Uid}/lists/{id}";
             if (await a.Get(path) is not null) throw new ActionError("already-exists", 409);
+            NotTheRemindersPage(id);
             var data = a.ListFields(main: false);
+            // reminders live on the built-in Reminders page, not in lists people make
+            if ((string?)data["type"] == "reminders") throw new ActionError("invalid-argument");
             await CheckListName(a, (string)data["name"]!, id);
             data["createdAt"] = Now(); data["createdBy"] = a.MyName;
             await a.Set(path, data);
@@ -455,6 +463,7 @@ public static partial class Actions
         ["list.update"] = async a =>
         {
             var id = a.Id("id");
+            NotTheRemindersPage(id);
             var path = $"ulists/{a.Me.Uid}/lists/{id}";
             if (id != "main" && await a.Get(path) is null) throw new ActionError("not-found", 404);
             var data = a.ListFields(main: id == "main");
@@ -478,6 +487,7 @@ public static partial class Actions
         ["list.delete"] = async a =>
         {
             var id = a.Id("id");
+            NotTheRemindersPage(id);
             var me = a.Me.Uid;
             var b = $"ulists/{me}/" + (id == "main" ? "" : $"lists/{id}/");
             var told = await ListAudience(a, me, id);
@@ -502,6 +512,7 @@ public static partial class Actions
         ["list.archive"] = async a =>
         {
             var id = a.Id("id");
+            NotTheRemindersPage(id);
             var on = a.Bool("archived");
             var path = $"ulists/{a.Me.Uid}/lists/{id}";
             var cur = await a.Get(path);
@@ -645,6 +656,7 @@ public static partial class Actions
             if (email == a.Me.Email || fid == a.Me.Uid) throw new ActionError("own-email");
             var role = a.Role(required: true)!;
             var lid = a.Has("list") ? a.Id("list") : null;
+            if (lid is not null) NotTheRemindersPage(lid);
             var prof = await a.Get($"users/{a.Me.Uid}");
             if (fid is null)
             {
@@ -675,6 +687,7 @@ public static partial class Actions
         ["share.setAccess"] = async a =>
         {
             var fid = a.Id("uid"); var lid = a.Id("list"); var role = a.Role(required: false);
+            if (role is not null) NotTheRemindersPage(lid);
             JsonNode v = role is null ? Del() : JsonValue.Create(role)!;
             var before = (string?)(await a.Get($"users/{a.Me.Uid}"))?["access"]?[fid]?[lid];
             await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["access"] = new JsonObject { [fid] = new JsonObject { [lid] = v } } });
@@ -685,6 +698,7 @@ public static partial class Actions
         ["invite.setAccess"] = async a =>
         {
             var email = a.Email("email"); var lid = a.Id("list"); var role = a.Role(required: false);
+            if (role is not null) NotTheRemindersPage(lid);
             JsonNode v = role is null ? Del() : JsonValue.Create(role)!;
             await a.Merge($"users/{a.Me.Uid}", new JsonObject { ["invites"] = new JsonObject { [email] = new JsonObject { ["lists"] = new JsonObject { [lid] = v } } } });
             await a.Merge($"invites/{email}/from/{a.Me.Uid}", new JsonObject { ["name"] = a.MyName, ["email"] = a.Me.Email, ["lists"] = new JsonObject { [lid] = v.DeepClone() } });
@@ -724,6 +738,9 @@ public static partial class Actions
         },
         // ---- my notifications (Actions.Inbox.cs) ----
         ["inbox.read"] = InboxRead,
+        // ---- the Reminders page (Actions.Reminders.cs) ----
+        ["reminders.ensure"] = RemindersEnsure,
+        ["reminder.share"] = ReminderShare,
         ["inbox.clear"] = InboxClear,
 
         ["member.remove"] = async a =>
@@ -812,7 +829,7 @@ public static partial class Actions
         foreach (var (id, d) in await a.Store.ListAsync($"ulists/{a.Me.Uid}/lists"))
         {
             if (id == "main") sawMain = true;
-            if (id == selfId || d["deleted"] is JsonValue dv && dv.TryGetValue<bool>(out var del) && del) continue;
+            if (id == selfId || id == RemindersId || d["deleted"] is JsonValue dv && dv.TryGetValue<bool>(out var del) && del) continue;
             var other = NameKey((string?)d["name"] ?? "");
             if (other == key || (other == "" && id == "main" && MainListNames.Contains(key))) throw new ActionError("duplicate-name", 409);
         }
