@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=124";
-import { TYPES } from "./list-types.js?v=124";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=125";
+import { TYPES } from "./list-types.js?v=125";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -228,6 +228,25 @@ export function untilFrom(dueMs, hhmm){
   const d = new Date(dueMs); d.setHours(+m[1], +m[2], 0, 0);
   if (d.getTime() < dueMs) d.setDate(d.getDate() + 1);
   return d.getTime();
+}
+// ---- reminders (lists of type "reminders"): each item is something to be reminded of at its due time ----
+// sections in time order: overdue, today, later, no time yet, then done; open ones soonest first
+export function reminderGroups(items, now){
+  const end = new Date(now); end.setHours(23, 59, 59, 999);
+  const open = items.filter(i => !i.done), byDue = (a, b) => (+a.due) - (+b.due) || String(a.name).localeCompare(String(b.name));
+  return [
+    ['rOverdue', open.filter(i => i.due && +i.due <= now).sort(byDue)],
+    ['rToday', open.filter(i => i.due && +i.due > now && +i.due <= end.getTime()).sort(byDue)],
+    ['rLater', open.filter(i => i.due && +i.due > end.getTime()).sort(byDue)],
+    ['rNoTime', open.filter(i => !i.due).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))],
+    ['rDone', items.filter(i => i.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0))],
+  ].filter(g => g[1].length);
+}
+// for My pocket and the title: how many are still to come, and the next one
+export function reminderSummary(items, now){
+  const open = items.filter(i => !i.done);
+  const next = open.filter(i => i.due && +i.due > now).sort((a, b) => a.due - b.due)[0] || null;
+  return { open: open.length, done: items.length - open.length, overdue: open.filter(i => i.due && +i.due <= now).length, next };
 }
 // 120 -> {n:2, unit:'hour'}; the largest unit that divides it exactly
 export function everyParts(min){

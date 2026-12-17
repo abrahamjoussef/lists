@@ -1422,3 +1422,8 @@ button.cl-row.dim{opacity:.45}
 .ef-part{font-size:14px;color:var(--muted);font-weight:700}
 .pay-box.quick .pay-flow{display:none}
 @media (prefers-color-scheme: dark){ .sw-line.owe{color:#ff8a80} .sw-done{color:#5ed17f} .sw-settle,.sw-other{color:var(--green-hi)} }
+/* reminders (v125): their own kind, in sections by when */
+#main.reminders .r-group .gh{padding-inline-start:4px}
+#main.reminders .r-group[data-sec="rOverdue"] .gh-nm{color:#c0392b}
+@media (prefers-color-scheme: dark){ #main.reminders .r-group[data-sec="rOverdue"] .gh-nm{color:#ff8a80} }
+#main.reminders .r-group[data-sec="rDone"]{opacity:.75}

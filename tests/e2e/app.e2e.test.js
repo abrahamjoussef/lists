@@ -68,13 +68,13 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.equal(await p.locator('#auth .feature svg.ic-scale').count(), 1);
   assert.match(await text(p, '#auth .features'), /Notebooks[\s\S]*headings, bullets, checklists, bold words and colours/);
   assert.match(await text(p, '#auth .features'), /Split costs[\s\S]*who paid and who it’s for/);
-  assert.match(await text(p, '#auth .features'), /Due dates & reminders[\s\S]*Photos/);
+  assert.match(await text(p, '#auth .features'), /Reminders[\s\S]*again every 15 minutes[\s\S]*Photos/);
   assert.match(await text(p, '#auth .features'), /2 kg rice[\s\S]*recipe[\s\S]*template/);
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=124$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=125$/);
   await close(p);
 });
 
@@ -335,12 +335,12 @@ test('HIST-01 ticked items show in History and can be added again', async () => 
 });
 
 // ---- + New menu ----
-test('NEW-01 one + New button offers a list, a notebook, a budget, split costs or a weight tracker', async () => {
+test('NEW-01 one + New button offers a list, a notebook, a budget, split costs, a weight tracker or reminders', async () => {
   const p = await person('Yara Mansour');
   await openNew(p);
   await p.locator('#newSheet').waitFor();
-  assert.equal(await p.locator('#newSheet .new-opt').count(), 5);
-  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/);
+  assert.equal(await p.locator('#newSheet .new-opt').count(), 6);
+  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/); assert.match(await text(p, '#newRemindersBtn'), /Reminders/);
   await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
   await close(p);
 });
@@ -1371,13 +1371,13 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   await p.locator('.help-msg.bot').last().filter({ hasText: /Add photo/ }).waitFor();
   await close(p);
 });
-test('SITE-01 the website: menu, the five tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
+test('SITE-01 the website: menu, the six tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
   const p = await phone(browser, { lang: 'en' });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
-  assert.equal(await p.locator('#features .tool').count(), 5);
-  assert.match(await text(p, '#features'), /ONE APP, FIVE TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb/i);
+  assert.equal(await p.locator('#features .tool').count(), 6);
+  assert.match(await text(p, '#features'), /ONE APP, SIX TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb[\s\S]*Reminders[\s\S]*until 8 pm/i);
   assert.equal(await p.locator('.show .row').count(), 10);
   assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom[\s\S]*Watch your progress, weigh-in by weigh-in/);
   assert.match(await text(p, '.show'), /Nothing slips through[\s\S]*Show exactly which one/);
@@ -1960,41 +1960,63 @@ test('DUE-01 an item with a due date shows when it is due, turns red once overdu
   await close(p);
 });
 
-test('REMIND-01 to-do lists have a Reminders section, and a reminder without a time offers Set a time', async () => {
+// ---- reminders (v125): their own kind, each with a time, repeating every so often until a time ----
+async function newReminders(p, name){
+  await openNew(p); await p.click('#newRemindersBtn');
+  assert.equal(await p.locator('.type-pick, #lLimit').count(), 0);
+  await p.fill('#lName', name); await p.click('#lSave');
+  await p.locator('#main.reminders').waitFor(); await p.locator('#addInput').waitFor();
+}
+const local = d => { const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+const tomorrowAt = (h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); return d; };
+
+test('REMIND-01 reminders are their own kind: write one, pick when, and to-do lists stay without a Reminders section', async () => {
   const p = await person('Huda Saleh');
-  await newList(p, 'Family jobs', 'todo');
-  await addItems(p, ["Mum's birthday", 'remind Ali about football', 'wash the car']);
-  // the guessed section is Reminders, with its own rail button
-  await p.locator('#main .group[data-cat="t_remind"] .gh-nm', { hasText: 'Reminders' }).waitFor();
-  await p.locator('#main .cat-rail .rail-btn', { hasText: 'Reminders' }).waitFor();
-  assert.equal(await p.locator('#main .group[data-cat="t_remind"] .item').count(), 2);
-  // only reminders without a time get the Set a time button
-  assert.equal(await item(p, 'wash the car').locator('.due-add').count(), 0);
-  await item(p, 'birthday').locator('.due-add', { hasText: 'Set a time' }).click();
+  await newReminders(p, 'Family dates');
+  await p.locator('#main .empty', { hasText: 'Nothing to remember yet' }).waitFor();
+  // writing one opens it straight away, with the next whole hour filled in
+  await p.fill('#addInput', "Mum's birthday"); await p.press('#addInput', 'Enter');
+  await p.locator('#sheet:not(.hidden) #eDue').waitFor();
+  assert.equal(await p.textContent('#eTitle'), 'Reminder');
+  assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #eRepeatBox:visible, #ePhotoBox:visible').count(), 0);
+  assert.match(await p.inputValue('#eDue'), /T\d\d:00$/);
+  await p.fill('#eDue', local(tomorrowAt(9))); await p.click('#eSave');
+  await item(p, 'birthday').locator('.due', { hasText: /Tomorrow 09:00/ }).waitFor();
+  await p.locator('#main .r-group[data-sec="rLater"] .gh-nm', { hasText: 'Coming up' }).waitFor();
+  // closed without a time: it waits under No time yet, with Set a time
+  await p.fill('#addInput', 'Call grandma'); await p.press('#addInput', 'Enter');
+  await p.locator('#sheet:not(.hidden)').waitFor(); await p.click('#eCancel');
+  await p.locator('#main .r-group[data-sec="rNoTime"]').waitFor();
+  await item(p, 'grandma').locator('.due-add', { hasText: 'Set a time' }).click();
   await p.locator('#sheet:not(.hidden) #eDue').waitFor();
   assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.id), 'eDue');
-  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
-  const z = n => String(n).padStart(2, '0');
-  await p.fill('#eDue', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T09:00`); await p.click('#eSave');
-  await item(p, 'birthday').locator('.due', { hasText: /Tomorrow 09:00/ }).waitFor();
-  assert.equal(await item(p, 'birthday').locator('.due-add').count(), 0);
-  // the section can also be picked by hand in the edit sheet
-  await item(p, 'wash the car').locator('.body').click();
-  await p.locator('#eCats .chip', { hasText: 'Reminders' }).click(); await p.click('#eSave');
-  await p.waitForFunction(() => document.querySelectorAll('#main .group[data-cat="t_remind"] .item').length === 3);
+  await p.click('#eCancel');
+  // ticked: under Done
+  await item(p, 'birthday').locator('.check').click();
+  await p.locator('#main .r-group[data-sec="rDone"] .item', { hasText: 'birthday' }).waitFor();
+  // My pocket shows the kind with its own chip
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  await p.locator('.home-filter .chip[data-filter="reminders"]').waitFor();
+  // a to-do list: no Reminders section, and no Remind me again for its items
+  await newList(p, 'Jobs', 'todo');
+  await addItems(p, ['remind me to pay the rent']);
+  assert.equal(await p.locator('#main .cat-rail .rail-btn', { hasText: 'Reminders' }).count(), 0);
+  assert.equal(await item(p, 'rent').locator('.due-add').count(), 0);
+  await item(p, 'rent').locator('.body').click();
+  await p.fill('#eDue', local(tomorrowAt(9)));
+  assert.equal(await p.locator('#eEveryBox:visible').count(), 0);
+  await p.click('#eCancel');
   await close(p);
 });
 
 test('REMIND-02 a reminder can come again every so often, from a preset or any number of minutes, hours, days or weeks', async () => {
   const p = await person('Sami Nasser');
-  await newList(p, 'Health', 'todo');
-  await addItems(p, ['remind me to drink water']);
-  await item(p, 'water').locator('.due-add').click();
+  await newReminders(p, 'Health');
+  await p.fill('#addInput', 'Drink water'); await p.press('#addInput', 'Enter');
+  await p.locator('#sheet:not(.hidden) #eEveryBox').waitFor();
   // nothing to repeat until there is a time
-  assert.equal(await p.locator('#eEveryBox:visible').count(), 0);
-  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
-  const z = n => String(n).padStart(2, '0');
-  await p.fill('#eDue', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T09:00`);
+  await p.click('#eDueClear'); assert.equal(await p.locator('#eEveryBox:visible').count(), 0);
+  await p.fill('#eDue', local(tomorrowAt(9)));
   await p.locator('#eEveryBox:visible').waitFor();
   assert.equal(await p.inputValue('#eEvery'), '0');
   await p.selectOption('#eEvery', '120'); await p.click('#eSave');
@@ -2018,12 +2040,10 @@ test('REMIND-02 a reminder can come again every so often, from a preset or any n
 
 test('REMIND-03 repeats can stop at a time: every 15 minutes from 7 pm until 8 pm', async () => {
   const p = await person('Rana Aziz');
-  await newList(p, 'Evening', 'todo');
-  await addItems(p, ['remind me to take the medicine']);
-  await item(p, 'medicine').locator('.due-add').click();
-  const d = new Date(); d.setDate(d.getDate() + 1);
-  const z = n => String(n).padStart(2, '0');
-  await p.fill('#eDue', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T19:00`);
+  await newReminders(p, 'Evening');
+  await p.fill('#addInput', 'Take the medicine'); await p.press('#addInput', 'Enter');
+  await p.locator('#sheet:not(.hidden) #eDue').waitFor();
+  await p.fill('#eDue', local(tomorrowAt(19)));
   // no end time to pick while it reminds only once
   assert.equal(await p.locator('#eUntilBox:visible').count(), 0);
   await p.selectOption('#eEvery', '15');
