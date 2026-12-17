@@ -84,30 +84,6 @@ await sara.click('#newListBtn'); await sara.click('.type-pick .chip[data-type="t
 await sara.fill('#lName', X.todo); await sara.fill('#lDesc', X.todoDesc);
 await shot(sara, 'newlist');
 await sara.click('#lSave'); await shot(sara, 'todo');
-// v125: reminders are their own kind; one comes again every 15 minutes until 8 pm, one at a set time, one still needs a time
-const RM = lang === 'ar'
-  ? { list: 'تذكيراتي', med: 'أخذ الدواء', bday: 'عيد ميلاد أمي', call: 'الاتصال بجدتي' }
-  : { list: 'My reminders', med: 'Take my medicine', bday: "Mum's birthday", call: 'Call grandma' };
-await sara.click('#newBtn'); await sara.click('#newRemindersBtn');
-await sara.fill('#lName', RM.list); await sara.click('#lSave'); await sara.locator('#main.reminders').waitFor();
-const addReminder = async (name, time, every, until) => {
-  await sara.fill('#addInput', name); await sara.press('#addInput', 'Enter');
-  await sara.locator('#sheet:not(.hidden) #eDue').waitFor(); await sleep(300);
-  if (!time) { await sara.click('#eCancel'); await sleep(300); return; }
-  await sara.fill('#eDue', dueAt().replace('T18:00', 'T' + time));
-  if (every) { await sara.locator('#eEveryBox:visible').waitFor(); await sara.selectOption('#eEvery', every); }
-  if (until) { await sara.locator('#eUntilBox:visible').waitFor(); await sara.fill('#eUntil', until); }
-};
-await addReminder(RM.bday, '09:00', '', '');
-await sara.click('#eSave'); await sleep(500);
-await addReminder(RM.call, '', '', '');
-await addReminder(RM.med, '19:00', '15', '20:00');
-await sara.evaluate(() => document.activeElement && document.activeElement.blur());
-await sara.locator('#eEveryBox').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(400);
-await shot(sara, 'remind-edit');
-await sara.click('#eSave'); await itemRow(sara, RM.med).locator('.due', { hasText: '🔁' }).waitFor(); await sleep(4600);   // the short message fades first
-await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
-await shot(sara, 'remind');
 // a notebook with notes
 await sara.click('#newBtn'); await sara.click('#newNotebookBtn');
 await sara.fill('#lName', C.notebook); await sara.fill('#lDesc', C.notebookDesc);
@@ -149,6 +125,33 @@ await row.locator('.seg-b[data-role="view"]').click(); await sleep(800);
 await sara.evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: 9999 }); });
 await shot(sara, 'share-access');
 await sara.click('#shareSheet .icon-btn'); await sleep(300);
+// v126: one Reminders page; + New > Reminder writes one straight away. One comes again every 15 minutes until 8 pm
+// and is shared with Omar, one is at a set time, one still needs a time.
+const RM = lang === 'ar'
+  ? { med: 'أخذ الدواء', bday: 'عيد ميلاد أمي', call: 'الاتصال بجدتي' }
+  : { med: 'Take my medicine', bday: "Mum's birthday", call: 'Call grandma' };
+const addReminder = async (name, time, every, until) => {
+  await sara.click('#newBtn'); await sara.click('#newReminderBtn');
+  await sara.locator('#main.reminders').waitFor(); await sara.locator('#sheet:not(.hidden) #eName').waitFor(); await sleep(300);
+  await sara.fill('#eName', name);
+  if (!time) { await sara.click('#eDueClear'); return; }
+  await sara.fill('#eDue', dueAt().replace('T18:00', 'T' + time));
+  if (every) { await sara.locator('#eEveryBox:visible').waitFor(); await sara.selectOption('#eEvery', every); }
+  if (until) { await sara.locator('#eUntilBox:visible').waitFor(); await sara.fill('#eUntil', until); }
+};
+await addReminder(RM.bday, '09:00', '', '');
+await sara.click('#eSave'); await sleep(500);
+await addReminder(RM.call, '', '', '');
+await sara.click('#eSave'); await sleep(500);
+await addReminder(RM.med, '19:00', '15', '20:00');
+await sara.locator('#eShare .chip').first().click();
+await sara.evaluate(() => document.activeElement && document.activeElement.blur());
+await sara.locator('#eShareBox').evaluate(e => e.scrollIntoView({ block: 'end' })); await sleep(400);
+await shot(sara, 'remind-edit');
+await sara.click('#eSave'); await itemRow(sara, RM.med).locator('.r-with').waitFor(); await sleep(4600);   // the short message fades first
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
+await shot(sara, 'remind');
+await switchList(sara, C.notebook); await sleep(600);   // back to the notebook the next shots use
 // Omar: the notebook shared with him, then he adds to the note
 await omar.reload(); await omar.locator('#main').waitFor(); await sleep(800);
 await openShared(omar, who.me, C.notebook);

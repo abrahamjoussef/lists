@@ -1,11 +1,14 @@
 name: Keep the server awake
 
-# The app runs on Azure's free plan (F1), which puts it to sleep after about 20 minutes without visitors;
-# the next visitor then waits 10-30 seconds. A tiny request every 10 minutes keeps it awake. It only asks
-# /healthz, which doesn't touch the database, so it uses none of the free Azure SQL allowance.
-# Public repositories don't pay for Actions minutes. GitHub may run it a few minutes late at busy times, and
-# turns schedules off after 60 days without commits (turn it back on under Actions).
-# Not needed on a paid plan with "Always on" (Basic B1 or higher): delete this file then.
+# The app runs on Azure's free plan (F1), which puts it to sleep after about 20 minutes without visitors.
+# A sleeping server sends no phone reminders, so a reminder that repeats every 15 minutes would only come the
+# first time (while someone was still using the app), and the next visitor waits 10-30 seconds.
+# GitHub starts scheduled runs late and irregularly (in practice every 35-60 minutes, not every 10), so a run
+# that pings once leaves the server asleep most of the time. Each run therefore stays on for about 1 h 50 min and
+# asks every 4 minutes; a newer run takes over from the one before (concurrency below), so there is always one
+# asking. It only asks /healthz, which doesn't touch the database.
+# Public repositories don't pay for Actions minutes. GitHub turns schedules off after 60 days without commits
+# (turn it back on under Actions). Not needed on a paid plan with "Always on" (Basic B1 or higher): delete it then.
 
 on:
   schedule:
@@ -14,10 +17,19 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: keep-warm
+  cancel-in-progress: true
+
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 115
     steps:
-      - name: Ask the server if it is up
-        run: curl -fsS --retry 3 --retry-delay 10 --max-time 60 -o /dev/null -w "%{http_code} in %{time_total}s\n" https://tickwise.azurewebsites.net/healthz
+      - name: Ask the server if it is up, every 4 minutes
+        run: |
+          end=$(( $(date +%s) + 110*60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            curl -sS --retry 3 --retry-delay 10 --max-time 60 -o /dev/null -w "%{http_code} in %{time_total}s\n" https://tickwise.azurewebsites.net/healthz || true
+            sleep 240
+          done

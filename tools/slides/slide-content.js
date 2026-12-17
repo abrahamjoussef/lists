@@ -45,7 +45,7 @@ export const SLIDES = [
       ['bell', 'Live sync & alerts', 'Changes reach every phone in seconds; the bell shows what others did.'],
       ['list', 'Lists of every kind', 'Shopping, to-do, packing, events; “2 kg rice”, repeats, templates, recipes.'],
       ['book', 'Shared notebooks', 'Notes you write together, with headings, checklists, colours, photos and every version kept.'],
-      ['clock', 'Due dates & reminders', 'A due date on any item; a Reminders list that reminds you again and again, in the bell and on your phone.'],
+      ['clock', 'Due dates & reminders', 'A due date on any item; one Reminders page that reminds you again and again, and reminders you can share.'],
       ['wallet', 'Budgets & split costs', '% of your limit, a pie chart by category, one category at a time; who paid, for whom, and who owes whom.'],
       ['scale', 'Weight tracker', 'Lose or gain: weigh-ins, a goal, how much is left to go, and a chart.'],
       ['lock', 'Share each one', 'None, View or Edit for each person, on each one you make.'],
@@ -123,10 +123,10 @@ export const SLIDES = [
       note: 'اضغط **مسح** تحت الموعد لإزالة التاريخ. والغرض المؤشَّر عليه لا موعد له.' } },
 
   { kind: 'step', shots: ['remind', 'remind-edit'],
-    en: { kicker: 'Step 6 · Reminders', h: 'Reminders that come again', ol: ['Tap **+ New**, then **Reminders**, and give it a name. Write what to remember, like “Take my medicine”, and tap **Add**: pick the day and time.', 'Under **Remind me again**, choose how often — every 15 minutes, every hour, every day, every week — or **Other…** for any number of minutes, hours, days or weeks.', 'Set **Until** to stop at a time, like every 15 minutes from 7 pm **until 8 pm**. Reminders are kept in order: **Missed**, **Today**, **Coming up**, **No time yet**, **Done**.'],
-      note: 'It keeps reminding you — in the bell and on your phone — until you tick it off or the end time passes. One with no time yet shows **⏰ Set a time**.' },
-    ar: { kicker: 'الخطوة ٦ · التذكيرات', h: 'تذكيرات تتكرر', ol: ['اضغط **+ جديد** ثم **تذكيرات** وأعطها اسمًا. اكتب ما تريد تذكّره، مثل «أخذ الدواء»، واضغط **إضافة**: واختر اليوم والوقت.', 'تحت **كرّر التذكير** اختر كل كم — كل ١٥ دقيقة أو ساعة أو يوم أو أسبوع — أو **مدة أخرى…** لأي مدة.', 'حدّد **حتى** ليتوقف عند وقت، مثل كل ١٥ دقيقة من ٧ **حتى ٨ مساءً**. وتُرتَّب التذكيرات: **فاتت**، **اليوم**، **القادمة**، **بلا وقت بعد**، **تمت**.'],
-      note: 'يستمر في تذكيرك — في الجرس وعلى جوالك — حتى تؤشّر عليه أو ينتهي الوقت. والتذكير الذي لا وقت له بعد يعرض **⏰ حدّد موعدًا**.' } },
+    en: { kicker: 'Step 6 · Reminders', h: 'Reminders that come again', ol: ['Tap **+ New**, then **Reminder**. Write what to remember, like “Take my medicine”, and pick the day and time — there is nothing to create first: all reminders are on your one **Reminders** page.', 'Under **Remind me again**, choose how often — every 15 minutes, every hour, every day, every week — or **Other…** for any number of minutes, hours, days or weeks. Set **Until** to stop at a time, like **until 8 pm**.', 'Under **Share this reminder with**, pick people: it lands on their Reminders page and their phone reminds them too. Reminders are kept in order: **Missed**, **Today**, **Coming up**, **No time yet**, **Done**.'],
+      note: 'It keeps reminding you — in the bell and on your phone — until you tick it off or the end time passes. Only the person who made a shared reminder can change it.' },
+    ar: { kicker: 'الخطوة ٦ · التذكيرات', h: 'تذكيرات تتكرر', ol: ['اضغط **+ جديد** ثم **تذكير**. اكتب ما تريد تذكّره، مثل «أخذ الدواء»، واختر اليوم والوقت — لا حاجة لإنشاء شيء أولًا: كل التذكيرات في صفحة **التذكيرات** الواحدة.', 'تحت **كرّر التذكير** اختر كل كم — كل ١٥ دقيقة أو ساعة أو يوم أو أسبوع — أو **مدة أخرى…** لأي مدة. وحدّد **حتى** ليتوقف عند وقت، مثل **حتى ٨ مساءً**.', 'من **شارك هذا التذكير مع** اختر أشخاصًا: يصلهم في صفحة التذكيرات لديهم ويذكّرهم جوالهم أيضًا. وتُرتَّب التذكيرات: **فاتت**، **اليوم**، **القادمة**، **بلا وقت بعد**، **تمت**.'],
+      note: 'يستمر في تذكيرك — في الجرس وعلى جوالك — حتى تؤشّر عليه أو ينتهي الوقت. ووحده من أنشأ التذكير المشترك يمكنه تغييره.' } },
 
   { kind: 'step', shots: ['photo', 'note-photos'],
     en: { kicker: 'Step 7 · Photos', h: 'Show exactly which one', ol: ['Tap an item, then **Add photo** under Photo — take a picture or pick one — and tap **Save**.', 'A small picture shows on the item; tap it to see it full size, or to **Remove** it.', 'In a note, tap **Add photo**: a note can have up to 6, shown on its card too.', 'Everyone the list or notebook is shared with sees them.'],

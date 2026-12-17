@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=125";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=125";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=125";
-import { openHelp } from "./help-chat.js?v=125";
-import { makeXlsx } from "./xlsx.js?v=125";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=125";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=125";
-import { startInbox, bellButton, ago } from "./notifications.js?v=125";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=125";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=125";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=126";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=126";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=126";
+import { openHelp } from "./help-chat.js?v=126";
+import { makeXlsx } from "./xlsx.js?v=126";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=126";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=126";
+import { startInbox, bellButton, ago } from "./notifications.js?v=126";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=126";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=126";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary } from "./list-logic.js?v=125";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary } from "./list-logic.js?v=126";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -197,9 +197,12 @@ function clearDone(){
 // ---- edit sheet ----
 // "1,5" / "١٫٥" → "1.5"
 const normQty = v => String(v||'').replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٫]/,'.').trim();
-function openEdit(id){
+// draft: a reminder not saved yet (openNewReminder); it is added when the sheet is saved
+let editDraft=null;
+function openEdit(id, draft){
   if(!canEdit()) return;
-  const it = items.get(id); if(!it) return;
+  const it = draft || items.get(id); if(!it) return;
+  editDraft = draft || null;
   if (isWeight()) return openWeighInEdit(it);
   if (isPayment(it)) return openPay({edit:it});
   if (isSplit()) return openExpense(it);
@@ -242,6 +245,16 @@ function openEdit(id){
   if (!bl){ $('eUntil').value = it.until ? toLocalInput(it.until).slice(11) : ''; setEvery(it.every||0); }
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
   $('ePhotoBox').classList.toggle('hidden', bl || rl);
+  // a reminder someone shared with me: I can see it, tick it or take it off my page; only they change it
+  const copy = rl && !!it.from;
+  for (const x of ['eName','eNote','eDue','eDueClear','eEvery','eEveryN','eEveryUnit','eUntil','eUntilClear']) $(x).disabled = copy;
+  $('eSave').classList.toggle('hidden', copy);
+  $('eFrom').classList.toggle('hidden', !copy); $('eFrom').textContent = copy ? t('rFromNote',{name:it.from.name||t('someone')}) : '';
+  $('eDel').classList.toggle('hidden', !!draft); $('eDel').textContent = t(copy ? 'rRemoveMine' : 'delete');
+  if (draft) $('eTitle').textContent=t('rNewTitle');
+  // one of my reminders can be shared with chosen people
+  editShare = rl && !copy && owner===uid ? new Set(Object.keys(it.with||{})) : null;
+  $('eShareBox').classList.toggle('hidden', !editShare); if (editShare) renderEditShare();
   renderEditCats(); renderEditWho(); renderEditPhoto(); $('sheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (editing===id) renderEditWho(); });
 }
@@ -363,7 +376,7 @@ async function removePhoto(target, id){
   catch(e){ setStatus(t('photoFailed'), true); }
 }
 function refreshPhotoUi(){ if (editing) renderEditPhoto(); if (noteEd) renderNotePhotos(); }
-function closeEdit(){ editing=null; $('sheet').classList.add('hidden'); }
+function closeEdit(){ editing=null; editDraft=null; editShare=null; $('sheet').classList.add('hidden'); }
 $('eCancel').onclick=closeEdit;
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && listSheet) closeListSheet(); });
 $('sheet').onclick=e=>{ if(e.target.id==='sheet') closeEdit(); };
@@ -371,7 +384,13 @@ $('eDel').onclick=()=>{ const id=editing; closeEdit(); removeItem(id); };
 $('eSave').onclick=()=>{
   if (isWeight()) return saveWeighInEdit();
   if (isBudget()) return saveEntryEdit();
-  const id=editing, it=items.get(id); closeEdit(); if(!it) return;
+  // a new reminder is made now, with the words typed; when, how often and who it's shared with follow below
+  if (editDraft){
+    const nm=$('eName').value.trim().slice(0,120); if (!nm){ $('eName').focus(); return; }
+    editing=addReminderItem(nm, $('eNote').value.trim()); editDraft=null;
+  }
+  const id=editing, it=items.get(id), share=editShare; closeEdit(); if(!it) return;
+  if (share){ const now=[...share].sort(); if (now.join(',')!==Object.keys(it.with||{}).sort().join(',')) shareReminder(id, now); }
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim();
   const hq = !$('eQtyBox').classList.contains('hidden');
   const q0 = +normQty($('eQty').value), qty = hq && q0>0 ? Math.min(roundQty(q0), QTY_MAX) : it.qty, unit = hq ? $('eUnit').value : (it.unit||'');
@@ -439,6 +458,9 @@ function itemRow(it){
     s.onclick=e=>{ e.stopPropagation(); openEdit(it.id); const d=$('eDue'); if (d){ d.scrollIntoView({block:'center'}); d.focus(); } };
     meta.appendChild(s);
   }
+  // reminders: who shared it with me, or who I shared it with
+  if (it.from){ const f=el('span','r-from-tag','📨 '+t('rFrom',{name:String(it.from.name||'').split(' ')[0]})); f.title=t('rFromNote',{name:it.from.name||''}); meta.appendChild(f); }
+  else if (it.with){ const ns=Object.values(it.with).map(n=>String(n||'').split(' ')[0]).filter(Boolean); const w=el('span','r-with','👥 '+ns.join(t('listSep'))); w.title=t('rSharedWith',{names:Object.values(it.with).join(t('listSep'))}); meta.appendChild(w); }
   if (it.assignee){ const a=el('span','assignee'+(it.assignee===uid?' mine':''), '👤 '+whoLabel(it)); a.title=t('whoGets',{name:it.assignee===uid?t('you'):(it.assigneeName||'')}); meta.appendChild(a); }
   if (it.createdAt){ const cd=el('span','when',fmtShortDate(it.createdAt)); cd.title=fmtCreated(it.createdAt,'createdAt'); meta.appendChild(cd); }
   if (it.done && it.doneBy && names[it.doneBy]) meta.appendChild(el('span',null,'✓ '+(it.doneBy===me?t('you'):names[it.doneBy].split(' ')[0])));
@@ -481,7 +503,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=125'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=126'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1164,27 +1186,80 @@ function addAgainChips(main, every){
   main.appendChild(chips);
 }
 // ---- split costs: what each person paid, shared equally, and who pays whom ----
-// ---- reminders: lists of type "reminders" hold things to be reminded of, each at its own time (the item's due),
-// once or again every so often (every, until). The phone reminder itself is sent by the server (Push/Reminders.cs).
+// ---- reminders (v126): one built-in Reminders page per person, ulists/{me}/lists/reminders, made by the server the
+// first time it's needed. Each item is a reminder: what, when (due), how often again (every, until). The phone
+// reminder itself is sent by the server (Push/Reminders.cs). One reminder can be shared with chosen people: each
+// gets a copy on their own page (from = who sent it), which only its sender can change.
 const isReminders = () => hasList() && curType()==='reminders';
 // the next whole hour, as the time a new reminder starts from
 const nextHour = () => { const d=new Date(); d.setMinutes(0,0,0); d.setHours(d.getHours()+1); return d.getTime(); };
+let remindersChecked=false;
+// opens my Reminders page (making it first if I have none yet), then runs then()
+function openRemindersPage(then){
+  if (!uid) return;
+  if (!lists.some(l=>l.id==='reminders')){
+    const data={name:'Reminders', emoji:'⏰', description:'', type:'reminders', builtIn:true, createdAt:Date.now()};
+    pendingLists.add('reminders'); remindersChecked=true;
+    serverAct('reminders.ensure', {}, [{path:'ulists/'+uid+'/lists/reminders', op:'set', data}]).catch(err=>{ pendingLists.delete('reminders'); handleWriteError(err); });
+    lists=[...lists.filter(l=>l.id!=='reminders'), parseList('reminders', data)];
+  }
+  homeView=false; homeQuery='';
+  if (owner!==uid || listId!=='reminders') openList(uid, 'reminders'); else { renderLists(); render(); }
+  window.scrollTo(0,0);
+  if (then) setTimeout(then, 0);
+}
+// Reminders lists made in v125 move into the page (the server does it, then removes those lists)
+function moveOldReminders(){
+  if (remindersChecked || owner!==uid || !lists.some(l=>l.type==='reminders' && l.id!=='reminders')) return;
+  remindersChecked=true;
+  serverAct('reminders.ensure', {}, []).catch(()=>{ remindersChecked=false; });
+}
+// + New > Reminder
+function newReminder(name){ openRemindersPage(()=>openNewReminder(name)); }
+// the reminder sheet for one that doesn't exist yet: it's made when saved
+function openNewReminder(name){
+  if (!isReminders() || !canEdit()) return;
+  openEdit(null, {id:null, name:name||'', note:'', cat:'other', qty:1, due:nextHour(), done:false});
+  setTimeout(()=>{ const f=name ? $('eDue') : $('eName'); if (f){ f.scrollIntoView({block:'center'}); f.focus(); } },60);
+}
+// the add bar on the Reminders page: what to remember, then the sheet opens for when
 function submitReminder(){
   const ni=$('addInput'), name=ni.value.trim().slice(0,120); if (!name) return;
   if (!canEdit()) return viewOnly();
   ni.value='';
-  const data={name, qty:1, unit:'', cat:'other', note:'', done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()};
+  openNewReminder(name);
+}
+// a saved new reminder: added like any item (the sheet's other changes follow as an update)
+function addReminderItem(name, note){
+  const data={name, qty:1, unit:'', cat:'other', note, done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()};
   let id;
   if (localOnly()){ id='l'+Date.now(); items.set(id,{id,...data}); }
   else {
-    const ref=db.collection('items').doc(); id=ref.id;
+    id=db.collection('items').doc().id;
     items.set(id,{id,...data});
-    change('item.add', {...here(), id, name, qty:1, cat:'other', note:''}, [{path:P('items/'+id), op:'set', data}]);
+    change('item.add', {...here(), id, name, qty:1, cat:'other', note}, [{path:P('items/'+id), op:'set', data}]);
   }
-  render();
-  // straight on to when: the sheet opens with the next whole hour filled in
-  openEdit(id); $('eDue').value=toLocalInput(nextHour()); showEvery();
-  setTimeout(()=>{ const d=$('eDue'); if (d){ d.scrollIntoView({block:'center'}); d.focus(); } },60);
+  return id;
+}
+// ---- share one reminder: the people I share with or who share with me ----
+function shareReminder(id, uids){
+  const people=reminderPeople(), w={};
+  for (const u of uids){ const p=people.find(x=>x.uid===u); w[u]=p ? p.name : ''; }
+  const it=items.get(id); if (it){ const n={...it}; if (uids.length) n.with=w; else delete n.with; items.set(id,n); render(); }
+  if (!localOnly()) change('reminder.share', {...here(), id, uids}, [{path:P('items/'+id), op:'update', data:{with:uids.length ? w : removeField()}}]);
+  setStatus(t(uids.length ? 'rShared' : 'rUnshared',{n:uids.length}));
+}
+let editShare=null;   // Set of uids while the sheet is open on one of my reminders
+const reminderPeople = () => sharePeople().filter(p=>!p.pending);
+function renderEditShare(){
+  const box=$('eShare'), people=reminderPeople(); box.innerHTML='';
+  $('eShareHint').textContent=t(people.length ? 'rShareHint' : 'rShareNone');
+  for (const p of people){
+    const on=editShare.has(p.uid), b=el('button','chip'+(on?' on':''), (on?'✓ ':'')+(p.name||'•')); b.type='button'; b.dataset.uid=p.uid;
+    b.setAttribute('aria-pressed', on?'true':'false');
+    b.onclick=()=>{ if (editShare.has(p.uid)) editShare.delete(p.uid); else editShare.add(p.uid); renderEditShare(); };
+    box.appendChild(b);
+  }
 }
 function renderReminders(){
   const ro=!canEdit(), every=[...items.values()], waiting=!itemsSeen && !every.length, now=Date.now();
@@ -2719,7 +2794,7 @@ function homeEntry(l, ed, sh, layout){
     open.append(em, nm, el('span','home-st',I.short));
     const ring=homeRing(I.st); if (ring) open.appendChild(ring);
     if (sh || !ed) open.appendChild(homeSide(I));
-    if (!ed) open.appendChild(el('span','home-chev','›'));
+    if (!ed || l.builtIn) open.appendChild(el('span','home-chev','›'));
   } else if (layout==='grid' || layout==='shelves'){
     const tx=el('span','home-t'); tx.append(nm, meta); if (desc) tx.appendChild(desc);
     const bar=homeBar(I.st);
@@ -2743,7 +2818,7 @@ function homeEntry(l, ed, sh, layout){
     const bar=homeBar(I.st); if (bar) tx.appendChild(bar);
     // recent keeps the room for the name and when; people show on shared ones only
     open.append(em, tx); if (layout!=='recent' || sh || !ed) open.appendChild(homeSide(I));
-    if (!ed) open.appendChild(el('span','home-chev','›'));
+    if (!ed || l.builtIn) open.appendChild(el('span','home-chev','›'));
   }
   open.onclick=()=> sh ? openShared(sh.o, l.id) : openFromHome(l);
   row.appendChild(open);
@@ -2752,7 +2827,8 @@ function homeEntry(l, ed, sh, layout){
     const r=el('button','btn home-restore',t('restore')); r.type='button'; r.setAttribute('aria-label',t('restoreAria',{name:l.name}));
     r.onclick=()=>archiveList(l, false); row.appendChild(r);
   }
-  if (ed){
+  // the Reminders page is always there: nothing to rename, archive or delete
+  if (ed && !l.builtIn){
     const e=document.createElement('button'); e.type='button'; e.className='home-edit'; e.setAttribute('aria-label',t('editListAria',{name:l.name})); e.title=t('homeManage');
     e.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
     e.onclick=()=>openListSheet(l); row.appendChild(e);
@@ -2935,7 +3011,7 @@ function renderLists(){
   sw.append(listIcon('span','em', cur ? cur.emoji : '📋'), tx, el('span','ls-n',String(liveLists().length || all.length)), el('span','sw-chev','▾'));
   sw.onclick=openListPicker;
   box.appendChild(sw);
-  if (cur && ed){
+  if (cur && ed && !cur.builtIn){
     const e=document.createElement('button'); e.type='button'; e.className='ltab-edit'; e.id='editListBtn';
     e.setAttribute('aria-label', t('editListAria',{name:cur.name})); e.innerHTML=ICON.pencil;
     e.onclick=()=>openListSheet(cur); box.appendChild(e);
@@ -2980,11 +3056,12 @@ function openNewMenu(){
   const wrap=el('div','sheet new-sheet'); wrap.id='newSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeNewMenu(); };
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','newSheetTitle');
   const h=el('h3',null,t('newWhat')); h.id='newSheetTitle'; box.appendChild(h);
-  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc'], ['newRemindersBtn', 'reminders', '⏰', 'newKindReminders', 'newKindRemindersDesc']]){
+  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc'], ['newReminderBtn', 'reminder', '⏰', 'newKindReminder', 'newKindReminderDesc']]){
     const b=el('button','new-opt'); b.type='button'; b.id=id;
     const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
     b.append(listIcon('span','no-ic',icon), tx, el('span','chev','›'));
-    b.onclick=()=>{ closeNewMenu(); openListSheet(null, kind); };
+    // a reminder isn't a list: it goes straight onto the Reminders page
+    b.onclick=()=>{ closeNewMenu(); if (kind==='reminder') newReminder(); else openListSheet(null, kind); };
     box.appendChild(b);
   }
   const c=el('button','btn new-cancel',t('cancel')); c.type='button'; c.onclick=closeNewMenu; box.appendChild(c);
@@ -3218,7 +3295,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=125'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=126'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -3406,7 +3483,8 @@ async function saveProfile(){
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:'', archived:!!mv.archived, archivedAt:+mv.archivedAt||0});
-const parseList = (id,v) => ({id, name:String(v.name||t('list')).slice(0,40), emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':''});
+// v126: ulists/{me}/lists/reminders is the built-in Reminders page (made by the server); its name follows the language
+const parseList = (id,v) => ({id, name:id==='reminders' && v.type==='reminders' ? t('remindersPage') : String(v.name||t('list')).slice(0,40), builtIn:id==='reminders' && v.type==='reminders', emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':''});
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
   if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }
@@ -3432,8 +3510,11 @@ function openList(o, lid){
   // left before it was created can't make it look deleted.
   const afterLists = (fromServer=true)=>{
     if (fromServer) for (const l of lists) pendingLists.delete(l.id);
+    if (fromServer && o===uid) moveOldReminders();
     if (listsLoaded && !pendingLists.has(listId)){
       const gone = listId==='none' ? allLists().length>0 : !allLists().some(l=>l.id===listId);
+      // a Reminders list from v125 moved into the Reminders page: go there
+      if (gone && shownType==='reminders' && lists.some(l=>l.id==='reminders')){ closeListSheet(); openList(o, 'reminders'); return; }
       if (gone){
         const wasReal = listId!=='none' && listId!=='main';
         const wasHome=homeView; closeListSheet(); openList(o, firstListId()); if (wasReal || wasHome) goHome(); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : shownType==='split' ? 'splitGone' : shownType==='weight' ? 'weightGone' : shownType==='reminders' ? 'remindersGone' : 'listGone'), true); return;
@@ -3487,7 +3568,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -3523,7 +3604,8 @@ function openList(o, lid){
 let shareWork=null;
 let shareOpen=false, shareMsg='', shareOk=false, shareBusy=false, shareConfirm=null, shareInviteRole='edit', shareMail=null, myListsCache=null, shareSel=new Set(), shareOpenPerson=null, shareQuery='', sharePickQuery='';
 // my own lists, to choose which ones each person can open
-function myOwnLists(){ return owner===uid ? allLists() : (myListsCache||[]); }
+// my lists that can be shared (the Reminders page can't: one reminder at a time is shared from its edit sheet)
+function myOwnLists(){ return (owner===uid ? allLists() : (myListsCache||[])).filter(l=>!l.builtIn); }
 async function loadMyLists(){
   if (owner===uid) return;
   try{
@@ -3570,11 +3652,11 @@ function sharePeople(){
 function closeSharing(){ shareOpen=false; shareMsg=''; shareConfirm=null; peopleCache.clear();   // who may edit may have changed: "Who gets it" and "Paid by" ask again
   const s=$('shareSheet'); if(s) s.remove(); document.removeEventListener('keydown', shareKeys); }
 function shareKeys(e){ if(e.key==='Escape') closeSharing(); }
-function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() ? [listId] : []); loadMyLists(); document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
+function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() && !(curList()||{}).builtIn ? [listId] : []); loadMyLists(); document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();
-  return [['grpLists', mine.filter(isChecklist)], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')], ['grpSplits', mine.filter(l=>l.type==='split')], ['grpWeights', mine.filter(l=>l.type==='weight')], ['grpReminders', mine.filter(l=>l.type==='reminders')]].filter(g=>g[1].length);
+  return [['grpLists', mine.filter(isChecklist)], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')], ['grpSplits', mine.filter(l=>l.type==='split')], ['grpWeights', mine.filter(l=>l.type==='weight')]].filter(g=>g[1].length);
 }
 // “A”, “B” as one {list} value for the messages
 const joinNames = ls => ls.map(l=>l.name).join(t('listSep'));

@@ -1427,3 +1427,9 @@ button.cl-row.dim{opacity:.45}
 #main.reminders .r-group[data-sec="rOverdue"] .gh-nm{color:#c0392b}
 @media (prefers-color-scheme: dark){ #main.reminders .r-group[data-sec="rOverdue"] .gh-nm{color:#ff8a80} }
 #main.reminders .r-group[data-sec="rDone"]{opacity:.75}
+/* v126: a reminder shared with me (from) and one I shared (with) */
+.meta .r-from-tag,.meta .r-with{background:#ffe4e6;color:#9f1239;border-radius:99px;padding:0 7px;font-weight:700}
+@media (prefers-color-scheme: dark){ .meta .r-from-tag,.meta .r-with{background:#4c0519;color:#fecdd3} }
+.r-from{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#fff1f2;color:#9f1239;font-size:.9rem;line-height:1.35}
+@media (prefers-color-scheme: dark){ .r-from{background:#3b0712;color:#fecdd3} }
+#eShareBox .every-hint{display:block;margin-top:6px}
