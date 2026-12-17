@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=126";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=126";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=126";
-import { openHelp } from "./help-chat.js?v=126";
-import { makeXlsx } from "./xlsx.js?v=126";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=126";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=126";
-import { startInbox, bellButton, ago } from "./notifications.js?v=126";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=126";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=126";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=127";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=127";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=127";
+import { openHelp } from "./help-chat.js?v=127";
+import { makeXlsx } from "./xlsx.js?v=127";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=127";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=127";
+import { startInbox, bellButton, ago } from "./notifications.js?v=127";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=127";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=127";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary } from "./list-logic.js?v=126";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary } from "./list-logic.js?v=127";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -503,7 +503,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=126'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=127'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -666,6 +666,8 @@ function render(){
   // still finding out which lists there are and the one to open isn't known yet: a loading screen, not a made-up list
   const waitLists = !home && hasList() && !listsLoaded && !allLists().some(l=>l.id===listId);
   document.body.classList.toggle('home', home);
+  // v127: the Reminders page is a page of its own, not a list: no people row, list switcher, tabs or created date
+  document.body.classList.toggle('rpage', !home && isReminders() && !!(curList()||{}).builtIn);
   document.querySelector('header').classList.toggle('hidden', !hasList() || home || waitLists);
   renderSearchBar();
   if (home) return renderHome();
@@ -2481,7 +2483,7 @@ function renderListPicker(first){
   const body=el('div','lp-body');
   const fill=()=>{
     body.innerHTML=''; let n=0;
-    const all=allLists().filter(l=>!pickQuery || matches(l.name+' '+(l.description||''), pickQuery));
+    const all=allLists().filter(l=>!l.builtIn && (!pickQuery || matches(l.name+' '+(l.description||''), pickQuery)));
     const groups=[['grpLists', l=>!l.archived && isChecklist(l)], ['grpNotebooks', l=>!l.archived && l.type==='notes'], ['grpBudgets', l=>!l.archived && l.type==='budget'], ['grpSplits', l=>!l.archived && l.type==='split'], ['grpWeights', l=>!l.archived && l.type==='weight'], ['grpReminders', l=>!l.archived && l.type==='reminders'], ['grpArchived', l=>l.archived]];
     for (const [key,test] of groups){
       const ls=all.filter(test); if(!ls.length) continue;
@@ -2518,6 +2520,17 @@ function updateSwitchSub(){
   sub.textContent=[kind,left].filter(Boolean).join(' · ');
 }
 // ---- v81: the home page: every list, notebook and budget, grouped, with a search box, + New and ✎ to manage each ----
+// v127: My pocket's way into the Reminders page: what's next, or how to start
+$('pageBack').onclick=()=>goHome();
+function remindersCard(){
+  const l=lists.find(x=>x.builtIn), b=el('button','rem-card'); b.type='button'; b.id='remCard';
+  let line=t('homeEmptyReminders');
+  if (l){ const st=homeStatus(l, homeDocs(l)); if (st && st.text) line=st.text; }
+  const tx=el('span','rc-t'); tx.append(el('b',null,t('remindersPage')), el('small',null,line));
+  b.append(el('span','rc-ic','⏰'), tx, el('span','rc-chev','›'));
+  b.onclick=()=>openRemindersPage();
+  return b;
+}
 function goHome(){
   if (noteEd) closeNote(true);
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
@@ -2854,7 +2867,8 @@ function renderHome(){
   const hd=el('div','home-hd');
   hd.appendChild(el('h1','home-title', ed || !op ? t('myLists') : t('listsOf',{name:op.name})));
   // v94: archived lists, notebooks and budgets leave My pocket and wait under the "Archived" chip
-  const all=liveLists(), arch=archivedLists();
+  // the Reminders page has its own card at the top, not a row among the lists
+  const all=liveLists().filter(l=>!l.builtIn), arch=archivedLists();
   if (ed) hd.appendChild(el('div','home-sub', t('homeTagline')));
   top.appendChild(hd);
   if (ed){
@@ -2863,6 +2877,7 @@ function renderHome(){
     n.appendChild(el('span',null,t('newShort'))); n.setAttribute('aria-label',t('newAny')); n.onclick=openNewMenu; top.appendChild(n);
   }
   main.appendChild(top);
+  if (ed) main.appendChild(remindersCard());
   // search: names, descriptions and what's inside (items, notes, budget entries); the View button sits beside it
   const srow=el('div','home-srow');
   const sw=el('label','home-search');
@@ -3273,7 +3288,10 @@ function addToolbar(){
   // Sharing sits in the top bar; the people row below only appears when someone shares with me
   const share=el('button','chip share-btn'); share.type='button'; share.id='shareBtn'; share.setAttribute('aria-haspopup','dialog');
   share.setAttribute('aria-label', t('sharingBtn')); share.title=t('sharingBtn'); share.onclick=openSharing;
-  bar.append(ub, bellButton(), share, hb);
+  // v127: Reminders has its own way in, next to the bell
+  const rb=el('button','chip rem-btn','⏰'); rb.type='button'; rb.id='remBtn'; rb.setAttribute('aria-label',t('remindersPage')); rb.title=t('remindersPage');
+  rb.onclick=()=>openRemindersPage();
+  bar.append(ub, bellButton(), rb, share, hb);
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
@@ -3295,7 +3313,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=126'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=127'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){

@@ -131,7 +131,9 @@ const RM = lang === 'ar'
   ? { med: 'أخذ الدواء', bday: 'عيد ميلاد أمي', call: 'الاتصال بجدتي' }
   : { med: 'Take my medicine', bday: "Mum's birthday", call: 'Call grandma' };
 const addReminder = async (name, time, every, until) => {
-  await sara.click('#newBtn'); await sara.click('#newReminderBtn');
+  // the first from + New > Reminder; on the Reminders page, the box at the bottom
+  if (await sara.locator('body.rpage').count()) { await sara.fill('#addInput', name); await sara.press('#addInput', 'Enter'); }
+  else { await sara.click('#newBtn'); await sara.click('#newReminderBtn'); }
   await sara.locator('#main.reminders').waitFor(); await sara.locator('#sheet:not(.hidden) #eName').waitFor(); await sleep(300);
   await sara.fill('#eName', name);
   if (!time) { await sara.click('#eDueClear'); return; }
@@ -151,7 +153,7 @@ await shot(sara, 'remind-edit');
 await sara.click('#eSave'); await itemRow(sara, RM.med).locator('.r-with').waitFor(); await sleep(4600);   // the short message fades first
 await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
 await shot(sara, 'remind');
-await switchList(sara, C.notebook); await sleep(600);   // back to the notebook the next shots use
+await sara.click('#pageBack'); await sleep(600); await switchList(sara, C.notebook); await sleep(600);   // back to the notebook the next shots use
 // Omar: the notebook shared with him, then he adds to the note
 await omar.reload(); await omar.locator('#main').waitFor(); await sleep(800);
 await openShared(omar, who.me, C.notebook);

@@ -751,6 +751,7 @@
  "newKindReminder": {"en": "Reminder", "ar": "تذكير"},
  "newKindReminderDesc": {"en": "Remind me at a time I pick, once or again and again.", "ar": "يذكّرك في الوقت الذي تختاره، مرة واحدة أو مرة بعد مرة."},
  "remindersPage": {"en": "Reminders", "ar": "التذكيرات"},
+ "back": {"en": "Back to My pocket", "ar": "رجوع إلى جيبي"},
  "newRemindersTitle": {"en": "New reminders", "ar": "تذكيرات جديدة"},
  "editRemindersTitle": {"en": "Edit reminders", "ar": "تعديل التذكيرات"},
  "newRemindersSub": {"en": "Write what to remember and pick when. Your phone reminds you, and everyone you share it with.", "ar": "اكتب ما تريد تذكّره واختر متى. يذكّرك جوالك، ويذكّر كل من تشاركه معهم."},

@@ -635,6 +635,9 @@ html[lang=ar] h1{font-size:22px}
    and the section chips under the add box only show while adding */
 .share-btn{position:relative;padding:7px 10px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 .share-btn svg{width:18px;height:18px}
+.rem-btn{padding:7px 10px;display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:17px}
+body.rpage .rem-btn{background:#ffe4e6;border-color:#fecdd3}
+@media (prefers-color-scheme: dark){ body.rpage .rem-btn{background:#4c0519;border-color:#881337} }
 .share-btn .count{position:absolute;top:-6px;inset-inline-end:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--green);color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
 .switcher.hidden{display:none}
 .switcher.hidden + .listbar{border-top:0}
@@ -1433,3 +1436,17 @@ button.cl-row.dim{opacity:.45}
 .r-from{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#fff1f2;color:#9f1239;font-size:.9rem;line-height:1.35}
 @media (prefers-color-scheme: dark){ .r-from{background:#3b0712;color:#fecdd3} }
 #eShareBox .every-hint{display:block;margin-top:6px}
+/* v127: the Reminders page is a page of its own, reached from ⏰ in the top bar or the card in My pocket */
+.page-back{display:none}
+body.rpage .navcard,body.rpage #switcher,body.rpage #listbar,body.rpage header .mode,body.rpage #listCreated,body.rpage #listDesc{display:none!important}
+body.rpage .page-back{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-inline-end:8px;vertical-align:middle;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:1.5rem;line-height:1;cursor:pointer}
+body.rpage header h1{display:inline;vertical-align:middle}
+[dir="rtl"] .page-back{transform:scaleX(-1)}
+.rem-card{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 14px;border:1px solid #fecdd3;border-radius:18px;background:linear-gradient(135deg,#fff1f2,#fff);color:var(--ink);text-align:start;cursor:pointer;font:inherit}
+.rem-card .rc-ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:#ffe4e6;font-size:1.45rem;flex:none}
+.rem-card .rc-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.rem-card .rc-t b{font-size:1.05rem}
+.rem-card .rc-t small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rem-card .rc-chev{color:var(--muted);font-size:1.4rem}
+[dir="rtl"] .rem-card .rc-chev{transform:scaleX(-1)}
+@media (prefers-color-scheme: dark){ .rem-card{background:linear-gradient(135deg,#3b0712,var(--card));border-color:#881337} .rem-card .rc-ic{background:#4c0519} }
