@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=127$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=128$/);
   await close(p);
 });
 
@@ -1983,6 +1983,19 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   await p.fill('#eName', "Mum's birthday"); await p.fill('#eDue', local(tomorrowAt(9))); await p.click('#eSave');
   await item(p, 'birthday').locator('.due', { hasText: /Tomorrow 09:00/ }).waitFor();
   await p.locator('#main .r-group[data-sec="rLater"] .gh-nm', { hasText: 'Coming up' }).waitFor();
+  // the calendar: a week strip with a dot on tomorrow; tapping it shows that day as a timeline
+  const tmr = local(tomorrowAt(9)).slice(0, 10);
+  await p.locator(`#rCal .rc-day.today.on`).waitFor();
+  if (!await p.locator(`#rCal [data-day="${tmr}"]`).count()) await p.click('#rCalNext');   // today is the last day of the week
+  await p.locator(`#rCal [data-day="${tmr}"].has`).waitFor();
+  await p.click(`#rCal [data-day="${tmr}"]`);
+  await p.locator('#main .r-dayg .r-tli', { hasText: 'birthday' }).locator('.r-time', { hasText: /9:00/ }).waitFor();
+  assert.equal(await p.locator('#main .r-group[data-sec="rLater"]').count(), 0);
+  // the whole month, then back to one week and to today
+  await p.click('#rCalMonth'); await p.locator(`#rCal .rc-month .rc-cell.on.has[data-day="${tmr}"]`).waitFor();
+  await p.click('#rCalMonth'); await p.locator('#rCal .rc-week').waitFor();
+  await p.click('#rCalToday'); await p.locator('#rCal .rc-day.on.today').waitFor();
+  await p.locator('#main .r-dayg .r-day-empty').waitFor();
   // the page is not a list: no list switcher, people row, tabs, created date or rename pencil; ‹ goes back
   assert.equal(await p.locator('#editListBtn:visible, #listSearchBtn:visible, #listbar:visible, header .mode:visible, #listCreated:visible').count(), 0);
   await p.locator('#pageBack:visible').waitFor();
@@ -2002,12 +2015,12 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   // ticked: under Done
   await item(p, 'birthday').locator('.check').click();
   await p.locator('#main .r-group[data-sec="rDone"] .item', { hasText: 'birthday' }).waitFor();
-  // My pocket: a Reminders card of its own (not a row among the lists); + New again lands on the same page
-  await p.click('#pageBack'); await p.locator('body.home').waitFor();
-  await p.locator('#remCard', { hasText: 'Reminders' }).waitFor();
-  assert.equal(await p.locator('.home-row').count(), 0);
-  // ⏰ in the top bar opens it from anywhere
-  await p.click('#remBtn'); await p.locator('body.rpage #main.reminders').waitFor();
+  // tabs at the bottom: My pocket (no Reminders row among the lists), Reminders, Notifications
+  await p.click('#tabHome'); await p.locator('body.home').waitFor();
+  await p.locator('#tabHome.on').waitFor();
+  assert.equal(await p.locator('.home-row, #remCard').count(), 0);
+  assert.equal(await p.locator('.topbar #bellBtn, .topbar #remBtn').count(), 0);
+  await p.click('#remBtn'); await p.locator('body.rpage #main.reminders').waitFor(); await p.locator('#remBtn.on').waitFor();
   await p.click('#pageBack'); await p.locator('body.home').waitFor();
   await newReminder(p, 'Water the plants'); await p.click('#eSave');
   await item(p, 'plants').waitFor(); await item(p, 'grandma').waitFor();
@@ -2035,7 +2048,7 @@ test('REMIND-02 a reminder can come again every so often, from a preset or any n
   await p.selectOption('#eEvery', '120'); await p.click('#eSave');
   await item(p, 'water').locator('.due', { hasText: /Tomorrow 09:00 · 🔁 Every 2 hours/ }).waitFor();
   // kept on the server, and shown again in the sheet
-  await p.reload(); await p.locator('body.home').waitFor(); await p.click('#remCard'); await p.locator('#main.reminders').waitFor();
+  await p.reload(); await p.locator('body.home').waitFor(); await p.click('#remBtn'); await p.locator('#main.reminders').waitFor();
   await item(p, 'water').locator('.due', { hasText: /Every 2 hours/ }).waitFor({ timeout: 10000 });
   await item(p, 'water').locator('.body').click();
   assert.equal(await p.inputValue('#eEvery'), '120');
@@ -2061,7 +2074,7 @@ test('REMIND-03 repeats can stop at a time: every 15 minutes from 7 pm until 8 p
   await p.locator('#eUntilBox:visible').waitFor();
   await p.fill('#eUntil', '20:00'); await p.click('#eSave');
   await item(p, 'medicine').locator('.due', { hasText: /Tomorrow 19:00 · 🔁 Every 15 minutes until 20:00/ }).waitFor();
-  await p.reload(); await p.locator('body.home').waitFor(); await p.click('#remCard'); await p.locator('#main.reminders').waitFor();
+  await p.reload(); await p.locator('body.home').waitFor(); await p.click('#remBtn'); await p.locator('#main.reminders').waitFor();
   await item(p, 'medicine').locator('.due', { hasText: /until 20:00/ }).waitFor({ timeout: 10000 });
   await item(p, 'medicine').locator('.body').click();
   assert.equal(await p.inputValue('#eUntil'), '20:00');
@@ -2083,8 +2096,7 @@ test('REMIND-04 one reminder can be shared: it lands on their Reminders page, on
   // Bob: on his own Reminders page, from Amal, with the same time; he gets told in the bell
   await bob.locator('#bellBtn .bell-n').waitFor({ timeout: 15000 });
   await bob.reload(); await bob.locator('body.home').waitFor();
-  await bob.locator('#remCard', { hasText: /Next:/ }).waitFor({ timeout: 10000 });
-  await bob.click('#remCard'); await bob.locator('#main.reminders').waitFor();
+  await bob.click('#remBtn'); await bob.locator('#main.reminders').waitFor();
   await item(bob, 'kids').locator('.r-from-tag', { hasText: 'From Amal' }).waitFor({ timeout: 10000 });
   await item(bob, 'kids').locator('.due', { hasText: /Tomorrow 15:00/ }).waitFor();
   // only Amal changes it: Bob sees it, can't save it, can take it off his page

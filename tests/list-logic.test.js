@@ -280,6 +280,23 @@ describe('guessing the section of an item', () => {
     const S = reminderSummary(items, now);
     assert.equal(S.open, 5); assert.equal(S.done, 1); assert.equal(S.overdue, 1); assert.equal(S.next.name, 'soon');
   });
+  test('the Reminders calendar shows each day its reminders, repeats included', async () => {
+    const { remindersOn, reminderDays, dayStart, addDays, weekStart, remindAt } = await import('../scripts/list-logic.js');
+    const at = (d, h) => new Date(2026, 11, d, h).getTime(), now = at(17, 20), today = dayStart(now);
+    const items = [
+      { name: 'Call mum', due: at(17, 21) },
+      { name: 'Medicine', due: at(18, 9), every: 1440 },
+      { name: 'Bill', due: at(17, 9) },
+      { name: 'Water', due: at(17, 22), every: 15 },
+      { name: 'Old', due: at(17, 23), done: true },
+    ];
+    assert.deepEqual(remindersOn(items, today, now).map(x => x.it.name), ['Call mum', 'Water']);   // Bill is missed: pinned on top
+    assert.deepEqual(remindersOn(items, addDays(today, 3), now).map(x => [x.it.name, new Date(x.at).getHours()]), [['Medicine', 9]]);
+    assert.equal(remindAt(items[3], addDays(today, 1)), null);   // every 15 minutes shows on its own day only
+    assert.deepEqual([...reminderDays(items, addDays(today, -1), 4)], ['2026-12-17', '2026-12-18', '2026-12-19']);
+    assert.equal(new Date(weekStart(now, 1)).getDate(), 14);   // Monday
+    assert.equal(new Date(weekStart(now, 0)).getDate(), 13);   // Sunday
+  });
   test('a reminder that comes again moves on to its first time after now', async () => {
     const { nextRemind, everyParts, okEvery } = await import('../scripts/list-logic.js');
     const H = 3600e3;
