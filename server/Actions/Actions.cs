@@ -63,6 +63,20 @@ public static partial class Actions
         }).RequireAuthorization();
     }
 
+    /// <summary>A repeat an item can have: day, week, 2weeks, month, or days of the week as "days:0,3"
+    /// (0 = Sunday … 6 = Saturday, each day once, smallest first).</summary>
+    public static bool OkRepeat(string? s)
+    {
+        if (s is "day" or "week" or "2weeks" or "month") return true;
+        if (s is null || !s.StartsWith("days:") || s.Length > 18) return false;
+        var last = -1;
+        foreach (var p in s[5..].Split(','))
+        {
+            if (p.Length != 1 || p[0] < '0' || p[0] > '6' || p[0] - '0' <= last) return false;
+            last = p[0] - '0';
+        }
+        return true;
+    }
     public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_kids", "b_fun", "b_clothes", "b_care", "b_edu", "b_travel", "b_gifts", "b_subs", "b_charity", "b_pets", "other"];
     const int TemplatesMax = 30, TemplateItemsMax = 300;
     /// <summary>Largest photo and thumbnail kept (bytes of JPEG); the app sends ~150 KB and ~6 KB.</summary>
@@ -424,7 +438,7 @@ public static partial class Actions
                         ["note"] = (string?)x["note"] ?? "", ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = now,
                     };
                     if (x["unit"] is JsonValue u && Units.Contains((string?)u ?? "")) item["unit"] = (string?)u;
-                    if (x["repeat"] is JsonValue r && (string?)r is "day" or "week" or "2weeks" or "month") item["repeat"] = (string?)r;
+                    if (x["repeat"] is JsonValue r && OkRepeat((string?)r)) item["repeat"] = (string?)r;
                     await a.Set($"ulists/{a.Me.Uid}/lists/{id}/items/t{now:x}{n++:x3}", item);
                 }
             }
@@ -966,8 +980,9 @@ public static partial class Actions
             ? Math.Round(d, 2, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
         /// <summary>A budget entry's spending category (same ids as TYPES.budget.cats in scripts/list-types.js).</summary>
         public string BudgetCat() => args["cat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && BudgetCats.Contains(s) ? s : throw new ActionError("invalid-argument");
-        /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month.</summary>
-        public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && s is "" or "day" or "week" or "2weeks" or "month" ? s : throw new ActionError("invalid-argument");
+        /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month,
+        /// or chosen days of the week as "days:0,3" (0 = Sunday … 6 = Saturday, each once, in order).</summary>
+        public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && (s == "" || OkRepeat(s)) ? s : throw new ActionError("invalid-argument");
         /// <summary>A JPEG in base64, at most max bytes; returned as base64 again.</summary>
         public string Jpeg(string k, int max)
         {

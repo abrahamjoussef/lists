@@ -1513,3 +1513,7 @@ body.tabs .split-fab{bottom:calc(var(--tabh,0px) + 12px)}
 body.tabs .status{bottom:calc(var(--tabh,0px) + 84px)}
 body.tabs .sync-pill{bottom:calc(var(--tabh,0px) + 142px)}
 body.typing .split-fab{bottom:calc(14px + env(safe-area-inset-bottom))}
+/* Repeat > On chosen days: the 7 day chips fit one row under the box */
+.repeat-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:8px 0 2px;overflow:visible}
+.repeat-days .chip{padding:8px 0;text-align:center;font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.repeat-days.hidden{display:none}

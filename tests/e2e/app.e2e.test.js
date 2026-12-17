@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=130$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=131$/);
   await close(p);
 });
 
@@ -245,6 +245,39 @@ test('REPEAT-01 a weekly item waits under Coming back once ticked, then is back 
   assert.equal(await p.locator('.repeat-wait').count(), 0);
   await p.click('#mHist'); await p.locator('#main .trip summary').first().click();
   await p.locator('#main .hrow', { hasText: 'Milk' }).waitFor();
+  await close(p);
+});
+
+test('REPEAT-02 an item can repeat on chosen days of the week and comes back on the next of them', async () => {
+  const p = await person('Laila Haddad', { list: 'Groceries' });
+  await addItems(p, ['bread']);
+  const today = new Date().getDay();
+  await item(p, 'bread').locator('.body').click();
+  assert.ok(await p.locator('#eRepeatDays').isHidden());
+  await p.selectOption('#eRepeat', 'days');
+  // today is picked to start with; pick Sunday and Wednesday instead
+  assert.deepEqual(await p.locator('#eRepeatDays .chip.on').evaluateAll(b => b.map(x => +x.dataset.day)), [today]);
+  assert.equal(await p.locator('#eRepeatDays .chip').count(), 7);
+  assert.equal(await p.locator('#eRepeatDays .chip').first().getAttribute('data-day'), '1');   // the week starts on Monday in English
+  for (const d of [0, 1, 2, 3, 4, 5, 6]){
+    const chip = p.locator(`#eRepeatDays .chip[data-day="${d}"]`), want = d === 0 || d === 3;
+    if ((await chip.getAttribute('aria-pressed') === 'true') !== want) await chip.click();
+  }
+  await p.click('#eSave');
+  await item(p, 'bread').locator('.repeat', { hasText: 'Every Wed, Sun' }).waitFor();
+  // opened again, the sheet shows the same days
+  await item(p, 'bread').locator('.body').click();
+  assert.equal(await p.inputValue('#eRepeat'), 'days');
+  assert.deepEqual(await p.locator('#eRepeatDays .chip.on').evaluateAll(b => b.map(x => x.dataset.day)), ['3', '0']);
+  await p.click('#eCancel');
+  // ticked today, it waits for the next Sunday or Wednesday
+  await p.click('#mTick'); await item(p, 'bread').locator('.check').click();
+  await p.locator('.repeat-wait .item', { hasText: 'Bread' }).waitFor();
+  const back = [1, 2, 3, 4, 5, 6, 7].find(n => [0, 3].includes((today + n) % 7));
+  assert.match(await p.locator('.repeat-wait .item').innerText(), new RegExp('Back ' + (((today + back) % 7) === 0 ? 'Sun' : 'Wed')));
+  await p.clock.setFixedTime(new Date(Date.now() + back * 864e5 + 60e3));
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Groceries'); await p.click('#mPlan');
+  await p.locator('#main .item:not(.done)', { hasText: 'Bread' }).waitFor({ timeout: 10000 });
   await close(p);
 });
 

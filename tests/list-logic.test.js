@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, isPayment, spending, repeatDue, repeatWaiting, repeatIsDue, guessCat, guessShopCat, guessTypeCat,
+  parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, splitBudget, isPayment, spending, repeatDue, repeatWaiting, repeatIsDue, repeatDays, daysRepeat, okRepeat, guessCat, guessShopCat, guessTypeCat,
   byName, groupBySection, sortLists, sortMyLists, sortTrips, mergeRecent,
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
@@ -170,6 +170,20 @@ describe('repeating items', () => {
     assert.ok(repeatIsDue(it, new Date(2026, 1, 7, 0, 1).getTime())); assert.ok(!repeatWaiting(it, new Date(2026, 1, 7, 0, 1).getTime()));
     assert.ok(!repeatIsDue({done:false, repeat:'week', doneAt:at}, at + 30*864e5));
     assert.ok(!repeatIsDue({done:true, repeat:'', doneAt:at}, at + 30*864e5));
+  });
+  test('on chosen days of the week: back on the next of those days', () => {
+    // 31 Jan 2026 was a Saturday (6)
+    assert.equal(repeatDue(at, 'days:0,3'), new Date(2026, 1, 1).getTime());   // Sunday 1 Feb
+    assert.equal(repeatDue(at, 'days:3'), new Date(2026, 1, 4).getTime());     // Wednesday 4 Feb
+    assert.equal(repeatDue(at, 'days:6'), new Date(2026, 1, 7).getTime());     // the same day: a week later
+    assert.ok(repeatWaiting({done:true, repeat:'days:3', doneAt:at}, at + 864e5));
+    assert.ok(repeatIsDue({done:true, repeat:'days:3', doneAt:at}, new Date(2026, 1, 4, 8).getTime()));
+  });
+  test('days are kept in order, once each; anything else is not a repeat', () => {
+    assert.deepEqual(repeatDays('days:1,4'), [1, 4]);
+    assert.equal(daysRepeat([4, 1, 4]), 'days:1,4'); assert.equal(daysRepeat([]), '');
+    for (const bad of ['days:', 'days:4,1', 'days:1,1', 'days:7', 'days:1;2', 'yearly']) assert.ok(!okRepeat(bad), bad);
+    assert.ok(okRepeat('week') && okRepeat('days:0,1,2,3,4,5,6'));
   });
 });
 
