@@ -71,6 +71,48 @@ public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub,
         return next;
     }
 
+    /// <summary>v132: when a reminder that comes back (repeat = day, week, 2weeks, month or "days:0,3") starts next:
+    /// the first start after "from" that is later than now. tz = the person's offset from UTC in minutes, so
+    /// days of the week and months follow their own calendar.</summary>
+    public static double NextStart(double from, string repeat, int tz, long now)
+    {
+        var off = TimeSpan.FromMinutes(Math.Clamp(tz, -840, 840));
+        var t = DateTimeOffset.FromUnixTimeMilliseconds((long)from).ToOffset(off);
+        var first = t;
+        int[]? days = repeat.StartsWith("days:") ? repeat[5..].Split(',').Select(int.Parse).ToArray() : null;
+        for (int guard = 0; guard < 5000; guard++)
+        {
+            t = days is not null ? NextDay(t, days) : repeat switch
+            {
+                "day" => t.AddDays(1), "week" => t.AddDays(7), "2weeks" => t.AddDays(14),
+                // the same day each month, or the month's last day (31 Jan -> 28 Feb -> 31 Mar)
+                "month" => MonthAfter(first, t),
+                _ => throw new ArgumentException("repeat"),
+            };
+            if (t.ToUnixTimeMilliseconds() > now) break;
+        }
+        return t.ToUnixTimeMilliseconds();
+    }
+    static DateTimeOffset NextDay(DateTimeOffset t, int[] days) { do t = t.AddDays(1); while (!days.Contains((int)t.DayOfWeek)); return t; }
+    static DateTimeOffset MonthAfter(DateTimeOffset first, DateTimeOffset t)
+    {
+        var m = new DateTimeOffset(t.Year, t.Month, 1, first.Hour, first.Minute, first.Second, t.Offset).AddMonths(1);
+        return m.AddDays(Math.Min(first.Day, DateTime.DaysInMonth(m.Year, m.Month)) - 1);
+    }
+
+    /// <summary>A reminder that comes back moves to its next start (and its "until" with it): not done, due then.
+    /// Returns the new due time, or null if it doesn't come back.</summary>
+    public static double? NextRound(JsonObject it, long now)
+    {
+        var repeat = (string?)it["repeat"];
+        if (!Actions.OkRepeat(repeat) || (double?)it["due"] is not double due) return null;
+        double from = (double?)it["roundAt"] ?? due;
+        double next = NextStart(from, repeat!, (int)((double?)it["tz"] ?? 0), now);
+        it["roundAt"] = next; it["due"] = next; it["done"] = false; it["doneBy"] = null; it["doneAt"] = null;
+        if ((double?)it["until"] is double u) it["until"] = u + (next - from);
+        return next;
+    }
+
     /// <summary>Sends one reminder. Returns whether it was sent, and for an item that reminds again, its next time
     /// (already written to the item as its new due time, so everyone sees when the next reminder comes).</summary>
     async Task<(bool sent, double? next)> SendAsync(string owner, string lid, string id, double at, long runNow)
@@ -107,15 +149,22 @@ public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub,
             await ChangesHub.NotifyAsync(hub, path);
             Actions.PushEvent(uid, e);
         }
-        if ((double?)it["every"] is not double ev || ev < MinEvery || ev > MaxEvery) return (true, null);
-        var next = NextAt(at, (int)ev, Math.Max(runNow, now));
-        if (next > ((double?)it["until"] ?? double.MaxValue)) return (true, null);   // the last one of its repeats
+        double? next = null;
+        if ((double?)it["every"] is double ev && ev >= MinEvery && ev <= MaxEvery)
+        {
+            next = NextAt(at, (int)ev, Math.Max(runNow, now));
+            if (next > ((double?)it["until"] ?? double.MaxValue)) next = null;   // the last one of its repeats today
+        }
+        // v132: the whole reminder comes back (every week, on chosen days…) once this round is over
+        bool round = next is null && Actions.OkRepeat((string?)it["repeat"]);
+        if (next is null && !round) return (true, null);
         bool moved = false;
         await store.MutateAsync(itemPath, cur =>
         {
             // only if nobody changed the time or ticked it meanwhile
             if (cur is null || (double?)cur["due"] != at || (cur["done"] is JsonValue cd && cd.TryGetValue<bool>(out var cdone) && cdone)) return Task.FromResult(cur);
-            cur["due"] = next; moved = true;
+            if (round) next = NextRound(cur, Math.Max(runNow, now)); else cur["due"] = next;
+            moved = next is not null;
             return Task.FromResult<JsonObject?>(cur);
         });
         if (!moved) return (true, null);

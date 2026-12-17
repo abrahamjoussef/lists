@@ -63,6 +63,20 @@ public static partial class Actions
         }).RequireAuthorization();
     }
 
+    /// <summary>A repeat an item can have: day, week, 2weeks, month, or days of the week as "days:0,3"
+    /// (0 = Sunday … 6 = Saturday, each day once, smallest first).</summary>
+    public static bool OkRepeat(string? s)
+    {
+        if (s is "day" or "week" or "2weeks" or "month") return true;
+        if (s is null || !s.StartsWith("days:") || s.Length > 18) return false;
+        var last = -1;
+        foreach (var p in s[5..].Split(','))
+        {
+            if (p.Length != 1 || p[0] < '0' || p[0] > '6' || p[0] - '0' <= last) return false;
+            last = p[0] - '0';
+        }
+        return true;
+    }
     public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_kids", "b_fun", "b_clothes", "b_care", "b_edu", "b_travel", "b_gifts", "b_subs", "b_charity", "b_pets", "other"];
     const int TemplatesMax = 30, TemplateItemsMax = 300;
     /// <summary>Largest photo and thumbnail kept (bytes of JPEG); the app sends ~150 KB and ~6 KB.</summary>
@@ -144,12 +158,16 @@ public static partial class Actions
             if (timed && a.Has("until")) { until = a.IsNull("until") ? null : a.When("until"); patch["until"] = until is null ? Del() : until; }
             double? due = null;
             if (timed && a.Has("due")) { due = a.IsNull("due") ? null : a.When("due"); patch["due"] = due is null ? Del() : due; }
+            // v132: a reminder that comes back keeps where this round started and the person's time zone
+            if (timed && a.Has("tz")) patch["tz"] = a.Tz();
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
             // a reminder someone shared with me: only they change it
             if (cur["from"] is JsonObject) throw new ActionError("permission-denied", 403);
             await a.Merge(path, patch);
-            if (timed && (a.Has("due") || every is not null || a.Has("until")))
+            // the round starts at the time set (moving the time or the repeat starts it again from there)
+            if (timed && (a.Has("due") || a.Has("repeat")) && (a.Has("due") ? due : (double?)cur["due"]) is double start) await a.Merge(path, new JsonObject { ["roundAt"] = start });
+            if (timed && (a.Has("due") || every is not null || a.Has("until") || a.Has("repeat")))
             {
                 bool isDone = cur["done"] is JsonValue dn && dn.TryGetValue<bool>(out var dv) && dv;
                 double? at = a.Has("due") ? due : (double?)cur["due"];
@@ -159,6 +177,9 @@ public static partial class Actions
                 // a time already past is shown as overdue, with nothing left to remind about,
                 // unless it reminds again: then it moves on to its next time
                 if (at is double t && t <= now && ev > 0 && !isDone && Reminders.NextAt(t, ev, now) is var n && !(n > end)) { at = n; await a.Merge(path, new JsonObject { ["due"] = at }); }
+                // a round that is already over moves on to the next one, if it comes back
+                else if (at is double t2 && t2 <= now && !isDone && await a.Get(path) is JsonObject fresh && Reminders.NextRound(fresh, now) is double nr)
+                { at = nr; await a.Set(path, fresh); }
                 await SetReminder(a, a.Id("id"), isDone || at is null || at <= now ? null : at);
             }
             await AfterReminderChange(a, a.Id("owner"), a.Id("list"), a.Id("id"));
@@ -220,7 +241,10 @@ public static partial class Actions
             await a.Merge(b + "trips/d-" + day, new JsonObject { ["day"] = day, ["at"] = now, ["items"] = new JsonObject { [id] = entry } });
             bool wasDone = it["done"] is JsonValue wd && wd.TryGetValue<bool>(out var wdv) && wdv;
             // a ticked item needs no reminder; unticked, a due time still ahead counts again
-            if (a.Id("list") == RemindersId && (double?)it["due"] is double itDue) await SetReminder(a, id, done || itDue <= now ? null : itDue);
+            // v132: a reminder that comes back is done for this round only: it moves on to its next start
+            if (done && a.Id("list") == RemindersId && OkRepeat((string?)it["repeat"]) && await a.Get(b + "items/" + id) is JsonObject fresh && Reminders.NextRound(fresh, now) is double nr)
+            { await a.Set(b + "items/" + id, fresh); await SetReminder(a, id, nr); await AfterReminderChange(a, a.Id("owner"), a.Id("list"), id); }
+            else if (a.Id("list") == RemindersId && (double?)it["due"] is double itDue) await SetReminder(a, id, done || itDue <= now ? null : itDue);
             if (done && !wasDone) await TellItem(a, "ticked", id, (string?)it["name"] ?? "");
             else if (!done && wasDone) await UntellTick(a, id);
             return new { at = done ? now : (long?)null };
@@ -424,7 +448,7 @@ public static partial class Actions
                         ["note"] = (string?)x["note"] ?? "", ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = now,
                     };
                     if (x["unit"] is JsonValue u && Units.Contains((string?)u ?? "")) item["unit"] = (string?)u;
-                    if (x["repeat"] is JsonValue r && (string?)r is "day" or "week" or "2weeks" or "month") item["repeat"] = (string?)r;
+                    if (x["repeat"] is JsonValue r && OkRepeat((string?)r)) item["repeat"] = (string?)r;
                     await a.Set($"ulists/{a.Me.Uid}/lists/{id}/items/t{now:x}{n++:x3}", item);
                 }
             }
@@ -959,6 +983,8 @@ public static partial class Actions
             var clean = global::SharedLists.NoteHtml.Clean(v);
             return clean.Length > global::SharedLists.NoteHtml.Max ? "" : clean;
         }
+        /// <summary>The person's offset from UTC in minutes (Riyadh = 180).</summary>
+        public int Tz() => args["tz"] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= -840 && d <= 840 && d == Math.Floor(d) ? (int)d : throw new ActionError("invalid-argument");
         public int Int(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 0 && d <= int.MaxValue && d == Math.Floor(d) ? (int)d : throw new ActionError("invalid-argument");
         public bool Bool(string k) => args[k] is JsonValue jv && jv.TryGetValue<bool>(out var b) ? b : throw new ActionError("invalid-argument");
         /// <summary>How many: more than 0 and up to 9999, kept to 2 decimal places ("1.5 kg").</summary>
@@ -966,8 +992,9 @@ public static partial class Actions
             ? Math.Round(d, 2, MidpointRounding.AwayFromZero) : throw new ActionError("invalid-argument");
         /// <summary>A budget entry's spending category (same ids as TYPES.budget.cats in scripts/list-types.js).</summary>
         public string BudgetCat() => args["cat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && BudgetCats.Contains(s) ? s : throw new ActionError("invalid-argument");
-        /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month.</summary>
-        public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && s is "" or "day" or "week" or "2weeks" or "month" ? s : throw new ActionError("invalid-argument");
+        /// <summary>How often an item comes back after it is ticked: "" (never), day, week, 2weeks, month,
+        /// or chosen days of the week as "days:0,3" (0 = Sunday … 6 = Saturday, each once, in order).</summary>
+        public string Repeat() => args["repeat"] is null ? "" : args["repeat"] is JsonValue jv && jv.TryGetValue<string>(out var s) && (s == "" || OkRepeat(s)) ? s : throw new ActionError("invalid-argument");
         /// <summary>A JPEG in base64, at most max bytes; returned as base64 again.</summary>
         public string Jpeg(string k, int max)
         {

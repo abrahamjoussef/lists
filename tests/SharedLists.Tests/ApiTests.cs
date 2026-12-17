@@ -280,6 +280,11 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(Act(p, "item.add", new { owner = p.Uid, list = "main", id = "m1", name = "Milk", qty = 1 }));
         await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = "week" }));
         Assert.Equal("invalid-argument", await Code(await Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = "yearly" })));
+        // or on chosen days of the week, each once, in order
+        foreach (var bad in new[] { "days:", "days:4,1", "days:1,1", "days:7", "days:1;2" })
+            Assert.Equal("invalid-argument", await Code(await Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = bad })));
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = "days:1,4" }));
+        await Ok(Act(p, "item.update", new { owner = p.Uid, list = "main", id = "m1", repeat = "week" }));
         await Ok(Act(p, "item.tick", new { owner = p.Uid, list = "main", id = "m1", done = true, day = "2026-12-07" }));
         var doneAt = (double)(await Read(p, $"ulists/{p.Uid}/items/m1"))!["doneAt"]!;
         // a stale tick time changes nothing

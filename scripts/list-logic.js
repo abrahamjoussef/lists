@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=129";
-import { TYPES } from "./list-types.js?v=129";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=132";
+import { TYPES } from "./list-types.js?v=132";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -260,6 +260,14 @@ export function remindAt(it, ds){
   if (!it || !it.due) return null;
   const due = +it.due, de = addDays(ds, 1) - 1;
   if (due >= ds && due <= de) return due;
+  // v132: a reminder that comes back (every week, on chosen days…) shows on the days of its next rounds
+  if (okRepeat(it.repeat) && due < ds){
+    for (let t = +(it.roundAt || due), g = 0; t <= de && g < 800; g++){
+      if (t >= ds) return t;
+      t = nextStart(t, it.repeat, t);
+    }
+    return null;
+  }
   if (!it.every || it.every < 1440 || due > de) return null;
   const step = it.every * 60000, at = due + Math.ceil((ds - due) / step) * step;
   return at <= de ? at : null;
@@ -284,20 +292,51 @@ export function everyParts(min){
 
 // ---- repeating items: ticked, they wait, then come back on their own ----
 export const REPEATS = ['day', 'week', '2weeks', 'month'];
+// or chosen days of the week: "days:0,3" (0 = Sunday … 6 = Saturday), each day once, smallest first
+export function repeatDays(r){
+  if (typeof r!=='string' || !/^days:[0-6](,[0-6]){0,6}$/.test(r)) return null;
+  const d = r.slice(5).split(',').map(Number);
+  return d.every((x,i)=>i===0 || x>d[i-1]) ? d : null;
+}
+export const daysRepeat = days => { const d=[...new Set(days.map(Number).filter(x=>x>=0 && x<=6))].sort((a,b)=>a-b); return d.length ? 'days:'+d.join(',') : ''; };
+export const okRepeat = r => REPEATS.includes(r) || !!repeatDays(r);
 // the start of the day a repeating item ticked at doneAt comes back (local time)
 export function repeatDue(doneAt, repeat){
   const d = new Date(doneAt); d.setHours(0,0,0,0);
-  if (repeat==='day') d.setDate(d.getDate()+1);
+  const days = repeatDays(repeat);
+  if (days){ do d.setDate(d.getDate()+1); while (!days.includes(d.getDay())); }
+  else if (repeat==='day') d.setDate(d.getDate()+1);
   else if (repeat==='week') d.setDate(d.getDate()+7);
   else if (repeat==='2weeks') d.setDate(d.getDate()+14);
   else if (repeat==='month'){ const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); }
   else return null;
   return d.getTime();
 }
+// v132: when a reminder that comes back starts its next round: the first start after "from" later than now
+// (the server does the same, Push/Reminders.cs NextStart)
+export function nextStart(from, repeat, now){
+  const first = new Date(from), days = repeatDays(repeat); let t = new Date(from);
+  if (!days && !REPEATS.includes(repeat)) return null;
+  for (let g = 0; g < 5000; g++){
+    if (days){ do t.setDate(t.getDate()+1); while (!days.includes(t.getDay())); }
+    else if (repeat==='day') t.setDate(t.getDate()+1);
+    else if (repeat==='week') t.setDate(t.getDate()+7);
+    else if (repeat==='2weeks') t.setDate(t.getDate()+14);
+    else { const m = new Date(t.getFullYear(), t.getMonth()+1, 1, first.getHours(), first.getMinutes(), first.getSeconds()); m.setDate(Math.min(first.getDate(), new Date(m.getFullYear(), m.getMonth()+1, 0).getDate())); t = m; }
+    if (t.getTime() > now) break;
+  }
+  return t.getTime();
+}
+// the next round of a reminder that comes back: its new due, from and until (moved along by the same amount)
+export function nextRound(it, now){
+  if (!okRepeat(it.repeat) || !it.due) return null;
+  const from = +(it.roundAt || it.due), next = nextStart(from, it.repeat, now);
+  return { due: next, roundAt: next, ...(it.until ? { until: +it.until + (next - from) } : {}) };
+}
 // a ticked repeating item waiting to come back
-export const repeatWaiting = (it, now) => !!(it.done && it.repeat && it.doneAt && REPEATS.includes(it.repeat) && now < repeatDue(it.doneAt, it.repeat));
+export const repeatWaiting = (it, now) => !!(it.done && it.repeat && it.doneAt && okRepeat(it.repeat) && now < repeatDue(it.doneAt, it.repeat));
 // a ticked repeating item whose day has come
-export const repeatIsDue = (it, now) => !!(it.done && it.repeat && it.doneAt && REPEATS.includes(it.repeat) && now >= repeatDue(it.doneAt, it.repeat));
+export const repeatIsDue = (it, now) => !!(it.done && it.repeat && it.doneAt && okRepeat(it.repeat) && now >= repeatDue(it.doneAt, it.repeat));
 
 // an item with the same name that is not ticked yet (adding it again raises its quantity)
 export const findOpenDuplicate = (items, name, unit) => [...items].find(i=>!i.done && i.name.toLowerCase()===name.toLowerCase() && (unit===undefined || (i.unit||'')===(unit||'')));
