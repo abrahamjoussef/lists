@@ -133,13 +133,29 @@ public static partial class Actions
             if (a.Has("qty")) patch["qty"] = a.Qty();
             if (a.Has("unit")) patch["unit"] = a.Unit();
             if (a.Has("repeat")) patch["repeat"] = a.Repeat();
+            // remind again every so many minutes after the due time, until the item is ticked (0 = only once)
+            int? every = a.Has("every") ? a.Every() : null;
+            if (every is int newEvery) patch["every"] = newEvery == 0 ? Del() : newEvery;
+            // the repeats stop after this time (e.g. every 15 minutes from 7 pm until 8 pm); none = until ticked
+            double? until = null;
+            if (a.Has("until")) { until = a.IsNull("until") ? null : a.When("until"); patch["until"] = until is null ? Del() : until; }
             double? due = null;
             if (a.Has("due")) { due = a.IsNull("due") ? null : a.When("due"); patch["due"] = due is null ? Del() : due; }
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
             await a.Merge(path, patch);
-            // a time already past is shown as overdue, but there is nothing left to remind about
-            if (a.Has("due")) await SetReminder(a, a.Id("id"), cur["done"] is JsonValue dn && dn.TryGetValue<bool>(out var dv) && dv || due <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() ? null : due);
+            if (a.Has("due") || every is not null || a.Has("until"))
+            {
+                bool isDone = cur["done"] is JsonValue dn && dn.TryGetValue<bool>(out var dv) && dv;
+                double? at = a.Has("due") ? due : (double?)cur["due"];
+                int ev = every ?? ((double?)cur["every"] is double ce ? (int)ce : 0);
+                double? end = a.Has("until") ? until : (double?)cur["until"];
+                long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                // a time already past is shown as overdue, with nothing left to remind about,
+                // unless it reminds again: then it moves on to its next time
+                if (at is double t && t <= now && ev > 0 && !isDone && Reminders.NextAt(t, ev, now) is var n && !(n > end)) { at = n; await a.Merge(path, new JsonObject { ["due"] = at }); }
+                await SetReminder(a, a.Id("id"), isDone || at is null || at <= now ? null : at);
+            }
             return null;
         },
         // who can be given an item on this list: the owner and everyone who may edit it
@@ -944,6 +960,8 @@ public static partial class Actions
         }
         /// <summary>A moment in time (ms since 1970), between 2020 and 2100.</summary>
         public double When(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && d >= 1.5778368e12 && d <= 4.1024448e12 ? Math.Floor(d) : throw new ActionError("invalid-argument");
+        /// <summary>Minutes between reminders: 0 (only once), or 15 minutes to a year.</summary>
+        public int Every() => args["every"] is null ? 0 : args["every"] is JsonValue jv && jv.TryGetValue<double>(out var d) && (d == 0 || d >= Reminders.MinEvery && d <= Reminders.MaxEvery) && d == Math.Floor(d) ? (int)d : throw new ActionError("invalid-argument");
         public double Num(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : throw new ActionError("invalid-argument");
         /// <summary>The unit of an item's quantity: one of Units, or "" for none.</summary>
         public string Unit() => args["unit"] is null ? "" : args["unit"] is JsonValue jv && jv.TryGetValue<string>(out var s) && (s == "" || Units.Contains(s)) ? s : throw new ActionError("invalid-argument");

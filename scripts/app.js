@@ -3,7 +3,7 @@
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
 import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=122";
 import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=122";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, unitLabel, setLang, applyStatic } from "./translations.js?v=122";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=122";
 import { openHelp } from "./help-chat.js?v=122";
 import { makeXlsx } from "./xlsx.js?v=122";
 import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=122";
@@ -13,7 +13,7 @@ import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HT
 import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=122";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits } from "./list-logic.js?v=122";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom } from "./list-logic.js?v=122";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -235,6 +235,7 @@ function openEdit(id){
   // a due date and time (not budgets): a reminder goes to the person it's given to, or everyone on the list
   $('eDueBox').classList.toggle('hidden', bl);
   $('eDue').value = !bl && it.due ? toLocalInput(it.due) : '';
+  if (!bl){ $('eUntil').value = it.until ? toLocalInput(it.until).slice(11) : ''; setEvery(it.every||0); }
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
   $('ePhotoBox').classList.toggle('hidden', bl);
   renderEditCats(); renderEditWho(); renderEditPhoto(); $('sheet').classList.remove('hidden');
@@ -306,7 +307,37 @@ function renderEditCats(){
 // ms <-> the value of <input type="datetime-local"> (local time, "2026-12-08T18:00")
 function toLocalInput(ms){ const d=new Date(+ms), z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; }
 function fromLocalInput(v){ if (!v) return null; const ms=new Date(v).getTime(); return isFinite(ms) ? ms : null; }
-$('eDueClear').onclick=()=>{ $('eDue').value=''; };
+$('eDueClear').onclick=()=>{ $('eDue').value=''; showEvery(); };
+// ---- remind me again every…: a preset, or Other… with a number and a unit ----
+function showEvery(){
+  const on = !!$('eDue').value;
+  $('eEveryBox').classList.toggle('hidden', !on);
+  $('eEveryCustom').classList.toggle('hidden', !on || $('eEvery').value!=='custom');
+  $('eUntilBox').classList.toggle('hidden', !on || $('eEvery').value==='0');
+}
+$('eUntilClear').onclick=()=>{ $('eUntil').value=''; };
+function setEvery(min){
+  const sel=$('eEvery'); sel.innerHTML='';
+  const opt=(v,txt)=>{ const o=document.createElement('option'); o.value=String(v); o.textContent=txt; sel.appendChild(o); };
+  opt(0, t('everyOnce')); for (const m of EVERY_PRESETS) opt(m, everyText(m)); opt('custom', t('everyCustom'));
+  const us=$('eEveryUnit'); us.innerHTML='';
+  for (const u of Object.keys(EVERY_UNITS).reverse()){ const o=document.createElement('option'); o.value=u; o.textContent=t('everyUnit_'+u); us.appendChild(o); }
+  const custom = min && !EVERY_PRESETS.includes(min);
+  sel.value = custom ? 'custom' : String(min||0);
+  const parts = everyParts(custom ? min : 1440);
+  $('eEveryN').value = String(parts.n); us.value = parts.unit;
+  showEvery();
+}
+// minutes between reminders, 0 for only once
+function readEvery(){
+  if (!$('eDue').value) return 0;
+  const v=$('eEvery').value;
+  if (v!=='custom') return +v||0;
+  const n=Math.round(+normQty($('eEveryN').value)||0), m=n*(EVERY_UNITS[$('eEveryUnit').value]||60);
+  return n>0 ? Math.min(Math.max(m, EVERY_MIN), EVERY_MAX) : 0;
+}
+$('eEvery').onchange=()=>{ showEvery(); if ($('eEvery').value==='custom') $('eEveryN').focus(); };
+$('eDue').addEventListener('input', showEvery); $('eDue').addEventListener('change', showEvery);
 // "Today 18:00", "Tomorrow 09:30", "Tue 9 Dec, 18:00"
 function fmtDue(ms){
   const d=new Date(+ms), now=new Date(), time=d.toLocaleTimeString(dateLocale,{hour:'2-digit', minute:'2-digit'});
@@ -375,16 +406,24 @@ $('eSave').onclick=()=>{
   const name=$('eName').value.trim()||it.name, note=$('eNote').value.trim();
   const hq = !$('eQtyBox').classList.contains('hidden');
   const q0 = +normQty($('eQty').value), qty = hq && q0>0 ? Math.min(roundQty(q0), QTY_MAX) : it.qty, unit = hq ? $('eUnit').value : (it.unit||'');
-  const due = fromLocalInput($('eDue').value), dueChanged = (due||null)!==(it.due||null);
-  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null) && $('eRepeat').value===(it.repeat||'') && !dueChanged) return;
-  items.set(id,{...it,name,note,cat:editCat,qty,unit,repeat:$('eRepeat').value,due}); render();
+  let due = fromLocalInput($('eDue').value); const dueChanged = (due||null)!==(it.due||null);
+  const every = readEvery(), everyChanged = every!==(it.every||0);
+  // repeats can stop at a time: that time on the due day (or the next day, for 23:00 to 01:00)
+  const until = every ? untilFrom(due, $('eUntil').value) : null, untilChanged = (until||null)!==(it.until||null);
+  if (name===it.name && note===(it.note||'') && editCat===it.cat && qty===it.qty && unit===(it.unit||'') && (editWho||null)===(it.assignee||null) && $('eRepeat').value===(it.repeat||'') && !dueChanged && !everyChanged && !untilChanged) return;
+  // a time already past that reminds again shows its next time (the server moves it the same way)
+  const nx = due && every && !it.done && due<=Date.now() ? nextRemind(due, every, Date.now()) : null;
+  const shown = nx && !(until && nx>until) ? nx : due;
+  items.set(id,{...it,name,note,cat:editCat,qty,unit,repeat:$('eRepeat').value,due:shown,every:every||undefined,until:until||undefined}); render();
   const args = {...here(), id, name, note, cat:editCat}, data = {name,note,cat:editCat};
   if (qty!==it.qty){ args.qty=qty; data.qty=qty; }
   if (unit!==(it.unit||'')){ args.unit=unit; data.unit=unit; }
   const repeat=$('eRepeat').value;
   if (repeat!==(it.repeat||'')){ args.repeat=repeat; data.repeat=repeat; }
   if (dueChanged){ args.due=due; data.due=due===null ? removeField() : due; }
-  const fieldsChanged = name!==it.name || note!==(it.note||'') || editCat!==it.cat || qty!==it.qty || unit!==(it.unit||'') || repeat!==(it.repeat||'') || dueChanged;
+  if (everyChanged){ args.every=every; data.every=every ? every : removeField(); }
+  if (untilChanged){ args.until=until; data.until=until ? until : removeField(); }
+  const fieldsChanged = name!==it.name || note!==(it.note||'') || editCat!==it.cat || qty!==it.qty || unit!==(it.unit||'') || repeat!==(it.repeat||'') || dueChanged || everyChanged || untilChanged;
   if (!localOnly() && fieldsChanged) change('item.update', args, [{path:P('items/'+id), op:'update', data}]);
   const who = editWho||null;
   if (who!==(it.assignee||null)){
@@ -423,7 +462,7 @@ function itemRow(it){
     meta.appendChild(r);
   }
   if (it.due && !it.done){
-    const over = +it.due < Date.now(), d=el('span','due'+(over?' over':''), '⏰ '+(over ? t('dueOver')+' · ' : '')+fmtDue(it.due));
+    const over = +it.due < Date.now(), d=el('span','due'+(over?' over':''), '⏰ '+(over ? t('dueOver')+' · ' : '')+fmtDue(it.due)+(it.every ? ' · 🔁 '+everyText(it.every)+(it.until ? ' '+t('everyUntilShort',{time:new Date(+it.until).toLocaleTimeString(dateLocale,{hour:'2-digit', minute:'2-digit'})}) : '') : ''));
     d.title=t('dueTitle',{when:new Date(+it.due).toLocaleString(dateLocale,{dateStyle:'full', timeStyle:'short'})}); meta.appendChild(d);
   } else if (it.cat==='t_remind' && !it.done && !ro && !localOnly()){
     // a reminder without a time yet: one tap opens the item with its date and time box ready
@@ -3350,7 +3389,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:REPEATS.includes(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();

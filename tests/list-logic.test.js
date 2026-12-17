@@ -274,6 +274,22 @@ describe('guessing the section of an item', () => {
     assert.notEqual(guessCat('حجز تذكرة', 'todo'), 't_remind');
     assert.ok(TYPES.todo.cats.some(c => c.id === 't_remind'));
   });
+  test('a reminder that comes again moves on to its first time after now', async () => {
+    const { nextRemind, everyParts, okEvery } = await import('../scripts/list-logic.js');
+    const H = 3600e3;
+    assert.equal(nextRemind(0, 120, H), 2 * H);          // next one still ahead
+    assert.equal(nextRemind(0, 120, 2 * H), 4 * H);      // exactly on time counts as passed
+    assert.equal(nextRemind(0, 120, 26 * H), 28 * H);    // asleep for a day: skips the missed ones
+    assert.deepEqual(everyParts(120), { n: 2, unit: 'hour' });
+    assert.deepEqual(everyParts(20160), { n: 2, unit: 'week' });
+    assert.deepEqual(everyParts(45), { n: 45, unit: 'min' });
+    const { untilFrom } = await import('../scripts/list-logic.js');
+    const seven = new Date(2026, 11, 20, 19, 0).getTime();
+    assert.equal(untilFrom(seven, '20:00'), new Date(2026, 11, 20, 20, 0).getTime());   // same evening
+    assert.equal(untilFrom(seven, '01:00'), new Date(2026, 11, 21, 1, 0).getTime());    // past midnight: next day
+    assert.equal(untilFrom(seven, ''), null);
+    assert.ok(okEvery(15) && okEvery(525600) && !okEvery(10) && !okEvery(1.5) && !okEvery(600000));
+  });
   test('shopping and unknown types use the supermarket sections', () => {
     assert.equal(guessCat('Milk', 'shopping'), 'dairy');
     assert.equal(guessCat('Milk', undefined), 'dairy');

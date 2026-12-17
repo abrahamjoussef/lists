@@ -1368,3 +1368,10 @@ button.cl-row.dim{opacity:.45}
 [dir=rtl] .pay-cur{right:auto;left:14px}
 .pay-sum{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:var(--green-l);color:var(--green-d);font-weight:700;font-size:14px}
 @media (prefers-color-scheme: dark){ .pay-sum{color:var(--green-hi)} .pay-arrow{color:var(--green-hi)} }
+/* remind me again every… (v122): under the due time in the item sheet */
+#eEveryBox{margin-top:10px}
+.every-custom{display:flex;gap:8px;align-items:center;margin-top:8px}
+.every-custom span{font-weight:700;color:var(--muted)}
+.every-custom input{width:5.5em;flex:none}
+.every-custom select{flex:1;min-width:0}
+.every-hint{font-size:13px;color:var(--muted);margin-top:6px}
