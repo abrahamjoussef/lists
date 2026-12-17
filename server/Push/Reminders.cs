@@ -93,7 +93,7 @@ public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub,
             {
                 ["id"] = $"{now:x}{Random.Shared.Next(0x10000):x4}", ["kind"] = "due", ["by"] = "", ["byUid"] = "", ["at"] = now, ["read"] = false,
                 ["owner"] = owner, ["list"] = lid, ["listName"] = (string?)list?["name"] ?? "",
-                ["emoji"] = (string?)list?["emoji"] ?? (lid == "main" ? "🛒" : "📋"), ["notebook"] = false, ["budget"] = false,
+                ["emoji"] = (string?)list?["emoji"] ?? (lid == "main" ? "🛒" : "📋"), ["notebook"] = false, ["budget"] = false, ["reminders"] = (string?)list?["type"] == "reminders",
                 ["names"] = new JsonArray((string?)it["name"] ?? ""), ["ids"] = new JsonArray(id), ["n"] = 1, ["due"] = at,
             };
             var path = $"users/{uid}/inbox/feed";

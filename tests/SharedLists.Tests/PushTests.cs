@@ -154,6 +154,24 @@ public class PushTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "m1", until = (object?)null });
     }
 
+    [Fact]
+    public async Task Reminders_are_their_own_kind_and_their_due_items_remind()
+    {
+        var ann = await Register("Ann");
+        await Ok(ann, "list.create", new { id = "rm", name = "My reminders", emoji = "⏰", type = "reminders" });
+        // a list never changes kind: reminders can't become a to-do list
+        var res = await ann.Http.PostAsJsonAsync("/api/act/list.update", new { id = "rm", name = "My reminders", emoji = "⏰", type = "todo" });
+        Assert.False(res.IsSuccessStatusCode);
+        long soon = DateTimeOffset.UtcNow.AddDays(60).ToUnixTimeMilliseconds();
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "rm", id = "x1", name = "Call grandma", qty = 1, cat = "other" });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "rm", id = "x1", due = soon });
+        await Ok(ann, "inbox.clear", new { });
+        await f.Services.GetRequiredService<Reminders>().RunDueAsync(soon + 1000);
+        var e = Assert.Single(await Inbox(ann));
+        Assert.Equal("due", (string?)e["kind"]);
+        Assert.Equal("Reminder: Call grandma (⏰ My reminders)", Actions.PushText(e, false));
+    }
+
     /// <summary>Counts reads of the reminders queue (PR 75: the minute timer must not keep the database awake).</summary>
     sealed class CountingStore(IDocumentStore inner) : IDocumentStore
     {

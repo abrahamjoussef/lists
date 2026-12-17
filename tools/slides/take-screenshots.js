@@ -84,24 +84,30 @@ await sara.click('#newListBtn'); await sara.click('.type-pick .chip[data-type="t
 await sara.fill('#lName', X.todo); await sara.fill('#lDesc', X.todoDesc);
 await shot(sara, 'newlist');
 await sara.click('#lSave'); await shot(sara, 'todo');
-// v123: reminders get their own section; one comes again every 15 minutes until 8 pm, one still needs a time
+// v125: reminders are their own kind; one comes again every 15 minutes until 8 pm, one at a set time, one still needs a time
 const RM = lang === 'ar'
-  ? { items: ['ذكّرني بأخذ الدواء', 'عيد ميلاد أمي', 'غسيل السيارة', 'دفع فاتورة الكهرباء'], med: 'الدواء', bday: 'عيد ميلاد' }
-  : { items: ['Remind me to take the medicine', "Mum's birthday", 'Wash the car', 'Pay the electricity bill'], med: 'medicine', bday: 'birthday' };
-for (const it of RM.items){ await sara.fill('#addInput', it); await sara.press('#addInput', 'Enter'); await sleep(300); }
-await sara.evaluate(() => document.activeElement.blur());
-await sara.locator('#main .group[data-cat="t_remind"] .item').nth(1).waitFor();
-await itemRow(sara, RM.med).locator('.due-add').click(); await sara.locator('#sheet:not(.hidden) #eDue').waitFor();
-await sara.fill('#eDue', dueAt().replace('T18:00', 'T19:00'));
-await sara.locator('#eEveryBox:visible').waitFor(); await sara.selectOption('#eEvery', '15');
-await sara.locator('#eUntilBox:visible').waitFor(); await sara.fill('#eUntil', '20:00');
+  ? { list: 'تذكيراتي', med: 'أخذ الدواء', bday: 'عيد ميلاد أمي', call: 'الاتصال بجدتي' }
+  : { list: 'My reminders', med: 'Take my medicine', bday: "Mum's birthday", call: 'Call grandma' };
+await sara.click('#newBtn'); await sara.click('#newRemindersBtn');
+await sara.fill('#lName', RM.list); await sara.click('#lSave'); await sara.locator('#main.reminders').waitFor();
+const addReminder = async (name, time, every, until) => {
+  await sara.fill('#addInput', name); await sara.press('#addInput', 'Enter');
+  await sara.locator('#sheet:not(.hidden) #eDue').waitFor(); await sleep(300);
+  if (!time) { await sara.click('#eCancel'); await sleep(300); return; }
+  await sara.fill('#eDue', dueAt().replace('T18:00', 'T' + time));
+  if (every) { await sara.locator('#eEveryBox:visible').waitFor(); await sara.selectOption('#eEvery', every); }
+  if (until) { await sara.locator('#eUntilBox:visible').waitFor(); await sara.fill('#eUntil', until); }
+};
+await addReminder(RM.bday, '09:00', '', '');
+await sara.click('#eSave'); await sleep(500);
+await addReminder(RM.call, '', '', '');
+await addReminder(RM.med, '19:00', '15', '20:00');
 await sara.evaluate(() => document.activeElement && document.activeElement.blur());
 await sara.locator('#eEveryBox').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(400);
 await shot(sara, 'remind-edit');
 await sara.click('#eSave'); await itemRow(sara, RM.med).locator('.due', { hasText: '🔁' }).waitFor(); await sleep(4600);   // the short message fades first
-await sara.locator('#main .group[data-cat="t_remind"]').evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 260)); await sleep(700);
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
 await shot(sara, 'remind');
-await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(300);
 // a notebook with notes
 await sara.click('#newBtn'); await sara.click('#newNotebookBtn');
 await sara.fill('#lName', C.notebook); await sara.fill('#lDesc', C.notebookDesc);

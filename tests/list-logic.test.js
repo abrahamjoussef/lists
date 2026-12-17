@@ -264,15 +264,21 @@ describe('guessing the section of an item', () => {
     assert.equal(guessCat('دفع الإيجار', 'todo'), 't_bills');
     assert.equal(guessCat('شاحن الجوال', 'packing'), 'p_tech');
   });
-  test('to-do lists have a Reminders section', () => {
-    assert.equal(guessCat("Mum's birthday", 'todo'), 't_remind');
-    assert.equal(guessCat('Remind me to pay the rent', 'todo'), 't_remind');
-    assert.equal(guessCat("Don't forget the keys", 'todo'), 't_remind');
-    assert.equal(guessCat('عيد ميلاد أمي', 'todo'), 't_remind');
-    assert.equal(guessCat('ذكرني أتصل بخالي', 'todo'), 't_remind');
-    // a ticket is not a reminder (تذكرة starts like تذكير)
-    assert.notEqual(guessCat('حجز تذكرة', 'todo'), 't_remind');
-    assert.ok(TYPES.todo.cats.some(c => c.id === 't_remind'));
+  test('to-do lists have no Reminders section (reminders are their own kind)', async () => {
+    assert.ok(!TYPES.todo.cats.some(c => c.id === 't_remind'));
+    assert.ok(TYPES.reminders && TYPES.reminders.reminders);
+    const { CHECKLIST_TYPES } = await import('../scripts/list-types.js');
+    assert.ok(!CHECKLIST_TYPES.includes('reminders'));
+  });
+  test('reminders are grouped by when they are due', async () => {
+    const { reminderGroups, reminderSummary } = await import('../scripts/list-logic.js');
+    const now = new Date(2026, 11, 20, 12, 0).getTime(), H = 3600e3;
+    const items = [{ name: 'later', due: now + 30 * H }, { name: 'missed', due: now - H }, { name: 'tonight', due: now + 6 * H }, { name: 'soon', due: now + H },
+      { name: 'no time' }, { name: 'done', due: now + H, done: true, doneAt: now }];
+    const g = reminderGroups(items, now);
+    assert.deepEqual(g.map(x => [x[0], x[1].map(i => i.name)]), [['rOverdue', ['missed']], ['rToday', ['soon', 'tonight']], ['rLater', ['later']], ['rNoTime', ['no time']], ['rDone', ['done']]]);
+    const S = reminderSummary(items, now);
+    assert.equal(S.open, 5); assert.equal(S.done, 1); assert.equal(S.overdue, 1); assert.equal(S.next.name, 'soon');
   });
   test('a reminder that comes again moves on to its first time after now', async () => {
     const { nextRemind, everyParts, okEvery } = await import('../scripts/list-logic.js');

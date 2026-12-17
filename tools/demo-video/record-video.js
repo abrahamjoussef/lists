@@ -161,8 +161,6 @@ await tap(row(C.due).locator('.body'), { wait: 700 });
 { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0); const z = n => String(n).padStart(2, '0');
   await app.locator('#eDue').scrollIntoViewIfNeeded(); await sleep(300);
   await app.locator('#eDue').fill(`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T18:00`); await sleep(700); }
-await app.locator('#eEvery').scrollIntoViewIfNeeded(); await sleep(300);
-await app.locator('#eEvery').selectOption('120'); await sleep(900);
 await app.locator('#eRepeat').selectOption('week'); await sleep(900);
 await tap(app.locator('#eSave'), { wait: 1600 });
 await hold(said);
@@ -279,6 +277,25 @@ await tap(add, { wait: 200 });
 await type(add, C.weighToday, 120); await sleep(300); await add.press('Enter'); await sleep(1200);
 await frame().evaluate(() => document.activeElement && document.activeElement.blur());
 await frame().evaluate(() => { const c = document.querySelector('#weightChart'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
+await hold(said, 400);
+
+// 8d reminders: their own kind; one every 15 minutes from 7 pm until 8 pm
+said = await step('reminders');
+await tap(app.locator('#newBtn'), { wait: 600 });
+await tap(app.locator('#newRemindersBtn'), { wait: 500 });
+await type(app.locator('#lName'), C.reminders, 50);
+await tap(app.locator('#lSave'), { wait: 700 });
+await app.locator('#main.reminders').waitFor();
+await tap(add, { wait: 200 });
+await type(add, C.reminder, 60); await sleep(300); await add.press('Enter');
+await app.locator('#sheet:not(.hidden) #eDue').waitFor(); await sleep(700);
+{ const d = new Date(); d.setDate(d.getDate() + 1); const z = n => String(n).padStart(2, '0');
+  await app.locator('#eDue').fill(`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T19:00`); await sleep(700); }
+await frame().evaluate(() => document.activeElement && document.activeElement.blur());
+await app.locator('#eEveryBox').evaluate(e => e.scrollIntoView({ behavior: 'smooth', block: 'center' })); await sleep(700);
+await app.locator('#eEvery').selectOption('15'); await sleep(900);
+await app.locator('#eUntil').fill('20:00'); await sleep(900);
+await tap(app.locator('#eSave'), { wait: 1600 });
 await hold(said, 400);
 
 // 9 My pocket: everything on one page, then a search that finds an item inside a list

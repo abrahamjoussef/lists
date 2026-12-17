@@ -23,13 +23,13 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 /// </summary>
 public static partial class Actions
 {
-    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight"];
-    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale"];
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight", "reminders"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale", "⏰"];
 
     // budgets: entries of a name and an amount, added up against an optional limit (pocket money, monthly spending)
     public const double AmountMax = 1_000_000_000;
     // checklists, notebooks and budgets keep different records, so a list never changes from one kind to another
-    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" ? type : "list";
+    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" or "reminders" ? type : "list";
     /// <summary>Lists whose entries are amounts: budgets, and split costs (what each person paid, shared equally).</summary>
     public static bool IsMoneyType(string? type) => type is "budget" or "split";
     /// <summary>A weight tracker's weights: kg or lb, from 1 to 1500, kept to 1 decimal place.</summary>
@@ -428,7 +428,7 @@ public static partial class Actions
             var name = a.Text("name", 40, required: true);
             var l = await a.Get(a.ListDocPath());
             var type = (string?)l?["type"] ?? "shopping";
-            if (type is "notes" or "budget" or "split" or "weight") throw new ActionError("invalid-argument");
+            if (type is "notes" or "budget" or "split" or "weight" or "reminders") throw new ActionError("invalid-argument");
             var items = new JsonArray();
             foreach (var (_, d) in (await a.Store.ListAsync(b + "items")).OrderBy(x => (double?)x.Data["createdAt"] ?? 0).Take(TemplateItemsMax))
             {

@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=124";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=124";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=124";
-import { openHelp } from "./help-chat.js?v=124";
-import { makeXlsx } from "./xlsx.js?v=124";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=124";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=124";
-import { startInbox, bellButton, ago } from "./notifications.js?v=124";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=124";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=124";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=125";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=125";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=125";
+import { openHelp } from "./help-chat.js?v=125";
+import { makeXlsx } from "./xlsx.js?v=125";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=125";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=125";
+import { startInbox, bellButton, ago } from "./notifications.js?v=125";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=125";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=125";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom } from "./list-logic.js?v=124";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary } from "./list-logic.js?v=125";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -27,8 +27,8 @@ const curType = () => { const l=allLists().find(x=>x.id===listId); return l && T
 const curCats = () => curType()==='shopping' ? CATS : TYPES[curType()].cats;
 const catOf = id => curCats().find(c=>c.id===id) || curCats().find(c=>c.id==='other');
 // which words a kind of list uses (newBudgetTitle, archivedSplit, …) and whether it is a checklist
-const kindK = ty => ty==='notes' ? 'Notebook' : ty==='budget' ? 'Budget' : ty==='split' ? 'Split' : ty==='weight' ? 'Weight' : 'List';
-const isChecklist = l => l.type!=='notes' && l.type!=='budget' && l.type!=='split' && l.type!=='weight';
+const kindK = ty => ty==='notes' ? 'Notebook' : ty==='budget' ? 'Budget' : ty==='split' ? 'Split' : ty==='weight' ? 'Weight' : ty==='reminders' ? 'Reminders' : 'List';
+const isChecklist = l => l.type!=='notes' && l.type!=='budget' && l.type!=='split' && l.type!=='weight' && l.type!=='reminders';
 const catLabel = c => curType()==='shopping' ? t('cat_'+c.id) : (curType()==='general' ? tl('cat_general_other') : (c.id==='other' ? t('cat_other') : tl('cat_'+c.id)));
 const typeSuggestions = () => { const ty=curType(); const src = ty==='shopping' ? SHOP_SUG : (TYPES[ty].sug||{}); return src[lang] || src.en || []; };
 const guessCat = name => guessCatFor(name, curType());
@@ -208,10 +208,12 @@ function openEdit(id){
   $('eAmountBox').querySelector('label').textContent=t('amount');
   editing=id; editCat=isBudget() ? ecat(it) : it.cat; editWho=it.assignee||null;
   $('eName').value=it.name; $('eNote').value=it.note||'';
+  if (isReminders()){ $('eNoteLabel').textContent=t('rNoteLabel'); $('eNote').placeholder=t('rNotePh'); }
   // a budget entry has an amount instead of a section
   const bl=isBudget();
-  $('eTitle').textContent=t(bl?'editEntryTitle':'editTitle');
-  $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', false);
+  const rl=isReminders();   // a reminder: what, when and how often; no sections, amounts or photos
+  $('eTitle').textContent=t(bl?'editEntryTitle':rl?'rEditTitle':'editTitle');
+  $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', rl);
   $('eCatsBox').querySelector('label').textContent = t(bl?'bCategory':'section');
   $('eAmount').value = bl ? String(it.amount) : '';
   // budgets and split costs: whether this amount counts in the totals
@@ -225,7 +227,7 @@ function openEdit(id){
     for (const u of ['', ...UNIT_IDS]){ const o=document.createElement('option'); o.value=u; o.textContent=u?unitLabel(u,2):t('unitNone'); sel.appendChild(o); }
     sel.value = it.unit||'';
   }
-  $('eRepeatBox').classList.toggle('hidden', bl);
+  $('eRepeatBox').classList.toggle('hidden', bl || rl);
   if (!bl){
     const rs=$('eRepeat'); rs.innerHTML='';
     for (const r of ['', ...REPEATS]){ const o=document.createElement('option'); o.value=r; o.textContent=t(r?'repeat_'+r:'repeatNever'); rs.appendChild(o); }
@@ -233,10 +235,13 @@ function openEdit(id){
   }
   // a due date and time (not budgets): a reminder goes to the person it's given to, or everyone on the list
   $('eDueBox').classList.toggle('hidden', bl);
+  $('eDueBox').querySelector('label').textContent = t(rl ? 'rWhen' : 'dueLabel'); $('eDueClear').textContent = t(rl ? 'rNoTimeBtn' : 'dueClear');
+  // remind again every…: reminder lists (and an item of another list that already repeats, so it can be stopped)
+  everyOn = rl || !!it.every;
   $('eDue').value = !bl && it.due ? toLocalInput(it.due) : '';
   if (!bl){ $('eUntil').value = it.until ? toLocalInput(it.until).slice(11) : ''; setEvery(it.every||0); }
   $('eCreated').textContent = it.createdAt ? '📅 '+fmtCreated(it.createdAt,'createdAt') : ''; $('eCreated').classList.toggle('hidden', !it.createdAt);
-  $('ePhotoBox').classList.toggle('hidden', bl);
+  $('ePhotoBox').classList.toggle('hidden', bl || rl);
   renderEditCats(); renderEditWho(); renderEditPhoto(); $('sheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (editing===id) renderEditWho(); });
 }
@@ -272,8 +277,9 @@ function toLocalInput(ms){ const d=new Date(+ms), z=n=>String(n).padStart(2,'0')
 function fromLocalInput(v){ if (!v) return null; const ms=new Date(v).getTime(); return isFinite(ms) ? ms : null; }
 $('eDueClear').onclick=()=>{ $('eDue').value=''; showEvery(); };
 // ---- remind me again every…: a preset, or Other… with a number and a unit ----
+let everyOn = false;
 function showEvery(){
-  const on = !!$('eDue').value;
+  const on = everyOn && !!$('eDue').value;
   $('eEveryBox').classList.toggle('hidden', !on);
   $('eEveryCustom').classList.toggle('hidden', !on || $('eEvery').value!=='custom');
   $('eUntilBox').classList.toggle('hidden', !on || $('eEvery').value==='0');
@@ -293,7 +299,7 @@ function setEvery(min){
 }
 // minutes between reminders, 0 for only once
 function readEvery(){
-  if (!$('eDue').value) return 0;
+  if (!everyOn || !$('eDue').value) return 0;
   const v=$('eEvery').value;
   if (v!=='custom') return +v||0;
   const n=Math.round(+normQty($('eEveryN').value)||0), m=n*(EVERY_UNITS[$('eEveryUnit').value]||60);
@@ -427,7 +433,7 @@ function itemRow(it){
   if (it.due && !it.done){
     const over = +it.due < Date.now(), d=el('span','due'+(over?' over':''), '⏰ '+(over ? t('dueOver')+' · ' : '')+fmtDue(it.due)+(it.every ? ' · 🔁 '+everyText(it.every)+(it.until ? ' '+t('everyUntilShort',{time:new Date(+it.until).toLocaleTimeString(dateLocale,{hour:'2-digit', minute:'2-digit'})}) : '') : ''));
     d.title=t('dueTitle',{when:new Date(+it.due).toLocaleString(dateLocale,{dateStyle:'full', timeStyle:'short'})}); meta.appendChild(d);
-  } else if (it.cat==='t_remind' && !it.done && !ro && !localOnly()){
+  } else if (isReminders() && !it.done && !ro){
     // a reminder without a time yet: one tap opens the item with its date and time box ready
     const s=el('button','due-add','⏰ '+t('dueAdd')); s.type='button'; s.title=t('dueAddTitle');
     s.onclick=e=>{ e.stopPropagation(); openEdit(it.id); const d=$('eDue'); if (d){ d.scrollIntoView({block:'center'}); d.focus(); } };
@@ -475,7 +481,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=124'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=125'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -646,10 +652,10 @@ function render(){
   $('mPlan').parentElement.classList.toggle('hidden', !hasList());
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
-  const nl = isNotes(), bl = isBudget(), wl = isWeight();
-  $('mPlan').textContent = t(nl ? 'tabNotes' : isSplit() ? 'sExpenses' : bl ? 'tabEntries' : wl ? 'wTab' : 'tabList');
-  $('mTick').classList.toggle('hidden', nl || bl || wl);
-  $('mHist').classList.toggle('hidden', wl);
+  const nl = isNotes(), bl = isBudget(), wl = isWeight(), rl = isReminders();
+  $('mPlan').textContent = t(nl ? 'tabNotes' : isSplit() ? 'sExpenses' : bl ? 'tabEntries' : wl ? 'wTab' : rl ? 'rTab' : 'tabList');
+  $('mTick').classList.toggle('hidden', nl || bl || wl || rl);
+  $('mHist').classList.toggle('hidden', wl || rl);
   $('bar').parentElement.classList.toggle('hidden', nl);
   $('addAmount').classList.toggle('hidden', !bl);
   // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
@@ -657,6 +663,7 @@ function render(){
   if (!wl) $('addInput').inputMode='';
   if (bl) return renderBudget();
   if (wl) return renderWeight();
+  if (rl) return renderReminders();
   if (nl){
     if (mode==='tick') mode='plan';
     $('mPlan').classList.toggle('on', mode!=='trips'); $('mHist').classList.toggle('on', mode==='trips');
@@ -942,6 +949,7 @@ function addRecipe(){
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && recipe) closeRecipe(); });
 $('addForm').addEventListener('submit', e=>{ e.preventDefault();
   if (isWeight()) return submitWeighIn();
+  if (isReminders()) return submitReminder();
   if (isBudget()) return submitEntry();
   const v=$('addInput').value; $('addInput').value=''; addItem(v); pickedCat=null; renderCatPick(); $('addInput').focus(); });
 $('mPlan').onclick=()=>{mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){} render();};
@@ -1156,6 +1164,53 @@ function addAgainChips(main, every){
   main.appendChild(chips);
 }
 // ---- split costs: what each person paid, shared equally, and who pays whom ----
+// ---- reminders: lists of type "reminders" hold things to be reminded of, each at its own time (the item's due),
+// once or again every so often (every, until). The phone reminder itself is sent by the server (Push/Reminders.cs).
+const isReminders = () => hasList() && curType()==='reminders';
+// the next whole hour, as the time a new reminder starts from
+const nextHour = () => { const d=new Date(); d.setMinutes(0,0,0); d.setHours(d.getHours()+1); return d.getTime(); };
+function submitReminder(){
+  const ni=$('addInput'), name=ni.value.trim().slice(0,120); if (!name) return;
+  if (!canEdit()) return viewOnly();
+  ni.value='';
+  const data={name, qty:1, unit:'', cat:'other', note:'', done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()};
+  let id;
+  if (localOnly()){ id='l'+Date.now(); items.set(id,{id,...data}); }
+  else {
+    const ref=db.collection('items').doc(); id=ref.id;
+    items.set(id,{id,...data});
+    change('item.add', {...here(), id, name, qty:1, cat:'other', note:''}, [{path:P('items/'+id), op:'set', data}]);
+  }
+  render();
+  // straight on to when: the sheet opens with the next whole hour filled in
+  openEdit(id); $('eDue').value=toLocalInput(nextHour()); showEvery();
+  setTimeout(()=>{ const d=$('eDue'); if (d){ d.scrollIntoView({block:'center'}); d.focus(); } },60);
+}
+function renderReminders(){
+  const ro=!canEdit(), every=[...items.values()], waiting=!itemsSeen && !every.length, now=Date.now();
+  if (mode!=='plan') mode='plan';
+  const R=reminderSummary(every, now);
+  $('summary').textContent = waiting ? t('loading') : !every.length ? t('nothingYet') : t('rSummary',{open:R.open, done:R.done});
+  $('titleCount').textContent = every.length ? $('summary').textContent.split(' · ')[0] : ''; updateSwitchSub();
+  $('bar').parentElement.classList.add('hidden');
+  $('mPlan').classList.add('on'); $('mHist').classList.remove('on');
+  $('addInput').placeholder=t('rAddPh'); $('addInput').oninput=null;
+  $('addAmount').classList.add('hidden'); $('catPick').classList.add('hidden'); $('catPick').dataset.type='';
+  $('addbar').classList.toggle('hidden', ro);
+  document.body.style.paddingBottom = ro ? 'calc(env(safe-area-inset-bottom) + 24px)' : '';
+  const main=$('main'); main.innerHTML=''; main.className='reminders';
+  if (ro) roNote(main);
+  if (waiting){ main.appendChild(loadingBlock(t('loadingList'))); return; }
+  const shown = itemQuery ? every.filter(itemMatches) : every;
+  if (itemQuery) main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
+  if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>⏰</b>'; e.appendChild(document.createTextNode(t(itemQuery ? 'noMatches' : ro ? 'rEmptyRo' : 'rEmpty'))); main.appendChild(e); return; }
+  for (const [key, list] of reminderGroups(shown, now)){
+    const g=el('div','group r-group'); g.dataset.sec=key;
+    const gh=el('div','gh'); gh.append(el('span','gh-nm',t(key)), el('span','n',String(list.length)));
+    g.appendChild(gh); list.forEach(i=>g.appendChild(itemRow(i))); main.appendChild(g);
+  }
+}
+
 // ---- weight tracker: lists of type "weight" hold dated weigh-ins (items with a weight, a day and a short note) ----
 // The list record keeps the unit (kg or lb), the starting weight and an optional goal; going down or up toward
 // the goal both work (weightSummary in list-logic.js). The wording stays encouraging and never gives health advice.
@@ -2352,7 +2407,7 @@ function renderListPicker(first){
   const fill=()=>{
     body.innerHTML=''; let n=0;
     const all=allLists().filter(l=>!pickQuery || matches(l.name+' '+(l.description||''), pickQuery));
-    const groups=[['grpLists', l=>!l.archived && isChecklist(l)], ['grpNotebooks', l=>!l.archived && l.type==='notes'], ['grpBudgets', l=>!l.archived && l.type==='budget'], ['grpSplits', l=>!l.archived && l.type==='split'], ['grpWeights', l=>!l.archived && l.type==='weight'], ['grpArchived', l=>l.archived]];
+    const groups=[['grpLists', l=>!l.archived && isChecklist(l)], ['grpNotebooks', l=>!l.archived && l.type==='notes'], ['grpBudgets', l=>!l.archived && l.type==='budget'], ['grpSplits', l=>!l.archived && l.type==='split'], ['grpWeights', l=>!l.archived && l.type==='weight'], ['grpReminders', l=>!l.archived && l.type==='reminders'], ['grpArchived', l=>l.archived]];
     for (const [key,test] of groups){
       const ls=all.filter(test); if(!ls.length) continue;
       const g=el('div','lp-group'); g.appendChild(el('div','u-label',t(key)+' · '+ls.length));
@@ -2422,11 +2477,16 @@ function homeDocs(l){
   if (l.id===listId && db && (l.type==='notes' ? notesSeen : itemsSeen)) return l.type==='notes' ? [...notes.values()] : [...items.values()];
   return homeStats && homeStats.key===homeStatsKey() ? homeStats.data.get(l.id) || null : null;
 }
-const KIND_TINT = { notes:'#e0912b', budget:'#16a34a', split:'#0d9488', weight:'#7c3aed' };
+const KIND_TINT = { notes:'#e0912b', budget:'#16a34a', split:'#0d9488', weight:'#7c3aed', reminders:'#e11d48' };
 // one line that says where a list stands: "4 to get · 2 in cart", "3 notes", "120 SAR left of 500 SAR"
 function homeStatus(l, docs){
   if (!docs) return {text:'', ratio:null};
   if (l.type==='notes') return {text: docs.length ? notesCount(docs.length) : t('homeEmptyNb'), ratio:null};
+  if (l.type==='reminders'){
+    const R=reminderSummary(docs, Date.now());
+    if (!R.open) return {text:t(docs.length ? 'rHomeAllDone' : 'homeEmptyReminders'), ratio:null};
+    return {text: R.next ? t('rHomeNext',{when:fmtDue(R.next.due)}) : itemsCount(R.open), ratio:null};
+  }
   if (l.type==='weight'){
     if (!docs.length) return {text:t('homeEmptyWeight'), ratio:null};
     const W=weightSummary(docs, l.start, l.goal, l.aim), w=v=>wfmt(v,l);
@@ -2598,7 +2658,7 @@ function homeInfo(l, ed, sh){
   let short='';
   if (homeQuery && hits.length) short=t('recipeFound',{n:hits.length});
   else if (l.type==='budget' && st.ratio!==null && st.ratio!==undefined) short=Math.round(st.ratio*100)+'%';
-  else if (l.type==='weight') short=st.text.split(' · ')[0];
+  else if (l.type==='weight' || l.type==='reminders') short=st.text.split(' · ')[0];
   else if (st.ratio!==null && isChecklist(l) && st.ratio<1) short=st.text.split(' · ')[0];
   else short=st.text;
   return {l, ed, sh, ty, docs, st, hits, meta, short, kind};
@@ -2641,7 +2701,7 @@ function homeDateEl(l){
   if (v.dates && l.createdAt){ const cd=el('small','home-date',t('createdShort',{date:fmtShortDate(l.createdAt)})); cd.title=fmtCreated(l.createdAt); return cd; }
   return null;
 }
-const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : 'grpLists';
+const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : l.type==='reminders' ? 'grpReminders' : 'grpLists';
 // one entry in My pocket in the chosen layout; the button that opens it is always .home-open and the name its only <b>
 function homeEntry(l, ed, sh, layout){
   const I=homeInfo(l, ed, sh), v=getHomePrefs(); ed=I.ed;
@@ -2741,7 +2801,7 @@ function renderHome(){
   vb.innerHTML=layoutIcon(V.layout); vb.onclick=openViewSheet;
   srow.append(sw, vb); main.appendChild(srow);
   const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
-  const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight']];
+  const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
   const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
   // in My pocket, what other people share with me comes last, in its own section
@@ -2749,9 +2809,9 @@ function renderHome(){
   const shAll = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
   const shRows = shAll.filter(r=>!r.l.archived), shArch = shAll.filter(r=>r.l.archived);
   const archShown = arch.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
-  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, split:shown.filter(groups[3][1]).length, weight:shown.filter(groups[4][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
+  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, split:shown.filter(groups[3][1]).length, weight:shown.filter(groups[4][1]).length, reminders:shown.filter(groups[5][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
   if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery) homeFilter='all';
-  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['split','grpSplits'], ['weight','grpWeights'], ['shared','grpShared'], ['archived','grpArchived']]){
+  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['split','grpSplits'], ['weight','grpWeights'], ['reminders','grpReminders'], ['shared','grpShared'], ['archived','grpArchived']]){
     if (k!=='all' && !counts[k] && homeFilter!==k) continue;
     const b=el('button','chip'+(homeFilter===k?' on':'')+(k==='archived'?' chip-archived':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
     b.append(document.createTextNode(t(key)+' '), el('span','n',String(counts[k])));
@@ -2889,7 +2949,7 @@ function renderLists(){
 }
 
 // ---- create / rename / delete a list ----
-const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','scale'];
+const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','scale','⏰'];
 let listSheet=null;
 let templates=[];   // my saved list templates [{id, name, emoji, type, n}]
 // keep a list's items as a template (same name: the template is replaced)
@@ -2920,7 +2980,7 @@ function openNewMenu(){
   const wrap=el('div','sheet new-sheet'); wrap.id='newSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeNewMenu(); };
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','newSheetTitle');
   const h=el('h3',null,t('newWhat')); h.id='newSheetTitle'; box.appendChild(h);
-  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc']]){
+  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc'], ['newRemindersBtn', 'reminders', '⏰', 'newKindReminders', 'newKindRemindersDesc']]){
     const b=el('button','new-opt'); b.type='button'; b.id=id;
     const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
     b.append(listIcon('span','no-ic',icon), tx, el('span','chev','›'));
@@ -2935,9 +2995,9 @@ function openNewMenu(){
 // lists and notebooks (lists of notes) are made from separate buttons; kind 'notes' opens the notebook version
 function openListSheet(l, kind){
   if(owner!==uid) return viewOnly();
-  const k = l ? (l.type==='notes' || l.type==='budget' || l.type==='split' || l.type==='weight' ? l.type : null) : kind;
-  const nb = k==='notes', bud = k==='budget', spl = k==='split', wgt = k==='weight';
-  listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
+  const k = l ? (l.type==='notes' || l.type==='budget' || l.type==='split' || l.type==='weight' || l.type==='reminders' ? l.type : null) : kind;
+  const nb = k==='notes', bud = k==='budget', spl = k==='split', wgt = k==='weight', rem = k==='reminders';
+  listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, reminders:rem, aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:rem?TYPES.reminders.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
     limit:l&&l.limit?String(l.limit):'', currency:l?(l.currency||''):''};
   renderListSheet();
   setTimeout(()=>{ const i=$('lName'); if(i && !l) i.focus(); },150);
@@ -2950,12 +3010,12 @@ function renderListSheet(){
   else { wrap=el('div','sheet list-sheet'); wrap.id='listSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeListSheet(); }; document.body.appendChild(wrap); }
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
-  const K = S.weight ? 'Weight' : S.split ? 'Split' : S.budget ? 'Budget' : S.notes ? 'Notebook' : 'List';   // which words: newBudgetTitle, editNotebookTitle, …
+  const K = S.reminders ? 'Reminders' : S.weight ? 'Weight' : S.split ? 'Split' : S.budget ? 'Budget' : S.notes ? 'Notebook' : 'List';   // which words: newBudgetTitle, editNotebookTitle, …
   box.appendChild(el('h3',null,t((S.edit?'edit':'new')+K+'Title')));
   if(!S.edit) box.appendChild(el('p','sub',t('new'+K+'Sub')));
   if(S.edit && S.edit.createdAt) box.appendChild(el('p','sub created-on','📅 '+fmtCreated(S.edit.createdAt)));
   // a new list can start from one of my templates
-  if (!S.edit && !S.notes && !S.budget && !S.split && !S.weight && templates.length){
+  if (!S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.reminders && templates.length){
     box.appendChild(el('label',null,t('tplStart')));
     const tp=el('div','chips tpl-pick');
     const none=el('button','chip'+(!S.template?' on':''),t('tplNone')); none.type='button'; none.onclick=()=>{ S.template=null; renderListSheet(); }; tp.appendChild(none);
@@ -2968,14 +3028,14 @@ function renderListSheet(){
     if (S.template){ const d=el('button','link-btn tpl-del',t('tplDelete')); d.type='button'; d.onclick=()=>deleteTemplate(S.template); box.appendChild(d); }
   }
   // a notebook has no list type: notes are their own kind, never one of the checklist types
-  if (!S.notes && !S.budget && !S.split && !S.weight){
+  if (!S.notes && !S.budget && !S.split && !S.weight && !S.reminders){
     box.appendChild(el('label',null,tl('listType')));
     const types=el('div','chips type-pick');
     for (const ty of CHECKLIST_TYPES){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
       b.onclick=()=>{ S.type=ty; if(!S.iconTouched) S.emoji=TYPES[ty].icon; renderListSheet(); }; types.appendChild(b); }
     box.appendChild(types);
   }
-  const nk = S.weight ? 'weightName' : S.split ? 'splitName' : S.budget ? 'budgetName' : S.notes ? 'notebookName' : 'listName';
+  const nk = S.reminders ? 'remindersName' : S.weight ? 'weightName' : S.split ? 'splitName' : S.budget ? 'budgetName' : S.notes ? 'notebookName' : 'listName';
   const lb=el('label',null,t(nk)); lb.htmlFor='lName'; box.appendChild(lb);
   const inp=document.createElement('input'); inp.id='lName'; inp.maxLength=40; inp.value=S.name; inp.placeholder=t(nk+'Ph'); inp.autocomplete='off'; inp.enterKeyHint='done';
   inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
@@ -3026,7 +3086,7 @@ function renderListSheet(){
     const yes=el('button','btn btn-danger-solid',t('delete'+K)); yes.type='button'; yes.id='lDelYes'; yes.onclick=()=>deleteList(S.edit);
     r.append(no,yes); c.appendChild(r); box.appendChild(c);
   } else {
-    if (S.edit && !S.notes && !S.budget && !S.split && !S.weight){ const tb=el('button','btn tpl-save','📑 '+t('tplSave')); tb.type='button'; tb.id='lTplSave'; tb.onclick=saveTemplate; box.appendChild(tb); }
+    if (S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.reminders){ const tb=el('button','btn tpl-save','📑 '+t('tplSave')); tb.type='button'; tb.id='lTplSave'; tb.onclick=saveTemplate; box.appendChild(tb); }
     const row=el('div','row');
     if (S.edit && myRoleOn(owner)==='owner'){ const d=el('button','danger',t('delete')); d.type='button'; d.id='lDel'; d.onclick=()=>{ S.name=$('lName').value; S.confirm=true; renderListSheet(); }; row.appendChild(d); }
     // v94: put it away without deleting anything (or bring it back)
@@ -3080,7 +3140,7 @@ function saveList(){
   const ref=doc(collection('ulists/'+o+'/lists'));
   const data={name, emoji:S.emoji, description, type:S.type, ...extra, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
-  const tplArg = S.template && !S.notes && !S.budget && !S.split && !S.weight ? {template:S.template} : {};
+  const tplArg = S.template && !S.notes && !S.budget && !S.split && !S.weight && !S.reminders ? {template:S.template} : {};
   serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type, ...extra, ...tplArg}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
   // the list's own listener may have shown it already (the change shows at once): don't add it twice
   lists=[...lists.filter(l=>l.id!==ref.id),{id:ref.id,...data}];
@@ -3088,7 +3148,7 @@ function saveList(){
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   homeView=false;   // a new list opens straight away, wherever it was made from
   openList(o, ref.id);
-  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : 'listCreated',{name})); readyHint=true;
+  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : S.type==='reminders' ? 'remindersCreated' : 'listCreated',{name})); readyHint=true;
 }
 // v94: archive (on=true) or restore a list, notebook or budget. Nothing in it is deleted; while archived it
 // waits under "Archived" in My pocket, for the people it is shared with too, and nobody can change it.
@@ -3115,7 +3175,7 @@ function deleteList(l){
   closeListSheet();
   if (isMain) mainInfo={...mainInfo, deleted:true}; else lists=lists.filter(x=>x.id!==l.id);
   openList(o, firstListId()); goHome();
-  setStatus(t(l.type==='notes' ? 'notebookDeleted' : l.type==='budget' ? 'budgetDeleted' : l.type==='split' ? 'splitDeleted' : l.type==='weight' ? 'weightDeleted' : 'listDeleted'));
+  setStatus(t(l.type==='notes' ? 'notebookDeleted' : l.type==='budget' ? 'budgetDeleted' : l.type==='split' ? 'splitDeleted' : l.type==='weight' ? 'weightDeleted' : l.type==='reminders' ? 'remindersDeleted' : 'listDeleted'));
   // the server removes its items, history and suggestions, and takes it out of everyone's access;
   // changes still on their way are sent first. The main list's record is kept, marked deleted.
   const ref='ulists/'+o+'/lists/'+l.id;
@@ -3158,7 +3218,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=124'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=125'; bar.prepend(logo);
   renderUserBtn();
 }
 function renderUserBtn(){
@@ -3376,7 +3436,7 @@ function openList(o, lid){
       const gone = listId==='none' ? allLists().length>0 : !allLists().some(l=>l.id===listId);
       if (gone){
         const wasReal = listId!=='none' && listId!=='main';
-        const wasHome=homeView; closeListSheet(); openList(o, firstListId()); if (wasReal || wasHome) goHome(); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : shownType==='split' ? 'splitGone' : shownType==='weight' ? 'weightGone' : 'listGone'), true); return;
+        const wasHome=homeView; closeListSheet(); openList(o, firstListId()); if (wasReal || wasHome) goHome(); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : shownType==='split' ? 'splitGone' : shownType==='weight' ? 'weightGone' : shownType==='reminders' ? 'remindersGone' : 'listGone'), true); return;
       }
     }
     renderLists(); updateTitle(); if (!editing) render(); if (shareOpen) renderSharing();
@@ -3514,7 +3574,7 @@ function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInv
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();
-  return [['grpLists', mine.filter(isChecklist)], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')], ['grpSplits', mine.filter(l=>l.type==='split')], ['grpWeights', mine.filter(l=>l.type==='weight')]].filter(g=>g[1].length);
+  return [['grpLists', mine.filter(isChecklist)], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')], ['grpSplits', mine.filter(l=>l.type==='split')], ['grpWeights', mine.filter(l=>l.type==='weight')], ['grpReminders', mine.filter(l=>l.type==='reminders')]].filter(g=>g[1].length);
 }
 // “A”, “B” as one {list} value for the messages
 const joinNames = ls => ls.map(l=>l.name).join(t('listSep'));
