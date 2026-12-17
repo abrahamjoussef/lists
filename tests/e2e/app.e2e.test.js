@@ -64,7 +64,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
   assert.equal(await p.locator('#auth .feature').count(), 13);
-  assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*who owes whom[\s\S]*Weight tracker[\s\S]*how much is left to your goal/);
+  assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*get money back or owe[\s\S]*Weight tracker[\s\S]*how much is left to your goal/);
   assert.equal(await p.locator('#auth .feature svg.ic-scale').count(), 1);
   assert.match(await text(p, '#auth .features'), /Notebooks/);
   assert.match(await text(p, '#auth .features'), /Due dates & reminders[\s\S]*Photos/);
@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=121$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=122$/);
   await close(p);
 });
 
@@ -1361,7 +1361,7 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   }
   // asked in words
   for (const [q, a] of [['remind me to pay the rent tomorrow', /pick a day and time under Due/], ['how do I put away an old list', /tap Archive/], ['can I add a picture of the cheese', /Add photo/],
-    ['notifications on my phone lock screen', /Phone notifications/], ['spending by category in our budget', /pie chart/], ['who paid for what and who owes whom', /Settle up/]]){
+    ['notifications on my phone lock screen', /Phone notifications/], ['spending by category in our budget', /pie chart/], ['who paid for what and who owes whom', /Add expense/]]){
     await p.fill('#helpInput', q); await p.click('#helpSend');
     await p.locator('.help-msg.bot').last().filter({ hasText: a }).waitFor();
   }
@@ -1376,7 +1376,7 @@ test('SITE-01 the website: menu, the five tools, feature rows with app screens, 
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
   assert.equal(await p.locator('#features .tool').count(), 5);
-  assert.match(await text(p, '#features'), /ONE APP, FIVE TOOLS[\s\S]*Split costs[\s\S]*who pays whom[\s\S]*Weight tracker[\s\S]*in kg or lb/i);
+  assert.match(await text(p, '#features'), /ONE APP, FIVE TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb/i);
   assert.equal(await p.locator('.show .row').count(), 10);
   assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom[\s\S]*Watch your progress, weigh-in by weigh-in/);
   assert.match(await text(p, '.show'), /Nothing slips through[\s\S]*Show exactly which one/);
@@ -1547,41 +1547,56 @@ async function newSplit(p, name, { currency = '' } = {}){
   await openNew(p); await p.click('#newSplitBtn');
   assert.equal(await p.locator('#lLimit').count(), 0);
   await p.fill('#lName', name); if (currency) await p.fill('#lCurrency', currency);
-  await p.click('#lSave'); await p.locator('#addAmount:not(.hidden)').waitFor();
+  await p.click('#lSave'); await p.locator('#addExpenseBtn').waitFor();
 }
-test('SPLIT-01 split costs: its own kind; pick who paid while adding, see who owes whom, settle up', async () => {
+// "+ Add expense": what for, how much, and (when shared) who paid and who it's split between
+async function addExpense(p, name, amount, { paidBy = null, leaveOut = [], save = true } = {}){
+  await p.click('#addExpenseBtn'); await p.locator('#expSheet:not(.hidden)').waitFor();
+  await p.fill('#expName', name); await p.fill('#expAmount', amount);
+  if (paidBy) await p.locator('#expPaid .chip', { hasText: paidBy }).click();
+  for (const n of leaveOut) await p.locator('#expFor .ef-row', { hasText: n }).click();
+  if (save){ await p.click('#expSave'); await p.locator('#expSheet.hidden').waitFor({ state: 'attached' }); await sleep(150); }
+}
+const expense = (p, name) => p.locator('#splitExpenses .sx-row').filter({ hasText: name }).first();
+test('SPLIT-01 split costs: the answer on top, add an expense with a form, who owes what, start a new split', async () => {
   const owner = await person('Nora Aziz'), amr = await person('Amr Aziz');
   await newSplit(owner, 'Trip to Abha', { currency: 'SAR' });
-  // alone: a card says to share it
+  // alone: a card says to share it; nothing added yet, so no totals
   await owner.locator('#splitHint', { hasText: 'Split with whom?' }).waitFor();
+  assert.equal(await owner.locator('#splitHero').count(), 0);
+  assert.match(await text(owner, '#main .empty'), /No expenses yet/);
+  // no add bar for split costs: a "+ Add expense" button instead
+  assert.equal(await owner.locator('#addbar.hidden').count(), 1);
   await share(owner, amr.email, { role: 'edit' }); await closeShare(owner);
   await owner.reload(); await switchList(owner, 'Trip to Abha');
-  await spend(owner, 'Hotel', '600');
-  // the "Paid by" chips show while adding: Me is picked unless someone else is
-  await owner.click('#addInput');
-  await owner.locator('#paidPick .chip.on', { hasText: 'Me' }).waitFor();
-  await owner.locator('#paidPick .chip', { hasText: 'Amr Aziz' }).click();
-  await spend(owner, 'Dinner', '200');
-  await entry(owner, 'Dinner').locator('.paid-by', { hasText: 'paid by Amr' }).waitFor();
-  assert.match(await entry(owner, 'Hotel').innerText(), /paid by you/);
-  // 800 between two: 400 each; Nora paid 600, Amr 200, so Amr pays Nora 200
-  await owner.locator('#budgetPaid', { hasText: 'Amr Aziz pays you 200 SAR' }).waitFor();
-  assert.match(await text(owner, '#budgetPaid'), /400 SAR each for 2 people/);
-  assert.match(await text(owner, '.split-card'), /Total paid\s*800 SAR[\s\S]*Each of 2\s*400 SAR/i);
-  // no limit, no month
-  assert.equal(await owner.locator('#budgetPace, #budgetDays, #setLimitBtn').count(), 0);
-  // categories still show
-  await owner.locator('#budgetCats .cl-row[data-cat="b_dining"]').waitFor();
-  // the other person sees the same, from their side
+  // the form: You paid and everyone in by default, each person's part shown
+  await owner.click('#addExpenseBtn'); await owner.locator('#expSheet:not(.hidden) #expPaid .chip.on', { hasText: 'You' }).waitFor();
+  await owner.fill('#expName', 'Hotel'); await owner.fill('#expAmount', '600');
+  assert.equal(await owner.locator('#expFor .ef-row.on').count(), 2);
+  await owner.locator('#expFor .ef-row.on .ef-part', { hasText: '300 SAR' }).first().waitFor();
+  await owner.click('#expSave');
+  await addExpense(owner, 'Dinner', '200', { paidBy: 'Amr Aziz' });
+  await expense(owner, 'Dinner').locator('.sx-desc', { hasText: 'Amr paid · split 2 ways · your share 100 SAR' }).waitFor();
+  assert.match(await expense(owner, 'Hotel').innerText(), /You paid · split 2 ways · your share 300 SAR/);
+  // 800 between two: 400 each; Nora paid 600, so she gets back 200
+  await owner.locator('#splitHero.get', { hasText: 'You get back 200 SAR' }).waitFor();
+  assert.match(await text(owner, '#splitHero'), /Spent together: 800 SAR · Your share: 400 SAR/);
+  assert.match(await text(owner, '#summary'), /2 expenses · 800 SAR spent together/);
+  await owner.locator('#splitWho .sw-row', { hasText: 'Amr Aziz' }).locator('.sw-line', { hasText: 'owes you 200 SAR' }).waitFor();
+  // no budget leftovers: no limit, month, chart, category chips or count switch
+  assert.equal(await owner.locator('#budgetPace, #budgetDays, #setLimitBtn, #budgetCats, #catFilter, .cnt-sw').count(), 0);
+  // the other person sees it from their side
   await amr.reload(); await openShared(amr, 'Nora', 'Trip to Abha');
-  await amr.locator('#budgetPaid', { hasText: 'You pay Nora Aziz 200 SAR' }).waitFor({ timeout: 15000 });
-  // edit sheet: change who paid
-  await entry(owner, 'Hotel').locator('.body').click();
-  await owner.locator('#ePaidBox:not(.hidden)').waitFor();
-  await owner.click('#ePaid .chip >> text=Amr Aziz'); await owner.click('#eSave');
-  await owner.locator('#budgetPaid', { hasText: 'You pay Amr Aziz 400 SAR' }).waitFor();
-  // settle up: the amounts go to History and it starts again
-  await owner.click('#newMonthBtn'); await owner.locator('.budget-confirm', { hasText: 'Paid each other back?' }).waitFor();
+  await amr.locator('#splitHero.owe', { hasText: 'You owe 200 SAR' }).waitFor({ timeout: 15000 });
+  await amr.locator('#splitWho .sw-row', { hasText: 'Nora Aziz' }).locator('.sw-line', { hasText: 'you owe 200 SAR' }).waitFor();
+  // tap an expense to change it: Amr paid the hotel too, so Nora now owes 400
+  await expense(owner, 'Hotel').click();
+  await owner.locator('#expSheet:not(.hidden) #expTitle', { hasText: 'Edit expense' }).waitFor();
+  assert.equal(await owner.inputValue('#expAmount'), '600');
+  await owner.locator('#expPaid .chip', { hasText: 'Amr Aziz' }).click(); await owner.click('#expSave');
+  await owner.locator('#splitHero.owe', { hasText: 'You owe 400 SAR' }).waitFor();
+  // a new split: these go to History and it starts again
+  await owner.click('#newMonthBtn'); await owner.locator('.budget-confirm', { hasText: 'Start a new split?' }).waitFor();
   await owner.click('#newMonthYes');
   await owner.locator('#main .empty').waitFor();
   await owner.click('#mHist'); await owner.locator('#main .trip.period').first().waitFor();
@@ -1596,7 +1611,7 @@ test('SPLIT-02 split costs everywhere in My pocket: the subtitle, its own sectio
   await newNotebook(p, 'Ideas');
   await newBudget(p, 'December');
   await newSplit(p, 'Trip to Abha');
-  await spend(p, 'Hotel', '600');
+  await addExpense(p, 'Hotel', '600');
   await p.click('#homeBtn'); await p.locator('body.home').waitFor();
   assert.equal(await text(p, '.home-sub'), 'Your lists, notebooks, budgets and more');
   assert.match(await p.locator('.home-filter .chip[data-filter="split"]').innerText(), /Split costs\s*1/);
@@ -1616,7 +1631,7 @@ test('SPLIT-02 split costs everywhere in My pocket: the subtitle, its own sectio
   await p.keyboard.press('Escape'); await p.locator('#listSheet').waitFor({ state: 'detached' }).catch(() => {});
   // recent: tagged Split costs, with the amount paid
   await p.click('#homeViewBtn'); await p.click('.vw-lay[data-layout="recent"]'); await p.click('#viewDone');
-  assert.match(await text(p, '.home-row.k-split'), /Split costs\s*1 amount · 600 paid/);
+  assert.match(await text(p, '.home-row.k-split'), /Split costs\s*1 expense · 600 spent together/);
   await p.click('#homeViewBtn'); await p.click('#viewReset'); await p.click('#viewDone');
   // the chip shows only split costs; search finds one by what's inside
   await p.click('.home-filter .chip[data-filter="split"]');
@@ -1666,93 +1681,89 @@ test('SPLIT-04 Arabic: My pocket names split costs, and help has its own Split c
   await p.click('.help-area-h[data-area="split"]');
   assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['split', 'split-between', 'split-payment', 'split-paid', 'split-settle']);
   await p.click('.help-area.open .help-q[data-topic="split-settle"]');
-  await p.locator('.help-msg.bot').last().filter({ hasText: /سوِّ الحساب وابدأ من جديد/ }).waitFor();
+  await p.locator('.help-msg.bot').last().filter({ hasText: /ابدأ تقسيمًا جديدًا/ }).waitFor();
   await close(p);
 });
 
-test('SPLIT-05 split costs: split a cost between only some people, and record who paid whom back', async () => {
+test('SPLIT-05 split costs: split an expense between only some people, settle up with one person, record a payment', async () => {
   const nora = await person('Nora Saleh'), amr = await person('Amr Saleh'), sara = await person('Sara Saleh');
   await newSplit(nora, 'Weekend away', { currency: 'SAR' });
   await share(nora, amr.email, { role: 'edit' }); await closeShare(nora);
   await share(nora, sara.email, { role: 'edit' }); await closeShare(nora);
   await nora.reload(); await switchList(nora, 'Weekend away');
-  await spend(nora, 'Hotel', '300');
-  // "Split between" shows under "Paid by" while adding: everyone is on; a tap leaves Sara out
-  await nora.click('#addInput');
-  await nora.locator('#forPick .chip.on', { hasText: 'Everyone' }).waitFor();
-  // the chip rows are drawn again whenever the list changes, which can move them under a pointer mid-click,
-  // so the tap goes straight to the chip
-  await entry(nora, 'Hotel').locator('.paid-by').waitFor();
-  await nora.locator('#forPick .chip', { hasText: 'Sara Saleh' }).dispatchEvent('click');
-  await nora.locator('#forPick .chip[aria-pressed="false"]', { hasText: 'Sara Saleh' }).waitFor();
-  await nora.locator('#forPick .chip[aria-pressed="true"]', { hasText: 'Amr Saleh' }).waitFor();
-  assert.equal(await nora.locator('#forPick .chip.on', { hasText: 'Everyone' }).count(), 0);
-  await spend(nora, 'Wine', '60');
-  await entry(nora, 'Wine').locator('.for-who', { hasText: 'for you, Amr' }).waitFor();
-  assert.equal(await entry(nora, 'Hotel').locator('.for-who').count(), 0);
-  // Nora 100+30, Amr 100+30, Sara 100: shares differ, so the card shows mine
-  await nora.locator('#splitShare', { hasText: /Your share\s*130 SAR/i }).waitFor();
-  assert.match(await text(nora, '#budgetPaid'), /only some people/);
-  await nora.locator('#budgetPaid .pp-move', { hasText: 'Amr Saleh pays you 130 SAR' }).waitFor();
-  await nora.locator('#budgetPaid .pp-move', { hasText: 'Sara Saleh pays you 100 SAR' }).waitFor();
-  // "Mark as paid" fills in a payment from Amr to Nora
-  await nora.locator('#budgetPaid .pp-move', { hasText: 'Amr Saleh' }).locator('.pp-pay').click();
-  await nora.locator('#paySheet:not(.hidden)').waitFor();
-  await nora.locator('#payFrom .chip.on', { hasText: 'Amr Saleh' }).waitFor();
-  await nora.locator('#payTo .chip.on', { hasText: 'Me' }).waitFor();
+  await addExpense(nora, 'Hotel', '300');
+  // leave Sara out of the wine: the form shows 30 each for the two left, and a dash for Sara
+  await addExpense(nora, 'Wine', '60', { leaveOut: ['Sara Saleh'], save: false });
+  await nora.locator('#expFor .ef-row:not(.on)', { hasText: 'Sara Saleh' }).locator('.ef-part', { hasText: '—' }).waitFor();
+  assert.equal(await nora.locator('#expFor .ef-row.on .ef-part', { hasText: '30 SAR' }).count(), 2);
+  // the last person can't be left out
+  await nora.locator('#expFor .ef-row', { hasText: 'Amr Saleh' }).click();
+  await nora.locator('#expFor .ef-row', { hasText: 'You' }).click();
+  assert.equal(await nora.locator('#expFor .ef-row.on').count(), 1);
+  await nora.locator('#expFor .ef-row', { hasText: 'Amr Saleh' }).click();
+  await nora.click('#expSave');
+  await expense(nora, 'Wine').locator('.sx-desc', { hasText: 'You paid · You and Amr · your share 30 SAR' }).waitFor();
+  // Nora 100+30, Amr 100+30, Sara 100: Nora paid 360, so she gets back 230
+  await nora.locator('#splitHero', { hasText: 'You get back 230 SAR' }).waitFor();
+  assert.match(await text(nora, '#splitHero'), /Your share: 130 SAR/);
+  await nora.locator('#splitWho .sw-row', { hasText: 'Amr Saleh' }).locator('.sw-line', { hasText: 'owes you 130 SAR' }).waitFor();
+  await nora.locator('#splitWho .sw-row', { hasText: 'Sara Saleh' }).locator('.sw-line', { hasText: 'owes you 100 SAR' }).waitFor();
+  // Settle with Amr: only the amount to check, who pays whom said in words
+  await nora.locator('#splitWho .sw-row', { hasText: 'Amr Saleh' }).locator('.sw-settle').click();
+  await nora.locator('#paySheet:not(.hidden) #payTitle', { hasText: 'Settle up with Amr' }).waitFor();
+  assert.match(await text(nora, '#payIntroP'), /Amr Saleh owes you 130 SAR/);
+  assert.equal(await nora.locator('#paySheet .pay-flow:visible').count(), 0);
   assert.equal(await nora.inputValue('#payAmount'), '130');
-  // clear words, the currency beside the amount and a summary of the payment
-  assert.match(await text(nora, '#paySheet .pay-head'), /Record a payment/);
-  assert.match(await text(nora, '#paySheet .pay-flow'), /From[\s\S]*To/i);
-  assert.equal(await text(nora, '#payCur'), 'SAR');
   assert.equal(await text(nora, '#paySummary'), 'Amr Saleh pays you 130 SAR');
-  assert.equal(await nora.getAttribute('#payNote', 'placeholder'), 'e.g. Bank transfer');
+  assert.equal(await text(nora, '#paySave'), 'Record payment');
   await nora.click('#paySave');
-  await entry(nora, 'Amr Saleh paid you').waitFor();
-  // a payment isn't spending: the total stays, Amr is even, only Sara is left
-  assert.match(await text(nora, '.split-card'), /Total paid\s*360 SAR/i);
-  await nora.locator('#budgetPaid .pp-row', { hasText: 'Amr Saleh' }).locator('.pp-bal', { hasText: 'Even' }).waitFor();
-  assert.equal(await nora.locator('#budgetPaid .pp-move').count(), 1);
-  // a payment by hand: Sara gave Nora 40, so 60 is left
-  await nora.click('#payBtn'); await nora.locator('#paySheet:not(.hidden)').waitFor();
+  await expense(nora, 'Amr Saleh paid you').waitFor();
+  // a payment isn't spending: the total stays, Amr is square, only Sara is left
+  assert.match(await text(nora, '#splitHero'), /Spent together: 360 SAR/);
+  await nora.locator('#splitWho .sw-row', { hasText: 'Amr Saleh' }).locator('.sw-line', { hasText: 'all square' }).waitFor();
+  assert.equal(await nora.locator('#splitWho .sw-settle').count(), 1);
+  // a payment by hand: the full form with From and To; nobody under To yet, so it asks
+  await nora.click('#payBtn'); await nora.locator('#paySheet:not(.hidden) .pay-flow').waitFor();
+  assert.match(await text(nora, '#payTitle'), /Record a payment/);
   await nora.locator('#payFrom .chip', { hasText: 'Sara Saleh' }).click();
-  // nobody picked under "Paid to" yet: it stays open and asks
   await nora.fill('#payAmount', '40'); await nora.click('#paySave');
-  await nora.locator('#status, .toast', { hasText: 'Pick two different people' }).first().waitFor();
-  assert.equal(await nora.locator('#paySheet:not(.hidden)').count(), 1);
+  await nora.locator('#status', { hasText: 'Pick two different people' }).waitFor();
   await nora.locator('#payTo .chip', { hasText: 'Me' }).click(); await nora.click('#paySave');
-  await nora.locator('#budgetPaid .pp-move', { hasText: 'Sara Saleh pays you 60 SAR' }).waitFor();
+  await nora.locator('#splitWho .sw-row', { hasText: 'Sara Saleh' }).locator('.sw-line', { hasText: 'owes you 60 SAR' }).waitFor();
   // tapping a payment changes it: 100 evens everyone out
-  await entry(nora, 'Sara Saleh paid you').locator('.body').click();
+  await expense(nora, 'Sara Saleh paid you').click();
   await nora.locator('#paySheet:not(.hidden) #payTitle', { hasText: 'Edit payment' }).waitFor();
   await nora.fill('#payAmount', '100'); await nora.click('#paySave');
-  await nora.locator('#budgetPaid .pp-move').waitFor({ state: 'detached' });
-  // the others see the same from their side
+  await nora.locator('#splitHero.even', { hasText: 'You’re all square' }).or(nora.locator('#splitHero.even', { hasText: "You're all square" })).waitFor();
+  await nora.locator('#splitWho .sw-done', { hasText: 'Everyone is square' }).waitFor();
+  // the others see it from their side
   await amr.reload(); await openShared(amr, 'Nora', 'Weekend away');
-  await entry(amr, 'You paid Nora Saleh').waitFor({ timeout: 15000 });
-  await amr.locator('#splitShare', { hasText: /Your share\s*130 SAR/i }).waitFor();
-  // the edit sheet: put Sara back in, so the wine is shared by all three again
-  await entry(amr, 'Wine').locator('.body').click();
-  await amr.locator('#eForBox:not(.hidden)').waitFor();
-  await amr.locator('#eFor .chip', { hasText: 'Sara Saleh' }).click();
-  await amr.locator('#eFor .chip.on', { hasText: 'Everyone' }).waitFor();
-  await amr.click('#eSave');
-  await amr.locator('#splitShare', { hasText: /Each of 3\s*120 SAR/i }).waitFor();
-  assert.equal(await entry(amr, 'Wine').locator('.for-who').count(), 0);
+  await expense(amr, 'You paid Nora Saleh').waitFor({ timeout: 15000 });
+  // the edit form: put Sara back in, so the wine is shared by all three again (now Amr gets 10 back from Sara)
+  await expense(amr, 'Wine').click();
+  await amr.locator('#expSheet:not(.hidden) #expFor .ef-row:not(.on)', { hasText: 'Sara Saleh' }).click();
+  await amr.locator('#expFor .ef-row.on .ef-part', { hasText: '20 SAR' }).first().waitFor();
+  await amr.click('#expSave');
+  await expense(amr, 'Wine').locator('.sx-desc', { hasText: 'split 3 ways' }).waitFor();
+  await amr.locator('#splitHero', { hasText: 'You get back 10 SAR' }).waitFor();
   await close(nora, amr, sara);
 });
 
-test('SPLIT-06 Arabic: split between and payments read right to left', async () => {
+test('SPLIT-06 Arabic: the answer on top, the expense form and settling up read right to left', async () => {
   const p = await person('ليلى سعد', { lang: 'ar' }), q = await person('هند سعد', { lang: 'ar' });
   await newSplit(p, 'سكن');
   await share(p, q.email, { role: 'edit' }); await closeShare(p);
   await p.reload(); await switchList(p, 'سكن');
-  await spend(p, 'إيجار', '1000');
-  await p.click('#addInput'); await p.locator('#forPick .pp-label', { hasText: 'يُقسَم على' }).waitFor();
-  await p.locator('#budgetPaid .pp-pay', { hasText: 'تم الدفع' }).click();
+  await p.click('#addExpenseBtn'); await p.locator('#expSheet:not(.hidden) #expTitle', { hasText: 'إضافة مصروف' }).waitFor();
+  await p.locator('#expPaid .chip.on', { hasText: 'أنت' }).waitFor();
+  await p.fill('#expName', 'إيجار'); await p.fill('#expAmount', '1000'); await p.click('#expSave');
+  await p.locator('#splitHero', { hasText: 'يُرجَع لك 500' }).waitFor();
+  await expense(p, 'إيجار').locator('.sx-desc', { hasText: 'أنت دفعت · مقسوم على 2 · حصتك 500' }).waitFor();
+  await p.locator('#splitWho .sw-settle', { hasText: 'تسوية' }).click();
+  await p.locator('#payTitle', { hasText: 'التسوية مع هند' }).waitFor();
   await p.click('#paySave');
-  await entry(p, 'هند سعد دفع لك').waitFor();
-  await p.locator('#budgetPaid .pp-move').waitFor({ state: 'detached' });
+  await expense(p, 'هند سعد دفع لك').waitFor();
+  await p.locator('#splitHero', { hasText: 'حسابك مُسوّى' }).waitFor();
   await close(p, q);
 });
 
