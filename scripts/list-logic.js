@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=127";
-import { TYPES } from "./list-types.js?v=127";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=128";
+import { TYPES } from "./list-types.js?v=128";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -247,6 +247,34 @@ export function reminderSummary(items, now){
   const open = items.filter(i => !i.done);
   const next = open.filter(i => i.due && +i.due > now).sort((a, b) => a.due - b.due)[0] || null;
   return { open: open.length, done: items.length - open.length, overdue: open.filter(i => i.due && +i.due <= now).length, next };
+}
+// ---- v128: the Reminders calendar (a week strip that opens into a month) ----
+// the start of a day, and of the day after (local time, so summer-time days are 23 or 25 hours)
+export const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+export const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+// the first day of the week holding t (first: 0 = Sunday, 1 = Monday, 6 = Saturday)
+export function weekStart(t, first){ const d = new Date(dayStart(t)); d.setDate(d.getDate() - ((d.getDay() - first + 7) % 7)); return d.getTime(); }
+// when a reminder rings on the day starting at ds, or null. Reminders that come back every day or more
+// show on each of those days; ones that come back within a day show on their own day only.
+export function remindAt(it, ds){
+  if (!it || !it.due) return null;
+  const due = +it.due, de = addDays(ds, 1) - 1;
+  if (due >= ds && due <= de) return due;
+  if (!it.every || it.every < 1440 || due > de) return null;
+  const step = it.every * 60000, at = due + Math.ceil((ds - due) / step) * step;
+  return at <= de ? at : null;
+}
+// the open reminders of one day, soonest first; up to today, missed ones are left out (they are pinned on top)
+export function remindersOn(items, ds, now){
+  return items.filter(i => !i.done).map(it => ({ it, at: remindAt(it, ds) }))
+    .filter(x => x.at !== null && !(+x.it.due <= now && ds <= now))
+    .sort((a, b) => a.at - b.at || String(a.it.name).localeCompare(String(b.it.name)));
+}
+// the days (dayKey) from ds, n days on, that have an open reminder
+export function reminderDays(items, ds, n){
+  const out = new Set(), open = items.filter(i => !i.done && i.due);
+  for (let k = 0, d = ds; k < n; k++, d = addDays(d, 1)) if (open.some(i => remindAt(i, d) !== null)) out.add(dayKey(d));
+  return out;
 }
 // 120 -> {n:2, unit:'hour'}; the largest unit that divides it exactly
 export function everyParts(min){

@@ -1441,7 +1441,6 @@ button.cl-row.dim{opacity:.45}
 body.rpage .navcard,body.rpage #switcher,body.rpage #listbar,body.rpage header .mode,body.rpage #listCreated,body.rpage #listDesc{display:none!important}
 body.rpage .page-back{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-inline-end:8px;vertical-align:middle;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:1.5rem;line-height:1;cursor:pointer}
 body.rpage header h1{display:inline;vertical-align:middle}
-[dir="rtl"] .page-back{transform:scaleX(-1)}
 .rem-card{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 14px;border:1px solid #fecdd3;border-radius:18px;background:linear-gradient(135deg,#fff1f2,#fff);color:var(--ink);text-align:start;cursor:pointer;font:inherit}
 .rem-card .rc-ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:#ffe4e6;font-size:1.45rem;flex:none}
 .rem-card .rc-t{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -1450,3 +1449,53 @@ body.rpage header h1{display:inline;vertical-align:middle}
 .rem-card .rc-chev{color:var(--muted);font-size:1.4rem}
 [dir="rtl"] .rem-card .rc-chev{transform:scaleX(-1)}
 @media (prefers-color-scheme: dark){ .rem-card{background:linear-gradient(135deg,#3b0712,var(--card));border-color:#881337} .rem-card .rc-ic{background:#4c0519} }
+/* v128: tabs at the bottom (My pocket, Reminders, Notifications) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:11;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.05)}
+.tabbar .tab{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border:0;border-radius:14px;background:none;color:var(--muted);font:inherit;font-size:.72rem;font-weight:800;cursor:pointer;box-shadow:none;min-height:0}
+.tabbar .tab-ic{position:relative;display:flex;align-items:center;justify-content:center;height:26px;font-size:1.3rem;line-height:1}
+.tabbar .tab.on{color:var(--green)}
+.tabbar .tab-rem.on{color:#e11d48}
+
+.tabbar .tab-n,.tabbar .bell-n{position:absolute;top:-4px;inset-inline-start:calc(100% - 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e11d48;color:#fff;font-size:.68rem;font-weight:800;line-height:18px;text-align:center;inset-inline-end:auto;box-shadow:0 0 0 2px var(--card)}
+.tabbar .tab-bell.has-new{background:none}
+body.tabs .addbar{bottom:var(--tabh,0px);padding-bottom:10px}
+body.tabs main{margin-bottom:var(--tabh,0px)}
+body.tabs .cat-rail{height:calc(100vh - var(--top) - var(--abh,0px) - var(--tabh,0px))}
+body.typing .tabbar{display:none}
+body.typing .addbar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+body.typing main{margin-bottom:0}
+/* v128: the Reminders calendar: a week strip that opens into a month */
+.r-cal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 10px 12px;margin:0 0 14px}
+.rc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.rc-mon{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);font:inherit;font-weight:800;font-size:1.02rem;padding:4px 2px;cursor:pointer;box-shadow:none}
+.rc-caret{color:#e11d48;font-size:.85rem}
+.rc-nav{display:flex;align-items:center;gap:6px}
+.rc-arrow,.rc-today{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;font:inherit;font-weight:800;cursor:pointer;box-shadow:none}
+.rc-arrow{width:32px;height:32px;font-size:1.15rem;line-height:1}
+.rc-today{height:32px;padding:0 12px;font-size:.82rem;color:#e11d48}
+.rc-week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.rc-day,.rc-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;font:inherit;cursor:pointer;box-shadow:none;padding:6px 0;min-height:0}
+.rc-day small{font-size:.68rem;font-weight:700;color:var(--muted)}
+.rc-day b{font-size:1.05rem}
+.rc-day i,.rc-cell i{width:5px;height:5px;border-radius:50%;margin-top:3px;background:transparent}
+.rc-day.has i,.rc-cell.has i{background:#e11d48}
+.rc-day.today,.rc-cell.today{border-color:#e11d48}
+.rc-day.on,.rc-cell.on{background:#e11d48;border-color:#e11d48;color:#fff}
+.rc-day.on small{color:#ffe4e6}
+.rc-day.on i,.rc-cell.on i{background:#fff}
+.rc-month{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.rc-wd{text-align:center;font-size:.7rem;font-weight:800;color:var(--muted);padding:2px 0 4px}
+.rc-cell{border-color:transparent;background:none;padding:5px 0}
+.rc-cell b{font-size:.92rem}
+.rc-cell.out{color:var(--muted);opacity:.55}
+.r-dayg .gh-nm{text-transform:none}
+.r-day-empty{color:var(--muted);padding:6px 4px 4px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.r-day-add{border:1px dashed #fda4af;background:none;color:#e11d48;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;box-shadow:none}
+.r-tl{position:relative;margin-inline-start:6px;padding-inline-start:16px;border-inline-start:2px solid #fecdd3}
+.r-tli{position:relative;margin-bottom:8px}
+.r-tli::before{content:'';position:absolute;inset-inline-start:-23px;top:8px;width:12px;height:12px;border-radius:50%;background:#e11d48;border:2px solid var(--bg)}
+.r-time{display:block;font-size:.8rem;font-weight:800;color:#e11d48;margin:0 0 3px 2px}
+@media (prefers-color-scheme: dark){ .r-tl{border-color:#881337} .rc-day.on small{color:#ffe4e6} }
+.r-dayg .r-tl{margin:10px 12px 6px;margin-inline-start:22px}
+.r-dayg .r-tli .item{border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.r-dayg .r-day-empty{padding:10px 14px 14px}

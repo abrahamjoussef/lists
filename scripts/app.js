@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=127";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=127";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=127";
-import { openHelp } from "./help-chat.js?v=127";
-import { makeXlsx } from "./xlsx.js?v=127";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=127";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=127";
-import { startInbox, bellButton, ago } from "./notifications.js?v=127";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=127";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=127";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=128";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=128";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=128";
+import { openHelp } from "./help-chat.js?v=128";
+import { makeXlsx } from "./xlsx.js?v=128";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=128";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=128";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=128";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=128";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=128";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary } from "./list-logic.js?v=127";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=128";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -503,7 +503,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=127'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=128'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -668,6 +668,10 @@ function render(){
   document.body.classList.toggle('home', home);
   // v127: the Reminders page is a page of its own, not a list: no people row, list switcher, tabs or created date
   document.body.classList.toggle('rpage', !home && isReminders() && !!(curList()||{}).builtIn);
+  const th=$('tabHome'), tr=$('remBtn');
+  if (th){ th.classList.toggle('on', home); th.setAttribute('aria-current', home?'page':'false'); }
+  if (tr){ const on=document.body.classList.contains('rpage'); tr.classList.toggle('on', on); tr.setAttribute('aria-current', on?'page':'false'); }
+  setTimeout(updateRemTab);
   document.querySelector('header').classList.toggle('hidden', !hasList() || home || waitLists);
   renderSearchBar();
   if (home) return renderHome();
@@ -1052,7 +1056,7 @@ function startNewMonth(){
   const data={kind:'period', day:dayKey(now), at:now, from:Math.min(...all.map(i=>i.createdAt||now)), total:S.total, limit:S.limit, closedBy:me||null, items:kept};
   trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||'', ...(i.excluded ? {excluded:true} : {}), ...splitExtra(i)}))}, ...trips];
   for (const i of all) items.delete(i.id);
-  budgetConfirm=false; render(); setStatus(t(isSplit() ? 'sSettleDone' : 'newMonthDone'));
+  budgetConfirm=false; render(); window.scrollTo(0,0); setStatus(t(isSplit() ? 'sSettleDone' : 'newMonthDone'));
   if (localOnly()) return;
   change('budget.close', {...here(), id:pid, day:dayKey(now)}, [...all.map(i=>({path:P('items/'+i.id), op:'delete'})), {path:P('trips/'+key), op:'set', data}]);
 }
@@ -1216,12 +1220,14 @@ function moveOldReminders(){
   remindersChecked=true;
   serverAct('reminders.ensure', {}, []).catch(()=>{ remindersChecked=false; });
 }
+// v128: a new reminder starts on the day picked in the calendar: the next hour today, 9:00 on another day
+function remNewDue(){ const ds=remDay(); return ds===dayStart(Date.now()) ? nextHour() : ds+9*3600000; }
 // + New > Reminder
 function newReminder(name){ openRemindersPage(()=>openNewReminder(name)); }
 // the reminder sheet for one that doesn't exist yet: it's made when saved
 function openNewReminder(name){
   if (!isReminders() || !canEdit()) return;
-  openEdit(null, {id:null, name:name||'', note:'', cat:'other', qty:1, due:nextHour(), done:false});
+  openEdit(null, {id:null, name:name||'', note:'', cat:'other', qty:1, due:remNewDue(), done:false});
   setTimeout(()=>{ const f=name ? $('eDue') : $('eName'); if (f){ f.scrollIntoView({block:'center'}); f.focus(); } },60);
 }
 // the add bar on the Reminders page: what to remember, then the sheet opens for when
@@ -1281,11 +1287,82 @@ function renderReminders(){
   const shown = itemQuery ? every.filter(itemMatches) : every;
   if (itemQuery) main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
   if (!shown.length){ const e=el('div','empty'); e.innerHTML='<b>⏰</b>'; e.appendChild(document.createTextNode(t(itemQuery ? 'noMatches' : ro ? 'rEmptyRo' : 'rEmpty'))); main.appendChild(e); return; }
-  for (const [key, list] of reminderGroups(shown, now)){
-    const g=el('div','group r-group'); g.dataset.sec=key;
-    const gh=el('div','gh'); gh.append(el('span','gh-nm',t(key)), el('span','n',String(list.length)));
-    g.appendChild(gh); list.forEach(i=>g.appendChild(itemRow(i))); main.appendChild(g);
+  if (itemQuery){   // searching: every match, grouped by when
+    for (const [key, list] of reminderGroups(shown, now)) main.appendChild(remGroup(key, list));
+    return;
   }
+  // v128: a week strip that opens into a month, the missed ones pinned, then the picked day as a timeline
+  main.appendChild(remCalendar(every, now));
+  const G=new Map(reminderGroups(every, now));
+  if (G.has('rOverdue')) main.appendChild(remGroup('rOverdue', G.get('rOverdue')));
+  const ds=remDay(), day=remindersOn(every, ds, now), g=el('div','group r-group r-dayg'); g.dataset.sec='rDay';
+  const gh=el('div','gh'); gh.append(el('span','gh-nm',remDayName(ds)), el('span','n',String(day.length)));
+  g.appendChild(gh);
+  if (!day.length){
+    const e=el('div','r-day-empty', t('rDayEmpty')); g.appendChild(e);
+    if (!ro){ const b=el('button','r-day-add','+ '+t('rDayAdd')); b.type='button'; b.id='rDayAdd'; b.onclick=()=>openNewReminder(''); e.appendChild(b); }
+  }
+  const tl=el('div','r-tl');
+  for (const {it, at} of day){
+    const r=el('div','r-tli'); r.append(el('span','r-time', new Date(at).toLocaleTimeString(dateLocale,{hour:'numeric', minute:'2-digit'})), itemRow(it));
+    tl.appendChild(r);
+  }
+  if (day.length) g.appendChild(tl);
+  main.appendChild(g);
+  // on today, what's coming after today follows, so nothing hides behind the calendar
+  const keys = ds===dayStart(now) ? ['rLater','rNoTime','rDone'] : ['rNoTime','rDone'];
+  for (const key of keys) if (G.has(key)) main.appendChild(remGroup(key, G.get(key)));
+}
+function remGroup(key, list){
+  const g=el('div','group r-group'); g.dataset.sec=key;
+  const gh=el('div','gh'); gh.append(el('span','gh-nm',t(key)), el('span','n',String(list.length)));
+  g.appendChild(gh); list.forEach(i=>g.appendChild(itemRow(i))); return g;
+}
+// ---- v128: the Reminders calendar ----
+let remSel=null, remMonth=false;   // the picked day (its start), and whether the whole month shows
+const remDay = () => remSel===null ? dayStart(Date.now()) : remSel;
+const WEEK_FIRST = isAr ? 0 : 1;   // the week starts on Sunday in Arabic, Monday in English
+function remDayName(ds){
+  const today=dayStart(Date.now()), full=new Date(ds).toLocaleDateString(dateLocale,{weekday:'long', day:'numeric', month:'long'});
+  return ds===today ? t('rToday')+' · '+full : ds===addDays(today,1) ? t('rTomorrow')+' · '+full : full;
+}
+function remPick(ds){ remSel=ds; render(); }
+function remCalendar(every, now){
+  const today=dayStart(now), sel=remDay(), box=el('div','r-cal'+(remMonth?' month':'')); box.id='rCal';
+  const head=el('div','rc-head');
+  const mb=el('button','rc-mon'); mb.type='button'; mb.id='rCalMonth'; mb.setAttribute('aria-expanded', remMonth?'true':'false');
+  mb.append(el('span',null,new Date(sel).toLocaleDateString(dateLocale,{month:'long', year:'numeric'})), el('span','rc-caret',remMonth?'▴':'▾'));
+  mb.title=t(remMonth ? 'rCalWeek' : 'rCalMonth'); mb.onclick=()=>{ remMonth=!remMonth; render(); };
+  const nav=el('div','rc-nav');
+  if (sel!==today){ const tb=el('button','rc-today',t('rCalToday')); tb.type='button'; tb.id='rCalToday'; tb.onclick=()=>remPick(today); nav.appendChild(tb); }
+  const step=n=>{ if (!remMonth) return remPick(addDays(sel, 7*n)); const d=new Date(sel); d.setDate(1); d.setMonth(d.getMonth()+n); const m=d.getTime(); remPick(new Date(today).getMonth()===d.getMonth() && new Date(today).getFullYear()===d.getFullYear() ? today : m); };
+  const pv=el('button','rc-arrow','‹'); pv.type='button'; pv.id='rCalPrev'; pv.setAttribute('aria-label',t(remMonth?'rCalPrevMonth':'rCalPrevWeek')); pv.onclick=()=>step(-1);
+  const nx=el('button','rc-arrow','›'); nx.type='button'; nx.id='rCalNext'; nx.setAttribute('aria-label',t(remMonth?'rCalNextMonth':'rCalNextWeek')); nx.onclick=()=>step(1);
+  nav.append(pv, nx); head.append(mb, nav); box.appendChild(head);
+  const cell=(ds, cls, dots)=>{
+    const d=new Date(ds), b=el('button',cls+(ds===sel?' on':'')+(ds===today?' today':'')+(dots.has(dayKey(ds))?' has':'')); b.type='button'; b.dataset.day=dayKey(ds);
+    b.setAttribute('aria-pressed', ds===sel?'true':'false'); b.setAttribute('aria-label', d.toLocaleDateString(dateLocale,{weekday:'long', day:'numeric', month:'long'}));
+    b.onclick=()=>remPick(ds); return b;
+  };
+  if (!remMonth){
+    const w0=weekStart(sel, WEEK_FIRST), dots=reminderDays(every, w0, 7), row=el('div','rc-week');
+    for (let k=0, ds=w0; k<7; k++, ds=addDays(ds,1)){
+      const b=cell(ds,'rc-day',dots); b.append(el('small',null,new Date(ds).toLocaleDateString(dateLocale,{weekday:'short'})), el('b',null,String(new Date(ds).getDate().toLocaleString(numLocale))), el('i'));
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  } else {
+    const first=new Date(sel); first.setDate(1); const m0=dayStart(first.getTime()), g0=weekStart(m0, WEEK_FIRST);
+    const last=addDays(new Date(first.getFullYear(), first.getMonth()+1, 1).getTime(), -1), weeks=Math.ceil((Math.round((last-g0)/86400000)+1)/7);
+    const dots=reminderDays(every, g0, weeks*7), grid=el('div','rc-month');
+    for (let k=0, ds=g0; k<7; k++, ds=addDays(ds,1)) grid.appendChild(el('span','rc-wd',new Date(ds).toLocaleDateString(dateLocale,{weekday:'narrow'})));
+    for (let k=0, ds=g0; k<weeks*7; k++, ds=addDays(ds,1)){
+      const b=cell(ds,'rc-cell'+(new Date(ds).getMonth()!==first.getMonth()?' out':''),dots); b.append(el('b',null,String(new Date(ds).getDate().toLocaleString(numLocale))), el('i'));
+      grid.appendChild(b);
+    }
+    box.appendChild(grid);
+  }
+  return box;
 }
 
 // ---- weight tracker: lists of type "weight" hold dated weigh-ins (items with a weight, a day and a short note) ----
@@ -2520,17 +2597,7 @@ function updateSwitchSub(){
   sub.textContent=[kind,left].filter(Boolean).join(' · ');
 }
 // ---- v81: the home page: every list, notebook and budget, grouped, with a search box, + New and ✎ to manage each ----
-// v127: My pocket's way into the Reminders page: what's next, or how to start
 $('pageBack').onclick=()=>goHome();
-function remindersCard(){
-  const l=lists.find(x=>x.builtIn), b=el('button','rem-card'); b.type='button'; b.id='remCard';
-  let line=t('homeEmptyReminders');
-  if (l){ const st=homeStatus(l, homeDocs(l)); if (st && st.text) line=st.text; }
-  const tx=el('span','rc-t'); tx.append(el('b',null,t('remindersPage')), el('small',null,line));
-  b.append(el('span','rc-ic','⏰'), tx, el('span','rc-chev','›'));
-  b.onclick=()=>openRemindersPage();
-  return b;
-}
 function goHome(){
   if (noteEd) closeNote(true);
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
@@ -2877,7 +2944,6 @@ function renderHome(){
     n.appendChild(el('span',null,t('newShort'))); n.setAttribute('aria-label',t('newAny')); n.onclick=openNewMenu; top.appendChild(n);
   }
   main.appendChild(top);
-  if (ed) main.appendChild(remindersCard());
   // search: names, descriptions and what's inside (items, notes, budget entries); the View button sits beside it
   const srow=el('div','home-srow');
   const sw=el('label','home-search');
@@ -2967,7 +3033,12 @@ function renderHome(){
     }
     card.appendChild(homeEntry(l, ed, sh, layout));
   }
-  if (!page.length) main.appendChild(el('div','empty',t(homeQuery ? 'noListMatches' : homeFilter==='archived' ? 'archivedNone' : counts.archived ? 'allArchived' : 'noListMatches')));
+  if (!page.length && !homeQuery && !all.length && !arch.length && ed){
+    // v128: only reminders so far: the way to make a first list, not "No lists match"
+    const e=el('div','empty no-lists'); e.appendChild(el('div','nl-text',t('noListsTitle')));
+    const b=el('button','btn btn-primary nl-create',t('createFirst')); b.type='button'; b.setAttribute('aria-haspopup','dialog'); b.onclick=openNewMenu; e.appendChild(b);
+    main.appendChild(e);
+  } else if (!page.length) main.appendChild(el('div','empty',t(homeQuery ? 'noListMatches' : homeFilter==='archived' ? 'archivedNone' : counts.archived ? 'allArchived' : 'noListMatches')));
   if (pages>1){
     const pg=el('nav','home-pager'); pg.setAttribute('aria-label',t('homePagerAria'));
     const prev=el('button','btn home-prev',t('pagePrev')); prev.type='button'; prev.disabled=homePage===0;
@@ -3291,7 +3362,21 @@ function addToolbar(){
   // v127: Reminders has its own way in, next to the bell
   const rb=el('button','chip rem-btn','⏰'); rb.type='button'; rb.id='remBtn'; rb.setAttribute('aria-label',t('remindersPage')); rb.title=t('remindersPage');
   rb.onclick=()=>openRemindersPage();
-  bar.append(ub, bellButton(), rb, share, hb);
+  // v128: My pocket, Reminders and Notifications are tabs at the bottom, like most phone apps
+  bar.append(ub, share, hb);
+  const tabs=el('nav','tabbar'); tabs.id='tabBar'; tabs.setAttribute('aria-label',t('tabsNav'));
+  const th=el('button','tab tab-home'); th.type='button'; th.id='tabHome'; th.onclick=()=>{ if (inboxOpen()) closeInbox(); goHome(); };
+  th.append(el('span','tab-ic'), el('span','tab-l',t('myLists')));
+  th.querySelector('.tab-ic').innerHTML=HOME_TAB_ICON;
+  rb.className='tab tab-rem'; rb.textContent=''; rb.append(el('span','tab-ic','⏰'), el('span','tab-l',t('remindersPage')));
+  rb.onclick=()=>{ if (inboxOpen()) closeInbox(); openRemindersPage(); };
+  const bb=bellButton(); bb.classList.remove('chip'); bb.classList.add('tab','tab-bell');
+  tabs.append(th, rb, bb); document.body.appendChild(tabs); document.body.classList.add('tabs');
+  const setTabh=()=>document.documentElement.style.setProperty('--tabh', tabs.offsetHeight+'px'); setTabh();
+  if (window.ResizeObserver) new ResizeObserver(setTabh).observe(tabs);
+  // typing in the add bar: the keyboard needs the room, so the tabs step aside
+  const ab=$('addbar');
+  if (ab){ ab.addEventListener('focusin', ()=>document.body.classList.add('typing')); ab.addEventListener('focusout', ()=>setTimeout(()=>{ if (!ab.contains(document.activeElement)) document.body.classList.remove('typing'); }, 0)); }
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
@@ -3313,8 +3398,19 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=127'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=128'; bar.prepend(logo);
   renderUserBtn();
+}
+const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
+// the Reminders tab: how many are missed or still to come today
+function updateRemTab(){
+  const b=$('remBtn'); if (!b) return;
+  let n=0;
+  const l=owner===uid && lists.find(x=>x.builtIn), docs=l ? homeDocs(l) : null;
+  if (docs){ const now=Date.now(), end=addDays(dayStart(now),1); n=docs.filter(i=>!i.done && i.due && +i.due<end).length; }
+  let c=b.querySelector('.tab-n'); if (c) c.remove();
+  if (n){ c=el('span','tab-n', n>99 ? '99+' : String(n)); c.setAttribute('aria-hidden','true'); b.querySelector('.tab-ic').appendChild(c); }
+  b.setAttribute('aria-label', n ? t('remindersPage')+', '+t('rTabCount',{n}) : t('remindersPage'));
 }
 function renderUserBtn(){
   const ub=$('userBtn'); if(!ub) return;

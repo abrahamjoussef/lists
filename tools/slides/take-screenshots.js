@@ -22,6 +22,8 @@ const omar = await phone(browser, { lang, scale: 2 });
 const itemRow = (p, name) => p.locator('#main .item:not(.done)').filter({ hasText: name }).first();
 const pick = async (p, click, file) => { const [fc] = await Promise.all([p.waitForEvent('filechooser'), click()]); await fc.setFiles(file); };
 const dueAt = () => { const d = new Date(); d.setDate(d.getDate() + 1); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T18:00`; };
+// the list's own tabs (List, Tick off, History) and search hide while the title is slim: scroll back to the top first
+const head = async (p, sel) => { await p.evaluate(() => window.scrollTo(0, 0)); await sleep(350); await p.click(sel); };
 const shot = async (p, name) => { await sleep(700); await p.screenshot({ path: path.join(out, name + '.png') }); };
 
 await omar.goto(BASE + '/'); await register(omar, who.other, who.otherEmail);
@@ -70,14 +72,14 @@ await sara.waitForFunction(() => { const i = document.querySelector('#photoView 
 await shot(sara, 'photo');
 await sara.click('#photoClose'); await sleep(300);
 // tick + history
-await sara.click('#mTick');
+await head(sara, '#mTick');
 for (const n of C.tick) await sara.locator('#main .item:not(.done)').filter({ hasText: new RegExp(n, 'i') }).first().locator('.check').click();
 await shot(sara, 'tick');
-await sara.click('#mHist'); await shot(sara, 'history');
-await sara.click('#mPlan');
+await head(sara, '#mHist'); await shot(sara, 'history');
+await head(sara, '#mPlan');
 // search
-await sara.click('#searchBtn'); await sara.fill('#itemSearch', X.search); await shot(sara, 'search');
-await sara.click('#searchBtn'); await sleep(300);
+await head(sara, '#searchBtn'); await sara.fill('#itemSearch', X.search); await shot(sara, 'search');
+await head(sara, '#searchBtn'); await sleep(300);
 // + New menu, a to-do list
 await sara.click('#newBtn'); await shot(sara, 'newmenu');
 await sara.click('#newListBtn'); await sara.click('.type-pick .chip[data-type="todo"]');
@@ -179,9 +181,9 @@ await sara.click('#nHist'); await shot(sara, 'versions');
 await sara.locator('.ver-row').first().click(); await shot(sara, 'changes');
 await sara.click('#nBack'); await sara.locator('.ver-row').nth(1).click(); await shot(sara, 'restore');
 await sara.click('#nBack'); await sara.click('#nBack'); await sara.click('#nBack');
-await sara.click('#mHist'); await shot(sara, 'activity');
+await head(sara, '#mHist'); await shot(sara, 'activity');
 // the user menu
-await sara.click('#mPlan'); await sara.click('#userBtn'); await shot(sara, 'usermenu');
+await head(sara, '#mPlan'); await sara.click('#userBtn'); await shot(sara, 'usermenu');
 await sara.keyboard.press('Escape'); await sleep(300);
 // a budget: the new-budget form, then amounts with a limit
 await sara.reload(); await sara.locator('#homeNewBtn').waitFor(); await sleep(600);

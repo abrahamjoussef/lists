@@ -3,10 +3,10 @@
 // written, edited or deleted, sharing stopped). The server writes them (server/Actions/Actions.Inbox.cs) into
 // users/{uid}/inbox/feed; this page only reads them and marks them read. New ones that arrive while the app
 // is open also show briefly in the status toast.
-import { listen, doc, act } from "./data-store.js?v=127";
-import { t, lang, dateLocale } from "./translations.js?v=127";
-import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=127";
-import { iconText } from "./list-types.js?v=127";
+import { listen, doc, act } from "./data-store.js?v=128";
+import { t, lang, dateLocale } from "./translations.js?v=128";
+import { inboxEvents, inboxUnread, inboxWhat, inboxFresh } from "./list-logic.js?v=128";
+import { iconText } from "./list-types.js?v=128";
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -47,7 +47,10 @@ function renderBell(){
   const n = inboxUnread(events);
   b.innerHTML = '';
   const i = el('span','bell-ic'); i.setAttribute('aria-hidden','true'); i.innerHTML = BELL; b.appendChild(i);
-  if (n){ const c = el('span','bell-n', n > 99 ? '99+' : String(n)); c.setAttribute('aria-hidden','true'); b.appendChild(c); }
+  const tab = b.classList.contains('tab');   // v128: in the tab bar it is a tab with its name under it
+  if (tab){ i.classList.add('tab-ic'); i.innerHTML = BELL.replace(/width="18" height="18"/, 'width="22" height="22"'); }
+  if (n){ const c = el('span','bell-n', n > 99 ? '99+' : String(n)); c.setAttribute('aria-hidden','true'); (tab ? i : b).appendChild(c); }
+  if (tab) b.appendChild(el('span','tab-l', t('inboxTitle')));
   b.classList.toggle('has-new', n > 0);
   b.setAttribute('aria-label', n ? t('inboxTitle') + ', ' + t('inboxUnread',{n}) : t('inboxTitle'));
 }
