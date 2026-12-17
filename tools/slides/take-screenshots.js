@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, BASE, phone, register, openShared, switchList, sleep, seedWeighIns } from '../demo-video/app-harness.js';
+import { chromium, BASE, phone, register, openShared, switchList, sleep, seedWeighIns, writeRichNote } from '../demo-video/app-harness.js';
 import { PEOPLE, CONTENT } from '../demo-video/video-script.js';
 import { makePhoto } from '../demo-video/demo-photos.js';
 
@@ -84,13 +84,41 @@ await sara.click('#newListBtn'); await sara.click('.type-pick .chip[data-type="t
 await sara.fill('#lName', X.todo); await sara.fill('#lDesc', X.todoDesc);
 await shot(sara, 'newlist');
 await sara.click('#lSave'); await shot(sara, 'todo');
+// v123: reminders get their own section; one comes again every 15 minutes until 8 pm, one still needs a time
+const RM = lang === 'ar'
+  ? { items: ['ذكّرني بأخذ الدواء', 'عيد ميلاد أمي', 'غسيل السيارة', 'دفع فاتورة الكهرباء'], med: 'الدواء', bday: 'عيد ميلاد' }
+  : { items: ['Remind me to take the medicine', "Mum's birthday", 'Wash the car', 'Pay the electricity bill'], med: 'medicine', bday: 'birthday' };
+for (const it of RM.items){ await sara.fill('#addInput', it); await sara.press('#addInput', 'Enter'); await sleep(300); }
+await sara.evaluate(() => document.activeElement.blur());
+await sara.locator('#main .group[data-cat="t_remind"] .item').nth(1).waitFor();
+await itemRow(sara, RM.med).locator('.due-add').click(); await sara.locator('#sheet:not(.hidden) #eDue').waitFor();
+await sara.fill('#eDue', dueAt().replace('T18:00', 'T19:00'));
+await sara.locator('#eEveryBox:visible').waitFor(); await sara.selectOption('#eEvery', '15');
+await sara.locator('#eUntilBox:visible').waitFor(); await sara.fill('#eUntil', '20:00');
+await sara.evaluate(() => document.activeElement && document.activeElement.blur());
+await sara.locator('#eEveryBox').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(400);
+await shot(sara, 'remind-edit');
+await sara.click('#eSave'); await itemRow(sara, RM.med).locator('.due', { hasText: '🔁' }).waitFor(); await sleep(4600);   // the short message fades first
+await sara.locator('#main .group[data-cat="t_remind"]').evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 260)); await sleep(700);
+await shot(sara, 'remind');
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(300);
 // a notebook with notes
 await sara.click('#newBtn'); await sara.click('#newNotebookBtn');
 await sara.fill('#lName', C.notebook); await sara.fill('#lDesc', C.notebookDesc);
 await shot(sara, 'newnotebook');
 await sara.click('#lSave'); await sleep(400);
-await sara.click('#newNoteBtn'); await sara.fill('#nTitle', C.noteTitle); await sara.fill('#nBody', C.noteBody); await sleep(2200);
+// the first note is formatted (v119): a heading, a bold time, a red time and a checklist
+await sara.click('#newNoteBtn'); await sara.fill('#nTitle', C.noteTitle);
+await writeRichNote(sara, sara, C.rich, { rtl: lang === 'ar' }); await sleep(2200);
+await sara.locator('#nBody h3').click(); await sara.keyboard.press('End'); await sleep(300);
 await shot(sara, 'note');
+// the Aa menu (style, size, more) with the cursor in the heading, then the colours with the red time selected
+await sara.click('#rtText'); await sara.locator('.rt-pop').waitFor();
+await shot(sara, 'note-style');
+await sara.click('#rtText'); await sara.locator('#nBody .c-red').evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event('selectionchange')); });
+await sara.click('#rtColour'); await sara.locator('.rt-pop').waitFor();
+await shot(sara, 'note-colour');
+await sara.click('#rtColour'); await sleep(1500);
 await sara.click('#nBack'); await sleep(300);
 await sara.click('#newNoteBtn'); await sara.fill('#nTitle', X.note2); await sara.fill('#nBody', X.note2Body); await sleep(2200);
 await sara.click('#nBack');
@@ -194,6 +222,13 @@ await shot(sara, 'split-add');
 await sara.click('#expCancel'); await sleep(300);
 await sara.locator('#splitWho').evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(600);
 await shot(sara, 'budget-paid');
+// Omar paid Sara back: Settle fills in the payment
+await sara.locator('#splitWho .sw-settle').first().click(); await sara.locator('#paySheet:not(.hidden)').waitFor(); await sleep(400);
+await sara.evaluate(() => document.activeElement && document.activeElement.blur());
+await shot(sara, 'split-pay');
+await sara.click('#paySave'); await sara.locator('#splitWho .sw-settle').waitFor({ state: 'detached' }); await sleep(4800);   // the short message fades first
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
+await shot(sara, 'split-paid');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
 // a weight tracker: the new-tracker form (lose weight, kg, start and goal), then six weeks of weigh-ins

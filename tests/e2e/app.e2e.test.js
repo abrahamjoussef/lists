@@ -66,14 +66,15 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.equal(await p.locator('#auth .feature').count(), 13);
   assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*get money back or owe[\s\S]*Weight tracker[\s\S]*how much is left to your goal/);
   assert.equal(await p.locator('#auth .feature svg.ic-scale').count(), 1);
-  assert.match(await text(p, '#auth .features'), /Notebooks/);
+  assert.match(await text(p, '#auth .features'), /Notebooks[\s\S]*headings, bullets, checklists, bold words and colours/);
+  assert.match(await text(p, '#auth .features'), /Split costs[\s\S]*who paid and who it’s for/);
   assert.match(await text(p, '#auth .features'), /Due dates & reminders[\s\S]*Photos/);
   assert.match(await text(p, '#auth .features'), /2 kg rice[\s\S]*recipe[\s\S]*template/);
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=123$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=124$/);
   await close(p);
 });
 
@@ -1349,9 +1350,9 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   const p = await person('Lama Odeh');
   await p.click('#helpBtn');
   await p.locator('.help-area-h[data-area="dates"]').waitFor();
-  assert.match(await text(p, '.help-area-h[data-area="dates"]'), /Due dates and repeating\s*2 questions/);
+  assert.match(await text(p, '.help-area-h[data-area="dates"]'), /Due dates and repeating\s*3 questions/);
   await p.click('.help-area-h[data-area="dates"]');
-  assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['due', 'repeat']);
+  assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['due', 'reminders', 'repeat']);
   await p.click('.help-area-h[data-area="dates"]');
   for (const [area, topics] of [['start', ['templates', 'archive']], ['lists', ['units', 'assign', 'recipe', 'photos']], ['budget', ['budget-extras', 'budget-leave-out']], ['notif', ['push']]]){
     await p.click(`.help-area-h[data-area="${area}"]`);
@@ -1361,7 +1362,7 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   }
   // asked in words
   for (const [q, a] of [['remind me to pay the rent tomorrow', /pick a day and time under Due/], ['how do I put away an old list', /tap Archive/], ['can I add a picture of the cheese', /Add photo/],
-    ['notifications on my phone lock screen', /Phone notifications/], ['spending by category in our budget', /pie chart/], ['who paid for what and who owes whom', /Add expense/]]){
+    ['notifications on my phone lock screen', /Phone notifications/], ['spending by category in our budget', /pie chart/], ['who paid for what and who owes whom', /Add expense/], ['remind me every hour until I take the medicine', /Remind me again/]]){
     await p.fill('#helpInput', q); await p.click('#helpSend');
     await p.locator('.help-msg.bot').last().filter({ hasText: a }).waitFor();
   }
@@ -1383,7 +1384,11 @@ test('SITE-01 the website: menu, the five tools, feature rows with app screens, 
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 30);
+  assert.equal(await p.locator('#faq details').count(), 33);
+  assert.match(await text(p, '#faq'), /Can a reminder keep coming until I’ve done it\?/);
+  // v124: formatted notes and split-costs payments are on the site too
+  assert.match(await text(p, '#faq'), /Can I make a note look nicer, with bullets or colours\?[\s\S]*Can we split one cost between only some of us, and record who paid whom back\?/);
+  assert.match(await text(p, '#features'), /Headings, bullets, checklists, bold words and colours[\s\S]*Settle with one tap/);
   assert.match(await text(p, '#faq'), /How do we split costs and see who owes whom\?[\s\S]*What happens when we’ve paid each other back\?[\s\S]*How do I keep track of my weight\?[\s\S]*Who sees my weight\?/);
   // v101-v102: My pocket's six layouts and the colour previews with light or dark
   assert.match(await text(p, '#faq'), /Can I change how My pocket looks\?/);

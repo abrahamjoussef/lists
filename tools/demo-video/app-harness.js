@@ -96,3 +96,30 @@ export async function seedWeighIns(p, rows){
   }, rows);
   if (failed.length) throw new Error('weigh-ins not saved: ' + failed.join('; '));
 }
+
+// write a formatted note in the open note (page or frame; v119 formatting bar): a heading, a line with a bold time,
+// a line with a red time, then a checklist whose first row is ticked. F = CONTENT[lang].rich. `click` lets the video show its taps.
+// The text is typed first and the bold and colour put on afterwards, on just those words, so nothing after them takes it on.
+export async function writeRichNote(p, { keyboard, mouse }, F, { click = l => l.click(), delay = 0, rtl = false } = {}){
+  const k = { type: s => keyboard.type(s, { delay }), press: s => keyboard.press(s) };
+  const ed = p.locator('#nBody');
+  const select = word => ed.evaluate((e, w) => {
+    const it = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
+    while ((n = it.nextNode())){ const i = n.data.indexOf(w); if (i >= 0){ const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + w.length); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event('selectionchange')); return; } }
+    throw new Error('not in the note: ' + w);
+  }, word);
+  await click(ed);
+  await k.type(F.head); await click(p.locator('#rtText')); await click(p.locator('#rtH3'));
+  await k.press('End'); await k.press('Enter');
+  await k.type(F.boldPre + F.bold); await k.press('Enter');
+  await k.type(F.redPre + F.red); await k.press('Enter');
+  await click(p.locator('#rtChecks'));
+  for (const [i, c] of F.checks.entries()){ if (i) await k.press('Enter'); await k.type(c); }
+  await select(F.bold); await click(p.locator('#rtBold'));
+  await select(F.red); await click(p.locator('#rtColour')); await click(p.locator('#rtC-red'));
+  // tick the first row: tap its box, just before the row's start edge
+  const box = await p.locator('#nBody ul.checks > li').first().boundingBox();
+  await mouse.click(rtl ? box.x + box.width + 14 : box.x - 14, box.y + box.height / 2);
+  // and leave the cursor at the end of the note
+  await ed.evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+}
