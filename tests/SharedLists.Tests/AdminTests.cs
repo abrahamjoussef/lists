@@ -121,7 +121,10 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(Act(ann, "list.create", new { id = "pk", name = "Beach", type = "packing" }));
         await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "pk", id = "i1", name = "Water", qty = 2, unit = "l" }));
         await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "pk", id = "i2", name = "Sun cream", qty = 1 }));
-        await Ok(Act(ann, "item.update", new { owner = ann.Uid, list = "pk", id = "i2", repeat = "month", due = DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeMilliseconds() }));
+        await Ok(Act(ann, "item.update", new { owner = ann.Uid, list = "pk", id = "i2", repeat = "month" }));
+        // v129: times are for the Reminders page only
+        await Ok(Act(ann, "item.add", new { owner = ann.Uid, list = "reminders", id = "r1", name = "Call mum", qty = 1 }));
+        await Ok(Act(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "r1", due = DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeMilliseconds() }));
         await Ok(Act(ann, "item.assign", new { owner = ann.Uid, list = "pk", id = "i1", uid = ann.Uid }));
         await Ok(Act(ann, "photo.add", new { owner = ann.Uid, list = "pk", id = "ph1", item = "i1", data = Jpeg(5000), thumb = Jpeg(500) }));
         await Ok(Act(ann, "template.save", new { owner = ann.Uid, list = "pk", id = "t1", name = "Beach" }));
@@ -142,7 +145,7 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal(2, D("content", "items"));       // amounts on split costs aren't items
         Assert.Equal(1, D("features", "archived")); Assert.Equal(1, D("features", "archivedLists"));
         Assert.Equal(1, D("features", "photos"));
-        Assert.Equal(1, D("features", "due")); Assert.Equal(0, D("features", "overdue"));
+        Assert.Equal(0, D("features", "due")); Assert.Equal(0, D("features", "overdue"));   // v129: list items have no times; reminders count on their own
         Assert.Equal(1, D("features", "assigned")); Assert.Equal(1, D("features", "repeating")); Assert.Equal(1, D("features", "withUnit"));
         Assert.Equal(1, D("features", "templates")); Assert.Equal(1, D("features", "templatePeople"));
         Assert.Equal(1, D("features", "pushPeople")); Assert.Equal(1, D("features", "pushDevices"));
@@ -151,7 +154,7 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
 
         var row = await UserRow(boss, ann.Email);
         Assert.Equal(1, (int)row["splits"]!); Assert.Equal(1, (int)row["splitAmounts"]!); Assert.Equal(0, (int)row["budgets"]!);
-        Assert.Equal(1, (int)row["archived"]!); Assert.Equal(1, (int)row["photos"]!); Assert.Equal(1, (int)row["due"]!);
+        Assert.Equal(1, (int)row["archived"]!); Assert.Equal(1, (int)row["photos"]!); Assert.Equal(0, (int)row["due"]!);
         Assert.Equal(1, (int)row["assigned"]!); Assert.Equal(1, (int)row["repeating"]!); Assert.Equal(1, (int)row["templates"]!);
         Assert.Equal(1, (int)row["pushDevices"]!);
     }

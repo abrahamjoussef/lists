@@ -1499,3 +1499,17 @@ body.typing main{margin-bottom:0}
 .r-dayg .r-tl{margin:10px 12px 6px;margin-inline-start:22px}
 .r-dayg .r-tli .item{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .r-dayg .r-day-empty{padding:10px 14px 14px}
+.tabbar .tab-share .tab-ic svg{width:22px;height:22px}
+/* v129: the tab you're on stands out: a soft pill behind its icon, bold colour; the others are grey */
+.tabbar .tab-ic{width:56px;height:30px;border-radius:999px;transition:background .15s}
+.tabbar .tab-share .tab-ic svg{width:22px;height:22px}
+.tabbar .tab.on .tab-ic{background:color-mix(in srgb,var(--green) 16%,transparent)}
+.tabbar .tab-rem.on .tab-ic{background:#ffe4e6}
+.tabbar .tab:not(.on) .tab-em{filter:grayscale(1);opacity:.6}
+.tabbar .tab.on .tab-l{font-weight:900}
+@media (prefers-color-scheme: dark){ .tabbar .tab-rem.on .tab-ic{background:#4c0519} .tabbar .tab.on .tab-ic{background:color-mix(in srgb,var(--green-hi) 22%,transparent)} .tabbar .tab.on{color:var(--green-hi)} .tabbar .tab-rem.on{color:#fb7185} }
+/* v129: things that float at the bottom sit above the tabs */
+body.tabs .split-fab{bottom:calc(var(--tabh,0px) + 12px)}
+body.tabs .status{bottom:calc(var(--tabh,0px) + 84px)}
+body.tabs .sync-pill{bottom:calc(var(--tabh,0px) + 142px)}
+body.typing .split-fab{bottom:calc(14px + env(safe-area-inset-bottom))}

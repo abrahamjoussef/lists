@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=128$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=129$/);
   await close(p);
 });
 
@@ -1350,7 +1350,7 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   const p = await person('Lama Odeh');
   await p.click('#helpBtn');
   await p.locator('.help-area-h[data-area="dates"]').waitFor();
-  assert.match(await text(p, '.help-area-h[data-area="dates"]'), /Due dates and repeating\s*3 questions/);
+  assert.match(await text(p, '.help-area-h[data-area="dates"]'), /Reminders and repeating\s*3 questions/);
   await p.click('.help-area-h[data-area="dates"]');
   assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['due', 'reminders', 'repeat']);
   await p.click('.help-area-h[data-area="dates"]');
@@ -1361,7 +1361,7 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
     await p.click(`.help-area-h[data-area="${area}"]`);
   }
   // asked in words
-  for (const [q, a] of [['remind me to pay the rent tomorrow', /pick a day and time under Due/], ['how do I put away an old list', /tap Archive/], ['can I add a picture of the cheese', /Add photo/],
+  for (const [q, a] of [['remind me to pay the rent tomorrow', /live on your Reminders page/], ['how do I put away an old list', /tap Archive/], ['can I add a picture of the cheese', /Add photo/],
     ['notifications on my phone lock screen', /Phone notifications/], ['spending by category in our budget', /pie chart/], ['who paid for what and who owes whom', /Add expense/], ['remind me every hour until I take the medicine', /Remind me again/]]){
     await p.fill('#helpInput', q); await p.click('#helpSend');
     await p.locator('.help-msg.bot').last().filter({ hasText: a }).waitFor();
@@ -1932,31 +1932,15 @@ test('ARCH-03 Arabic: a notebook can be archived and restored from its sheet', a
   await close(p);
 });
 
-test('DUE-01 an item with a due date shows when it is due, turns red once overdue, and the date can be cleared', async () => {
+test('DUE-01 list items have no due date or reminder: times are for the Reminders page', async () => {
   const p = await person('Lina Haddad');
   await newList(p, 'Jobs', 'todo');
-  await addItems(p, ['pay rent', 'call the plumber']);
-  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(18, 0, 0, 0);
-  const z = n => String(n).padStart(2, '0'), local = d => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+  await addItems(p, ['pay rent']);
   await item(p, 'pay rent').locator('.body').click();
-  await p.fill('#eDue', local(tomorrow)); await p.click('#eSave');
-  await item(p, 'pay rent').locator('.due:not(.over)', { hasText: /Tomorrow 18:00/ }).waitFor();
-  // a time already past: Overdue, in red
-  const past = new Date(Date.now() - 2 * 3600e3);
-  await item(p, 'call the plumber').locator('.body').click();
-  await p.fill('#eDue', local(past)); await p.click('#eSave');
-  await item(p, 'call the plumber').locator('.due.over', { hasText: 'Overdue' }).waitFor();
-  // kept on the server: still there after a reload
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Jobs');
-  await item(p, 'pay rent').locator('.due', { hasText: /Tomorrow/ }).waitFor({ timeout: 10000 });
-  // a ticked item has nothing left to be due
-  await item(p, 'call the plumber').locator('.check').click();
-  await p.waitForFunction(() => ![...document.querySelectorAll('#main .item')].some(r => /plumber/i.test(r.innerText) && r.querySelector('.due')));
-  // cleared
-  await item(p, 'pay rent').locator('.body').click();
-  assert.equal(await p.inputValue('#eDue'), local(tomorrow));
-  await p.click('#eDueClear'); await p.click('#eSave');
-  await p.waitForFunction(() => !document.querySelector('#main .item .due'));
+  await p.locator('#sheet:not(.hidden) #eName').waitFor();
+  assert.equal(await p.locator('#eDueBox:visible, #eEveryBox:visible, #eUntilBox:visible').count(), 0);
+  await p.click('#eCancel');
+  assert.equal(await item(p, 'pay rent').locator('.due, .due-add').count(), 0);
   await close(p);
 });
 
@@ -2019,7 +2003,8 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   await p.click('#tabHome'); await p.locator('body.home').waitFor();
   await p.locator('#tabHome.on').waitFor();
   assert.equal(await p.locator('.home-row, #remCard').count(), 0);
-  assert.equal(await p.locator('.topbar #bellBtn, .topbar #remBtn').count(), 0);
+  assert.equal(await p.locator('.topbar #shareBtn, .topbar #remBtn').count(), 0);
+  assert.equal(await p.locator('.topbar #bellBtn, #tabBar #shareBtn').count(), 2);   // the bell at the top, Sharing in the tabs
   await p.click('#remBtn'); await p.locator('body.rpage #main.reminders').waitFor(); await p.locator('#remBtn.on').waitFor();
   await p.click('#pageBack'); await p.locator('body.home').waitFor();
   await newReminder(p, 'Water the plants'); await p.click('#eSave');
@@ -2030,9 +2015,8 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   await addItems(p, ['remind me to pay the rent']);
   assert.equal(await p.locator('#main .cat-rail .rail-btn', { hasText: 'Reminders' }).count(), 0);
   assert.equal(await item(p, 'rent').locator('.due-add').count(), 0);
-  await item(p, 'rent').locator('.body').click();
-  await p.fill('#eDue', local(tomorrowAt(9)));
-  assert.equal(await p.locator('#eEveryBox:visible').count(), 0);
+  await item(p, 'rent').locator('.body').click(); await p.locator('#sheet:not(.hidden) #eName').waitFor();
+  assert.equal(await p.locator('#eDueBox:visible, #eEveryBox:visible').count(), 0);
   await p.click('#eCancel');
   await close(p);
 });

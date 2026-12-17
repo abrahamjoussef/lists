@@ -134,20 +134,22 @@ public static partial class Actions
             if (a.Has("qty")) patch["qty"] = a.Qty();
             if (a.Has("unit")) patch["unit"] = a.Unit();
             if (a.Has("repeat")) patch["repeat"] = a.Repeat();
+            // v129: only the Reminders page has times and reminders; on lists, a time sent by an older app is left out
+            bool timed = a.Id("list") == RemindersId;
             // remind again every so many minutes after the due time, until the item is ticked (0 = only once)
-            int? every = a.Has("every") ? a.Every() : null;
+            int? every = timed && a.Has("every") ? a.Every() : null;
             if (every is int newEvery) patch["every"] = newEvery == 0 ? Del() : newEvery;
             // the repeats stop after this time (e.g. every 15 minutes from 7 pm until 8 pm); none = until ticked
             double? until = null;
-            if (a.Has("until")) { until = a.IsNull("until") ? null : a.When("until"); patch["until"] = until is null ? Del() : until; }
+            if (timed && a.Has("until")) { until = a.IsNull("until") ? null : a.When("until"); patch["until"] = until is null ? Del() : until; }
             double? due = null;
-            if (a.Has("due")) { due = a.IsNull("due") ? null : a.When("due"); patch["due"] = due is null ? Del() : due; }
+            if (timed && a.Has("due")) { due = a.IsNull("due") ? null : a.When("due"); patch["due"] = due is null ? Del() : due; }
             if (patch.Count == 0) throw new ActionError("invalid-argument");
             var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
             // a reminder someone shared with me: only they change it
             if (cur["from"] is JsonObject) throw new ActionError("permission-denied", 403);
             await a.Merge(path, patch);
-            if (a.Has("due") || every is not null || a.Has("until"))
+            if (timed && (a.Has("due") || every is not null || a.Has("until")))
             {
                 bool isDone = cur["done"] is JsonValue dn && dn.TryGetValue<bool>(out var dv) && dv;
                 double? at = a.Has("due") ? due : (double?)cur["due"];
@@ -218,7 +220,7 @@ public static partial class Actions
             await a.Merge(b + "trips/d-" + day, new JsonObject { ["day"] = day, ["at"] = now, ["items"] = new JsonObject { [id] = entry } });
             bool wasDone = it["done"] is JsonValue wd && wd.TryGetValue<bool>(out var wdv) && wdv;
             // a ticked item needs no reminder; unticked, a due time still ahead counts again
-            if ((double?)it["due"] is double itDue) await SetReminder(a, id, done || itDue <= now ? null : itDue);
+            if (a.Id("list") == RemindersId && (double?)it["due"] is double itDue) await SetReminder(a, id, done || itDue <= now ? null : itDue);
             if (done && !wasDone) await TellItem(a, "ticked", id, (string?)it["name"] ?? "");
             else if (!done && wasDone) await UntellTick(a, id);
             return new { at = done ? now : (long?)null };

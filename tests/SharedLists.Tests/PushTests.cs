@@ -76,46 +76,39 @@ public class PushTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
-    public async Task A_due_item_not_ticked_reminds_the_person_its_given_to_once()
+    public async Task List_items_get_no_time_or_reminder_only_the_Reminders_page_does()
     {
         var ann = await Register("Ann"); var bob = await Register("Bob");
         await Ok(ann, "list.create", new { id = "l1", name = "Chores", emoji = "✅", type = "todo" });
         await Ok(ann, "share.add", new { email = bob.Email, role = "edit", list = "l1" });
-        await Ok(ann, "inbox.clear", new { }); await Ok(bob, "inbox.clear", new { });
-        long soon = DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeMilliseconds();
+        long soon = DateTimeOffset.UtcNow.AddDays(50).ToUnixTimeMilliseconds();   // far ahead, clear of the other tests' reminders
         await Ok(ann, "item.add", new { owner = ann.Uid, list = "l1", id = "r1", name = "Pay rent", qty = 1 });
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "r1", due = soon });
-        await Ok(ann, "item.assign", new { owner = ann.Uid, list = "l1", id = "r1", uid = bob.Uid });
-        await Ok(bob, "inbox.clear", new { });
-        await Ok(ann, "item.add", new { owner = ann.Uid, list = "l1", id = "t1", name = "Water plants", qty = 1 });
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "t1", due = soon });
-        await Ok(ann, "item.tick", new { owner = ann.Uid, list = "l1", id = "t1", done = true, day = "2026-12-07" });   // done: no reminder
-        // a time already past shows as overdue, with nothing to remind about
-        await Ok(ann, "item.add", new { owner = ann.Uid, list = "l1", id = "p1", name = "Old bill", qty = 1 });
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "p1", due = DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeMilliseconds() });
+        // an older app sending a time with other changes: the change is kept, the time left out
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "r1", name = "Pay the rent", due = soon, every = 60 });
+        var it = (await Doc($"ulists/{ann.Uid}/lists/l1/items/r1"))!;
+        Assert.Equal("Pay the rent", (string?)it["name"]); Assert.Null(it["due"]); Assert.Null(it["every"]);
+        Assert.Equal("invalid-argument", (string?)(await (await ann.Http.PostAsJsonAsync("/api/act/item.update", new { owner = ann.Uid, list = "l1", id = "r1", due = soon })).Content.ReadFromJsonAsync<JsonObject>())!["code"]);
+        // a time left on a list item from before: nobody is reminded, and it leaves the queue
+        await f.Services.GetRequiredService<IDocumentStore>().MutateAsync($"ulists/{ann.Uid}/lists/l1/items/r1", cur => { cur!["due"] = soon; return Task.FromResult(cur); });
+        await f.Services.GetRequiredService<IDocumentStore>().MutateAsync("reminders/queue", cur => { cur ??= new JsonObject(); if (cur["r"] is not JsonObject) cur["r"] = new JsonObject(); cur["r"]![$"{ann.Uid}|l1|r1"] = new JsonObject { ["at"] = soon }; return Task.FromResult<JsonObject?>(cur); });
         await Ok(ann, "inbox.clear", new { }); await Ok(bob, "inbox.clear", new { });
         var rem = f.Services.GetRequiredService<Reminders>();
-        Assert.Equal(0, await rem.RunDueAsync(soon - 1000));   // not yet
-        Assert.Equal(1, await rem.RunDueAsync(soon + 1000));
-        var e = Assert.Single(await Inbox(bob));
-        Assert.Equal("due", (string?)e["kind"]); Assert.Equal("Pay rent", (string?)e["names"]![0]);
-        Assert.Empty(await Inbox(ann));   // given to Bob, so only Bob
-        Assert.Equal(0, await rem.RunDueAsync(soon + 60000));   // only once
-        Assert.Equal("Pay rent is due in ✅ Chores", Actions.PushText(e, false));
-        Assert.Equal("invalid-argument", (string?)(await (await ann.Http.PostAsJsonAsync("/api/act/item.update", new { owner = ann.Uid, list = "l1", id = "r1", due = 5 })).Content.ReadFromJsonAsync<JsonObject>())!["code"]);
+        Reminders.Due(soon);
+        await rem.RunDueAsync(soon + 1000);
+        Assert.Empty(await Inbox(ann)); Assert.Empty(await Inbox(bob));
+        Assert.Null((await Doc("reminders/queue"))?["r"]?[$"{ann.Uid}|l1|r1"]);
     }
 
     [Fact]
     public async Task A_reminder_set_to_repeat_comes_back_every_so_often_until_ticked()
     {
         var ann = await Register("Ann");
-        await Ok(ann, "list.create", new { id = "l1", name = "Me", emoji = "✅", type = "todo" });
         long soon = DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeMilliseconds();
-        await Ok(ann, "item.add", new { owner = ann.Uid, list = "l1", id = "w1", name = "Drink water", qty = 1, cat = "t_remind" });
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "w1", due = soon, every = 120 });
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "reminders", id = "w1", name = "Drink water", qty = 1 });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "w1", due = soon, every = 120 });
         await Ok(ann, "inbox.clear", new { });
         var rem = f.Services.GetRequiredService<Reminders>();
-        async Task<double?> Due() => (double?)((await (await ann.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString($"ulists/{ann.Uid}/lists/l1/items/w1"))).Content.ReadFromJsonAsync<JsonObject>())!["data"]!["due"]);
+        async Task<double?> Due() => (double?)((await (await ann.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString($"ulists/{ann.Uid}/lists/reminders/items/w1"))).Content.ReadFromJsonAsync<JsonObject>())!["data"]!["due"]);
         Assert.Equal(1, await rem.RunDueAsync(soon + 1000));
         Assert.Equal(soon + 120 * 60000, await Due());   // the item shows its next time
         Assert.Equal(0, await rem.RunDueAsync(soon + 60 * 60000));   // not again before two hours
@@ -125,33 +118,32 @@ public class PushTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal(soon + 28 * 3600000L, await Due());
         Assert.Equal(3, (await Inbox(ann)).Count);
         // ticked: no more reminders
-        await Ok(ann, "item.tick", new { owner = ann.Uid, list = "l1", id = "w1", done = true, day = "2026-12-17" });
+        await Ok(ann, "item.tick", new { owner = ann.Uid, list = "reminders", id = "w1", done = true, day = "2026-12-17" });
         Assert.Equal(0, await rem.RunDueAsync(soon + 30 * 3600000L));
         // a past time with a repeat moves on to its next time instead of going quiet; 0 stops repeating
-        await Ok(ann, "item.tick", new { owner = ann.Uid, list = "l1", id = "w1", done = false, day = "2026-12-17" });
+        await Ok(ann, "item.tick", new { owner = ann.Uid, list = "reminders", id = "w1", done = false, day = "2026-12-17" });
         long past = DateTimeOffset.UtcNow.AddMinutes(-50).ToUnixTimeMilliseconds();
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "w1", due = past, every = 60 });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "w1", due = past, every = 60 });
         Assert.Equal(past + 60 * 60000, await Due());
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "w1", every = 0 });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "w1", every = 0 });
         foreach (var bad in new object[] { 5, -60, 1.5, 600000 })
-            Assert.Equal("invalid-argument", (string?)(await (await ann.Http.PostAsJsonAsync("/api/act/item.update", new { owner = ann.Uid, list = "l1", id = "w1", every = bad })).Content.ReadFromJsonAsync<JsonObject>())!["code"]);
+            Assert.Equal("invalid-argument", (string?)(await (await ann.Http.PostAsJsonAsync("/api/act/item.update", new { owner = ann.Uid, list = "reminders", id = "w1", every = bad })).Content.ReadFromJsonAsync<JsonObject>())!["code"]);
     }
 
     [Fact]
     public async Task Repeats_stop_after_their_until_time()
     {
         var ann = await Register("Ann");
-        await Ok(ann, "list.create", new { id = "l1", name = "Me", emoji = "✅", type = "todo" });
         long seven = DateTimeOffset.UtcNow.AddDays(40).ToUnixTimeMilliseconds(), M = 60000;   // far ahead, clear of the other tests' reminders
         // every 15 minutes from 7 until 8: 7:00, 7:15, 7:30, 7:45, 8:00 and no more
-        await Ok(ann, "item.add", new { owner = ann.Uid, list = "l1", id = "m1", name = "Medicine", qty = 1, cat = "t_remind" });
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "m1", due = seven, every = 15, until = seven + 60 * M });
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "reminders", id = "m1", name = "Medicine", qty = 1 });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "m1", due = seven, every = 15, until = seven + 60 * M });
         await Ok(ann, "inbox.clear", new { });
         var rem = f.Services.GetRequiredService<Reminders>();
         for (int m = 0; m <= 120; m += 5) await rem.RunDueAsync(seven + m * M + 1000);
         Assert.Equal(5, (await Inbox(ann)).Count);
         // taking "until" away again: it repeats until ticked
-        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "m1", until = (object?)null });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "reminders", id = "m1", until = (object?)null });
     }
 
     async Task<JsonObject?> Doc(string path) => await f.Services.GetRequiredService<IDocumentStore>().GetAsync(path);
