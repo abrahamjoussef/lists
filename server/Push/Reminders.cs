@@ -14,6 +14,8 @@ namespace SharedLists;
 public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub, ILogger<Reminders> log) : BackgroundService
 {
     public const string QueuePath = "reminders/queue";
+    /// <summary>Limits for an item's "every" (minutes between repeated reminders).</summary>
+    public const int MinEvery = 15, MaxEvery = 525600;
     public static string Key(string owner, string lid, string id) => $"{owner}|{lid}|{id}";
 
     // the earliest reminder still to come, kept in memory so the minute timer only reads the queue when one is due.
@@ -45,22 +47,37 @@ public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub,
         foreach (var (key, at) in due)
         {
             var parts = key.Split('|');
-            if (parts.Length == 3 && await SendAsync(parts[0], parts[1], parts[2], at)) sent++;
+            double? next = null;
+            if (parts.Length == 3 && await SendAsync(parts[0], parts[1], parts[2], at, now) is var (ok, nx) && ok) { sent++; next = nx; }
             await store.MutateAsync(QueuePath, cur =>
             {
-                // only if it wasn't moved meanwhile
-                if (cur?["r"] is JsonObject r && (double?)r[key]?["at"] == at) r.Remove(key);
+                // only if it wasn't moved meanwhile; a repeating reminder takes its next time
+                if (cur?["r"] is JsonObject r && (double?)r[key]?["at"] == at)
+                {
+                    if (next is double n) { r[key] = new JsonObject { ["at"] = n }; Due((long)n); } else r.Remove(key);
+                }
                 return Task.FromResult(cur);
             });
         }
         return sent;
     }
 
-    async Task<bool> SendAsync(string owner, string lid, string id, double at)
+    /// <summary>The time after "at" when a reminder that repeats every "every" minutes comes next: the first one still ahead of now.</summary>
+    public static double NextAt(double at, int every, long now)
+    {
+        double step = every * 60000.0, next = at + step;
+        if (next <= now) next += Math.Ceiling((now - next + 1) / step) * step;
+        return next;
+    }
+
+    /// <summary>Sends one reminder. Returns whether it was sent, and for an item that reminds again, its next time
+    /// (already written to the item as its new due time, so everyone sees when the next reminder comes).</summary>
+    async Task<(bool sent, double? next)> SendAsync(string owner, string lid, string id, double at, long runNow)
     {
         var basePath = $"ulists/{owner}/" + (lid == "main" ? "" : $"lists/{lid}/");
-        var it = await store.GetAsync(basePath + "items/" + id);
-        if (it is null || (it["done"] is JsonValue d && d.TryGetValue<bool>(out var done) && done) || (double?)it["due"] != at) return false;
+        var itemPath = basePath + "items/" + id;
+        var it = await store.GetAsync(itemPath);
+        if (it is null || (it["done"] is JsonValue d && d.TryGetValue<bool>(out var done) && done) || (double?)it["due"] != at) return (false, null);
         var list = await store.GetAsync($"ulists/{owner}/lists/{lid}");
         var prof = await store.GetAsync($"users/{owner}");
         // to the person it's given to, if they can still see the list; else to everyone on the list
@@ -89,6 +106,19 @@ public sealed class Reminders(IDocumentStore store, IHubContext<ChangesHub> hub,
             await ChangesHub.NotifyAsync(hub, path);
             Actions.PushEvent(uid, e);
         }
-        return true;
+        if ((double?)it["every"] is not double ev || ev < MinEvery || ev > MaxEvery) return (true, null);
+        var next = NextAt(at, (int)ev, Math.Max(runNow, now));
+        if (next > ((double?)it["until"] ?? double.MaxValue)) return (true, null);   // the last one of its repeats
+        bool moved = false;
+        await store.MutateAsync(itemPath, cur =>
+        {
+            // only if nobody changed the time or ticked it meanwhile
+            if (cur is null || (double?)cur["due"] != at || (cur["done"] is JsonValue cd && cd.TryGetValue<bool>(out var cdone) && cdone)) return Task.FromResult(cur);
+            cur["due"] = next; moved = true;
+            return Task.FromResult<JsonObject?>(cur);
+        });
+        if (!moved) return (true, null);
+        await ChangesHub.NotifyAsync(hub, itemPath);
+        return (true, next);
     }
 }

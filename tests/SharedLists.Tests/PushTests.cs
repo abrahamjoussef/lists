@@ -105,6 +105,55 @@ public class PushTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal("invalid-argument", (string?)(await (await ann.Http.PostAsJsonAsync("/api/act/item.update", new { owner = ann.Uid, list = "l1", id = "r1", due = 5 })).Content.ReadFromJsonAsync<JsonObject>())!["code"]);
     }
 
+    [Fact]
+    public async Task A_reminder_set_to_repeat_comes_back_every_so_often_until_ticked()
+    {
+        var ann = await Register("Ann");
+        await Ok(ann, "list.create", new { id = "l1", name = "Me", emoji = "✅", type = "todo" });
+        long soon = DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeMilliseconds();
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "l1", id = "w1", name = "Drink water", qty = 1, cat = "t_remind" });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "w1", due = soon, every = 120 });
+        await Ok(ann, "inbox.clear", new { });
+        var rem = f.Services.GetRequiredService<Reminders>();
+        async Task<double?> Due() => (double?)((await (await ann.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString($"ulists/{ann.Uid}/lists/l1/items/w1"))).Content.ReadFromJsonAsync<JsonObject>())!["data"]!["due"]);
+        Assert.Equal(1, await rem.RunDueAsync(soon + 1000));
+        Assert.Equal(soon + 120 * 60000, await Due());   // the item shows its next time
+        Assert.Equal(0, await rem.RunDueAsync(soon + 60 * 60000));   // not again before two hours
+        Assert.Equal(1, await rem.RunDueAsync(soon + 120 * 60000 + 1000));
+        // the app asleep for a day: one reminder on waking, then the next one still ahead
+        Assert.Equal(1, await rem.RunDueAsync(soon + 26 * 3600000L + 1000));
+        Assert.Equal(soon + 28 * 3600000L, await Due());
+        Assert.Equal(3, (await Inbox(ann)).Count);
+        // ticked: no more reminders
+        await Ok(ann, "item.tick", new { owner = ann.Uid, list = "l1", id = "w1", done = true, day = "2026-12-17" });
+        Assert.Equal(0, await rem.RunDueAsync(soon + 30 * 3600000L));
+        // a past time with a repeat moves on to its next time instead of going quiet; 0 stops repeating
+        await Ok(ann, "item.tick", new { owner = ann.Uid, list = "l1", id = "w1", done = false, day = "2026-12-17" });
+        long past = DateTimeOffset.UtcNow.AddMinutes(-50).ToUnixTimeMilliseconds();
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "w1", due = past, every = 60 });
+        Assert.Equal(past + 60 * 60000, await Due());
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "w1", every = 0 });
+        foreach (var bad in new object[] { 5, -60, 1.5, 600000 })
+            Assert.Equal("invalid-argument", (string?)(await (await ann.Http.PostAsJsonAsync("/api/act/item.update", new { owner = ann.Uid, list = "l1", id = "w1", every = bad })).Content.ReadFromJsonAsync<JsonObject>())!["code"]);
+    }
+
+    [Fact]
+    public async Task Repeats_stop_after_their_until_time()
+    {
+        var ann = await Register("Ann");
+        await Ok(ann, "list.create", new { id = "l1", name = "Me", emoji = "✅", type = "todo" });
+        long seven = DateTimeOffset.UtcNow.AddDays(40).ToUnixTimeMilliseconds(), M = 60000;   // far ahead, clear of the other tests' reminders
+        // every 15 minutes from 7 until 8: 7:00, 7:15, 7:30, 7:45, 8:00 and no more
+        await Ok(ann, "item.add", new { owner = ann.Uid, list = "l1", id = "m1", name = "Medicine", qty = 1, cat = "t_remind" });
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "m1", due = seven, every = 15, until = seven + 60 * M });
+        await Ok(ann, "inbox.clear", new { });
+        var rem = f.Services.GetRequiredService<Reminders>();
+        for (int m = 0; m <= 120; m += 5) await rem.RunDueAsync(seven + m * M + 1000);
+        Assert.Equal(5, (await Inbox(ann)).Count);
+        // taking "until" away again: it repeats until ticked
+        await Ok(ann, "item.update", new { owner = ann.Uid, list = "l1", id = "m1", until = (object?)null });
+    }
+
     /// <summary>Counts reads of the reminders queue (PR 75: the minute timer must not keep the database awake).</summary>
     sealed class CountingStore(IDocumentStore inner) : IDocumentStore
     {

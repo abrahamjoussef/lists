@@ -5,22 +5,24 @@ export const TYPES = {
   shopping: { e:'🛒', icon:'🛒', qty:true },
   todo: {
     e:'✅', icon:'✅', qty:false,
-    cats:[ {id:'t_home', e:'🏠'}, {id:'t_errands', e:'🚗'}, {id:'t_work', e:'💼'}, {id:'t_calls', e:'📞'}, {id:'t_bills', e:'💳'}, {id:'other', e:'📌'} ],
+    cats:[ {id:'t_home', e:'🏠'}, {id:'t_errands', e:'🚗'}, {id:'t_work', e:'💼'}, {id:'t_calls', e:'📞'}, {id:'t_bills', e:'💳'}, {id:'t_remind', e:'⏰'}, {id:'other', e:'📌'} ],
     kw:{
-      en:{ t_bills:'pay bill bills rent fee fees electricity internet subscription invoice installment',
+      en:{ t_remind:'remind forget remember birthday anniversary',
+           t_bills:'pay bill bills rent fee fees electricity internet subscription invoice installment',
            t_calls:'call phone ring book appointment doctor dentist clinic',
            t_work:'report meeting email presentation project deadline client office',
            t_errands:'buy pick drop renew registration car bank post deliver collect return shop',
            t_home:'clean tidy laundry fix repair cook wash dishes room garden ac paint organize' },
-      ar:{ t_bills:'دفع ادفع فاتورة فواتير إيجار ايجار رسوم كهرباء انترنت إنترنت اشتراك قسط',
+      ar:{ t_remind:'تذكير ذكرني ذكّرني تنسى انسى عيد ذكرى',
+           t_bills:'دفع ادفع فاتورة فواتير إيجار ايجار رسوم كهرباء انترنت إنترنت اشتراك قسط',
            t_calls:'اتصال اتصل كلم موعد حجز احجز دكتور طبيب عيادة اسنان أسنان',
            t_work:'تقرير اجتماع ايميل إيميل عرض مشروع دوام عميل مكتب',
            t_errands:'شراء اشتري استلام استلم توصيل وصل تجديد جدد سيارة بنك بريد استمارة رخصة',
            t_home:'تنظيف نظف ترتيب رتب غسيل اغسل تصليح صلح إصلاح صيانة طبخ غرفة حديقة مكيف' }
     },
     sug:{
-      en:[['Pay the electricity bill','t_bills'],['Pay the rent','t_bills'],['Book a doctor appointment','t_calls'],['Call the plumber','t_calls'],['Renew car registration','t_errands'],['Pick up the kids','t_errands'],['Wash the car','t_errands'],['Clean the AC filters','t_home'],['Do the laundry','t_home'],['Send the weekly report','t_work']],
-      ar:[['دفع فاتورة الكهرباء','t_bills'],['دفع الإيجار','t_bills'],['حجز موعد عند الطبيب','t_calls'],['الاتصال بالسبّاك','t_calls'],['تجديد استمارة السيارة','t_errands'],['استلام الأطفال من المدرسة','t_errands'],['غسيل السيارة','t_errands'],['تنظيف فلاتر المكيف','t_home'],['غسيل الملابس','t_home'],['إرسال التقرير الأسبوعي','t_work']]
+      en:[['Pay the electricity bill','t_bills'],["Mum's birthday",'t_remind'],['Pay the rent','t_bills'],['Book a doctor appointment','t_calls'],['Call the plumber','t_calls'],['Renew car registration','t_errands'],['Pick up the kids','t_errands'],['Wash the car','t_errands'],['Clean the AC filters','t_home'],['Do the laundry','t_home'],['Send the weekly report','t_work']],
+      ar:[['دفع فاتورة الكهرباء','t_bills'],['عيد ميلاد أمي','t_remind'],['دفع الإيجار','t_bills'],['حجز موعد عند الطبيب','t_calls'],['الاتصال بالسبّاك','t_calls'],['تجديد استمارة السيارة','t_errands'],['استلام الأطفال من المدرسة','t_errands'],['غسيل السيارة','t_errands'],['تنظيف فلاتر المكيف','t_home'],['غسيل الملابس','t_home'],['إرسال التقرير الأسبوعي','t_work']]
     }
   },
   packing: {

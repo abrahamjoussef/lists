@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=123";
-import { TYPES } from "./list-types.js?v=123";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=124";
+import { TYPES } from "./list-types.js?v=124";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -209,6 +209,30 @@ export function parseRecipe(raw){
     seen.add(key); out.push(it);
   }
   return out.slice(0, 60);
+}
+
+// ---- reminders that come again: "every" = minutes between reminders, from the due time until the item is ticked ----
+export const EVERY_MIN = 15, EVERY_MAX = 525600;
+export const EVERY_PRESETS = [15, 30, 60, 120, 240, 480, 720, 1440, 2880, 10080];
+export const EVERY_UNITS = { week:10080, day:1440, hour:60, min:1 };
+export const okEvery = m => Number.isInteger(m) && m >= EVERY_MIN && m <= EVERY_MAX;
+// the first reminder time after now (the server does the same, Push/Reminders.cs NextAt)
+export function nextRemind(at, every, now){
+  const step = every * 60000; let next = at + step;
+  if (next <= now) next += Math.ceil((now - next + 1) / step) * step;
+  return next;
+}
+// "until 20:00" for a reminder due at dueMs: that time on the due day, or the next day if it is earlier than the due time
+export function untilFrom(dueMs, hhmm){
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm||''); if (!m || !dueMs) return null;
+  const d = new Date(dueMs); d.setHours(+m[1], +m[2], 0, 0);
+  if (d.getTime() < dueMs) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+// 120 -> {n:2, unit:'hour'}; the largest unit that divides it exactly
+export function everyParts(min){
+  for (const [unit, size] of Object.entries(EVERY_UNITS)) if (min % size === 0) return { n: min / size, unit };
+  return { n: min, unit: 'min' };
 }
 
 // ---- repeating items: ticked, they wait, then come back on their own ----
