@@ -264,6 +264,16 @@ describe('guessing the section of an item', () => {
     assert.equal(guessCat('دفع الإيجار', 'todo'), 't_bills');
     assert.equal(guessCat('شاحن الجوال', 'packing'), 'p_tech');
   });
+  test('to-do lists have a Reminders section', () => {
+    assert.equal(guessCat("Mum's birthday", 'todo'), 't_remind');
+    assert.equal(guessCat('Remind me to pay the rent', 'todo'), 't_remind');
+    assert.equal(guessCat("Don't forget the keys", 'todo'), 't_remind');
+    assert.equal(guessCat('عيد ميلاد أمي', 'todo'), 't_remind');
+    assert.equal(guessCat('ذكرني أتصل بخالي', 'todo'), 't_remind');
+    // a ticket is not a reminder (تذكرة starts like تذكير)
+    assert.notEqual(guessCat('حجز تذكرة', 'todo'), 't_remind');
+    assert.ok(TYPES.todo.cats.some(c => c.id === 't_remind'));
+  });
   test('shopping and unknown types use the supermarket sections', () => {
     assert.equal(guessCat('Milk', 'shopping'), 'dairy');
     assert.equal(guessCat('Milk', undefined), 'dairy');

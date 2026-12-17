@@ -73,7 +73,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=121$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=122$/);
   await close(p);
 });
 
@@ -1941,6 +1941,31 @@ test('DUE-01 an item with a due date shows when it is due, turns red once overdu
   assert.equal(await p.inputValue('#eDue'), local(tomorrow));
   await p.click('#eDueClear'); await p.click('#eSave');
   await p.waitForFunction(() => !document.querySelector('#main .item .due'));
+  await close(p);
+});
+
+test('REMIND-01 to-do lists have a Reminders section, and a reminder without a time offers Set a time', async () => {
+  const p = await person('Huda Saleh');
+  await newList(p, 'Family jobs', 'todo');
+  await addItems(p, ["Mum's birthday", 'remind Ali about football', 'wash the car']);
+  // the guessed section is Reminders, with its own rail button
+  await p.locator('#main .group[data-cat="t_remind"] .gh-nm', { hasText: 'Reminders' }).waitFor();
+  await p.locator('#main .cat-rail .rail-btn', { hasText: 'Reminders' }).waitFor();
+  assert.equal(await p.locator('#main .group[data-cat="t_remind"] .item').count(), 2);
+  // only reminders without a time get the Set a time button
+  assert.equal(await item(p, 'wash the car').locator('.due-add').count(), 0);
+  await item(p, 'birthday').locator('.due-add', { hasText: 'Set a time' }).click();
+  await p.locator('#sheet:not(.hidden) #eDue').waitFor();
+  assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.id), 'eDue');
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+  const z = n => String(n).padStart(2, '0');
+  await p.fill('#eDue', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T09:00`); await p.click('#eSave');
+  await item(p, 'birthday').locator('.due', { hasText: /Tomorrow 09:00/ }).waitFor();
+  assert.equal(await item(p, 'birthday').locator('.due-add').count(), 0);
+  // the section can also be picked by hand in the edit sheet
+  await item(p, 'wash the car').locator('.body').click();
+  await p.locator('#eCats .chip', { hasText: 'Reminders' }).click(); await p.click('#eSave');
+  await p.waitForFunction(() => document.querySelectorAll('#main .group[data-cat="t_remind"] .item').length === 3);
   await close(p);
 });
 
