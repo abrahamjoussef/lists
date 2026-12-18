@@ -57,7 +57,7 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
   await p.click('#shareAddBtn');
   await p.locator('#shareSheet .share-alert').waitFor();
 }
-const closeShare = p => p.click('#shareSheet .icon-btn');
+const closeShare = p => p.click('#shareBack');
 
 // ---- welcome and accounts ----
 test('WEL-01 welcome screen: a short intro and thirteen short features, notebooks, budgets, split costs, the weight tracker, reminders, photos and My pocket among them', async () => {
@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=134$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=135$/);
   await close(p);
 });
 

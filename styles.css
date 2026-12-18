@@ -1530,3 +1530,14 @@ body.rpage header{padding-bottom:6px}
 .r-dayg .r-tl{margin:12px 16px 8px;margin-inline-start:24px}
 .r-dayg .r-day-empty{padding:12px 16px 16px}
 body.rpage .addbar{padding-inline:16px}
+/* v135: with the tabs at the bottom, Sharing is a page like My pocket and Reminders (not a pop-up):
+   under the top bar, above the tabs, no dimmed backdrop, ‹ back and a big title */
+.share-sheet.share-page{top:calc(env(safe-area-inset-top) + var(--tbh,0px));bottom:var(--tabh,0px);z-index:9;background:var(--bg);align-items:stretch;justify-content:center;animation:none}
+.share-page .share-panel{max-width:640px;max-height:none;height:100%;border-radius:0;box-shadow:none;animation:none;padding-bottom:0}
+.share-page .share-head{align-items:center;padding:8px 16px 12px;border-bottom:0}
+.share-page .share-head .page-back{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font:inherit;font-size:1.7rem;font-weight:700;line-height:1;cursor:pointer;box-shadow:none;padding:0 0 3px;align-self:flex-start;margin-top:2px}
+.share-page .share-head h3{display:flex;align-items:center;gap:8px;font-size:26px;letter-spacing:-.3px}
+.share-page .share-h-ic{display:inline-flex;color:var(--green)}
+.share-page .share-h-ic svg{width:26px;height:26px}
+.share-page .share-body{padding:4px 16px 24px}
+body.spage .addbar,body.spage .split-fab,body.spage .sync-pill{display:none!important}
