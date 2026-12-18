@@ -263,6 +263,28 @@ await sara.locator('#weightCard').evaluate(e => window.scrollTo(0, e.getBounding
 await shot(sara, 'weight');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
+// a money collection (v138): the new-collection form, then who paid how much and how, one still to pay
+await sara.click('#newBtn'); await sara.click('#newCollectBtn');
+await sara.fill('#lName', C.collect); await sara.fill('#lGoalAmt', C.collectGoal); await sara.fill('#lEach', C.collectEach); await sara.fill('#lCurrency', C.collectCurrency);
+await sara.evaluate(() => document.activeElement.blur());
+await shot(sara, 'newcollect');
+await sara.click('#lSave'); await sara.locator('#addPayerBtn').waitFor();
+for (const [i, [name, amount, how, bank, toBank, paid]] of C.payers.entries()){
+  await sara.click('#addPayerBtn'); await sara.locator('#colSheet:not(.hidden)').waitFor();
+  await sara.fill('#colName', name); await sara.fill('#colAmount', amount);
+  await sara.click(`#colHow .chip[data-method="${how}"]`); if (bank) await sara.selectOption('#colBankSel', { label: bank }); if (toBank) await sara.selectOption('#colToBankSel', { label: toBank });
+  await sara.click(`#colPaid .chip[data-paid="${paid}"]`);
+  // the form, filled in for a bank transfer
+  if (i === 0){ await sara.evaluate(() => document.activeElement.blur()); await shot(sara, 'collect-add'); }
+  await sara.click('#colSave'); await sleep(300);
+}
+await sleep(4600);   // the short message fades first
+await sara.evaluate(() => window.scrollTo(0, 0)); await sleep(400);
+await shot(sara, 'collect-top');
+await sara.locator('#collectCard').evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 128)); await sleep(800);
+await shot(sara, 'collect');
+await sara.evaluate(() => window.scrollTo(0, 0));
+
 // My pocket (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made
 await sara.click('#homeBtn'); await sara.locator('body.home .home-row').nth(3).waitFor(); await sleep(900);
 await shot(sara, 'home');

@@ -60,10 +60,11 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
 const closeShare = p => p.click('#shareBack');
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen: a short intro and thirteen short features, notebooks, budgets, split costs, the weight tracker, reminders, photos and My pocket among them', async () => {
+test('WEL-01 welcome screen: a short intro and fourteen short features, notebooks, budgets, split costs, the weight tracker, money collections, reminders, photos and My pocket among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
-  assert.equal(await p.locator('#auth .feature').count(), 13);
+  assert.equal(await p.locator('#auth .feature').count(), 14);
+  assert.match(await text(p, '#auth .features'), /Weight tracker[\s\S]*Collect money[\s\S]*who hasn’t paid yet[\s\S]*Reminders/);
   assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*get money back or owe[\s\S]*Weight tracker[\s\S]*how much is left to your goal/);
   assert.equal(await p.locator('#auth .feature svg.ic-scale').count(), 1);
   assert.match(await text(p, '#auth .features'), /Notebooks[\s\S]*headings, bullets, checklists, bold words and colours/);
@@ -73,8 +74,8 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
-  assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=138$/);
+  assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=139$/);
   await close(p);
 });
 
@@ -1419,21 +1420,22 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   await p.locator('.help-msg.bot').last().filter({ hasText: /Add photo/ }).waitFor();
   await close(p);
 });
-test('SITE-01 the website: menu, the six tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
+test('SITE-01 the website: menu, the seven tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
   const p = await phone(browser, { lang: 'en' });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
-  assert.equal(await p.locator('#features .tool').count(), 6);
-  assert.match(await text(p, '#features'), /ONE APP, SIX TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb[\s\S]*Reminders[\s\S]*until 8 pm/i);
-  assert.equal(await p.locator('.show .row').count(), 10);
-  assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom[\s\S]*Watch your progress, weigh-in by weigh-in/);
+  assert.equal(await p.locator('#features .tool').count(), 7);
+  assert.match(await text(p, '#features'), /ONE APP, SEVEN TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb[\s\S]*Collect money[\s\S]*from their bank to yours[\s\S]*Reminders[\s\S]*until 8 pm/i);
+  assert.equal(await p.locator('.show .row').count(), 11);
+  assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom[\s\S]*Watch your progress, weigh-in by weigh-in[\s\S]*Know who has paid, and how/);
   assert.match(await text(p, '.show'), /Nothing slips through[\s\S]*Show exactly which one/);
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 33);
+  assert.equal(await p.locator('#faq details').count(), 34);
   assert.match(await text(p, '#faq'), /Can a reminder keep coming until I’ve done it\?/);
+  assert.match(await text(p, '#faq'), /How do I collect money from a group, like for a gift\?/);
   // v124: formatted notes and split-costs payments are on the site too
   assert.match(await text(p, '#faq'), /Can I make a note look nicer, with bullets or colours\?[\s\S]*Can we split one cost between only some of us, and record who paid whom back\?/);
   assert.match(await text(p, '#features'), /Headings, bullets, checklists, bold words and colours[\s\S]*Settle with one tap/);
@@ -2342,41 +2344,60 @@ async function newCollect(p, name, { goal = '', each = '', currency = '' } = {})
   if (goal) await p.fill('#lGoalAmt', goal); if (each) await p.fill('#lEach', each); if (currency) await p.fill('#lCurrency', currency);
   await p.click('#lSave'); await p.locator('#addPayerBtn').waitFor();
 }
-async function addPayer(p, name, amount, { how = 'cash', bank = '', paid = true, pick = false } = {}){
+// a bank drop-down: a bank on the list by any of its names, or "Other…" and the name typed
+async function pickBank(p, id, name){
+  const v = await p.evaluate(([id, n]) => { const sel = document.getElementById(id + 'Sel'), k = n.trim().toLowerCase();
+    const o = [...sel.options].find(o => o.value && o.value !== '*' && (o.value.toLowerCase() === k || o.textContent.toLowerCase() === k || o.textContent.toLowerCase().includes(k) || o.value.toLowerCase().includes(k)));
+    return o ? o.value : '*'; }, [id, name]);
+  await p.selectOption('#' + id + 'Sel', v);
+  if (v === '*') await p.fill('#' + id, name);
+}
+async function addPayer(p, name, amount, { how = 'cash', bank = '', toBank = '', paid = true, pick = false } = {}){
   await p.click('#addPayerBtn'); await p.locator('#colSheet:not(.hidden)').waitFor();
   if (pick) await p.locator('#colPeople .chip', { hasText: name }).click(); else await p.fill('#colName', name);
   if (amount !== null) await p.fill('#colAmount', amount);
   await p.click(`#colHow .chip[data-method="${how}"]`);
-  if (bank) await p.fill('#colBank', bank);
+  if (bank) await pickBank(p, 'colBank', bank);
+  if (toBank) await pickBank(p, 'colToBank', toBank);
   await p.click(`#colPaid .chip[data-paid="${paid}"]`);
   await p.click('#colSave'); await p.locator('#colSheet.hidden').waitFor({ state: 'attached' });
 }
 const payer = (p, name) => p.locator('#main .col-row').filter({ hasText: name }).first();
 
-test('COLLECT-01 collect money: people by name, cash or bank with its name, paid or still to pay, totals by how', async () => {
+test('COLLECT-01 collect money: people by name, cash or a transfer from their bank to mine, paid or still to pay, totals by where received', async () => {
   const p = await person('Maha Fahad');
   await newCollect(p, 'Gift for Sara', { goal: '450', each: '100', currency: 'SAR' });
   await p.locator('#main .empty', { hasText: 'Nobody added yet' }).waitFor();
   assert.equal(await p.locator('#mTick:visible, #mHist:visible, #addbar:visible').count(), 0);
-  // the amount asked of each person is filled in; a bank transfer needs the bank's name
+  // the amount asked of each person is filled in; a bank transfer needs their bank and which of mine got it
   await p.click('#addPayerBtn');
   assert.equal(await p.inputValue('#colAmount'), '100');
   assert.match(await text(p, '#colCur'), /SAR/);
   await p.fill('#colName', 'Uncle Amr'); await p.click('#colHow .chip[data-method="bank"]');
   await p.locator('#colBankBox:not(.hidden)').waitFor();
+  // both are drop-downs of the banks in Saudi Arabia, with Other… to type a name
+  assert.ok(await p.locator('#colBankSel option').count() >= 12);
+  assert.equal(await p.locator('#colBank:visible').count(), 0);
   await p.click('#colSave');
-  await p.locator('#status', { hasText: 'Write the bank’s name' }).waitFor();
-  await p.fill('#colBank', 'Al Rajhi'); await p.click('#colSave');
-  await payer(p, 'Uncle Amr').locator('.col-how-line', { hasText: '🏦 Al Rajhi' }).waitFor();
+  await p.locator('#status', { hasText: 'Write the bank they sent it from' }).waitFor();
+  await p.selectOption('#colBankSel', '*'); await p.locator('#colBank:visible').waitFor();
+  await p.fill('#colBank', 'Tamkeen Credit'); await p.click('#colSave');
+  await p.locator('#status', { hasText: 'Write which of your banks received it' }).waitFor();
+  await p.selectOption('#colToBankSel', { label: 'Al Rajhi Bank' }); await p.click('#colSave');
+  await payer(p, 'Uncle Amr').locator('.col-how-line', { hasText: '🏦 Tamkeen Credit → Al Rajhi Bank' }).waitFor();
   await addPayer(p, 'Huda', '150', { how: 'cash' });
-  await addPayer(p, 'Omar', null, { how: 'bank', bank: 'al rajhi' });
+  // my bank used before is picked already for the next one
+  await p.click('#addPayerBtn'); await p.click('#colHow .chip[data-method="bank"]');
+  assert.equal(await p.inputValue('#colToBankSel'), 'Al Rajhi Bank');
+  await p.click('#colCancel');
+  await addPayer(p, 'Omar', null, { how: 'bank', bank: 'Riyad', toBank: 'Al Rajhi' });
   await addPayer(p, 'Lina', null, { paid: false });
-  // the card: collected of the goal, still to pay, and how it came in (the same bank typed differently counts once)
+  // the card: collected of the goal, still to pay, and where it was received
   await p.locator('#collectCard .cc-amt', { hasText: '350 SAR' }).waitFor();
   assert.match(await text(p, '#collectPct'), /78%/);
   assert.match(await text(p, '#collectCard .cc-goal'), /of 450 SAR · 100 SAR still to collect/);
   assert.match(await text(p, '#ccWaiting'), /100 SAR\s*1 person/);
-  assert.match(await text(p, '#collectWays'), /💵 Cash\s*1 person\s*150 SAR[\s\S]*🏦 Al Rajhi\s*2 people\s*200 SAR/);
+  assert.match(await text(p, '#collectWays'), /Where it was received[\s\S]*💵 Cash\s*1 person\s*150 SAR[\s\S]*🏦 Al Rajhi Bank\s*2 people\s*200 SAR/);
   assert.match(await text(p, '#summary'), /350 SAR collected of 450 SAR/);
   // still to pay come first, with a Paid button
   assert.match(await text(p, '#collectWaiting'), /Still to pay · 1[\s\S]*Lina[\s\S]*Not paid yet/);
@@ -2387,10 +2408,10 @@ test('COLLECT-01 collect money: people by name, cash or bank with its name, paid
   // tap a person to change how they paid: cash drops the bank
   await payer(p, 'Omar').click();
   await p.locator('#colSheet:not(.hidden) #colTitle', { hasText: 'Edit payment' }).waitFor();
-  assert.equal(await p.inputValue('#colBank'), 'al rajhi');
+  assert.equal(await p.inputValue('#colBankSel'), 'Riyad Bank'); assert.equal(await p.inputValue('#colToBankSel'), 'Al Rajhi Bank');
   await p.click('#colHow .chip[data-method="cash"]'); await p.fill('#colAmount', '80'); await p.click('#colSave');
   await payer(p, 'Omar').locator('.col-how-line', { hasText: '💵 Cash' }).waitFor();
-  assert.match(await text(p, '#collectWays'), /💵 Cash\s*3 people\s*330 SAR[\s\S]*🏦 Al Rajhi\s*1 person\s*100 SAR/);
+  assert.match(await text(p, '#collectWays'), /💵 Cash\s*3 people\s*330 SAR[\s\S]*🏦 Al Rajhi Bank\s*1 person\s*100 SAR/);
   // it stays after a reload, and My pocket shows the total
   await p.reload(); await switchList(p, 'Gift for Sara');
   await p.locator('#collectCard .cc-amt', { hasText: '430 SAR' }).waitFor();
@@ -2415,9 +2436,9 @@ test('COLLECT-02 collect money shared: an editor picks themself, the owner is to
   await ed.locator('#colPeople .chip', { hasText: 'Rana Khaled' }).waitFor();
   await ed.locator('#colPeople .chip', { hasText: 'You' }).click();
   assert.equal(await ed.inputValue('#colName'), 'Faisal Khaled');
-  await ed.fill('#colAmount', '200'); await ed.click('#colHow .chip[data-method="bank"]'); await ed.fill('#colBank', 'SNB');
+  await ed.fill('#colAmount', '200'); await ed.click('#colHow .chip[data-method="bank"]'); await pickBank(ed, 'colBank', 'SNB'); await pickBank(ed, 'colToBank', 'Albilad');
   await ed.click('#colSave');
-  await payer(ed, 'Faisal Khaled').locator('.col-how-line', { hasText: '🏦 SNB' }).waitFor();
+  await payer(ed, 'Faisal Khaled').locator('.col-how-line', { hasText: '🏦 Saudi National Bank (SNB) → Bank Albilad' }).waitFor();
   // the owner sees it and is told
   await owner.reload(); await switchList(owner, 'Trip fund');
   await payer(owner, 'Faisal Khaled').waitFor();
@@ -2433,10 +2454,11 @@ test('COLLECT-02 collect money shared: an editor picks themself, the owner is to
 test('COLLECT-03 Arabic: the money collection reads right to left', async () => {
   const p = await person('نورة علي', { lang: 'ar' });
   await newCollect(p, 'هدية', { goal: '300' });
-  await addPayer(p, 'خالد', '100', { how: 'bank', bank: 'الراجحي' });
+  await addPayer(p, 'خالد', '100', { how: 'bank', bank: 'الأهلي', toBank: 'الراجحي' });
   await addPayer(p, 'سلمى', '50', { paid: false });
   await p.locator('#collectCard', { hasText: 'تم جمعه' }).waitFor();
-  assert.match(await text(p, '#collectWays'), /🏦 الراجحي/);
+  assert.match(await text(p, '#collectWays'), /🏦 مصرف الراجحي/);
+  assert.match(await text(p, '#collectPaid'), /البنك الأهلي السعودي ← مصرف الراجحي/);
   assert.match(await text(p, '#collectWaiting'), /لم يدفعوا بعد/);
   assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
   await close(p);

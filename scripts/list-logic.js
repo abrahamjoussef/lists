@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=138";
-import { TYPES } from "./list-types.js?v=138";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=139";
+import { TYPES } from "./list-types.js?v=139";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -605,9 +605,36 @@ export function weightJump(weight, weighIns, start){
 export const goalFits = (start, goal, aim) => !(+start > 0 && +goal > 0) || (aim === 'gain' ? +goal > +start : +goal < +start);
 
 // ---- collect money (lists of type "collect"): who gives how much, how (cash or a bank transfer) and whether it came ----
-// Each entry is a person: name, amount, method ('cash' | 'bank' | 'other'), bank (the bank's name for a transfer)
+// Each entry is a person: name, amount, method ('cash' | 'bank' | 'other'), bank (the payer's bank for a transfer),
+// toBank (my bank that received it)
 // and paid (false = still to come). The list can have a goal (the total to collect) and an amount asked of each person.
 export const COLLECT_METHODS = ['cash', 'bank', 'other'];
+// the banks licensed in Saudi Arabia (local and digital), offered in a drop-down; a picked bank is stored by its English
+// name and shown in the reader's language. k = other ways people write it, so older typed names count as the same bank.
+export const SA_BANKS = [
+  { en: 'Al Rajhi Bank', ar: 'مصرف الراجحي', k: ['al rajhi', 'alrajhi', 'rajhi', 'الراجحي', 'بنك الراجحي'] },
+  { en: 'Saudi National Bank (SNB)', ar: 'البنك الأهلي السعودي', k: ['snb', 'saudi national bank', 'ncb', 'alahli', 'al ahli', 'الأهلي', 'الاهلي', 'البنك الأهلي'] },
+  { en: 'Riyad Bank', ar: 'بنك الرياض', k: ['riyad', 'riyadh bank', 'الرياض'] },
+  { en: 'Saudi Awwal Bank (SAB)', ar: 'البنك السعودي الأول (ساب)', k: ['sab', 'sabb', 'saudi awwal bank', 'ساب', 'البنك السعودي الأول'] },
+  { en: 'Banque Saudi Fransi', ar: 'البنك السعودي الفرنسي', k: ['bsf', 'saudi fransi', 'fransi', 'الفرنسي', 'السعودي الفرنسي'] },
+  { en: 'Arab National Bank', ar: 'البنك العربي الوطني', k: ['anb', 'arab national', 'العربي', 'العربي الوطني'] },
+  { en: 'Alinma Bank', ar: 'مصرف الإنماء', k: ['alinma', 'inma', 'الإنماء', 'الانماء', 'بنك الإنماء'] },
+  { en: 'Bank Albilad', ar: 'بنك البلاد', k: ['albilad', 'al bilad', 'bilad', 'albelad', 'al belad', 'belad', 'البلاد'] },
+  { en: 'Bank AlJazira', ar: 'بنك الجزيرة', k: ['aljazira', 'al jazira', 'jazira', 'الجزيرة'] },
+  { en: 'Saudi Investment Bank', ar: 'البنك السعودي للاستثمار', k: ['saib', 'saudi investment', 'السعودي للاستثمار'] },
+  { en: 'Gulf International Bank (GIB)', ar: 'بنك الخليج الدولي', k: ['gib', 'gulf international bank', 'meem', 'ميم', 'الخليج الدولي'] },
+  { en: 'STC Bank', ar: 'بنك إس تي سي', k: ['stc', 'stc pay', 'stc bank', 'إس تي سي', 'اس تي سي'] },
+  { en: 'D360 Bank', ar: 'بنك دال 360', k: ['d360', 'd 360', 'دال 360', 'دال ٣٦٠'] },
+  { en: 'Vision Bank', ar: 'بنك فيجن', k: ['vision', 'vision bank', 'فيجن', 'فيجن بنك'] },
+];
+const bankNorm = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+// the bank on the list that a name means (its English name, Arabic name or a common short form), or null
+export function findBank(name){
+  const n = bankNorm(name); if (!n) return null;
+  return SA_BANKS.find(b => bankNorm(b.en) === n || bankNorm(b.ar) === n || b.k.includes(n)) || null;
+}
+// a bank's name for the reader: a bank on the list in their language, anything else as it was typed
+export const bankName = (name, lang) => { const b = findBank(name); return b ? (lang === 'ar' ? b.ar : b.en) : String(name || '').trim(); };
 export const collectMethod = e => COLLECT_METHODS.includes(e && e.method) ? e.method : 'cash';
 export const collectPaid = e => !(e && e.paid === false);
 const r2 = v => Math.round(v * 100) / 100;
@@ -617,13 +644,14 @@ export function collectSummary(entries, goal){
   const collected = r2(paid.reduce((s, e) => s + (+e.amount || 0), 0));
   const pending = r2(waiting.reduce((s, e) => s + (+e.amount || 0), 0));
   const g = +goal > 0 ? +goal : null;
-  // what came in, by how: cash, each bank by its name (the same bank typed differently counts once), and other ways
+  // what came in, by where: cash, each of my banks by its name (the same bank typed differently counts once), and other ways
   const ways = new Map();
   // a bank is named as it was first written
   for (const e of paid.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))){
-    const m = collectMethod(e), bank = m === 'bank' ? String(e.bank || '').trim() : '';
-    const key = m + ':' + bank.toLowerCase().replace(/\s+/g, ' ');
-    const w = ways.get(key) || { method: m, bank, amount: 0, count: 0 };
+    // a transfer counts under the bank it came INTO (one of mine); one without it under plain "Bank transfer"
+    const m = collectMethod(e), bank = m === 'bank' ? String(e.toBank || '').trim() : '';
+    const known = findBank(bank), key = m + ':' + (known ? known.en : bank.toLowerCase().replace(/\s+/g, ' '));
+    const w = ways.get(key) || { method: m, bank: known ? known.en : bank, amount: 0, count: 0 };
     w.amount = r2(w.amount + (+e.amount || 0)); w.count++; ways.set(key, w);
   }
   const order = { cash: 0, bank: 1, other: 2 };
@@ -636,11 +664,12 @@ export function collectSummary(entries, goal){
     reached: g !== null && collected >= g, byMethod,
   };
 }
-// the banks already used in this list, most used first (offered when typing a bank's name)
-export function collectBanks(entries){
+// the banks already used in this list, most used first (offered as chips): field 'bank' = payers' banks, 'toBank' = mine
+export function collectBanks(entries, field = 'bank'){
   const n = new Map();
   for (const e of entries || []){
-    const b = String((e && e.method === 'bank' && e.bank) || '').trim(); if (!b) continue;
+    const t = String((e && e.method === 'bank' && e[field]) || '').trim(); if (!t) continue;
+    const known = findBank(t), b = known ? known.en : t;
     const k = b.toLowerCase(); const x = n.get(k) || { name: b, n: 0 }; x.n++; n.set(k, x);
   }
   return [...n.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map(x => x.name);

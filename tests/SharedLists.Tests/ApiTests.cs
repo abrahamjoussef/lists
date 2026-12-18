@@ -833,9 +833,9 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal("Uncle Amr", (string)p1["name"]!); Assert.Equal(100.0, (double)p1["amount"]!); Assert.Equal("cash", (string)p1["method"]!);
         Assert.True((bool)p1["paid"]!); Assert.NotNull(p1["paidAt"]); Assert.Null(p1["bank"]); Assert.Null(p1["uid"]);
         // a bank transfer keeps the bank's name; someone still to pay has no paid date
-        await Ok(Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p2", name = "Lina", amount = 150, method = "bank", bank = "Al Rajhi", paid = false }));
+        await Ok(Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p2", name = "Lina", amount = 150, method = "bank", bank = "Al Rajhi", toBank = "Albilad", paid = false }));
         var p2 = (await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!;
-        Assert.Equal("Al Rajhi", (string)p2["bank"]!); Assert.False((bool)p2["paid"]!); Assert.Null(p2["paidAt"]);
+        Assert.Equal("Al Rajhi", (string)p2["bank"]!); Assert.Equal("Albilad", (string)p2["toBank"]!); Assert.False((bool)p2["paid"]!); Assert.Null(p2["paidAt"]);
         Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p3", name = "X", amount = 0 })));
         Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p3", name = "X", amount = 10, method = "cheque" })));
         Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p3", name = "", amount = 10 })));
@@ -844,9 +844,13 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(Act(a, "collect.update", new { owner = a.Uid, list = "gift", id = "p2", paid = true }));
         p2 = (await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!;
         Assert.True((bool)p2["paid"]!); Assert.NotNull(p2["paidAt"]);
+        // the bank it came into can be changed on its own
+        await Ok(Act(a, "collect.update", new { owner = a.Uid, list = "gift", id = "p2", toBank = "SNB" }));
+        p2 = (await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!;
+        Assert.Equal("SNB", (string)p2["toBank"]!); Assert.Equal("Al Rajhi", (string)p2["bank"]!);
         await Ok(Act(a, "collect.update", new { owner = a.Uid, list = "gift", id = "p2", method = "cash", amount = 120 }));
         p2 = (await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!;
-        Assert.Equal("cash", (string)p2["method"]!); Assert.Null(p2["bank"]); Assert.Equal(120.0, (double)p2["amount"]!);
+        Assert.Equal("cash", (string)p2["method"]!); Assert.Null(p2["bank"]); Assert.Null(p2["toBank"]); Assert.Equal(120.0, (double)p2["amount"]!);
         await Ok(Act(a, "collect.update", new { owner = a.Uid, list = "gift", id = "p2", paid = false }));
         Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!["paidAt"]);
 

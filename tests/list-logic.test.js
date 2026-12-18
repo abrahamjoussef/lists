@@ -686,20 +686,21 @@ test('weight: lose or gain as chosen, big jumps, goals on the right side', () =>
 });
 
 // ---- collect money (v138) ----
-import { collectSummary, collectBanks, sortCollect, collectMethod, collectPaid } from '../scripts/list-logic.js';
+import { collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName } from '../scripts/list-logic.js';
 describe('collect money', () => {
   const es = [
     { id:'a', name:'Amr', amount:100, method:'cash', paid:true, createdAt:1, paidAt:5 },
-    { id:'b', name:'Sara', amount:150, method:'bank', bank:'Al Rajhi', paid:true, createdAt:2, paidAt:6 },
-    { id:'c', name:'Omar', amount:50, method:'bank', bank:' al rajhi ', paid:true, createdAt:3, paidAt:7 },
-    { id:'d', name:'Lina', amount:100, method:'bank', bank:'SNB', paid:false, createdAt:4 },
+    { id:'b', name:'Sara', amount:150, method:'bank', bank:'SNB', toBank:'Al Rajhi', paid:true, createdAt:2, paidAt:6 },
+    { id:'c', name:'Omar', amount:50, method:'bank', bank:'Al Rajhi', toBank:' al rajhi ', paid:true, createdAt:3, paidAt:7 },
+    { id:'d', name:'Lina', amount:100, method:'bank', bank:'SNB', toBank:'Albilad', paid:false, createdAt:4 },
+    { id:'f', name:'Old', amount:20, method:'bank', bank:'Riyad', paid:true, createdAt:8, paidAt:9 },
     { id:'e', name:'Huda', amount:100, paid:false, createdAt:0 },
   ];
   test('adds up what came in and what is still to come', () => {
     const C = collectSummary(es, 1000);
-    assert.equal(C.collected, 300); assert.equal(C.pending, 200); assert.equal(C.total, 500);
-    assert.equal(C.paidCount, 3); assert.equal(C.waitCount, 2);
-    assert.equal(C.goal, 1000); assert.equal(C.left, 700); assert.equal(C.pct, 30); assert.equal(C.reached, false);
+    assert.equal(C.collected, 320); assert.equal(C.pending, 200); assert.equal(C.total, 520);
+    assert.equal(C.paidCount, 4); assert.equal(C.waitCount, 2);
+    assert.equal(C.goal, 1000); assert.equal(C.left, 680); assert.equal(C.pct, 32); assert.equal(C.reached, false);
   });
   test('without a goal there is no bar', () => {
     const C = collectSummary(es, null);
@@ -709,17 +710,26 @@ describe('collect money', () => {
     const C = collectSummary(es, 250);
     assert.equal(C.reached, true); assert.equal(C.pct, 100); assert.equal(C.left, 0);
   });
-  test('by how: cash first, the same bank typed differently counts once, unpaid amounts are left out', () => {
+  test('by where it was received: cash first, then my banks (typed differently counts once), unpaid left out', () => {
     const ways = collectSummary(es).byMethod.map(w => [w.method, w.bank, w.amount, w.count]);
-    assert.deepEqual(ways, [['cash', '', 100, 1], ['bank', 'Al Rajhi', 200, 2]]);
+    assert.deepEqual(ways, [['cash', '', 100, 1], ['bank', 'Al Rajhi Bank', 200, 2], ['bank', '', 20, 1]]);
   });
   test('older entries without a method or paid flag count as paid cash', () => {
     assert.equal(collectMethod({}), 'cash'); assert.equal(collectPaid({}), true); assert.equal(collectPaid({ paid:false }), false);
   });
   test('banks used before, most used first', () => {
-    assert.deepEqual(collectBanks(es), ['Al Rajhi', 'SNB']);
+    assert.deepEqual(collectBanks(es), ['Saudi National Bank (SNB)', 'Al Rajhi Bank', 'Riyad Bank']);
+    assert.deepEqual(collectBanks(es, 'toBank'), ['Al Rajhi Bank', 'Bank Albilad']);
+  });
+  test('banks in Saudi Arabia: found by English, Arabic or short names, shown in the reader’s language', () => {
+    assert.equal(findBank('al rajhi').en, 'Al Rajhi Bank'); assert.equal(findBank('الراجحي').en, 'Al Rajhi Bank');
+    assert.equal(findBank(' SNB ').ar, 'البنك الأهلي السعودي'); assert.equal(findBank('Albelad').en, 'Bank Albilad');
+    assert.equal(findBank('My credit union'), null); assert.equal(findBank(''), null);
+    assert.equal(bankName('Bank Albilad', 'ar'), 'بنك البلاد'); assert.equal(bankName('بنك البلاد', 'en'), 'Bank Albilad');
+    assert.equal(bankName(' My credit union ', 'ar'), 'My credit union');
+    assert.ok(SA_BANKS.length >= 10 && SA_BANKS.every(b => b.en && b.ar));
   });
   test('still to pay first (oldest first), then paid (newest first)', () => {
-    assert.deepEqual(sortCollect(es).map(e => e.id), ['e', 'd', 'c', 'b', 'a']);
+    assert.deepEqual(sortCollect(es).map(e => e.id), ['e', 'd', 'f', 'c', 'b', 'a']);
   });
 });

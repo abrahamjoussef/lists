@@ -277,6 +277,29 @@ await frame().evaluate(() => document.activeElement && document.activeElement.bl
 await frame().evaluate(() => { const c = document.querySelector('#weightChart'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(2600); await scrollApp(0);
 await hold(said, 400);
 
+// 8c2 a money collection: the total and each person's amount, then people paying in cash or by bank, one still to pay
+said = await step('collect');
+await tap(app.locator('#newBtn'), { wait: 600 });
+await tap(app.locator('#newCollectBtn'), { wait: 500 });
+await type(app.locator('#lName'), C.collect, 50);
+await app.locator('#lGoalAmt').fill(C.collectGoal); await sleep(300); await app.locator('#lEach').fill(C.collectEach); await sleep(300);
+await app.locator('#lCurrency').fill(C.collectCurrency); await sleep(400);
+await tap(app.locator('#lSave'), { wait: 600 });
+await app.locator('#addPayerBtn').waitFor();
+for (const [i, [name, amount, how, bank, toBank, paid]] of C.payers.entries()){
+  await tap(app.locator('#addPayerBtn'), { wait: 400 });
+  if (i === 0){ await type(app.locator('#colName'), name, 50); await tap(app.locator(`#colHow .chip[data-method="${how}"]`), { wait: 300 }); if (bank){ await app.locator('#colBankSel').selectOption({ label: bank }); await sleep(500); await app.locator('#colToBankSel').selectOption({ label: toBank }); await sleep(500); } }
+  else { await app.locator('#colName').fill(name); await app.locator(`#colHow .chip[data-method="${how}"]`).click(); if (bank){ await app.locator('#colBankSel').selectOption({ label: bank }); await app.locator('#colToBankSel').selectOption({ label: toBank }); } await sleep(250); }
+  await app.locator('#colAmount').fill(amount);
+  if (!paid) await tap(app.locator('#colPaid .chip[data-paid="false"]'), { wait: 300 });
+  await tap(app.locator('#colSave'), { wait: i === 0 ? 900 : 350 });
+}
+await frame().evaluate(() => { const c = document.querySelector('#collectCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); await sleep(2200);
+await frame().evaluate(() => { const c = document.querySelector('#collectWaiting'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(1200);
+await tap(app.locator('#collectWaiting .col-mark').first(), { wait: 1400 });
+await scrollApp(0);
+await hold(said, 400);
+
 // 8d reminders: + New > Reminder, straight onto the one Reminders page; every 15 minutes from 7 pm until 8 pm
 said = await step('reminders');
 await tap(app.locator('#newBtn'), { wait: 600 });

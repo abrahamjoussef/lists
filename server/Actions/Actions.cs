@@ -422,7 +422,7 @@ public static partial class Actions
         },
 
         // ---- collect money (lists of type "collect"): items/{id} for each person giving: their name, the amount,
-        // how they paid (cash, or a bank transfer with the bank's name, or another way) and whether it came yet ----
+        // how they paid (cash, or a bank transfer from their bank to one of mine, or another way) and whether it came yet ----
         // A person can be one of the list's people (uid) or anyone else, typed by name.
         ["collect.add"] = async a =>
         {
@@ -440,7 +440,7 @@ public static partial class Actions
                 ["name"] = name, ["amount"] = amount, ["method"] = method, ["paid"] = paid, ["note"] = a.Text("note", 120), ["qty"] = 1, ["cat"] = "other",
                 ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = now,
             };
-            if (method == "bank") entry["bank"] = a.Text("bank", 60);
+            if (method == "bank") { entry["bank"] = a.Text("bank", 60); entry["toBank"] = a.Text("toBank", 60); }
             if (paid) entry["paidAt"] = now;
             await SetCollectPerson(a, entry);
             await a.Set(b + "items/" + id, entry);
@@ -460,8 +460,13 @@ public static partial class Actions
                 var method = a.CollectMethod();
                 patch["method"] = method;
                 patch["bank"] = method == "bank" ? a.Text("bank", 60) : Del();
+                patch["toBank"] = method == "bank" ? a.Text("toBank", 60) : Del();
             }
-            else if (a.Has("bank") && (string?)cur["method"] == "bank") patch["bank"] = a.Text("bank", 60);
+            else if ((string?)cur["method"] == "bank")
+            {
+                if (a.Has("bank")) patch["bank"] = a.Text("bank", 60);
+                if (a.Has("toBank")) patch["toBank"] = a.Text("toBank", 60);
+            }
             if (a.Has("paid"))
             {
                 var paid = a.Bool("paid");

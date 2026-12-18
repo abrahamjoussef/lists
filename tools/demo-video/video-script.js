@@ -27,6 +27,9 @@ export const CONTENT = {
     // [weight, days ago] for the weeks before; then today's, typed in
     weighIns: [[91.6, 40], [91.0, 36], [90.8, 32], [91.1, 28], [90.2, 24], [89.6, 20], [89.1, 16], [88.7, 12], [88.0, 8], [87.6, 4]],
     weighToday: '87.1',
+    // money collection: [name, amount, how, their bank, my bank (as the drop-down shows them), paid]
+    collect: 'Gift for Nora', collectGoal: '600', collectEach: '100', collectCurrency: 'SAR',
+    payers: [['Omar Haddad', '100', 'bank', 'Al Rajhi Bank', 'Bank Albilad', true], ['Lina', '100', 'cash', '', '', true], ['Uncle Amr', '200', 'bank', 'Saudi National Bank (SNB)', 'Bank Albilad', true], ['Huda', '100', 'cash', '', '', false]],
     reminder: 'Take my medicine',
   },
   ar: {
@@ -46,6 +49,8 @@ export const CONTENT = {
     weight: 'وزني', weightStart: '٩٢', weightGoal: '٨٠', weightDesc: 'المشي كل يوم والأكل الصحي',
     weighIns: [[91.6, 40], [91.0, 36], [90.8, 32], [91.1, 28], [90.2, 24], [89.6, 20], [89.1, 16], [88.7, 12], [88.0, 8], [87.6, 4]],
     weighToday: '٨٧٫١',
+    collect: 'هدية نورة', collectGoal: '٦٠٠', collectEach: '١٠٠', collectCurrency: 'ر.س',
+    payers: [['عمر حداد', '١٠٠', 'bank', 'مصرف الراجحي', 'بنك البلاد', true], ['لينا', '١٠٠', 'cash', '', '', true], ['العم عمرو', '٢٠٠', 'bank', 'البنك الأهلي السعودي', 'بنك البلاد', true], ['هدى', '١٠٠', 'cash', '', '', false]],
     reminder: 'أخذ الدواء',
   },
 };
@@ -77,8 +82,8 @@ export const STEPS = [
     en: ['Everything you finish is saved', 'History fills itself. Repeat a past list in one tap.', 'Everything you finish is saved in History, so nothing gets lost.'],
     ar: ['كل ما تنجزه محفوظ', 'السجل يمتلئ وحده. كرّر قائمة سابقة بلمسة.', 'وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي.'] },
   { id: 'new',
-    en: ['One + New button', 'Make a list to tick off — shopping, to-do, packing or event — a notebook to write in, a budget, split costs, a weight tracker or reminders.', 'One New button makes everything. A list to tick off, a notebook to write in, a budget, split costs, a weight tracker, or reminders.'],
-    ar: ['زر «+ جديد» واحد', 'أنشئ قائمة تعلّم عليها — تسوق أو مهام أو سفر أو مناسبة — أو دفترًا تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة للوزن، أو تذكيرات.', 'زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة وزن، أو تذكيرات.'] },
+    en: ['One + New button', 'Make a list to tick off — shopping, to-do, packing or event — a notebook to write in, a budget, split costs, a weight tracker, a money collection or reminders.', 'One New button makes everything. A list to tick off, a notebook to write in, a budget, split costs, a weight tracker, a money collection, or reminders.'],
+    ar: ['زر «+ جديد» واحد', 'أنشئ قائمة تعلّم عليها — تسوق أو مهام أو سفر أو مناسبة — أو دفترًا تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة للوزن، أو جمع مبلغ، أو تذكيرات.', 'زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة وزن، أو جمع مبلغ، أو تذكيرات.'] },
   { id: 'notebook',
     en: ['Notebooks for what you write', 'Headings, checklists, bold words and colours — and each note saves itself as you type.', 'Notebooks hold the notes you write together. Add headings, checklists and colours, and each note saves itself as you type.'],
     ar: ['دفاتر لكل ما تكتبه', 'عناوين وقوائم مهام وكلمات عريضة وألوان — والملاحظة تُحفظ وأنت تكتب.', 'الدفتر يجمع الملاحظات اللي تكتبونها مع بعض. أضف عناوين وقوائم مهام وألوان، وكل ملاحظة تنحفظ وأنت تكتب.'] },
@@ -91,6 +96,9 @@ export const STEPS = [
   { id: 'weight',
     en: ['Follow your weight', 'Choose lose or gain, set a goal, and type just the number whenever you weigh yourself. See how far you’ve come and how much is left.', 'Watching your weight? Write down each weigh-in, and see how far you’ve come, and how much is left to your goal.'],
     ar: ['تابع وزنك', 'اختر إنقاص الوزن أو زيادته، وحدّد هدفًا، واكتب الرقم فقط كلما وزنت نفسك. شاهد كم تقدّمت وكم بقي.', 'تتابع وزنك؟ سجّل وزنك كل مرة، وشوف كم تقدّمت، وكم باقي لهدفك.'] },
+  { id: 'collect',
+    en: ['Collect money from a group', 'For a gift or a trip: add each person, the amount, and cash or a transfer from their bank to yours. See who has paid and who hasn’t yet.', 'Collecting for a gift? Add each person and how they paid, cash or bank. See what’s in, and who still has to pay.'],
+    ar: ['اجمع مبلغًا من مجموعة', 'لهدية أو رحلة: أضف كل شخص والمبلغ، ونقدًا أو تحويلًا من بنكه إلى بنكك. واعرف من دفع ومن لم يدفع بعد.', 'تجمعون لهدية؟ أضف كل شخص وكيف دفع، كاش أو تحويل. وشوف كم وصل، ومين باقي ما دفع.'] },
   { id: 'reminders',
     en: ['Reminders, again and again', 'Tap + New, then Reminder: write what to remember and pick when — like every 15 minutes from 7 pm until 8 pm. All your reminders live on one page, and your phone reminds you until it’s done.', 'Never forget the medicine. New, Reminder. Write it, pick a time, and how often. Every fifteen minutes, until eight. Your phone does the rest.'],
     ar: ['تذكيرات تتكرر', 'اضغط + جديد ثم تذكير: اكتب ما تريد تذكّره واختر متى — مثل كل ١٥ دقيقة من ٧ حتى ٨ مساءً. كل تذكيراتك في صفحة واحدة، ويذكّرك جوالك حتى تنجزه.', 'لا تنسَ الدواء. جديد، ثم تذكير. اكتبه، واختر الوقت، وكل كم. كل ربع ساعة، لين الثمانية. وجوالك يتكفّل بالباقي.'] },

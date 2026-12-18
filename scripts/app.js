@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=138";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=138";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=138";
-import { openHelp } from "./help-chat.js?v=138";
-import { makeXlsx } from "./xlsx.js?v=138";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=138";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=138";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=138";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=138";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=138";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=139";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=139";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=139";
+import { openHelp } from "./help-chat.js?v=139";
+import { makeXlsx } from "./xlsx.js?v=139";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=139";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=139";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=139";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=139";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=139";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=138";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=139";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -578,7 +578,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=138'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=139'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -598,7 +598,7 @@ function renderSearchBar(){
   const rp=!homeView && isReminders();
   const btn=$('searchBtn'); if(btn) btn.classList.toggle('hidden', !hasList() || rp);
   if (!rp && !itemSearchOn && itemQuery){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
-  const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
+  const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : hasList() && curType()==='collect' ? 'cSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
   if (!hasList() && itemSearchOn){ itemSearchOn=false; itemQuery=''; const i=$('itemSearch'); if(i) i.value=''; if(btn){ btn.classList.remove('on'); btn.setAttribute('aria-expanded','false'); } }
   const bar=$('itemSearchBar'); if(!bar) return;
   bar.classList.toggle('hidden', !hasList() || !searchOpen());
@@ -651,7 +651,7 @@ const searchOpen = () => itemSearchOn || (!homeView && isReminders());
 let itemSearchOn=false;
 function toggleItemSearch(on){
   itemSearchOn = on===undefined ? !itemSearchOn : on;
-  if (!itemSearchOn){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
+  if (!itemSearchOn){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i){ i.value=''; if (document.activeElement===i) i.blur(); } }
   else otherCache=null;   // fresh look at the other lists each time search opens
   const b=$('searchBtn'); if(b){ b.classList.toggle('on', itemSearchOn); b.setAttribute('aria-expanded', itemSearchOn?'true':'false'); }
   renderSearchBar(); render();
@@ -1620,7 +1620,10 @@ function weighInRow(w, prev, W, ro, many){
 const isCollect = () => hasList() && curType()==='collect';
 const COLLECT_IC = { cash:'💵', bank:'🏦', other:'💳' };
 // "🏦 Al Rajhi", "💵 Cash"
-const howText = e => { const m=collectMethod(e); return COLLECT_IC[m]+' '+(m==='bank' ? (String(e.bank||'').trim() || t('cBank')) : t(m==='cash' ? 'cCash' : 'cOther')); };
+// a row: "🏦 Al Rajhi → Albilad" (their bank to mine); the card's totals: "🏦 Albilad" (the bank it came into)
+const bankText = e => { const f=bankName(e.bank, isAr?'ar':'en'), to=bankName(e.toBank, isAr?'ar':'en'); const ar=isAr ? ' ← ' : ' → '; return f && to ? f+ar+to : f || (to ? ar.trim()+' '+to : t('cBank')); };
+const howText = e => { const m=collectMethod(e); return COLLECT_IC[m]+' '+(m==='bank' ? bankText(e) : t(m==='cash' ? 'cCash' : 'cOther')); };
+const wayText = w => COLLECT_IC[w.method]+' '+(w.method==='bank' ? (bankName(w.bank, isAr?'ar':'en') || t('cBank')) : t(w.method==='cash' ? 'cCash' : 'cOther'));
 const colInitials = name => String(name||'').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase() || '•';
 function renderCollect(){
   const ro=!canEdit(), l=curList()||{}, every=[...items.values()];
@@ -1679,13 +1682,13 @@ function collectCard(C, l){
   stat('ccPaid', t('cPaidStat'), money(C.collected), peopleCount(C.paidCount));
   stat('ccWaiting', t('cWaitingStat'), money(C.pending), peopleCount(C.waitCount), C.waitCount ? 'wait' : '');
   card.appendChild(st);
-  // how it came in: cash, each bank, other ways
+  // where it was received: cash, each of my banks, other ways
   if (C.byMethod.length){
     const w=el('div','cc-ways'); w.id='collectWays';
     w.appendChild(el('div','cc-ways-h',t('cByHow')));
     for (const m of C.byMethod){
       const r=el('div','cc-way'); r.dataset.method=m.method;
-      r.append(el('span','cc-way-nm',howText(m)), el('span','cc-way-n',peopleCount(m.count)));
+      r.append(el('span','cc-way-nm',wayText(m)), el('span','cc-way-n',peopleCount(m.count)));
       const a=el('b',null,money(m.amount)); a.dir='ltr'; r.appendChild(a);
       w.appendChild(r);
     }
@@ -1729,11 +1732,11 @@ function openCollect(it){
   colDraft={id:it?it.id:null, uid:it&&it.uid?it.uid:null, method:it?collectMethod(it):'cash', paid:it?collectPaid(it):true};
   $('colTitle').textContent=t(it?'cEditPerson':'cAddPerson'); $('colSave').textContent=t(it?'save':'cAddPerson');
   $('colName').value=it?it.name:''; $('colAmount').value=it?String(it.amount):(l.each?String(l.each):'');
-  $('colBank').value=it&&it.bank?it.bank:''; $('colNote').value=it&&it.note?it.note:'';
+  // my banks: the one used most here is filled in for a new transfer
+  const mine=collectBanks([...items.values()], 'toBank');
+  setBankPick('colBank', it&&it.bank?it.bank:''); setBankPick('colToBank', it ? (it.toBank||'') : (mine[0]||'')); $('colNote').value=it&&it.note?it.note:'';
   $('colCur').textContent=(l.currency||'').trim();
   $('colDel').classList.toggle('hidden', !it);
-  // the banks already used here, to pick from while typing
-  const dl=$('colBanks'); dl.innerHTML=''; for (const b of collectBanks([...items.values()])){ const o=document.createElement('option'); o.value=b; dl.appendChild(o); }
   renderCollectForm(); $('colSheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (colDraft) renderCollectForm(); });
   if (!it) setTimeout(()=>$('colName').focus(), 50);
@@ -1752,10 +1755,11 @@ function renderCollectForm(){
   const how=$('colHow'); how.innerHTML='';
   for (const m of ['cash','bank','other']){
     const on=colDraft.method===m, b=el('button','chip'+(on?' on':''), COLLECT_IC[m]+' '+t(m==='cash'?'cCash':m==='bank'?'cBankTransfer':'cOther')); b.type='button'; b.dataset.method=m; b.setAttribute('role','radio'); b.setAttribute('aria-checked',String(on));
-    b.onclick=()=>{ colDraft.method=m; renderCollectForm(); if (m==='bank' && !$('colBank').value) $('colBank').focus(); };
+    b.onclick=()=>{ colDraft.method=m; renderCollectForm(); if (m==='bank' && !bankPick('colBank')) $('colBankSel').focus(); };
     how.appendChild(b);
   }
   $('colBankBox').classList.toggle('hidden', colDraft.method!=='bank');
+
   const pd=$('colPaid'); pd.innerHTML='';
   for (const v of [true,false]){
     const on=colDraft.paid===v, b=el('button','chip'+(on?' on':''), v ? '✓ '+t('cPaidYes') : '⏳ '+t('cNotYet')); b.type='button'; b.dataset.paid=String(v); b.setAttribute('role','radio'); b.setAttribute('aria-checked',String(on));
@@ -1764,6 +1768,24 @@ function renderCollectForm(){
   }
 }
 // typing a different name than the picked person's means someone else
+// the bank drop-downs: the banks in Saudi Arabia in the reader's language, then "Other…" to type a name
+function fillBankSel(sel){
+  const lang=isAr?'ar':'en';
+  if (sel.dataset.lang===lang) return; sel.dataset.lang=lang; sel.innerHTML='';
+  const add=(v, label)=>{ const o=document.createElement('option'); o.value=v; o.textContent=label; sel.appendChild(o); };
+  add('', t('cPickBank'));
+  for (const b of SA_BANKS) add(b.en, lang==='ar' ? b.ar : b.en);
+  add('*', t('cOtherBank'));
+}
+function setBankPick(id, name){
+  const sel=$(id+'Sel'), inp=$(id); fillBankSel(sel);
+  const known=findBank(name), typed=String(name||'').trim();
+  sel.value = known ? known.en : typed ? '*' : '';
+  inp.value = known ? '' : typed; inp.classList.toggle('hidden', sel.value!=='*');
+}
+// what is picked: a bank on the list by its English name, or what was typed under "Other…"
+const bankPick = id => { const v=$(id+'Sel').value; return v==='*' ? $(id).value.trim().slice(0,60) : v; };
+for (const id of ['colBank','colToBank']) $(id+'Sel').addEventListener('change', ()=>{ const other=$(id+'Sel').value==='*'; $(id).classList.toggle('hidden', !other); if (other) $(id).focus(); });
 $('colName').addEventListener('input', ()=>{
   if (!colDraft || !colDraft.uid) return;
   const p=peopleNow().find(x=>x.uid===colDraft.uid);
@@ -1775,17 +1797,19 @@ function saveCollect(){
   const name=$('colName').value.trim().slice(0,80), amount=parseAmount($('colAmount').value);
   if (!name){ $('colName').focus(); return setStatus(t('cNeedName'), true); }
   if (amount===null || !(amount>0)){ $('colAmount').focus(); return setStatus(t('badAmount'), true); }
-  const d=colDraft, bank=d.method==='bank' ? $('colBank').value.trim().slice(0,60) : '', note=$('colNote').value.trim().slice(0,120);
-  if (d.method==='bank' && !bank){ $('colBank').focus(); return setStatus(t('cNeedBank'), true); }
+  const d=colDraft, bank=d.method==='bank' ? bankPick('colBank') : '', note=$('colNote').value.trim().slice(0,120);
+  const toBank=d.method==='bank' ? bankPick('colToBank') : '';
+  if (d.method==='bank' && !bank){ ($('colBankSel').value==='*' ? $('colBank') : $('colBankSel')).focus(); return setStatus(t('cNeedBank'), true); }
+  if (d.method==='bank' && !toBank){ ($('colToBankSel').value==='*' ? $('colToBank') : $('colToBankSel')).focus(); return setStatus(t('cNeedToBank'), true); }
   closeCollect();
   const now=Date.now();
   if (!d.id){
     if (!hasList()) return;
     const data={name, amount, method:d.method, paid:d.paid, note, qty:1, cat:'other', done:false, addedBy:me||null, doneBy:null, createdAt:now};
-    if (bank) data.bank=bank;
+    if (bank){ data.bank=bank; data.toBank=toBank; }
     if (d.paid) data.paidAt=now;
     if (d.uid) data.uid=d.uid;
-    const args={name, amount, method:d.method, paid:d.paid, note, ...(bank ? {bank} : {}), ...(d.uid ? {uid:d.uid} : {})};
+    const args={name, amount, method:d.method, paid:d.paid, note, ...(bank ? {bank, toBank} : {}), ...(d.uid ? {uid:d.uid} : {})};
     setStatus(t(d.paid ? 'cAdded' : 'cAddedWaiting',{name, amount:money(amount)}));
     if (localOnly()){ const id='l'+now; items.set(id,{id,...data}); render(); return; }
     const ref=db.collection('items').doc();
@@ -1798,7 +1822,7 @@ function saveCollect(){
   if (name!==it.name) set('name', name);
   if (amount!==it.amount) set('amount', amount);
   if (note!==(it.note||'')) set('note', note);
-  if (d.method!==collectMethod(it) || bank!==(it.bank||'')){ args.method=d.method; args.bank=bank; data.method=d.method; data.bank=bank||removeField(); nx.method=d.method; nx.bank=bank; }
+  if (d.method!==collectMethod(it) || bank!==(it.bank||'') || toBank!==(it.toBank||'')){ args.method=d.method; args.bank=bank; args.toBank=toBank; data.method=d.method; data.bank=bank||removeField(); data.toBank=toBank||removeField(); nx.method=d.method; nx.bank=bank; nx.toBank=toBank; }
   if (d.paid!==collectPaid(it)){ args.paid=d.paid; data.paid=d.paid; nx.paid=d.paid; data.paidAt=d.paid ? now : removeField(); nx.paidAt=d.paid ? now : 0; }
   if ((d.uid||null)!==(it.uid||null)){ args.uid=d.uid||null; data.uid=d.uid||removeField(); if (d.uid) nx.uid=d.uid; else delete nx.uid; }
   if (Object.keys(data).length===0) return;
@@ -3656,6 +3680,9 @@ function addToolbar(){
   ub.onclick=openUserMenu;
   const sb=el('button','chip search-btn','🔍'); sb.type='button'; sb.id='searchBtn'; sb.setAttribute('aria-label',t('searchItems')); sb.setAttribute('aria-expanded','false');
   sb.onclick=()=>toggleItemSearch();
+  // iPhone: a tap first takes the focus off the search box, the keyboard drops and the page jumps before the tap lands;
+  // keeping the focus where it is until the tap ends makes 🔍 and ✕ close the search every time
+  sb.onmousedown=e=>{ if (itemSearchOn) e.preventDefault(); };
   // help chat (help-chat.js): questions about using the app
   const hb=el('button','chip help-btn','💬'); hb.type='button'; hb.id='helpBtn'; hb.setAttribute('aria-label',t('helpTitle')); hb.setAttribute('aria-haspopup','dialog'); hb.title=t('helpTitle');
   hb.onclick=openHelp;
@@ -3687,7 +3714,7 @@ function addToolbar(){
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
   si.onkeydown=e=>{ if(e.key==='Escape'){ e.preventDefault(); if (isReminders()){ si.value=''; itemQuery=''; render(); } else toggleItemSearch(false); } };
-  const sx=el('button','sb-x','✕'); sx.type='button'; sx.setAttribute('aria-label',t('close')); sx.onclick=()=>toggleItemSearch(false);
+  const sx=el('button','sb-x','✕'); sx.type='button'; sx.setAttribute('aria-label',t('close')); sx.onclick=()=>toggleItemSearch(false); sx.onmousedown=e=>e.preventDefault();
   sr.append(si, sx);
   sw.setAttribute('aria-label', t('peopleNav'));
   const lb=el('div','listbar'); lb.id='listbar'; lb.setAttribute('aria-label', t('listsNav'));
@@ -3704,7 +3731,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=138'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=139'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -3988,7 +4015,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(v.method ? {method:['cash','bank','other'].includes(v.method)?v.method:'cash', bank:String(v.bank||''), paid:v.paid!==false, paidAt:+v.paidAt||0, ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(v.method ? {method:['cash','bank','other'].includes(v.method)?v.method:'cash', bank:String(v.bank||''), toBank:String(v.toBank||''), paid:v.paid!==false, paidAt:+v.paidAt||0, ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
