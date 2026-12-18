@@ -38,7 +38,7 @@ public static partial class Actions
         {
             ["owner"] = owner, ["list"] = lid, ["listName"] = (string?)l?["name"] ?? "",
             ["emoji"] = (string?)l?["emoji"] ?? (lid == "main" ? "🛒" : "📋"), ["notebook"] = (string?)l?["type"] == "notes",
-            ["budget"] = Actions.IsMoneyType((string?)l?["type"]), ["split"] = (string?)l?["type"] == "split", ["weight"] = (string?)l?["type"] == "weight", ["reminders"] = (string?)l?["type"] == "reminders",
+            ["budget"] = Actions.IsMoneyType((string?)l?["type"]), ["split"] = (string?)l?["type"] == "split", ["weight"] = (string?)l?["type"] == "weight", ["collect"] = (string?)l?["type"] == "collect", ["reminders"] = (string?)l?["type"] == "reminders",
         };
     }
 
@@ -97,9 +97,9 @@ public static partial class Actions
     public static string PushText(JsonObject e, bool ar)
     {
         string T(string k) => TextStore.Shared.Text("app", k, ar);
-        string K = e["reminders"] is JsonValue rm && rm.TryGetValue<bool>(out var rv) && rv ? "Reminders" : e["weight"] is JsonValue wt && wt.TryGetValue<bool>(out var wv) && wv ? "Weight" : e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
+        string K = e["reminders"] is JsonValue rm && rm.TryGetValue<bool>(out var rv) && rv ? "Reminders" : e["collect"] is JsonValue cl && cl.TryGetValue<bool>(out var cv) && cv ? "Collect" : e["weight"] is JsonValue wt && wt.TryGetValue<bool>(out var wv) && wv ? "Weight" : e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
         var kind = (string?)e["kind"] ?? "";
-        var key = kind switch { "added" => "nAdded", "ticked" => "nTicked", "assigned" => "nAssigned", "due" => (string?)e["list"] == RemindersId ? "nDueReminder" : K == "Reminders" ? "nDueReminders" : "nDue", "reminderShared" => "nReminderShared", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
+        var key = kind switch { "added" => "nAdded", "ticked" => K == "Collect" ? "nCollectPaid" : "nTicked", "assigned" => "nAssigned", "due" => (string?)e["list"] == RemindersId ? "nDueReminder" : K == "Reminders" ? "nDueReminders" : "nDue", "reminderShared" => "nReminderShared", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
         if (key == "") return "";
         var names = (e["names"] as JsonArray ?? []).Select(x => (string?)x).Where(x => !string.IsNullOrEmpty(x)).Take(3).ToList();
         int total = Math.Max((int?)e["n"] ?? 0, names.Count);

@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=137$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=138$/);
   await close(p);
 });
 
@@ -368,12 +368,12 @@ test('HIST-01 ticked items show in History and can be added again', async () => 
 });
 
 // ---- + New menu ----
-test('NEW-01 one + New button offers a list, a notebook, a budget, split costs, a weight tracker or reminders', async () => {
+test('NEW-01 one + New button offers a list, a notebook, a budget, split costs, a weight tracker, a money collection or reminders', async () => {
   const p = await person('Yara Mansour');
   await openNew(p);
   await p.locator('#newSheet').waitFor();
-  assert.equal(await p.locator('#newSheet .new-opt').count(), 6);
-  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/); assert.match(await text(p, '#newReminderBtn'), /Reminder/);
+  assert.equal(await p.locator('#newSheet .new-opt').count(), 7);
+  assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/); assert.match(await text(p, '#newCollectBtn'), /Collect money/); assert.match(await text(p, '#newReminderBtn'), /Reminder/);
   await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
   await close(p);
 });
@@ -2332,4 +2332,112 @@ test('WEIGHT-02 weight tracker in Arabic, in lb, gaining, shared view only', asy
   await v.locator('#wCurrent', { hasText: '152.4 lb' }).waitFor({ timeout: 15000 });
   assert.equal(await v.locator('#addbar:visible').count(), 0);
   await close(p, v);
+});
+
+// ---- collect money (v138): who pays how much, by cash or bank transfer (with the bank's name), and who hasn't yet ----
+async function newCollect(p, name, { goal = '', each = '', currency = '' } = {}){
+  await openNew(p); await p.click('#newCollectBtn');
+  assert.equal(await p.locator('#lLimit, .type-pick').count(), 0);
+  await p.fill('#lName', name);
+  if (goal) await p.fill('#lGoalAmt', goal); if (each) await p.fill('#lEach', each); if (currency) await p.fill('#lCurrency', currency);
+  await p.click('#lSave'); await p.locator('#addPayerBtn').waitFor();
+}
+async function addPayer(p, name, amount, { how = 'cash', bank = '', paid = true, pick = false } = {}){
+  await p.click('#addPayerBtn'); await p.locator('#colSheet:not(.hidden)').waitFor();
+  if (pick) await p.locator('#colPeople .chip', { hasText: name }).click(); else await p.fill('#colName', name);
+  if (amount !== null) await p.fill('#colAmount', amount);
+  await p.click(`#colHow .chip[data-method="${how}"]`);
+  if (bank) await p.fill('#colBank', bank);
+  await p.click(`#colPaid .chip[data-paid="${paid}"]`);
+  await p.click('#colSave'); await p.locator('#colSheet.hidden').waitFor({ state: 'attached' });
+}
+const payer = (p, name) => p.locator('#main .col-row').filter({ hasText: name }).first();
+
+test('COLLECT-01 collect money: people by name, cash or bank with its name, paid or still to pay, totals by how', async () => {
+  const p = await person('Maha Fahad');
+  await newCollect(p, 'Gift for Sara', { goal: '450', each: '100', currency: 'SAR' });
+  await p.locator('#main .empty', { hasText: 'Nobody added yet' }).waitFor();
+  assert.equal(await p.locator('#mTick:visible, #mHist:visible, #addbar:visible').count(), 0);
+  // the amount asked of each person is filled in; a bank transfer needs the bank's name
+  await p.click('#addPayerBtn');
+  assert.equal(await p.inputValue('#colAmount'), '100');
+  assert.match(await text(p, '#colCur'), /SAR/);
+  await p.fill('#colName', 'Uncle Amr'); await p.click('#colHow .chip[data-method="bank"]');
+  await p.locator('#colBankBox:not(.hidden)').waitFor();
+  await p.click('#colSave');
+  await p.locator('#status', { hasText: 'Write the bank’s name' }).waitFor();
+  await p.fill('#colBank', 'Al Rajhi'); await p.click('#colSave');
+  await payer(p, 'Uncle Amr').locator('.col-how-line', { hasText: '🏦 Al Rajhi' }).waitFor();
+  await addPayer(p, 'Huda', '150', { how: 'cash' });
+  await addPayer(p, 'Omar', null, { how: 'bank', bank: 'al rajhi' });
+  await addPayer(p, 'Lina', null, { paid: false });
+  // the card: collected of the goal, still to pay, and how it came in (the same bank typed differently counts once)
+  await p.locator('#collectCard .cc-amt', { hasText: '350 SAR' }).waitFor();
+  assert.match(await text(p, '#collectPct'), /78%/);
+  assert.match(await text(p, '#collectCard .cc-goal'), /of 450 SAR · 100 SAR still to collect/);
+  assert.match(await text(p, '#ccWaiting'), /100 SAR\s*1 person/);
+  assert.match(await text(p, '#collectWays'), /💵 Cash\s*1 person\s*150 SAR[\s\S]*🏦 Al Rajhi\s*2 people\s*200 SAR/);
+  assert.match(await text(p, '#summary'), /350 SAR collected of 450 SAR/);
+  // still to pay come first, with a Paid button
+  assert.match(await text(p, '#collectWaiting'), /Still to pay · 1[\s\S]*Lina[\s\S]*Not paid yet/);
+  await payer(p, 'Lina').locator('.col-mark').click();
+  await p.locator('#status', { hasText: 'Lina paid 100 SAR' }).waitFor();
+  assert.equal(await p.locator('#collectWaiting').count(), 0);
+  await p.locator('#collectCard .cc-goal', { hasText: 'The whole 450 SAR is in' }).waitFor();
+  // tap a person to change how they paid: cash drops the bank
+  await payer(p, 'Omar').click();
+  await p.locator('#colSheet:not(.hidden) #colTitle', { hasText: 'Edit payment' }).waitFor();
+  assert.equal(await p.inputValue('#colBank'), 'al rajhi');
+  await p.click('#colHow .chip[data-method="cash"]'); await p.fill('#colAmount', '80'); await p.click('#colSave');
+  await payer(p, 'Omar').locator('.col-how-line', { hasText: '💵 Cash' }).waitFor();
+  assert.match(await text(p, '#collectWays'), /💵 Cash\s*3 people\s*330 SAR[\s\S]*🏦 Al Rajhi\s*1 person\s*100 SAR/);
+  // it stays after a reload, and My pocket shows the total
+  await p.reload(); await switchList(p, 'Gift for Sara');
+  await p.locator('#collectCard .cc-amt', { hasText: '430 SAR' }).waitFor();
+  await p.click('#homeBtn');
+  await p.locator('.home-row', { hasText: 'Gift for Sara' }).filter({ hasText: '430 SAR collected of 450 SAR' }).first().waitFor();
+  // delete a person
+  await switchList(p, 'Gift for Sara');
+  await payer(p, 'Huda').click(); await p.click('#colDel');
+  await p.locator('#collectCard .cc-amt', { hasText: '280 SAR' }).waitFor();
+  await close(p);
+});
+
+test('COLLECT-02 collect money shared: an editor picks themself, the owner is told, view only cannot add', async () => {
+  const owner = await person('Rana Khaled'), ed = await person('Faisal Khaled'), viewer = await person('Dana Khaled');
+  await newCollect(owner, 'Trip fund', { currency: 'SAR' });
+  await share(owner, ed.email, { role: 'edit' }); await closeShare(owner);
+  await share(owner, viewer.email, { role: 'view' }); await closeShare(owner);
+  await ed.reload(); await openShared(ed, 'Rana', 'Trip fund');
+  await ed.locator('#addPayerBtn').waitFor();
+  // the people sharing it are chips; picking one fills the name
+  await ed.click('#addPayerBtn');
+  await ed.locator('#colPeople .chip', { hasText: 'Rana Khaled' }).waitFor();
+  await ed.locator('#colPeople .chip', { hasText: 'You' }).click();
+  assert.equal(await ed.inputValue('#colName'), 'Faisal Khaled');
+  await ed.fill('#colAmount', '200'); await ed.click('#colHow .chip[data-method="bank"]'); await ed.fill('#colBank', 'SNB');
+  await ed.click('#colSave');
+  await payer(ed, 'Faisal Khaled').locator('.col-how-line', { hasText: '🏦 SNB' }).waitFor();
+  // the owner sees it and is told
+  await owner.reload(); await switchList(owner, 'Trip fund');
+  await payer(owner, 'Faisal Khaled').waitFor();
+  await owner.click('#bellBtn');
+  await owner.locator('#inboxSheet', { hasText: /Faisal Khaled added Faisal Khaled \(200\) to 💵 Trip fund/ }).waitFor();
+  // view only: no Add person, no Paid buttons
+  await viewer.reload(); await openShared(viewer, 'Rana', 'Trip fund');
+  await payer(viewer, 'Faisal Khaled').waitFor();
+  assert.equal(await viewer.locator('#addPayerBtn, .col-mark').count(), 0);
+  await close(owner, ed, viewer);
+});
+
+test('COLLECT-03 Arabic: the money collection reads right to left', async () => {
+  const p = await person('نورة علي', { lang: 'ar' });
+  await newCollect(p, 'هدية', { goal: '300' });
+  await addPayer(p, 'خالد', '100', { how: 'bank', bank: 'الراجحي' });
+  await addPayer(p, 'سلمى', '50', { paid: false });
+  await p.locator('#collectCard', { hasText: 'تم جمعه' }).waitFor();
+  assert.match(await text(p, '#collectWays'), /🏦 الراجحي/);
+  assert.match(await text(p, '#collectWaiting'), /لم يدفعوا بعد/);
+  assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
+  await close(p);
 });

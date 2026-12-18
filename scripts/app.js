@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=137";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=137";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=137";
-import { openHelp } from "./help-chat.js?v=137";
-import { makeXlsx } from "./xlsx.js?v=137";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=137";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=137";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=137";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=137";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=137";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=138";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=138";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=138";
+import { openHelp } from "./help-chat.js?v=138";
+import { makeXlsx } from "./xlsx.js?v=138";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=138";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=138";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=138";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=138";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=138";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=137";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=138";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -27,8 +27,8 @@ const curType = () => { const l=allLists().find(x=>x.id===listId); return l && T
 const curCats = () => curType()==='shopping' ? CATS : TYPES[curType()].cats;
 const catOf = id => curCats().find(c=>c.id===id) || curCats().find(c=>c.id==='other');
 // which words a kind of list uses (newBudgetTitle, archivedSplit, …) and whether it is a checklist
-const kindK = ty => ty==='notes' ? 'Notebook' : ty==='budget' ? 'Budget' : ty==='split' ? 'Split' : ty==='weight' ? 'Weight' : ty==='reminders' ? 'Reminders' : 'List';
-const isChecklist = l => l.type!=='notes' && l.type!=='budget' && l.type!=='split' && l.type!=='weight' && l.type!=='reminders';
+const kindK = ty => ty==='notes' ? 'Notebook' : ty==='budget' ? 'Budget' : ty==='split' ? 'Split' : ty==='weight' ? 'Weight' : ty==='collect' ? 'Collect' : ty==='reminders' ? 'Reminders' : 'List';
+const isChecklist = l => l.type!=='notes' && l.type!=='budget' && l.type!=='split' && l.type!=='weight' && l.type!=='collect' && l.type!=='reminders';
 const catLabel = c => curType()==='shopping' ? t('cat_'+c.id) : (curType()==='general' ? tl('cat_general_other') : (c.id==='other' ? t('cat_other') : tl('cat_'+c.id)));
 const typeSuggestions = () => { const ty=curType(); const src = ty==='shopping' ? SHOP_SUG : (TYPES[ty].sug||{}); return src[lang] || src.en || []; };
 const guessCat = name => guessCatFor(name, curType());
@@ -241,6 +241,7 @@ function openEdit(id, draft){
   const it = draft || items.get(id); if(!it) return;
   editDraft = draft || null;
   if (isWeight()) return openWeighInEdit(it);
+  if (isCollect()) return openCollect(it);
   if (isPayment(it)) return openPay({edit:it});
   if (isSplit()) return openExpense(it);
   for (const x of ['eName','eNameLabel']) $(x).classList.remove('hidden');
@@ -577,7 +578,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=137'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=138'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -759,10 +760,10 @@ function render(){
   $('mPlan').parentElement.classList.toggle('hidden', !hasList());
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
-  const nl = isNotes(), bl = isBudget(), wl = isWeight(), rl = isReminders();
-  $('mPlan').textContent = t(nl ? 'tabNotes' : isSplit() ? 'sExpenses' : bl ? 'tabEntries' : wl ? 'wTab' : rl ? 'rTab' : 'tabList');
-  $('mTick').classList.toggle('hidden', nl || bl || wl || rl);
-  $('mHist').classList.toggle('hidden', wl || rl);
+  const nl = isNotes(), bl = isBudget(), wl = isWeight(), rl = isReminders(), cl = isCollect();
+  $('mPlan').textContent = t(nl ? 'tabNotes' : isSplit() ? 'sExpenses' : bl ? 'tabEntries' : wl ? 'wTab' : rl ? 'rTab' : cl ? 'cTab' : 'tabList');
+  $('mTick').classList.toggle('hidden', nl || bl || wl || rl || cl);
+  $('mHist').classList.toggle('hidden', wl || rl || cl);
   $('bar').parentElement.classList.toggle('hidden', nl);
   $('addAmount').classList.toggle('hidden', !bl);
   // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
@@ -770,6 +771,7 @@ function render(){
   if (!wl) $('addInput').inputMode='';
   if (bl) return renderBudget();
   if (wl) return renderWeight();
+  if (cl) return renderCollect();
   if (rl) return renderReminders();
   if (nl){
     if (mode==='tick') mode='plan';
@@ -1610,6 +1612,204 @@ function weighInRow(w, prev, W, ro, many){
   row.append(body, amt);
   return row;
 }
+// ---- collect money: lists of type "collect" hold one entry per person giving money ----
+// Each entry: the person's name (one of the list's people, with uid, or anyone typed by name), the amount, how they
+// paid (cash, a bank transfer with the bank's name, or another way) and whether it came (paid:false = still to come).
+// The list can have a goal (the total to collect) and an amount asked of each person (filled in for each new person).
+// Adding and changing go through the "Add person" form (collect.add / collect.update); deleting uses items.remove.
+const isCollect = () => hasList() && curType()==='collect';
+const COLLECT_IC = { cash:'💵', bank:'🏦', other:'💳' };
+// "🏦 Al Rajhi", "💵 Cash"
+const howText = e => { const m=collectMethod(e); return COLLECT_IC[m]+' '+(m==='bank' ? (String(e.bank||'').trim() || t('cBank')) : t(m==='cash' ? 'cCash' : 'cOther')); };
+const colInitials = name => String(name||'').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase() || '•';
+function renderCollect(){
+  const ro=!canEdit(), l=curList()||{}, every=[...items.values()];
+  const C=collectSummary(every, l.goal), waiting=!itemsSeen && !every.length;
+  if (mode!=='plan') mode='plan';
+  $('summary').textContent = waiting ? t('loading') : !every.length ? t('homeEmptyCollect')
+    : C.goal!==null ? t('cSummaryGoal',{amount:money(C.collected), goal:money(C.goal)}) : t('cSummary',{amount:money(C.collected), n:peopleCount(C.paidCount)});
+  const prog=$('bar').parentElement; prog.classList.toggle('hidden', C.pct===null); prog.classList.remove('over','lvl-warn','lvl-high'); prog.classList.toggle('lvl-ok', C.pct!==null);
+  $('bar').style.width=(C.pct||0)+'%';
+  $('mPlan').classList.add('on'); $('mHist').classList.remove('on');
+  $('catPick').classList.add('hidden'); $('catPick').dataset.type='';
+  // people are added through "+ Add person" (a form), not the add bar
+  $('addbar').classList.add('hidden');
+  document.body.style.paddingBottom = ro ? 'calc(env(safe-area-inset-bottom) + 24px)' : 'calc(env(safe-area-inset-bottom) + 96px)';
+  const main=$('main'); main.innerHTML=''; main.className='budget collect';
+  if (ro) roNote(main);
+  if (waiting){ main.appendChild(loadingBlock(t('loadingList'))); return; }
+  if (every.length) main.appendChild(collectCard(C, l));
+  const shown = itemQuery ? every.filter(e=>matches(e.name+' '+(e.note||'')+' '+(e.bank||''), itemQuery)) : every;
+  if (itemQuery){
+    main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
+    const oh=otherHitsEl(); if(oh) main.appendChild(oh);
+  }
+  if (!every.length){
+    const e=el('div','empty'); e.innerHTML='<b>💵</b>'; e.appendChild(document.createTextNode(t(ro?'cEmptyRo':'cEmpty'))); main.appendChild(e);
+  } else if (itemQuery && !shown.length){
+    const e=el('div','empty'); e.innerHTML='<b>🔍</b>'; e.appendChild(document.createTextNode(t('noMatches'))); main.appendChild(e);
+  }
+  const sorted=sortCollect(shown), wait=sorted.filter(e=>!collectPaid(e)), paid=sorted.filter(collectPaid);
+  for (const [key, list, id, sum] of [['cWaiting', wait, 'collectWaiting', C.pending], ['cPaidList', paid, 'collectPaid', C.collected]]){
+    if (!list.length) continue;
+    const g=el('section','bx-card split-exps col-list'+(key==='cWaiting'?' waiting':'')); g.id=id;
+    const gh=el('div','se-head'); gh.append(el('b',null,t(key)+' · '+list.length)); const tot=el('span',null,money(itemQuery ? list.reduce((s,e)=>s+(+e.amount||0),0) : sum)); tot.dir='ltr'; gh.appendChild(tot); g.appendChild(gh);
+    for (const e of list) g.appendChild(collectRow(e, ro));
+    main.appendChild(g);
+  }
+  if (!ro){ const f=el('button','split-fab','+ '+t('cAddPerson')); f.type='button'; f.id='addPayerBtn'; f.onclick=()=>openCollect(null); main.appendChild(f); }
+}
+// the totals: collected (of the goal, with a bar), what is still to come, and what came in by cash or by each bank
+function collectCard(C, l){
+  const card=el('section','budget-card collect-card'+(C.goal!==null?' lvl-ok':'')+(C.reached?' reached':'')); card.id='collectCard';
+  const top=el('div','cc-top');
+  const big=el('div','cc-big'); big.append(el('span','cc-lbl',t('cCollected'))); const v=el('b','cc-amt',money(C.collected)); v.dir='ltr'; big.appendChild(v);
+  top.appendChild(big);
+  if (C.goal!==null){
+    const pct=el('span','bc-pct cc-pct',C.pct+'%'); pct.id='collectPct'; top.appendChild(pct);
+  }
+  card.appendChild(top);
+  if (C.goal!==null){
+    const bar=el('div','bc-bar'); const i=el('i'); i.style.width=C.pct+'%'; bar.appendChild(i); card.appendChild(bar);
+    card.appendChild(el('div','cc-goal', C.reached ? t('cGoalReached',{goal:money(C.goal)}) : t('cOfGoal',{goal:money(C.goal), left:money(C.left)})));
+  }
+  // paid / still to come, side by side
+  const st=el('div','cc-stats');
+  const stat=(id, label, value, sub, cls)=>{ const s_=el('div','cc-stat'+(cls?' '+cls:'')); s_.id=id; s_.append(el('span',null,label)); const b=el('b',null,value); b.dir='ltr'; s_.appendChild(b); s_.appendChild(el('small',null,sub)); st.appendChild(s_); };
+  stat('ccPaid', t('cPaidStat'), money(C.collected), peopleCount(C.paidCount));
+  stat('ccWaiting', t('cWaitingStat'), money(C.pending), peopleCount(C.waitCount), C.waitCount ? 'wait' : '');
+  card.appendChild(st);
+  // how it came in: cash, each bank, other ways
+  if (C.byMethod.length){
+    const w=el('div','cc-ways'); w.id='collectWays';
+    w.appendChild(el('div','cc-ways-h',t('cByHow')));
+    for (const m of C.byMethod){
+      const r=el('div','cc-way'); r.dataset.method=m.method;
+      r.append(el('span','cc-way-nm',howText(m)), el('span','cc-way-n',peopleCount(m.count)));
+      const a=el('b',null,money(m.amount)); a.dir='ltr'; r.appendChild(a);
+      w.appendChild(r);
+    }
+    card.appendChild(w);
+  }
+  return card;
+}
+// one person: "Amr · 🏦 Al Rajhi · 18 Dec", the amount, and for someone still to pay a "Paid" button
+function collectRow(e, ro){
+  const paid=collectPaid(e), row=el('div','sx-row col-row'+(paid?'':' waiting')); row.dataset.id=e.id;
+  const av=el('span','sw-av',colInitials(e.name)); av.style.background=avatarColor(e.name);
+  const body=el('div','sx-body');
+  const nm=el('b',null,e.name); if (e.uid===uid) nm.textContent=e.name+' ('+t('sYou')+')';
+  body.appendChild(nm);
+  // paid: how and when; still to pay: just that (how they'll pay shows when the row is opened)
+  const parts = paid ? [howText(e), ...(e.paidAt||e.createdAt ? [fmtShortDate(e.paidAt||e.createdAt)] : [])] : ['⏳ '+t('cNotYet')];
+  body.appendChild(el('span','sx-desc col-how-line',parts.join(' · ')));
+  if (e.note) body.appendChild(el('span','sx-desc sx-note',e.note));
+  const amt=el('b','sx-amt',money(+e.amount||0)); amt.dir='ltr';
+  row.append(av, body, amt);
+  if (!paid && !ro){
+    const b=el('button','sw-settle col-mark','✓ '+t('cMarkPaid')); b.type='button';
+    b.onclick=ev=>{ ev.stopPropagation(); markCollectPaid(e); };
+    row.appendChild(b);
+  }
+  if (!ro){ row.tabIndex=0; row.setAttribute('role','button'); row.onclick=()=>openEdit(e.id); row.onkeydown=k=>{ if(k.key==='Enter' && k.target===row) openEdit(e.id); }; }
+  return row;
+}
+function markCollectPaid(e){
+  if (!canEdit()) return viewOnly();
+  const now=Date.now();
+  items.set(e.id, {...e, paid:true, paidAt:now}); render();
+  setStatus(t('cMarkedPaid',{name:e.name, amount:money(+e.amount||0)}));
+  if (!localOnly()) change('collect.update', {...here(), id:e.id, paid:true}, [{path:P('items/'+e.id), op:'update', data:{paid:true, paidAt:now}}]);
+}
+// ---- the "Add person" form: who (one of the people sharing it, or any name), how much, how they paid, paid yet ----
+let colDraft=null;   // {id (when changing one), uid (one of the list's people) , method, paid}
+function openCollect(it){
+  if (!canEdit()) return viewOnly();
+  const l=curList()||{};
+  colDraft={id:it?it.id:null, uid:it&&it.uid?it.uid:null, method:it?collectMethod(it):'cash', paid:it?collectPaid(it):true};
+  $('colTitle').textContent=t(it?'cEditPerson':'cAddPerson'); $('colSave').textContent=t(it?'save':'cAddPerson');
+  $('colName').value=it?it.name:''; $('colAmount').value=it?String(it.amount):(l.each?String(l.each):'');
+  $('colBank').value=it&&it.bank?it.bank:''; $('colNote').value=it&&it.note?it.note:'';
+  $('colCur').textContent=(l.currency||'').trim();
+  $('colDel').classList.toggle('hidden', !it);
+  // the banks already used here, to pick from while typing
+  const dl=$('colBanks'); dl.innerHTML=''; for (const b of collectBanks([...items.values()])){ const o=document.createElement('option'); o.value=b; dl.appendChild(o); }
+  renderCollectForm(); $('colSheet').classList.remove('hidden');
+  if (!localOnly()) loadPeople().then(()=>{ if (colDraft) renderCollectForm(); });
+  if (!it) setTimeout(()=>$('colName').focus(), 50);
+}
+function renderCollectForm(){
+  if (!colDraft) return;
+  const people=peopleNow(), order=[...people.filter(p=>p.uid===uid), ...people.filter(p=>p.uid!==uid)];
+  // the people sharing this: tap one instead of typing the name
+  const box=$('colPeople'); box.innerHTML=''; box.classList.toggle('hidden', !order.length);
+  for (const x of order){
+    const on=colDraft.uid===x.uid, b=el('button','chip'+(on?' on':''), x.uid===uid ? t('sYou') : x.name||'•'); b.type='button'; b.dataset.uid=x.uid; b.setAttribute('aria-pressed',String(on));
+    b.onclick=()=>{ if (colDraft.uid===x.uid){ colDraft.uid=null; } else { colDraft.uid=x.uid; $('colName').value=x.name||''; } renderCollectForm(); };
+    box.appendChild(b);
+  }
+  $('colPeopleHint').classList.toggle('hidden', !order.length);
+  const how=$('colHow'); how.innerHTML='';
+  for (const m of ['cash','bank','other']){
+    const on=colDraft.method===m, b=el('button','chip'+(on?' on':''), COLLECT_IC[m]+' '+t(m==='cash'?'cCash':m==='bank'?'cBankTransfer':'cOther')); b.type='button'; b.dataset.method=m; b.setAttribute('role','radio'); b.setAttribute('aria-checked',String(on));
+    b.onclick=()=>{ colDraft.method=m; renderCollectForm(); if (m==='bank' && !$('colBank').value) $('colBank').focus(); };
+    how.appendChild(b);
+  }
+  $('colBankBox').classList.toggle('hidden', colDraft.method!=='bank');
+  const pd=$('colPaid'); pd.innerHTML='';
+  for (const v of [true,false]){
+    const on=colDraft.paid===v, b=el('button','chip'+(on?' on':''), v ? '✓ '+t('cPaidYes') : '⏳ '+t('cNotYet')); b.type='button'; b.dataset.paid=String(v); b.setAttribute('role','radio'); b.setAttribute('aria-checked',String(on));
+    b.onclick=()=>{ colDraft.paid=v; renderCollectForm(); };
+    pd.appendChild(b);
+  }
+}
+// typing a different name than the picked person's means someone else
+$('colName').addEventListener('input', ()=>{
+  if (!colDraft || !colDraft.uid) return;
+  const p=peopleNow().find(x=>x.uid===colDraft.uid);
+  if (!p || nameKey(p.name)!==nameKey($('colName').value)){ colDraft.uid=null; renderCollectForm(); }
+});
+function closeCollect(){ colDraft=null; $('colSheet').classList.add('hidden'); }
+function saveCollect(){
+  if (!colDraft) return closeCollect();
+  const name=$('colName').value.trim().slice(0,80), amount=parseAmount($('colAmount').value);
+  if (!name){ $('colName').focus(); return setStatus(t('cNeedName'), true); }
+  if (amount===null || !(amount>0)){ $('colAmount').focus(); return setStatus(t('badAmount'), true); }
+  const d=colDraft, bank=d.method==='bank' ? $('colBank').value.trim().slice(0,60) : '', note=$('colNote').value.trim().slice(0,120);
+  if (d.method==='bank' && !bank){ $('colBank').focus(); return setStatus(t('cNeedBank'), true); }
+  closeCollect();
+  const now=Date.now();
+  if (!d.id){
+    if (!hasList()) return;
+    const data={name, amount, method:d.method, paid:d.paid, note, qty:1, cat:'other', done:false, addedBy:me||null, doneBy:null, createdAt:now};
+    if (bank) data.bank=bank;
+    if (d.paid) data.paidAt=now;
+    if (d.uid) data.uid=d.uid;
+    const args={name, amount, method:d.method, paid:d.paid, note, ...(bank ? {bank} : {}), ...(d.uid ? {uid:d.uid} : {})};
+    setStatus(t(d.paid ? 'cAdded' : 'cAddedWaiting',{name, amount:money(amount)}));
+    if (localOnly()){ const id='l'+now; items.set(id,{id,...data}); render(); return; }
+    const ref=db.collection('items').doc();
+    items.set(ref.id,{id:ref.id,...data}); render();
+    return change('collect.add', {...here(), ...args, id:ref.id}, [{path:P('items/'+ref.id), op:'set', data}]);
+  }
+  const it=items.get(d.id); if (!it) return;
+  const args={...here(), id:d.id}, data={}, nx={...it};
+  const set=(k, v, store)=>{ args[k]=v; data[k]=store===undefined ? v : store; nx[k]=v; };
+  if (name!==it.name) set('name', name);
+  if (amount!==it.amount) set('amount', amount);
+  if (note!==(it.note||'')) set('note', note);
+  if (d.method!==collectMethod(it) || bank!==(it.bank||'')){ args.method=d.method; args.bank=bank; data.method=d.method; data.bank=bank||removeField(); nx.method=d.method; nx.bank=bank; }
+  if (d.paid!==collectPaid(it)){ args.paid=d.paid; data.paid=d.paid; nx.paid=d.paid; data.paidAt=d.paid ? now : removeField(); nx.paidAt=d.paid ? now : 0; }
+  if ((d.uid||null)!==(it.uid||null)){ args.uid=d.uid||null; data.uid=d.uid||removeField(); if (d.uid) nx.uid=d.uid; else delete nx.uid; }
+  if (Object.keys(data).length===0) return;
+  items.set(d.id, nx); render();
+  if (!localOnly()) change('collect.update', args, [{path:P('items/'+d.id), op:'update', data}]);
+}
+$('colCancel').onclick=closeCollect;
+$('colSave').onclick=saveCollect;
+$('colSheet').onclick=e=>{ if(e.target.id==='colSheet') closeCollect(); };
+$('colDel').onclick=()=>{ const id=colDraft&&colDraft.id; closeCollect(); if (id) removeItem(id); };
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && colDraft) closeCollect(); });
 // ---- split costs: "You get back 100 SAR", who owes what (with Settle), and the expenses ----
 // The people sharing it (owner and editors) come from list.people. Each expense has who paid (paidBy, else who
 // added it) and who shares it (forNames, else everyone); payments between people even out balances (see payText).
@@ -2640,7 +2840,7 @@ function renderListPicker(first){
   const fill=()=>{
     body.innerHTML=''; let n=0;
     const all=allLists().filter(l=>!l.builtIn && (!pickQuery || matches(l.name+' '+(l.description||''), pickQuery)));
-    const groups=[['grpLists', l=>!l.archived && isChecklist(l)], ['grpNotebooks', l=>!l.archived && l.type==='notes'], ['grpBudgets', l=>!l.archived && l.type==='budget'], ['grpSplits', l=>!l.archived && l.type==='split'], ['grpWeights', l=>!l.archived && l.type==='weight'], ['grpReminders', l=>!l.archived && l.type==='reminders'], ['grpArchived', l=>l.archived]];
+    const groups=[['grpLists', l=>!l.archived && isChecklist(l)], ['grpNotebooks', l=>!l.archived && l.type==='notes'], ['grpBudgets', l=>!l.archived && l.type==='budget'], ['grpSplits', l=>!l.archived && l.type==='split'], ['grpWeights', l=>!l.archived && l.type==='weight'], ['grpCollects', l=>!l.archived && l.type==='collect'], ['grpReminders', l=>!l.archived && l.type==='reminders'], ['grpArchived', l=>l.archived]];
     for (const [key,test] of groups){
       const ls=all.filter(test); if(!ls.length) continue;
       const g=el('div','lp-group'); g.appendChild(el('div','u-label',t(key)+' · '+ls.length));
@@ -2711,7 +2911,7 @@ function homeDocs(l){
   if (l.id===listId && db && (l.type==='notes' ? notesSeen : itemsSeen)) return l.type==='notes' ? [...notes.values()] : [...items.values()];
   return homeStats && homeStats.key===homeStatsKey() ? homeStats.data.get(l.id) || null : null;
 }
-const KIND_TINT = { notes:'#e0912b', budget:'#16a34a', split:'#0d9488', weight:'#7c3aed', reminders:'#e11d48' };
+const KIND_TINT = { notes:'#e0912b', budget:'#16a34a', split:'#0d9488', weight:'#7c3aed', collect:'#b45309', reminders:'#e11d48' };
 // one line that says where a list stands: "4 to get · 2 in cart", "3 notes", "120 SAR left of 500 SAR"
 function homeStatus(l, docs){
   if (!docs) return {text:'', ratio:null};
@@ -2726,6 +2926,12 @@ function homeStatus(l, docs){
     const W=weightSummary(docs, l.start, l.goal, l.aim), w=v=>wfmt(v,l);
     return {text: W.reached ? t('wHomeReached',{w:w(W.current)}) : W.toGo!==null ? t('wHomeGoal',{w:w(W.current), n:w(W.toGo)}) : t('wHome',{w:w(W.current)}),
       ratio: W.pct===null ? null : W.pct/100, level:'ok'};
+  }
+  if (l.type==='collect'){
+    if (!docs.length) return {text:t('homeEmptyCollect'), ratio:null};
+    const C=collectSummary(docs, l.goal), m=v=>money(v,l);
+    return {text: C.goal!==null ? t('cSummaryGoal',{amount:m(C.collected), goal:m(C.goal)}) : t('cSummary',{amount:m(C.collected), n:peopleCount(C.paidCount)}),
+      ratio: C.pct===null ? null : C.pct/100, level:'ok'};
   }
   if (l.type==='split'){
     const S=budgetSummary(docs, null);
@@ -2892,6 +3098,7 @@ function homeInfo(l, ed, sh){
   let short='';
   if (homeQuery && hits.length) short=t('recipeFound',{n:hits.length});
   else if (l.type==='budget' && st.ratio!==null && st.ratio!==undefined) short=Math.round(st.ratio*100)+'%';
+  else if (l.type==='collect' && st.ratio!==null && st.ratio!==undefined) short=Math.round(st.ratio*100)+'%';
   else if (l.type==='weight' || l.type==='reminders') short=st.text.split(' · ')[0];
   else if (st.ratio!==null && isChecklist(l) && st.ratio<1) short=st.text.split(' · ')[0];
   else short=st.text;
@@ -2935,7 +3142,7 @@ function homeDateEl(l){
   if (v.dates && l.createdAt){ const cd=el('small','home-date',t('createdShort',{date:fmtShortDate(l.createdAt)})); cd.title=fmtCreated(l.createdAt); return cd; }
   return null;
 }
-const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : l.type==='reminders' ? 'grpReminders' : 'grpLists';
+const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : l.type==='collect' ? 'grpCollects' : l.type==='reminders' ? 'grpReminders' : 'grpLists';
 // one entry in My pocket in the chosen layout; the button that opens it is always .home-open and the name its only <b>
 function homeEntry(l, ed, sh, layout){
   const I=homeInfo(l, ed, sh), v=getHomePrefs(); ed=I.ed;
@@ -3037,7 +3244,7 @@ function renderHome(){
   vb.innerHTML=layoutIcon(V.layout); vb.onclick=openViewSheet;
   srow.append(sw, vb); main.appendChild(srow);
   const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
-  const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders']];
+  const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders'], ['grpCollects', l=>l.type==='collect', 'collect']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
   const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
   // in My pocket, what other people share with me comes last, in its own section
@@ -3045,9 +3252,9 @@ function renderHome(){
   const shAll = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
   const shRows = shAll.filter(r=>!r.l.archived), shArch = shAll.filter(r=>r.l.archived);
   const archShown = arch.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
-  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, split:shown.filter(groups[3][1]).length, weight:shown.filter(groups[4][1]).length, reminders:shown.filter(groups[5][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
+  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, split:shown.filter(groups[3][1]).length, weight:shown.filter(groups[4][1]).length, reminders:shown.filter(groups[5][1]).length, collect:shown.filter(groups[6][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
   if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery) homeFilter='all';
-  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['split','grpSplits'], ['weight','grpWeights'], ['reminders','grpReminders'], ['shared','grpShared'], ['archived','grpArchived']]){
+  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['split','grpSplits'], ['weight','grpWeights'], ['collect','grpCollects'], ['reminders','grpReminders'], ['shared','grpShared'], ['archived','grpArchived']]){
     if (k!=='all' && !counts[k] && homeFilter!==k) continue;
     const b=el('button','chip'+(homeFilter===k?' on':'')+(k==='archived'?' chip-archived':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
     b.append(document.createTextNode(t(key)+' '), el('span','n',String(counts[k])));
@@ -3190,7 +3397,7 @@ function renderLists(){
 }
 
 // ---- create / rename / delete a list ----
-const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','scale','⏰'];
+const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','scale','⏰','💵'];
 let listSheet=null;
 let templates=[];   // my saved list templates [{id, name, emoji, type, n}]
 // keep a list's items as a template (same name: the template is replaced)
@@ -3221,7 +3428,7 @@ function openNewMenu(){
   const wrap=el('div','sheet new-sheet'); wrap.id='newSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeNewMenu(); };
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','newSheetTitle');
   const h=el('h3',null,t('newWhat')); h.id='newSheetTitle'; box.appendChild(h);
-  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc'], ['newReminderBtn', 'reminder', '⏰', 'newKindReminder', 'newKindReminderDesc']]){
+  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc'], ['newCollectBtn', 'collect', '💵', 'newKindCollect', 'newKindCollectDesc'], ['newReminderBtn', 'reminder', '⏰', 'newKindReminder', 'newKindReminderDesc']]){
     const b=el('button','new-opt'); b.type='button'; b.id=id;
     const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
     b.append(listIcon('span','no-ic',icon), tx, el('span','chev','›'));
@@ -3237,9 +3444,9 @@ function openNewMenu(){
 // lists and notebooks (lists of notes) are made from separate buttons; kind 'notes' opens the notebook version
 function openListSheet(l, kind){
   if(owner!==uid) return viewOnly();
-  const k = l ? (l.type==='notes' || l.type==='budget' || l.type==='split' || l.type==='weight' || l.type==='reminders' ? l.type : null) : kind;
-  const nb = k==='notes', bud = k==='budget', spl = k==='split', wgt = k==='weight', rem = k==='reminders';
-  listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, reminders:rem, aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:rem?TYPES.reminders.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
+  const k = l ? (l.type==='notes' || l.type==='budget' || l.type==='split' || l.type==='weight' || l.type==='collect' || l.type==='reminders' ? l.type : null) : kind;
+  const nb = k==='notes', bud = k==='budget', spl = k==='split', wgt = k==='weight', col = k==='collect', rem = k==='reminders';
+  listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, collect:col, reminders:rem, goalAmt:l&&col&&l.goal?String(l.goal):'', each:l&&l.each?String(l.each):'', aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:col?TYPES.collect.icon:rem?TYPES.reminders.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
     limit:l&&l.limit?String(l.limit):'', currency:l?(l.currency||''):''};
   renderListSheet();
   setTimeout(()=>{ const i=$('lName'); if(i && !l) i.focus(); },150);
@@ -3252,12 +3459,12 @@ function renderListSheet(){
   else { wrap=el('div','sheet list-sheet'); wrap.id='listSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeListSheet(); }; document.body.appendChild(wrap); }
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
-  const K = S.reminders ? 'Reminders' : S.weight ? 'Weight' : S.split ? 'Split' : S.budget ? 'Budget' : S.notes ? 'Notebook' : 'List';   // which words: newBudgetTitle, editNotebookTitle, …
+  const K = S.reminders ? 'Reminders' : S.collect ? 'Collect' : S.weight ? 'Weight' : S.split ? 'Split' : S.budget ? 'Budget' : S.notes ? 'Notebook' : 'List';   // which words: newBudgetTitle, editNotebookTitle, …
   box.appendChild(el('h3',null,t((S.edit?'edit':'new')+K+'Title')));
   if(!S.edit) box.appendChild(el('p','sub',t('new'+K+'Sub')));
   if(S.edit && S.edit.createdAt) box.appendChild(el('p','sub created-on','📅 '+fmtCreated(S.edit.createdAt)));
   // a new list can start from one of my templates
-  if (!S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.reminders && templates.length){
+  if (!S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.reminders && templates.length){
     box.appendChild(el('label',null,t('tplStart')));
     const tp=el('div','chips tpl-pick');
     const none=el('button','chip'+(!S.template?' on':''),t('tplNone')); none.type='button'; none.onclick=()=>{ S.template=null; renderListSheet(); }; tp.appendChild(none);
@@ -3270,14 +3477,14 @@ function renderListSheet(){
     if (S.template){ const d=el('button','link-btn tpl-del',t('tplDelete')); d.type='button'; d.onclick=()=>deleteTemplate(S.template); box.appendChild(d); }
   }
   // a notebook has no list type: notes are their own kind, never one of the checklist types
-  if (!S.notes && !S.budget && !S.split && !S.weight && !S.reminders){
+  if (!S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.reminders){
     box.appendChild(el('label',null,tl('listType')));
     const types=el('div','chips type-pick');
     for (const ty of CHECKLIST_TYPES){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
       b.onclick=()=>{ S.type=ty; if(!S.iconTouched) S.emoji=TYPES[ty].icon; renderListSheet(); }; types.appendChild(b); }
     box.appendChild(types);
   }
-  const nk = S.reminders ? 'remindersName' : S.weight ? 'weightName' : S.split ? 'splitName' : S.budget ? 'budgetName' : S.notes ? 'notebookName' : 'listName';
+  const nk = S.reminders ? 'remindersName' : S.collect ? 'collectName' : S.weight ? 'weightName' : S.split ? 'splitName' : S.budget ? 'budgetName' : S.notes ? 'notebookName' : 'listName';
   const lb=el('label',null,t(nk)); lb.htmlFor='lName'; box.appendChild(lb);
   const inp=document.createElement('input'); inp.id='lName'; inp.maxLength=40; inp.value=S.name; inp.placeholder=t(nk+'Ph'); inp.autocomplete='off'; inp.enterKeyHint='done';
   inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
@@ -3287,6 +3494,17 @@ function renderListSheet(){
   if (S.budget || S.split){
     const two=el('div','budget-fields');
     for (const [id, lk, val, mode, max] of [['lLimit','budgetLimit',S.limit,'decimal',16], ['lCurrency','budgetCurrency',S.currency,'text',6]].filter(f=>S.budget || f[0]!=='lLimit')){
+      const f=el('div','bf'); const l2=el('label',null,t(lk)); l2.htmlFor=id;
+      const i2=document.createElement('input'); i2.id=id; i2.value=val; i2.maxLength=max; i2.inputMode=mode; i2.placeholder=t(lk+'Ph'); i2.autocomplete='off';
+      i2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
+      f.append(l2, i2); two.appendChild(f);
+    }
+    box.appendChild(two);
+  }
+  // collect money: the total to collect and the amount asked of each person (both optional), and the currency
+  if (S.collect){
+    const two=el('div','budget-fields collect-fields');
+    for (const [id, lk, val, mode, max] of [['lGoalAmt','cGoalLabel',S.goalAmt,'decimal',16], ['lEach','cEachLabel',S.each,'decimal',16], ['lCurrency','budgetCurrency',S.currency,'text',6]]){
       const f=el('div','bf'); const l2=el('label',null,t(lk)); l2.htmlFor=id;
       const i2=document.createElement('input'); i2.id=id; i2.value=val; i2.maxLength=max; i2.inputMode=mode; i2.placeholder=t(lk+'Ph'); i2.autocomplete='off';
       i2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
@@ -3314,7 +3532,7 @@ function renderListSheet(){
     box.appendChild(two);
   }
   const dl=el('label',null,t('listDesc')); dl.htmlFor='lDesc'; box.appendChild(dl);
-  const ta=document.createElement('textarea'); ta.id='lDesc'; ta.maxLength=120; ta.rows=2; ta.value=S.desc||''; ta.placeholder=t(S.weight ? 'wDescPh' : 'listDescPh');
+  const ta=document.createElement('textarea'); ta.id='lDesc'; ta.maxLength=120; ta.rows=2; ta.value=S.desc||''; ta.placeholder=t(S.weight ? 'wDescPh' : S.collect ? 'cDescPh' : 'listDescPh');
   box.appendChild(ta);
   box.appendChild(el('label',null,t('listIcon')));
   const icons=el('div','chips icon-pick');
@@ -3328,7 +3546,7 @@ function renderListSheet(){
     const yes=el('button','btn btn-danger-solid',t('delete'+K)); yes.type='button'; yes.id='lDelYes'; yes.onclick=()=>deleteList(S.edit);
     r.append(no,yes); c.appendChild(r); box.appendChild(c);
   } else {
-    if (S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.reminders){ const tb=el('button','btn tpl-save','📑 '+t('tplSave')); tb.type='button'; tb.id='lTplSave'; tb.onclick=saveTemplate; box.appendChild(tb); }
+    if (S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.reminders){ const tb=el('button','btn tpl-save','📑 '+t('tplSave')); tb.type='button'; tb.id='lTplSave'; tb.onclick=saveTemplate; box.appendChild(tb); }
     const row=el('div','row');
     if (S.edit && myRoleOn(owner)==='owner'){ const d=el('button','danger',t('delete')); d.type='button'; d.id='lDel'; d.onclick=()=>{ S.name=$('lName').value; S.confirm=true; renderListSheet(); }; row.appendChild(d); }
     // v94: put it away without deleting anything (or bring it back)
@@ -3356,6 +3574,13 @@ function saveList(){
     extra={limit:lim, currency:(($('lCurrency')||{}).value||'').trim().slice(0,6)};
   }
   if (S.split) extra={currency:(($('lCurrency')||{}).value||'').trim().slice(0,6)};
+  if (S.collect){
+    const rg=(($('lGoalAmt')||{}).value||'').trim(), re=(($('lEach')||{}).value||'').trim();
+    const goal = rg ? parseAmount(rg) : null, each = re ? parseAmount(re) : null;
+    S.goalAmt=rg; S.each=re; S.currency=(($('lCurrency')||{}).value||'');
+    if ((rg && !(goal>0)) || (re && !(each>0))){ S.err=t('cBadAmount'); return renderListSheet(); }
+    extra={goal, each, currency:S.currency.trim().slice(0,6)};
+  }
   if (S.weight){
     const rs=(($('lStart')||{}).value||'').trim(), rg=(($('lGoal')||{}).value||'').trim();
     const start = rs ? parseWeight(rs) : null, goal = rg ? parseWeight(rg) : null;
@@ -3382,7 +3607,7 @@ function saveList(){
   const ref=doc(collection('ulists/'+o+'/lists'));
   const data={name, emoji:S.emoji, description, type:S.type, ...extra, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
-  const tplArg = S.template && !S.notes && !S.budget && !S.split && !S.weight && !S.reminders ? {template:S.template} : {};
+  const tplArg = S.template && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.reminders ? {template:S.template} : {};
   serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type, ...extra, ...tplArg}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
   // the list's own listener may have shown it already (the change shows at once): don't add it twice
   lists=[...lists.filter(l=>l.id!==ref.id),{id:ref.id,...data}];
@@ -3390,7 +3615,7 @@ function saveList(){
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   homeView=false;   // a new list opens straight away, wherever it was made from
   openList(o, ref.id);
-  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : S.type==='reminders' ? 'remindersCreated' : 'listCreated',{name})); readyHint=true;
+  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : S.type==='collect' ? 'collectCreated' : S.type==='reminders' ? 'remindersCreated' : 'listCreated',{name})); readyHint=true;
 }
 // v94: archive (on=true) or restore a list, notebook or budget. Nothing in it is deleted; while archived it
 // waits under "Archived" in My pocket, for the people it is shared with too, and nobody can change it.
@@ -3417,7 +3642,7 @@ function deleteList(l){
   closeListSheet();
   if (isMain) mainInfo={...mainInfo, deleted:true}; else lists=lists.filter(x=>x.id!==l.id);
   openList(o, firstListId()); goHome();
-  setStatus(t(l.type==='notes' ? 'notebookDeleted' : l.type==='budget' ? 'budgetDeleted' : l.type==='split' ? 'splitDeleted' : l.type==='weight' ? 'weightDeleted' : l.type==='reminders' ? 'remindersDeleted' : 'listDeleted'));
+  setStatus(t(l.type==='notes' ? 'notebookDeleted' : l.type==='budget' ? 'budgetDeleted' : l.type==='split' ? 'splitDeleted' : l.type==='weight' ? 'weightDeleted' : l.type==='collect' ? 'collectDeleted' : l.type==='reminders' ? 'remindersDeleted' : 'listDeleted'));
   // the server removes its items, history and suggestions, and takes it out of everyone's access;
   // changes still on their way are sent first. The main list's record is kept, marked deleted.
   const ref='ulists/'+o+'/lists/'+l.id;
@@ -3479,7 +3704,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=137'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=138'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -3679,7 +3904,7 @@ async function saveProfile(){
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:'', archived:!!mv.archived, archivedAt:+mv.archivedAt||0});
 // v126: ulists/{me}/lists/reminders is the built-in Reminders page (made by the server); its name follows the language
-const parseList = (id,v) => ({id, name:id==='reminders' && v.type==='reminders' ? t('remindersPage') : String(v.name||t('list')).slice(0,40), builtIn:id==='reminders' && v.type==='reminders', emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':''});
+const parseList = (id,v) => ({id, name:id==='reminders' && v.type==='reminders' ? t('remindersPage') : String(v.name||t('list')).slice(0,40), builtIn:id==='reminders' && v.type==='reminders', emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, each:+v.each>0?+v.each:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':''});
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
   if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }
@@ -3712,7 +3937,7 @@ function openList(o, lid){
       if (gone && shownType==='reminders' && lists.some(l=>l.id==='reminders')){ closeListSheet(); openList(o, 'reminders'); return; }
       if (gone){
         const wasReal = listId!=='none' && listId!=='main';
-        const wasHome=homeView; closeListSheet(); openList(o, firstListId()); if (wasReal || wasHome) goHome(); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : shownType==='split' ? 'splitGone' : shownType==='weight' ? 'weightGone' : shownType==='reminders' ? 'remindersGone' : 'listGone'), true); return;
+        const wasHome=homeView; closeListSheet(); openList(o, firstListId()); if (wasReal || wasHome) goHome(); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : shownType==='split' ? 'splitGone' : shownType==='weight' ? 'weightGone' : shownType==='collect' ? 'collectGone' : shownType==='reminders' ? 'remindersGone' : 'listGone'), true); return;
       }
     }
     renderLists(); updateTitle(); if (!editing) render(); if (shareOpen) renderSharing();
@@ -3763,7 +3988,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(v.method ? {method:['cash','bank','other'].includes(v.method)?v.method:'cash', bank:String(v.bank||''), paid:v.paid!==false, paidAt:+v.paidAt||0, ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -3857,7 +4082,7 @@ function openSharing(){ if (shareOpen && $('shareSheet')) return; shareOpen=true
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();
-  return [['grpLists', mine.filter(isChecklist)], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')], ['grpSplits', mine.filter(l=>l.type==='split')], ['grpWeights', mine.filter(l=>l.type==='weight')]].filter(g=>g[1].length);
+  return [['grpLists', mine.filter(isChecklist)], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')], ['grpSplits', mine.filter(l=>l.type==='split')], ['grpWeights', mine.filter(l=>l.type==='weight')], ['grpCollects', mine.filter(l=>l.type==='collect')]].filter(g=>g[1].length);
 }
 // “A”, “B” as one {list} value for the messages
 const joinNames = ls => ls.map(l=>l.name).join(t('listSep'));

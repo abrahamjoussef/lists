@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=137";
-import { TYPES } from "./list-types.js?v=137";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=138";
+import { TYPES } from "./list-types.js?v=138";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -603,3 +603,50 @@ export function weightJump(weight, weighIns, start){
 }
 // a goal must be on the chosen side of the start: below it to lose, above it to gain
 export const goalFits = (start, goal, aim) => !(+start > 0 && +goal > 0) || (aim === 'gain' ? +goal > +start : +goal < +start);
+
+// ---- collect money (lists of type "collect"): who gives how much, how (cash or a bank transfer) and whether it came ----
+// Each entry is a person: name, amount, method ('cash' | 'bank' | 'other'), bank (the bank's name for a transfer)
+// and paid (false = still to come). The list can have a goal (the total to collect) and an amount asked of each person.
+export const COLLECT_METHODS = ['cash', 'bank', 'other'];
+export const collectMethod = e => COLLECT_METHODS.includes(e && e.method) ? e.method : 'cash';
+export const collectPaid = e => !(e && e.paid === false);
+const r2 = v => Math.round(v * 100) / 100;
+export function collectSummary(entries, goal){
+  const es = entries || [];
+  const paid = es.filter(collectPaid), waiting = es.filter(e => !collectPaid(e));
+  const collected = r2(paid.reduce((s, e) => s + (+e.amount || 0), 0));
+  const pending = r2(waiting.reduce((s, e) => s + (+e.amount || 0), 0));
+  const g = +goal > 0 ? +goal : null;
+  // what came in, by how: cash, each bank by its name (the same bank typed differently counts once), and other ways
+  const ways = new Map();
+  // a bank is named as it was first written
+  for (const e of paid.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))){
+    const m = collectMethod(e), bank = m === 'bank' ? String(e.bank || '').trim() : '';
+    const key = m + ':' + bank.toLowerCase().replace(/\s+/g, ' ');
+    const w = ways.get(key) || { method: m, bank, amount: 0, count: 0 };
+    w.amount = r2(w.amount + (+e.amount || 0)); w.count++; ways.set(key, w);
+  }
+  const order = { cash: 0, bank: 1, other: 2 };
+  const byMethod = [...ways.values()].sort((a, b) => order[a.method] - order[b.method] || b.amount - a.amount || a.bank.localeCompare(b.bank));
+  return {
+    count: es.length, paidCount: paid.length, waitCount: waiting.length, collected, pending,
+    total: r2(collected + pending), goal: g,
+    left: g === null ? null : r2(Math.max(0, g - collected)),
+    pct: g === null ? null : Math.max(0, Math.min(100, Math.round(collected * 100 / g))),
+    reached: g !== null && collected >= g, byMethod,
+  };
+}
+// the banks already used in this list, most used first (offered when typing a bank's name)
+export function collectBanks(entries){
+  const n = new Map();
+  for (const e of entries || []){
+    const b = String((e && e.method === 'bank' && e.bank) || '').trim(); if (!b) continue;
+    const k = b.toLowerCase(); const x = n.get(k) || { name: b, n: 0 }; x.n++; n.set(k, x);
+  }
+  return [...n.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map(x => x.name);
+}
+// still to come first (oldest asked first), then what came in (newest first)
+export const sortCollect = es => [
+  ...es.filter(e => !collectPaid(e)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
+  ...es.filter(collectPaid).sort((a, b) => (b.paidAt || b.createdAt || 0) - (a.paidAt || a.createdAt || 0)),
+];
