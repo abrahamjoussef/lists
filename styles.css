@@ -1530,3 +1530,57 @@ body.rpage header{padding-bottom:6px}
 .r-dayg .r-tl{margin:12px 16px 8px;margin-inline-start:24px}
 .r-dayg .r-day-empty{padding:12px 16px 16px}
 body.rpage .addbar{padding-inline:16px}
+/* v135: with the tabs at the bottom, Sharing is a page like My pocket and Reminders (not a pop-up):
+   under the top bar, above the tabs, no dimmed backdrop, ‹ back and a big title */
+.share-sheet.share-page{top:calc(env(safe-area-inset-top) + var(--tbh,0px));bottom:var(--tabh,0px);z-index:9;background:var(--bg);align-items:stretch;justify-content:center;animation:none}
+.share-page .share-panel{max-width:640px;max-height:none;height:100%;border-radius:0;box-shadow:none;animation:none;padding-bottom:0}
+.share-page .share-head{align-items:center;padding:8px 16px 12px;border-bottom:0}
+.share-page .share-head .page-back{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font:inherit;font-size:1.7rem;font-weight:700;line-height:1;cursor:pointer;box-shadow:none;padding:0 0 3px;align-self:flex-start;margin-top:2px}
+.share-page .share-head h3{display:flex;align-items:center;gap:8px;font-size:26px;letter-spacing:-.3px}
+.share-page .share-h-ic{display:inline-flex;color:var(--green)}
+.share-page .share-h-ic svg{width:26px;height:26px}
+.share-page .share-body{padding:4px 16px 24px}
+body.spage .addbar,body.spage .split-fab,body.spage .sync-pill{display:none!important}
+
+/* v136: the reminder sheet, tidied: a title, the name, then one card for when and how often, sharing, and the buttons */
+.sheet .box.rem{max-width:640px;margin:0 auto;max-height:92vh;overflow:auto;padding-top:20px}
+@supports (height:100dvh){ .sheet .box.rem{max-height:92dvh} }
+.rem h3{margin:0;font-size:22px;letter-spacing:-.2px}
+.rem .created-on{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.rem > label{margin:14px 0 6px}
+.rem .when-card{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:0 14px}
+.rem .when-card > .hidden + #eRepeatBox:not(.hidden) .f-row{border-top:0}
+.rem #eEveryBox{margin-top:0}
+.rem .f-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:6px 0;border-top:1px solid var(--line)}
+.rem #eDueBox > .f-row:first-child{border-top:0}
+.rem .f-row > label{margin:0;flex:1 1 0;min-width:4em;font-size:15px;font-weight:600;color:var(--ink);line-height:1.25}
+.rem .f-row > select,.rem .f-row input{width:auto;min-width:0;max-width:100%;padding:8px 10px;border-radius:10px;border:0;background:var(--card);font-size:15px;font-weight:600;color:var(--ink)}
+.rem .f-row > select{flex:0 0 auto;text-align:end}
+.rem .f-row .due-row{flex:0 1 auto;gap:6px;min-width:0}
+.rem .due-row button{width:32px;height:32px;padding:0;border-radius:50%;font-size:0;display:inline-flex;align-items:center;justify-content:center;background:var(--card);border:0;color:var(--muted)}
+.rem .due-row button::before{content:'×';font-size:20px;font-weight:700;line-height:1}
+.rem .every-custom{margin:0 0 10px}
+.rem .every-custom input,.rem .every-custom select{background:var(--card);border:0}
+.rem #eEveryBox .every-hint{margin:0 0 10px;font-size:12.5px}
+.rem .repeat-days{padding:0 0 12px}
+.rem #eShareBox{margin-top:18px}
+.rem #eShareBox > label{margin:0 0 8px;text-transform:uppercase;letter-spacing:.4px;font-size:12px}
+.rem .e-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+.rem .e-acts .primary{grid-column:1/-1;order:-1;padding:14px}
+.rem .e-acts #eDel.hidden + #eCancel{grid-column:1/-1}
+.rem.copy .e-acts{grid-template-columns:1fr}
+/* someone else's reminder: who it's from, then the reminder as plain text */
+.rem.copy #eName,.rem.copy #eNameLabel,.rem.copy #eNote,.rem.copy #eNoteLabel,.rem.copy #eWhenCard{display:none}
+.rem .r-from{display:flex;gap:12px;align-items:center;margin:14px 0 0;padding:12px 14px;border-radius:14px}
+.rf-av{flex:none;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#9f1239;color:#fff;font-weight:800}
+.rf-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rf-txt b{font-size:15px}
+.rf-txt small{font-size:13px;line-height:1.35;opacity:.9}
+.r-view{margin-top:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:14px}
+.rv-name{font-size:19px;font-weight:800;line-height:1.3;word-break:break-word}
+.rv-note{margin-top:4px;color:var(--muted);font-size:14.5px;line-height:1.4}
+.rv-rows{margin-top:10px}
+.rv-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.rv-ic{flex:none;width:22px;text-align:center}
+.rv-l{flex:1;color:var(--muted);font-size:14px;font-weight:600}
+.rv-v{font-weight:700;font-size:14.5px;text-align:end}

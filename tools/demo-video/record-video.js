@@ -236,7 +236,7 @@ await tap(app.locator('#shareBtn'), { wait: 500 });
 await app.locator('#shareEmail').fill(who.otherEmail);
 await tap(app.locator('#shareSheet .role-opt[data-role="edit"]'), { wait: 300 });
 await tap(app.locator('#shareAddBtn'), { wait: 300 }); await app.locator('#shareSheet .share-alert').waitFor();
-await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
+await tap(app.locator('#shareBack'), { wait: 500 });
 // the app picks up the new person on its next start: open it again from My pocket
 await frame().evaluate(() => location.reload());
 await app.locator('body.home .home-row.k-split').first().waitFor({ timeout: 20000 }); await sleep(600);
@@ -330,7 +330,7 @@ if (!(await app.locator('#shareSheet .member.open').count())) await tap(app.loca
 await frame().evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); });
 await sleep(1600);
 await hold(said, -800);
-await tap(app.locator('#shareSheet .icon-btn'), { wait: 500 });
+await tap(app.locator('#shareBack'), { wait: 500 });
 
 // 11 Omar adds to the note; it arrives live
 said = await step('live');

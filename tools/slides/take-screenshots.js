@@ -126,7 +126,7 @@ const row = sara.locator('#shareSheet .acc-row').first();
 await row.locator('.seg-b[data-role="view"]').click(); await sleep(800);
 await sara.evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: 9999 }); });
 await shot(sara, 'share-access');
-await sara.click('#shareSheet .icon-btn'); await sleep(300);
+await sara.click('#shareBack'); await sleep(300);
 // v126: one Reminders page; + New > Reminder writes one straight away. One comes again every 15 minutes until 8 pm
 // and is shared with Omar, one is at a set time, one still needs a time.
 const RM = lang === 'ar'
@@ -207,7 +207,7 @@ await sara.click('#catFilterClear'); await sleep(300);
 await sara.evaluate(() => window.scrollTo(0, 0));
 await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail); await sara.click('#shareSheet .role-opt[data-role="edit"]');
 await sara.click('#shareAddBtn'); await sara.locator('#shareSheet .share-alert').waitFor(); await sleep(500);
-await sara.click('#shareSheet .icon-btn'); await sleep(500);
+await sara.click('#shareBack'); await sleep(500);
 // Split costs (its own kind since v99): shared with Omar, "Paid by" picked while adding, then who owes whom
 const SP = lang === 'ar'
   ? { name: 'رحلة أبها', rows: [['فندق', '600', null], ['عشاء', '200', who.other], ['بنزين', '150', null]] }
@@ -217,7 +217,7 @@ await sara.fill('#lName', SP.name); await sara.fill('#lCurrency', C.budgetCurren
 await sara.click('#lSave'); await sara.locator('#addExpenseBtn').waitFor();
 await sara.click('#shareBtn'); await sara.fill('#shareEmail', who.otherEmail); await sara.click('#shareSheet .role-opt[data-role="edit"]');
 await sara.click('#shareAddBtn'); await sara.locator('#shareSheet .share-alert').waitFor(); await sleep(500);
-await sara.click('#shareSheet .icon-btn'); await sleep(500);
+await sara.click('#shareBack'); await sleep(500);
 await sara.reload(); await sara.locator('#homeNewBtn').waitFor(); await switchList(sara, SP.name);
 // each expense through "+ Add expense": what for, how much, who paid
 async function addExpense(n, a, by){

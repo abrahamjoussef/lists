@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=134";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=134";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=134";
-import { openHelp } from "./help-chat.js?v=134";
-import { makeXlsx } from "./xlsx.js?v=134";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=134";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=134";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=134";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=134";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=134";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=136";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=136";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=136";
+import { openHelp } from "./help-chat.js?v=136";
+import { makeXlsx } from "./xlsx.js?v=136";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=136";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=136";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=136";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=136";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=136";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=134";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=136";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -291,7 +291,14 @@ function openEdit(id, draft){
   for (const x of ['eName','eNote','eDue','eDueClear','eEvery','eEveryN','eEveryUnit','eUntil','eUntilClear','eRepeat']) $(x).disabled = copy;
   $('eRepeatDays').querySelectorAll('.chip').forEach(b=>{ b.disabled = copy; });
   $('eSave').classList.toggle('hidden', copy);
-  $('eFrom').classList.toggle('hidden', !copy); $('eFrom').textContent = copy ? t('rFromNote',{name:it.from.name||t('someone')}) : '';
+  // v136: a tidy reminder sheet: one card for when and how often; a shared copy is shown as plain text, not greyed-out boxes
+  const sbox=$('sheet').querySelector('.box'); sbox.classList.toggle('rem', rl); sbox.classList.toggle('copy', copy);
+  $('eDueBox').querySelector('label').textContent = t(rl ? 'rWhen' : 'dueLabel');
+  $('eUntilBox').querySelector('label').textContent = t(rl ? 'rUntilLabel' : 'everyUntil');
+  $('eEveryBox').querySelector('.every-hint').textContent = t(rl ? 'rEveryHint' : 'everyHint');
+  for (const b of ['eDueClear','eUntilClear']){ $(b).title=$(b).textContent; $(b).setAttribute('aria-label', $(b).textContent); }
+  $('eCancel').textContent = t(copy ? 'close' : 'cancel');
+  renderEditFrom(copy ? it : null); $('eView').classList.toggle('hidden', !copy); if (copy) renderEditView(it);
   $('eDel').classList.toggle('hidden', !!draft); $('eDel').textContent = t(copy ? 'rRemoveMine' : 'delete');
   if (draft) $('eTitle').textContent=t('rNewTitle');
   // one of my reminders can be shared with chosen people
@@ -419,7 +426,26 @@ async function removePhoto(target, id){
   catch(e){ setStatus(t('photoFailed'), true); }
 }
 function refreshPhotoUi(){ if (editing) renderEditPhoto(); if (noteEd) renderNotePhotos(); }
-function closeEdit(){ editing=null; editDraft=null; editShare=null; $('sheet').classList.add('hidden'); }
+function closeEdit(){ editing=null; editDraft=null; editShare=null; $('sheet').classList.add('hidden'); $('sheet').querySelector('.box').classList.remove('rem','copy'); for (const x of ['eFrom','eView','eShareBox']) $(x).classList.add('hidden'); }
+// who shared this reminder with me, at the top of its sheet
+function renderEditFrom(it){
+  const f=$('eFrom'); f.innerHTML=''; f.classList.toggle('hidden', !it); if (!it) return;
+  const name=it.from.name||t('someone'), txt=el('div','rf-txt');
+  txt.append(el('b',null,t('rFromHead',{name})), el('small',null,t('rFromSub',{name})));
+  f.append(el('span','rf-av',(String(name).trim()[0]||'•').toUpperCase()), txt);
+}
+// a shared reminder, read only: what it is, when, and how often
+function renderEditView(it){
+  const v=$('eView'); v.innerHTML='';
+  v.appendChild(el('div','rv-name',it.name));
+  if (it.note) v.appendChild(el('div','rv-note',it.note));
+  const rows=el('div','rv-rows'), hm=ms=>new Date(+ms).toLocaleTimeString(dateLocale,{hour:'2-digit', minute:'2-digit'});
+  const row=(ic,label,val)=>{ const r=el('div','rv-row'); const ico=el('span','rv-ic',ic); ico.setAttribute('aria-hidden','true'); r.append(ico, el('span','rv-l',label), el('span','rv-v',val)); rows.appendChild(r); };
+  row('⏰', t('rWhen'), it.due ? fmtDue(it.due) : t('rNoTimeBtn'));
+  if (it.due && it.every) row('🔁', t('remindAgain'), everyText(it.every)+(it.until ? ' '+t('everyUntilShort',{time:hm(it.until)}) : ''));
+  if (it.due && okRepeat(it.repeat)) row('📅', t('rRepeatsLabel'), repeatText(it.repeat));
+  v.appendChild(rows);
+}
 $('eCancel').onclick=closeEdit;
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && listSheet) closeListSheet(); });
 $('sheet').onclick=e=>{ if(e.target.id==='sheet') closeEdit(); };
@@ -551,7 +577,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=134'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=136'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -568,7 +594,7 @@ let homeView=true, homeQuery='', openedOnce=false;
 function itemMatches(i){ return !itemQuery || matches(i.name+' '+(i.note||''), itemQuery); }
 function renderSearchBar(){
   // v134: on the Reminders page the search box is always open (no 🔍 button, no ✕)
-  const rp=isReminders();
+  const rp=!homeView && isReminders();
   const btn=$('searchBtn'); if(btn) btn.classList.toggle('hidden', !hasList() || rp);
   if (!rp && !itemSearchOn && itemQuery){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
   const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
@@ -620,7 +646,7 @@ function openListWithSearch(id){
   const b=$('searchBtn'); if(b){ b.classList.add('on'); b.setAttribute('aria-expanded','true'); }
   renderSearchBar(); render(); updateOtherHits();
 }
-const searchOpen = () => itemSearchOn || isReminders();
+const searchOpen = () => itemSearchOn || (!homeView && isReminders());
 let itemSearchOn=false;
 function toggleItemSearch(on){
   itemSearchOn = on===undefined ? !itemSearchOn : on;
@@ -723,6 +749,7 @@ function render(){
   const th=$('tabHome'), tr=$('remBtn');
   if (th){ th.classList.toggle('on', home); th.setAttribute('aria-current', home?'page':'false'); }
   if (tr){ const on=document.body.classList.contains('rpage'); tr.classList.toggle('on', on); tr.setAttribute('aria-current', on?'page':'false'); }
+  setShareTab();
   setTimeout(updateRemTab);
   document.querySelector('header').classList.toggle('hidden', !hasList() || home || waitLists);
   renderSearchBar();
@@ -3417,11 +3444,11 @@ function addToolbar(){
   // v128: My pocket, Reminders and (v129) Sharing are tabs at the bottom, like most phone apps; the bell is in the top bar
   bar.append(ub, bellButton(), hb);
   const tabs=el('nav','tabbar'); tabs.id='tabBar'; tabs.setAttribute('aria-label',t('tabsNav'));
-  const th=el('button','tab tab-home'); th.type='button'; th.id='tabHome'; th.onclick=()=>{ if (inboxOpen()) closeInbox(); goHome(); };
+  const th=el('button','tab tab-home'); th.type='button'; th.id='tabHome'; th.onclick=()=>{ if (inboxOpen()) closeInbox(); if (shareOpen) closeSharing(); goHome(); };
   th.append(el('span','tab-ic'), el('span','tab-l',t('myLists')));
   th.querySelector('.tab-ic').innerHTML=HOME_TAB_ICON;
   rb.className='tab tab-rem'; rb.textContent=''; const ri=el('span','tab-ic'); ri.append(el('span','tab-em','⏰')); rb.append(ri, el('span','tab-l',t('remindersPage')));
-  rb.onclick=()=>{ if (inboxOpen()) closeInbox(); openRemindersPage(); };
+  rb.onclick=()=>{ if (inboxOpen()) closeInbox(); if (shareOpen) closeSharing(); openRemindersPage(); };
   share.className='tab tab-share';
   tabs.append(th, rb, share); document.body.appendChild(tabs); document.body.classList.add('tabs');
   const setTabh=()=>document.documentElement.style.setProperty('--tabh', tabs.offsetHeight+'px'); setTabh();
@@ -3452,7 +3479,7 @@ function addToolbar(){
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=134'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=136'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -3818,9 +3845,15 @@ function sharePeople(){
   return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name, lang));
 }
 function closeSharing(){ shareOpen=false; shareMsg=''; shareConfirm=null; peopleCache.clear();   // who may edit may have changed: "Who gets it" and "Paid by" ask again
-  const s=$('shareSheet'); if(s) s.remove(); document.removeEventListener('keydown', shareKeys); }
+  const s=$('shareSheet'); if(s) s.remove(); document.removeEventListener('keydown', shareKeys); document.body.classList.remove('spage'); setShareTab(); }
+// v135: with the tabs at the bottom, Sharing is a page of its own like My pocket and Reminders: its tab lights up, the others don't
+function setShareTab(){
+  const sb=$('shareBtn'), tabbed=document.body.classList.contains('tabs'); if (!sb || !tabbed) return;
+  sb.classList.toggle('on', shareOpen); sb.setAttribute('aria-current', shareOpen?'page':'false');
+  if (shareOpen) for (const id of ['tabHome','remBtn']){ const b=$(id); if (b){ b.classList.remove('on'); b.setAttribute('aria-current','false'); } }
+}
 function shareKeys(e){ if(e.key==='Escape') closeSharing(); }
-function openSharing(){ shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() && !(curList()||{}).builtIn ? [listId] : []); loadMyLists(); document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
+function openSharing(){ if (shareOpen && $('shareSheet')) return; shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() && !(curList()||{}).builtIn ? [listId] : []); loadMyLists(); document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();
@@ -3834,16 +3867,23 @@ function renderSharing(msg, ok){
   let wrap=$('shareSheet');
   const keepEmail = wrap ? (wrap.querySelector('#shareEmail')||{}).value||'' : '';
   const scroll = wrap ? (wrap.querySelector('.share-body')||{}).scrollTop||0 : 0;
-  if(!wrap){ wrap=el('div','sheet share-sheet'); wrap.id='shareSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeSharing(); }; document.body.appendChild(wrap); }
+  const asPage=document.body.classList.contains('tabs');
+  if(!wrap){ wrap=el('div','sheet share-sheet'+(asPage?' share-page':'')); wrap.id='shareSheet'; wrap.onclick=e=>{ if(e.target===wrap && !asPage) closeSharing(); }; document.body.appendChild(wrap); }
+  document.body.classList.toggle('spage', asPage); setShareTab();
   wrap.innerHTML='';
-  const panel=el('div','share-panel'); panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true'); panel.setAttribute('aria-labelledby','shareTitle');
-  panel.appendChild(el('div','share-grab'));
+  const panel=el('div','share-panel'); panel.setAttribute('aria-labelledby','shareTitle');
+  if (asPage) panel.setAttribute('role','region'); else { panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true'); panel.appendChild(el('div','share-grab')); }
 
   // header
   const head=el('div','share-head'); const ttl=el('div','ttl');
   const h=el('h3',null,t('shareTitle')); h.id='shareTitle'; ttl.append(h, el('p',null,t('shareSub')));
   const x=document.createElement('button'); x.className='icon-btn'; x.type='button'; x.setAttribute('aria-label',t('close')); x.innerHTML=ICON.close; x.onclick=closeSharing;
-  head.append(ttl,x); panel.appendChild(head);
+  if (asPage){
+    // a page: ‹ back to where you were, and the title like the Reminders page
+    const bk=el('button','page-back share-back','‹'); bk.type='button'; bk.id='shareBack'; bk.setAttribute('aria-label',t('close')); bk.onclick=closeSharing;
+    head.append(bk, ttl); h.prepend(el('span','share-h-ic')); h.querySelector('.share-h-ic').innerHTML=ICON.people;
+  } else head.append(ttl,x);
+  panel.appendChild(head);
 
   const body=el('div','share-body');
   const groups=shareGroups();
