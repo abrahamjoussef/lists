@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=132$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=134$/);
   await close(p);
 });
 
@@ -1991,6 +1991,9 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   const p = await person('Huda Saleh');
   await newReminder(p);
   assert.equal(await p.textContent('#eTitle'), 'New reminder');
+  // the search box is always open on the Reminders page (no 🔍 button)
+  assert.ok(await p.locator('#itemSearch').isVisible()); assert.ok(await p.locator('#searchBtn').isHidden());
+  assert.equal(await p.getAttribute('#itemSearch', 'placeholder'), 'Search your reminders…');
   await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'eName');
   assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #ePhotoBox:visible, #eDel:visible').count(), 0);
   // the next whole hour is filled in
