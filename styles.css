@@ -422,9 +422,13 @@ html[lang=ar] h1{font-size:22px}
 .ls-x,.sb-x{border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;min-width:32px;min-height:32px;border-radius:8px}
 .ls-none{align-self:center;font-size:13px;color:var(--muted);padding:0 8px;white-space:nowrap}
 .search-btn{padding:6px 10px}
-.search-btn.on{background:var(--green);border-color:var(--green);color:#fff}
-.searchbar{display:flex;align-items:center;gap:6px;margin:8px 16px 0}
-.searchbar input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.search-btn.on{background:var(--green-l);border-color:var(--green);color:var(--ink)}
+.searchbar{position:relative;display:flex;align-items:center;margin:8px 0 4px;flex:1 1 100%;width:100%;box-sizing:border-box}
+/* the ✕ sits inside the box, at its end */
+.searchbar .sb-x{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+[dir=rtl] .searchbar .sb-x{right:auto;left:6px}
+.searchbar input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 40px 10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+[dir=rtl] .searchbar input{padding:10px 12px 10px 40px}
 .searchbar input:focus,.lsearch input:focus{outline:2px solid var(--green);outline-offset:1px}
 .search-count{text-transform:none}
 /* item search: matches in the other lists */
@@ -1525,7 +1529,7 @@ body.typing .split-fab{bottom:calc(14px + env(safe-area-inset-bottom))}
 .repeat-days.hidden{display:none}
 /* v134: the Reminders page lines up on one 16px edge (like the title), and its search box is always open */
 body.rpage main{padding-inline:16px}
-body.rpage .searchbar{margin:4px 16px 12px}
+body.rpage .searchbar{margin:4px 0 12px}
 body.rpage .searchbar .sb-x{display:none}
 body.rpage .top-acts{display:none}
 body.rpage header{padding-bottom:6px}
