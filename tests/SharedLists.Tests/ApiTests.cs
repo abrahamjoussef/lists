@@ -813,6 +813,66 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Money_collections_keep_who_paid_how_much_and_how()
+    {
+        var a = await Register(); var b = await Register(); var c = await Register();
+        await Ok(Act(b, "profile.ensure", new { })); await Ok(Act(c, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "gift", name = "Gift for Sara", type = "collect", emoji = "💵", currency = "SAR", goal = 1000, each = 100.004 }));
+        var list = (await Read(a, $"ulists/{a.Uid}/lists/gift"))!;
+        Assert.Equal("collect", (string)list["type"]!); Assert.Equal("SAR", (string)list["currency"]!);
+        Assert.Equal(1000.0, (double)list["goal"]!); Assert.Equal(100.0, (double)list["each"]!); Assert.Equal("💵", (string)list["emoji"]!);
+        // goal and amount each are optional, but above 0 when given
+        await Ok(Act(a, "list.create", new { id = "c2", name = "Second", type = "collect", goal = (double?)null }));
+        Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/c2"))!["goal"]);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", new { id = "c3", name = "Third", type = "collect", goal = 0 })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", new { id = "c3", name = "Third", type = "collect", each = -5 })));
+
+        // someone not using the app, paid in cash
+        await Ok(Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p1", name = "Uncle Amr", amount = 100, method = "cash" }));
+        var p1 = (await Read(a, $"ulists/{a.Uid}/lists/gift/items/p1"))!;
+        Assert.Equal("Uncle Amr", (string)p1["name"]!); Assert.Equal(100.0, (double)p1["amount"]!); Assert.Equal("cash", (string)p1["method"]!);
+        Assert.True((bool)p1["paid"]!); Assert.NotNull(p1["paidAt"]); Assert.Null(p1["bank"]); Assert.Null(p1["uid"]);
+        // a bank transfer keeps the bank's name; someone still to pay has no paid date
+        await Ok(Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p2", name = "Lina", amount = 150, method = "bank", bank = "Al Rajhi", paid = false }));
+        var p2 = (await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!;
+        Assert.Equal("Al Rajhi", (string)p2["bank"]!); Assert.False((bool)p2["paid"]!); Assert.Null(p2["paidAt"]);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p3", name = "X", amount = 0 })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p3", name = "X", amount = 10, method = "cheque" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p3", name = "", amount = 10 })));
+
+        // marking as paid dates it; switching to cash drops the bank
+        await Ok(Act(a, "collect.update", new { owner = a.Uid, list = "gift", id = "p2", paid = true }));
+        p2 = (await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!;
+        Assert.True((bool)p2["paid"]!); Assert.NotNull(p2["paidAt"]);
+        await Ok(Act(a, "collect.update", new { owner = a.Uid, list = "gift", id = "p2", method = "cash", amount = 120 }));
+        p2 = (await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!;
+        Assert.Equal("cash", (string)p2["method"]!); Assert.Null(p2["bank"]); Assert.Equal(120.0, (double)p2["amount"]!);
+        await Ok(Act(a, "collect.update", new { owner = a.Uid, list = "gift", id = "p2", paid = false }));
+        Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/gift/items/p2"))!["paidAt"]);
+
+        // an editor adds themself as one of the list's people; someone outside the list can't be picked by uid
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "gift" }));
+        await Ok(Act(b, "collect.add", new { owner = a.Uid, list = "gift", id = "p4", name = "Bob", amount = 100, method = "bank", bank = "SNB", uid = b.Uid }));
+        Assert.Equal(b.Uid, (string)(await Read(a, $"ulists/{a.Uid}/lists/gift/items/p4"))!["uid"]!);
+        Assert.Equal("not-a-member", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "gift", id = "p5", name = "C", amount = 10, uid = c.Uid })));
+        await Ok(Act(a, "collect.update", new { owner = a.Uid, list = "gift", id = "p4", uid = (string?)null, name = "Bob's brother" }));
+        Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/gift/items/p4"))!["uid"]);
+        // view only: can't add
+        await Ok(Act(a, "share.add", new { email = c.Email, role = "view", list = "gift" }));
+        Assert.Equal("permission-denied", await Code(await Act(c, "collect.add", new { owner = a.Uid, list = "gift", id = "p6", name = "C", amount = 10 })));
+
+        // people only go into money collections; a collection stays one
+        await Ok(Act(a, "list.create", new { id = "shop", name = "Shop", type = "shopping" }));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "shop", id = "p7", name = "X", amount = 10 })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "entry.add", new { owner = a.Uid, list = "gift", id = "p8", name = "X", amount = 1 })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "gift", name = "Gift", type = "shopping" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "template.save", new { owner = a.Uid, list = "gift", id = "t1", name = "T" })));
+        // deleting a person works like any item
+        await Ok(Act(a, "items.remove", new { owner = a.Uid, list = "gift", ids = new[] { "p1" } }));
+        Assert.Null(await Read(a, $"ulists/{a.Uid}/lists/gift/items/p1"));
+    }
+
+    [Fact]
     public async Task Weight_trackers_keep_dated_weigh_ins_and_stay_weight_trackers()
     {
         var a = await Register(); var b = await Register();

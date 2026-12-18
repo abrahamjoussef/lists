@@ -77,9 +77,9 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
   await a.click('#userBtn'); await a.click('#uAdmin');
   await a.waitForURL(/\/admin\/$/);
   await a.locator('#tiles .tile').first().waitFor();
-  // 4 about people, changes, 6 about content (lists, notebooks, budgets, split costs, weight trackers, reminders), 2 about sharing; each says what it counts
-  assert.equal(await a.locator('#tiles .tile').count(), 13);
-  assert.equal(await a.locator('#tiles .tile .x').count(), 13);
+  // 4 about people, changes, 7 about content (lists, notebooks, budgets, split costs, weight trackers, money collections, reminders), 2 about sharing; each says what it counts
+  assert.equal(await a.locator('#tiles .tile').count(), 14);
+  assert.equal(await a.locator('#tiles .tile .x').count(), 14);
   // the newer features: archived, photos, due dates, assigned, repeating, units, templates, phone notifications
   assert.equal(await a.locator('#tiles .feats li').count(), 8);
   assert.match(await a.locator('#tiles').innerText(), /Split costs[\s\S]*Features in use[\s\S]*Phone notifications on/i);

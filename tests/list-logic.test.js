@@ -684,3 +684,42 @@ test('weight: lose or gain as chosen, big jumps, goals on the right side', () =>
   assert.equal(goalFits(60, 70, 'gain'), true); assert.equal(goalFits(60, 55, 'gain'), false);
   assert.equal(goalFits(60, null, 'gain'), true);
 });
+
+// ---- collect money (v138) ----
+import { collectSummary, collectBanks, sortCollect, collectMethod, collectPaid } from '../scripts/list-logic.js';
+describe('collect money', () => {
+  const es = [
+    { id:'a', name:'Amr', amount:100, method:'cash', paid:true, createdAt:1, paidAt:5 },
+    { id:'b', name:'Sara', amount:150, method:'bank', bank:'Al Rajhi', paid:true, createdAt:2, paidAt:6 },
+    { id:'c', name:'Omar', amount:50, method:'bank', bank:' al rajhi ', paid:true, createdAt:3, paidAt:7 },
+    { id:'d', name:'Lina', amount:100, method:'bank', bank:'SNB', paid:false, createdAt:4 },
+    { id:'e', name:'Huda', amount:100, paid:false, createdAt:0 },
+  ];
+  test('adds up what came in and what is still to come', () => {
+    const C = collectSummary(es, 1000);
+    assert.equal(C.collected, 300); assert.equal(C.pending, 200); assert.equal(C.total, 500);
+    assert.equal(C.paidCount, 3); assert.equal(C.waitCount, 2);
+    assert.equal(C.goal, 1000); assert.equal(C.left, 700); assert.equal(C.pct, 30); assert.equal(C.reached, false);
+  });
+  test('without a goal there is no bar', () => {
+    const C = collectSummary(es, null);
+    assert.equal(C.goal, null); assert.equal(C.pct, null); assert.equal(C.left, null);
+  });
+  test('the goal is reached once enough came in, and the bar stops at 100', () => {
+    const C = collectSummary(es, 250);
+    assert.equal(C.reached, true); assert.equal(C.pct, 100); assert.equal(C.left, 0);
+  });
+  test('by how: cash first, the same bank typed differently counts once, unpaid amounts are left out', () => {
+    const ways = collectSummary(es).byMethod.map(w => [w.method, w.bank, w.amount, w.count]);
+    assert.deepEqual(ways, [['cash', '', 100, 1], ['bank', 'Al Rajhi', 200, 2]]);
+  });
+  test('older entries without a method or paid flag count as paid cash', () => {
+    assert.equal(collectMethod({}), 'cash'); assert.equal(collectPaid({}), true); assert.equal(collectPaid({ paid:false }), false);
+  });
+  test('banks used before, most used first', () => {
+    assert.deepEqual(collectBanks(es), ['Al Rajhi', 'SNB']);
+  });
+  test('still to pay first (oldest first), then paid (newest first)', () => {
+    assert.deepEqual(sortCollect(es).map(e => e.id), ['e', 'd', 'c', 'b', 'a']);
+  });
+});

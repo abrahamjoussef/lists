@@ -23,13 +23,13 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 /// </summary>
 public static partial class Actions
 {
-    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight", "reminders"];
-    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale", "⏰"];
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight", "collect", "reminders"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale", "⏰", "💵"];
 
     // budgets: entries of a name and an amount, added up against an optional limit (pocket money, monthly spending)
     public const double AmountMax = 1_000_000_000;
     // checklists, notebooks and budgets keep different records, so a list never changes from one kind to another
-    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" or "reminders" ? type : "list";
+    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" or "collect" or "reminders" ? type : "list";
     /// <summary>Lists whose entries are amounts: budgets, and split costs (what each person paid, shared equally).</summary>
     public static bool IsMoneyType(string? type) => type is "budget" or "split";
     /// <summary>A weight tracker's weights: kg or lb, from 1 to 1500, kept to 1 decimal place.</summary>
@@ -421,6 +421,63 @@ public static partial class Actions
             return null;
         },
 
+        // ---- collect money (lists of type "collect"): items/{id} for each person giving: their name, the amount,
+        // how they paid (cash, or a bank transfer with the bank's name, or another way) and whether it came yet ----
+        // A person can be one of the list's people (uid) or anyone else, typed by name.
+        ["collect.add"] = async a =>
+        {
+            var b = await a.CollectBase();
+            var id = a.Id("id");
+            var name = a.Text("name", 80, required: true);
+            var amount = a.Amount("amount");
+            if (amount <= 0) throw new ActionError("invalid-argument");
+            var method = a.Has("method") ? a.CollectMethod() : "cash";
+            var paid = !a.Has("paid") || a.Bool("paid");
+            if (await a.Get(b + "items/" + id) is not null) throw new ActionError("already-exists", 409);
+            long now = Now();
+            var entry = new JsonObject
+            {
+                ["name"] = name, ["amount"] = amount, ["method"] = method, ["paid"] = paid, ["note"] = a.Text("note", 120), ["qty"] = 1, ["cat"] = "other",
+                ["done"] = false, ["addedBy"] = a.MyName, ["doneBy"] = null, ["createdAt"] = now,
+            };
+            if (method == "bank") entry["bank"] = a.Text("bank", 60);
+            if (paid) entry["paidAt"] = now;
+            await SetCollectPerson(a, entry);
+            await a.Set(b + "items/" + id, entry);
+            await TellItem(a, "added", id, $"{name} ({FormatAmount(amount)})");
+            return null;
+        },
+        ["collect.update"] = async a =>
+        {
+            var b = await a.CollectBase();
+            var path = b + "items/" + a.Id("id");
+            var cur = await a.Get(path) ?? throw new ActionError("not-found", 404);
+            var patch = new JsonObject();
+            if (a.Has("name")) patch["name"] = a.Text("name", 80, required: true);
+            if (a.Has("amount")) { var amount = a.Amount("amount"); if (amount <= 0) throw new ActionError("invalid-argument"); patch["amount"] = amount; }
+            if (a.Has("method"))
+            {
+                var method = a.CollectMethod();
+                patch["method"] = method;
+                patch["bank"] = method == "bank" ? a.Text("bank", 60) : Del();
+            }
+            else if (a.Has("bank") && (string?)cur["method"] == "bank") patch["bank"] = a.Text("bank", 60);
+            if (a.Has("paid"))
+            {
+                var paid = a.Bool("paid");
+                bool was = cur["paid"] is not JsonValue pv || !pv.TryGetValue<bool>(out var pb) || pb;
+                patch["paid"] = paid;
+                if (paid && !was) patch["paidAt"] = Now(); else if (!paid) patch["paidAt"] = Del();
+            }
+            if (a.Has("note")) patch["note"] = a.Text("note", 120);
+            if (a.Has("uid")) await SetCollectPerson(a, patch, isPatch: true);
+            if (patch.Count == 0) throw new ActionError("invalid-argument");
+            await a.Merge(path, patch);
+            if (patch["paid"] is JsonValue np && (bool)np && patch["paidAt"] is not null)
+                await TellItem(a, "ticked", a.Id("id"), $"{(string?)patch["name"] ?? (string?)cur["name"]} ({FormatAmount((double?)patch["amount"] ?? (double?)cur["amount"] ?? 0)})");
+            return null;
+        },
+
         // ---- lists (only their owner creates, changes or deletes them) ----
         ["list.create"] = async a =>
         {
@@ -462,7 +519,7 @@ public static partial class Actions
             var name = a.Text("name", 40, required: true);
             var l = await a.Get(a.ListDocPath());
             var type = (string?)l?["type"] ?? "shopping";
-            if (type is "notes" or "budget" or "split" or "weight" or "reminders") throw new ActionError("invalid-argument");
+            if (type is "notes" or "budget" or "split" or "weight" or "collect" or "reminders") throw new ActionError("invalid-argument");
             var items = new JsonArray();
             foreach (var (_, d) in (await a.Store.ListAsync(b + "items")).OrderBy(x => (double?)x.Data["createdAt"] ?? 0).Take(TemplateItemsMax))
             {
@@ -797,6 +854,17 @@ public static partial class Actions
         });
     }
 
+    static readonly string[] CollectMethods = ["cash", "bank", "other"];
+    // collect money: the person giving is one of the list's people ("uid") or someone typed by name (no uid)
+    static async Task SetCollectPerson(Act a, JsonObject into, bool isPatch = false)
+    {
+        if (!a.Has("uid")) return;
+        if (a.IsNull("uid")) { if (isPatch) into["uid"] = Del(); return; }
+        var uid = a.Id("uid");
+        _ = (await ListPeople(a, a.Id("owner"), a.Id("list"))).FirstOrDefault(x => x.Uid == uid) ?? throw new ActionError("not-a-member");
+        into["uid"] = uid;
+    }
+
     // split costs: the people an expense is shared by, from the uids in "forUids" (only the list's people count).
     // Writes forUids + forNames and returns true, or writes nothing when none or everyone is picked (shared by all).
     static async Task<bool> SetSplitFor(Act a, JsonObject into)
@@ -1033,6 +1101,14 @@ public static partial class Actions
             // a budget can have a limit to spend (none: it just adds up) and a currency shown after amounts
             // split costs: a currency, no limit
             if (type == "split") fields["currency"] = Text("currency", 6);
+            // collect money: a currency, an optional total to collect and an optional amount asked of each person
+            if (type == "collect")
+            {
+                fields["currency"] = Text("currency", 6);
+                double? goal = args["goal"] is null ? null : Amount("goal"), each = args["each"] is null ? null : Amount("each");
+                if (goal <= 0 || each <= 0) throw new ActionError("invalid-argument");
+                fields["goal"] = goal; fields["each"] = each;
+            }
             // a weight tracker: kg or lb, the starting weight and an optional goal
             if (type == "weight")
             {
@@ -1070,6 +1146,15 @@ public static partial class Actions
             if ((string?)(await Get(ListDocPath()))?["type"] != "weight") throw new ActionError("invalid-argument");
             return b;
         }
+        /// <summary>Like ListBase(edit: true), for a list that must be a money collection.</summary>
+        public async Task<string> CollectBase()
+        {
+            var b = await ListBase(edit: true);
+            if ((string?)(await Get(ListDocPath()))?["type"] != "collect") throw new ActionError("invalid-argument");
+            return b;
+        }
+        /// <summary>How a person paid into a collection: cash, bank (a transfer, with the bank's name) or other.</summary>
+        public string CollectMethod() => args["method"] is JsonValue jv && jv.TryGetValue<string>(out var s) && CollectMethods.Contains(s) ? s : throw new ActionError("invalid-argument");
         /// <summary>Like ListBase(edit: true), for a list that must be a budget.</summary>
         public async Task<string> BudgetBase()
         {
