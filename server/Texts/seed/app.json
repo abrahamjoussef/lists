@@ -369,6 +369,7 @@
  "shareSub": {"en": "Choose who can open your lists, notebooks, budgets and split costs.", "ar": "اختر من يمكنه فتح قوائمك ودفاترك وميزانياتك وتقسيم مصاريفك."},
  "searchItems": {"en": "Search items", "ar": "البحث في العناصر"},
  "searchItemsPh": {"en": "Search this list and its History…", "ar": "ابحث في هذه القائمة وسجلها…"},
+ "rSearchPh": {"en": "Search your reminders…", "ar": "ابحث في تذكيراتك…"},
  "searchLists": {"en": "Search lists", "ar": "البحث في القوائم"},
  "allLists": {"en": "All lists", "ar": "كل القوائم"},
  "alsoIn": {"en": "Also found in:", "ar": "موجود أيضًا في:"},

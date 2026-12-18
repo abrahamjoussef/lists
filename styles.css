@@ -1517,3 +1517,16 @@ body.typing .split-fab{bottom:calc(14px + env(safe-area-inset-bottom))}
 .repeat-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:8px 0 2px;overflow:visible}
 .repeat-days .chip{padding:8px 0;text-align:center;font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .repeat-days.hidden{display:none}
+/* v134: the Reminders page lines up on one 16px edge (like the title), and its search box is always open */
+body.rpage main{padding-inline:16px}
+body.rpage .searchbar{margin:4px 16px 12px}
+body.rpage .searchbar .sb-x{display:none}
+body.rpage .top-acts{display:none}
+body.rpage header{padding-bottom:6px}
+#main.reminders .r-group .gh{padding:12px 16px}
+#main.reminders .r-group > .item{padding-inline:16px}
+.r-cal{padding:12px 12px 14px}
+.rc-head{margin:0 2px 10px}
+.r-dayg .r-tl{margin:12px 16px 8px;margin-inline-start:24px}
+.r-dayg .r-day-empty{padding:12px 16px 16px}
+body.rpage .addbar{padding-inline:16px}
