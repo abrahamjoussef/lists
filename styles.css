@@ -1441,6 +1441,9 @@ button.cl-row.dim{opacity:.45}
 body.rpage .navcard,body.rpage #switcher,body.rpage #listbar,body.rpage header .mode,body.rpage #listCreated,body.rpage #listDesc{display:none!important}
 body.rpage .page-back{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-inline-end:8px;vertical-align:middle;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:1.5rem;line-height:1;cursor:pointer}
 body.rpage header h1{display:inline;vertical-align:middle}
+/* v137: once a list is scrolled, the list bar with its ‹ back button has gone up out of sight, so the slim
+   title brings its own ‹ (same button as the Reminders page) to get back to My pocket without scrolling up */
+body.slim:not(.home) .page-back{display:inline-flex;align-items:center;justify-content:center;flex:none;align-self:center;width:34px;height:34px;margin-inline-end:2px;padding:0 0 2px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:1.45rem;line-height:1;cursor:pointer}
 .rem-card{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 14px;border:1px solid #fecdd3;border-radius:18px;background:linear-gradient(135deg,#fff1f2,#fff);color:var(--ink);text-align:start;cursor:pointer;font:inherit}
 .rem-card .rc-ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:#ffe4e6;font-size:1.45rem;flex:none}
 .rem-card .rc-t{display:flex;flex-direction:column;min-width:0;flex:1}

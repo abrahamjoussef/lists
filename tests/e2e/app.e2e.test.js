@@ -74,7 +74,7 @@ test('WEL-01 welcome screen: a short intro and thirteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs and a weight tracker you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=136$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=137$/);
   await close(p);
 });
 
@@ -790,6 +790,21 @@ test('RAIL-01 a long list: the title shrinks to one line, a coloured section rai
   // searching shows plain results, without the rail
   await p.click('#searchBtn'); await p.fill('#itemSearch', 'tea'); await sleep(300);
   assert.equal(await p.locator('#main .cat-rail').count(), 0);
+  await close(p);
+});
+
+test('BACK-01 a long list scrolled down: the slim title has a back button to My pocket, as the list bar has gone up out of sight', async () => {
+  const p = await person('Back Tester', { list: 'Long shop' });
+  await addItems(p, ['apples','bananas','cheese','yogurt','chicken','bread','rice','olive oil','tea','sugar','water','dish soap','tissues','toothpaste','pasta']);
+  await p.evaluate(() => document.activeElement.blur());
+  assert.equal(await p.locator('#pageBack').isVisible(), false);   // at the top the list bar's own back button is there
+  await p.mouse.move(200, 400); await p.mouse.wheel(0, 900); await sleep(500);
+  assert.equal(await p.locator('body.slim').count(), 1);
+  assert.ok(await p.locator('#homeBtn').evaluate(e => e.getBoundingClientRect().bottom <= 0), 'the list bar is scrolled away');
+  assert.equal(await p.locator('#pageBack').isVisible(), true);
+  await p.click('#pageBack');
+  await p.locator('body.home').waitFor();
+  assert.equal(await p.locator('#pageBack').isVisible(), false);
   await close(p);
 });
 
