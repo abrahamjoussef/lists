@@ -82,7 +82,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=142$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=143$/);
   await close(p);
 });
 
@@ -1001,6 +1001,10 @@ test('SRCH-01 search finds items in the open list and lists by name', async () =
   assert.equal(await p.locator('#searchBtn').count(), 0);
   assert.ok(await p.locator('header #itemSearch').isVisible());
   assert.ok(await p.locator('#itemSearchBar .sb-x').isHidden());
+  // v143: one progress bar, under the tabs and above the search box
+  assert.equal(await p.locator('header .progress:visible').count(), 1);
+  const barY = (await p.locator('header .progress').boundingBox()).y, boxY = (await p.locator('#itemSearchBar').boundingBox()).y;
+  assert.ok(barY < boxY, `bar ${barY} should be above the search box ${boxY}`);
   await p.fill('#itemSearch', 'mil');
   await p.locator('#main', { hasText: /1 found/ }).waitFor();
   await p.click('#itemSearchBar .sb-x');
@@ -1483,7 +1487,8 @@ test('BUD-01 a budget adds up amounts, shows what is left of the limit and turns
   assert.equal(await p.locator('.bc-left b').evaluate(b => getComputedStyle(b).color), await p.locator('#budgetPct').evaluate(b => getComputedStyle(b).color));
   assert.match(await text(p, '#budgetDays'), /^🗓️ (\d+ days? left in|Last day of) [A-Z][a-z]+$/);
   assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-ok'));
-  assert.ok((await p.locator('#bar').evaluate(b => b.parentElement.className)).includes('lvl-ok'));
+  // only the card's bar: the header's progress bar stays hidden in a budget (v143, it showed the same thing twice)
+  assert.equal(await p.locator('header .progress').isVisible(), false);
   assert.match(await entry(p, 'Cinema tickets').locator('.amt').innerText(), /^45 SAR$/);
   // a name without an amount waits for the amount
   await spend(p, 'Book');
@@ -1533,7 +1538,6 @@ test('BUD-04 a note compares spending with the month: on track in green, faster 
   await p.locator('#budgetPace:not(.ok)').waitFor();
   // the bars turn orange with the note, even under 70%
   assert.ok((await p.locator('.budget-card').getAttribute('class')).includes('lvl-warn'));
-  assert.ok((await p.locator('#bar').evaluate(b => b.parentElement.className)).includes('lvl-warn'));
   const note = await text(p, '#budgetPace');
   assert.match(note, /spending faster than planned/);
   assert.match(note, /spent 45% of your budget, and 27 of the 31 days of December are still left/);
@@ -2380,6 +2384,8 @@ test('COLLECT-01 collect money: people by name, cash or a transfer from their ba
   await newCollect(p, 'Gift for Sara', { goal: '450', each: '100', currency: 'SAR' });
   await p.locator('#main .empty', { hasText: 'Nobody added yet' }).waitFor();
   assert.equal(await p.locator('#mTick:visible, #mHist:visible, #addbar:visible').count(), 0);
+  // only the card's bar shows; the header's bar stays hidden (v143)
+  assert.equal(await p.locator('header .progress:visible').count(), 0);
   // the amount asked of each person is filled in; a bank transfer needs their bank and which of mine got it
   await p.click('#addPayerBtn');
   assert.equal(await p.inputValue('#colAmount'), '100');
