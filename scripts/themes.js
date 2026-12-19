@@ -36,7 +36,7 @@
 
   // where the pages live relative to this script, so icons resolve from /, /about/, /admin/ and /terms/
   var base = (function(){ var s = document.currentScript && document.currentScript.src; return s ? s.replace(/scripts\/themes\.js.*$/, '') : '/'; })();
-  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=144'; }
+  function iconUrl(name){ return base + 'icons/theme-' + name + '.svg?v=145'; }
 
   function apply(name){
     if (!THEMES[name]) name = DEFAULT;
