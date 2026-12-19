@@ -82,7 +82,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=144$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=145$/);
   await close(p);
 });
 
@@ -2413,6 +2413,10 @@ test('COLLECT-01 collect money: people by name, cash or a transfer from their ba
   // the amount asked of each person is filled in; a bank transfer needs their bank and which of mine got it
   await p.click('#addPayerBtn');
   assert.equal(await p.inputValue('#colAmount'), '100');
+  // v145: amounts get thousands commas as they are typed
+  await p.fill('#colAmount', ''); await p.type('#colAmount', '12500.5');
+  assert.equal(await p.inputValue('#colAmount'), '12,500.5');
+  await p.fill('#colAmount', '100');
   assert.match(await text(p, '#colCur'), /SAR/);
   await p.fill('#colName', 'Uncle Amr'); await p.click('#colHow .chip[data-method="bank"]');
   await p.locator('#colBankBox:not(.hidden)').waitFor();

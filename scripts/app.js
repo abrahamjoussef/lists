@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=144";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=144";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=144";
-import { openHelp } from "./help-chat.js?v=144";
-import { makeXlsx } from "./xlsx.js?v=144";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=144";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=144";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=144";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=144";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=144";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=145";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=145";
+import { t, has, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=145";
+import { openHelp } from "./help-chat.js?v=145";
+import { makeXlsx } from "./xlsx.js?v=145";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=145";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=145";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=145";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=145";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=145";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=144";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=145";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -256,7 +256,7 @@ function openEdit(id, draft){
   $('eTitle').textContent=t(bl?'editEntryTitle':rl?'rEditTitle':'editTitle');
   $('eAmountBox').classList.toggle('hidden', !bl); $('eCatsBox').classList.toggle('hidden', rl);
   $('eCatsBox').querySelector('label').textContent = t(bl?'bCategory':'section');
-  $('eAmount').value = bl ? String(it.amount) : '';
+  $('eAmount').value = bl ? amountIn(it.amount) : '';
   // budgets and split costs: whether this amount counts in the totals
   $('eCountBox').classList.toggle('hidden', !bl); $('eCount').checked = !it.excluded;
   // quantity and unit (lists that count things)
@@ -578,7 +578,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=144'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=145'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1075,6 +1075,23 @@ const isSplit = () => hasList() && curType()==='split';
 const ecat = it => entryCat(it, curType());   // an entry's category (guessed from its name when it was never chosen)
 const numLocale = isAr ? 'ar-u-nu-latn' : 'en';
 const money = (v, l) => fmtAmount(v, numLocale, ((l||curList()||{}).currency)||'');
+// v145: amount boxes put in thousands commas as you type ("1,250.50"); the cursor stays after the same digit
+function amountBox(inp, skip){
+  if (!inp || inp.dataset.grouped) return; inp.dataset.grouped='1';
+  inp.addEventListener('input', e=>{
+    if (skip && skip()) return;
+    const v=inp.value, at=inp.selectionStart ?? v.length;
+    const digitsBefore=normDigits(v.slice(0, at)).replace(/[^\d.٫]/g,'').length;
+    // a comma just typed, or a pasted "62,50", is the decimal point; a comma left after deleting a digit is not
+    const whole=(e.data && e.data.length>1) || e.inputType==='insertFromPaste' || e.inputType==='insertReplacementText';
+    const dec=e.data===',' || e.data==='٫' || (whole && /^[+-]?\d+,\d{1,2}$/.test(normDigits(v).trim())), nv=groupAmount(v, dec); if (nv===v) return;
+    inp.value=nv;
+    let i=0, seen=0; const want=digitsBefore+(dec && v.slice(0, at).includes(',') && !v.includes('.') ? 1 : 0); while (i<nv.length && seen<want){ if (/[\d.]/.test(nv[i])) seen++; i++; }
+    try{ inp.setSelectionRange(i, i); }catch(_){}
+  });
+}
+for (const id of ['addAmount','colAmount','expAmount','payAmount']) amountBox($(id));
+amountBox($('eAmount'), ()=>isWeight());   // the same box holds a weight on weight trackers: no commas there
 let budgetConfirm=false;
 function addEntry(name, amount, split){
   if (!hasList()) return;
@@ -1727,7 +1744,7 @@ function openCollect(it){
   const l=curList()||{};
   colDraft={id:it?it.id:null, uid:it&&it.uid?it.uid:null, method:it?collectMethod(it):'cash', paid:it?collectPaid(it):true};
   $('colTitle').textContent=t(it?'cEditPerson':'cAddPerson'); $('colSave').textContent=t(it?'save':'cAddPerson');
-  $('colName').value=it?it.name:''; $('colAmount').value=it?String(it.amount):(l.each?String(l.each):'');
+  $('colName').value=it?it.name:''; $('colAmount').value=it?amountIn(it.amount):(l.each?amountIn(l.each):'');
   // my banks: the one used most here is filled in for a new transfer
   const mine=collectBanks([...items.values()], 'toBank');
   setBankPick('colBank', it&&it.bank?it.bank:''); setBankPick('colToBank', it ? (it.toBank||'') : (mine[0]||'')); $('colNote').value=it&&it.note?it.note:'';
@@ -1949,7 +1966,7 @@ function openExpense(it){
   const fu = it && Array.isArray(it.forUids) && it.forUids.length ? [...it.forUids] : null;
   expDraft={id:it?it.id:null, paid, for:fu};
   $('expTitle').textContent=t(it?'sEditExpense':'sAddExpense'); $('expSave').textContent=t(it?'save':'sAddExpense');
-  $('expName').value=it?it.name:''; $('expAmount').value=it?String(it.amount):'';
+  $('expName').value=it?it.name:''; $('expAmount').value=it?amountIn(it.amount):'';
   $('expCur').textContent=((curList()||{}).currency||'').trim();
   $('expDel').classList.toggle('hidden', !it);
   renderExpense(); $('expSheet').classList.remove('hidden');
@@ -2150,7 +2167,7 @@ function openPay(o){
     $('payIntroP').textContent = o.from===uid ? t('sSettleYouOwe',{name:tn, amount}) : o.to===uid ? t('sSettleOwesYou',{name:fn, amount}) : t('sSettleOthers',{from:fn, to:tn, amount});
     $('paySave').textContent=t('sRecordPayment');
   }
-  $('payAmount').value = it ? String(it.amount) : o.amount ? String(o.amount) : '';
+  $('payAmount').value = it ? amountIn(it.amount) : o.amount ? amountIn(o.amount) : '';
   $('payNote').value = it ? (it.note||'') : '';
   $('payDel').classList.toggle('hidden', !it);
   $('payCur').textContent=((curList()||{}).currency||'').trim();
@@ -3515,7 +3532,8 @@ function renderListSheet(){
     const two=el('div','budget-fields');
     for (const [id, lk, val, mode, max] of [['lLimit','budgetLimit',S.limit,'decimal',16], ['lCurrency','budgetCurrency',S.currency,'text',6]].filter(f=>S.budget || f[0]!=='lLimit')){
       const f=el('div','bf'); const l2=el('label',null,t(lk)); l2.htmlFor=id;
-      const i2=document.createElement('input'); i2.id=id; i2.value=val; i2.maxLength=max; i2.inputMode=mode; i2.placeholder=t(lk+'Ph'); i2.autocomplete='off';
+      const i2=document.createElement('input'); i2.id=id; i2.value=mode==='decimal' ? amountIn(val) : val; i2.maxLength=max; i2.inputMode=mode; i2.placeholder=t(lk+'Ph'); i2.autocomplete='off';
+      if (mode==='decimal') amountBox(i2);
       i2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
       f.append(l2, i2); two.appendChild(f);
     }
@@ -3526,7 +3544,8 @@ function renderListSheet(){
     const two=el('div','budget-fields collect-fields');
     for (const [id, lk, val, mode, max] of [['lGoalAmt','cGoalLabel',S.goalAmt,'decimal',16], ['lEach','cEachLabel',S.each,'decimal',16], ['lCurrency','budgetCurrency',S.currency,'text',6]]){
       const f=el('div','bf'); const l2=el('label',null,t(lk)); l2.htmlFor=id;
-      const i2=document.createElement('input'); i2.id=id; i2.value=val; i2.maxLength=max; i2.inputMode=mode; i2.placeholder=t(lk+'Ph'); i2.autocomplete='off';
+      const i2=document.createElement('input'); i2.id=id; i2.value=mode==='decimal' ? amountIn(val) : val; i2.maxLength=max; i2.inputMode=mode; i2.placeholder=t(lk+'Ph'); i2.autocomplete='off';
+      if (mode==='decimal') amountBox(i2);
       i2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
       f.append(l2, i2); two.appendChild(f);
     }
@@ -3731,7 +3750,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=144'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=145'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';

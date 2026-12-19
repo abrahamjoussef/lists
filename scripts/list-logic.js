@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=144";
-import { TYPES } from "./list-types.js?v=144";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=145";
+import { TYPES } from "./list-types.js?v=145";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -478,6 +478,21 @@ export function parseAmount(raw){
   const v = Math.round(parseFloat(s) * 100) / 100;
   return Number.isFinite(v) && Math.abs(v) <= 1e9 ? v : null;
 }
+// v145: an amount box shows thousands commas while typing: "1250.5" → "1,250.5". decimal: the person just typed
+// a comma as the decimal point (keypads that have "," for it), so it becomes "." instead of being dropped
+export function groupAmount(raw, decimal = false){
+  let s = normDigits(String(raw ?? '')).replace(/[٫]/g, '.').replace(/[٬\s]/g, '');
+  const sign = /^[+-]/.test(s) ? s[0] : '';
+  if (decimal && !s.includes('.')){ const i = s.lastIndexOf(','); if (i >= 0) s = s.slice(0, i) + '.' + s.slice(i + 1); }
+  s = s.replace(/[^\d.]/g, '');
+  const dot = s.indexOf('.');
+  let int = dot < 0 ? s : s.slice(0, dot), dec = dot < 0 ? null : s.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+  int = int.replace(/^0+(?=\d)/, '');
+  if (dec !== null && !int) int = '0';
+  return sign + int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (dec !== null ? '.' + dec : '');
+}
+// a saved amount put back in a box: 1250.5 → "1,250.5"
+export const amountIn = v => v === null || v === undefined || v === '' ? '' : groupAmount(String(v));
 // "Coffee 12.5" or "12.5 coffee" typed in one box → {name, amount}; amount null when there's no number at either end
 export function splitEntryText(raw){
   const s = normDigits(String(raw ?? '')).replace(/[٫]/g, '.').trim();

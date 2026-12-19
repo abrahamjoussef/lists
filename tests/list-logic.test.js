@@ -7,7 +7,7 @@ import {
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
   inboxEvents, inboxUnread, inboxWhat, inboxFresh,
-  parseAmount, splitEntryText, budgetSummary, entryCat, counted, BUDGET_COLORS, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount,
+  parseAmount, splitEntryText, budgetSummary, entryCat, counted, BUDGET_COLORS, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn,
 } from '../scripts/list-logic.js';
 import { TYPES } from '../scripts/list-types.js';
 
@@ -731,5 +731,27 @@ describe('collect money', () => {
   });
   test('still to pay first (oldest first), then paid (newest first)', () => {
     assert.deepEqual(sortCollect(es).map(e => e.id), ['e', 'd', 'f', 'c', 'b', 'a']);
+  });
+});
+
+describe('amount boxes with thousands commas (v145)', () => {
+  test('groupAmount puts commas in as you type, keeps up to 2 decimals', () => {
+    assert.equal(groupAmount('1250'), '1,250');
+    assert.equal(groupAmount('1,2505'), '12,505');
+    assert.equal(groupAmount('1250.5'), '1,250.5');
+    assert.equal(groupAmount('1250.'), '1,250.');
+    assert.equal(groupAmount('1000000.999'), '1,000,000.99');
+    assert.equal(groupAmount('٣٥٠٠٫٥'), '3,500.5');
+    assert.equal(groupAmount('-2000'), '-2,000');
+    assert.equal(groupAmount('.5'), '0.5');
+    assert.equal(groupAmount(''), '');
+  });
+  test('a comma typed as the decimal point becomes a point', () => {
+    assert.equal(groupAmount('12,', true), '12.');
+    assert.equal(groupAmount('1,250,5', true), '1,250.5');
+  });
+  test('what the box shows reads back as the same amount', () => {
+    for (const v of [5, 999, 1000, 1250.5, 2500, 1234567.89, -40]) assert.equal(parseAmount(amountIn(v)), v);
+    assert.equal(amountIn(2500), '2,500'); assert.equal(amountIn(null), '');
   });
 });

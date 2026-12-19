@@ -58,7 +58,8 @@ export const dateLocale = isAr ? 'ar-u-ca-gregory-nu-latn' : undefined;
 
 export function t(key, vars){
   let s = TEXTS[lang]?.[key] ?? TEXTS.en?.[key] ?? key;
-  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+  // v145: numbers in texts get thousands commas ("1,250 items"), with Latin digits like the rest of the app
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('en', { maximumFractionDigits: 2 }) : (v ?? ''); });
   return s;
 }
 
