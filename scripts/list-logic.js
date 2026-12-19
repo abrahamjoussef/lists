@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=145";
-import { TYPES } from "./list-types.js?v=145";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=146";
+import { TYPES } from "./list-types.js?v=146";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -100,6 +100,12 @@ export const BUDGET_COLORS = {
   b_home:['#ee7fac','#e24d8b'], b_health:['#008a17','#0aac23'], b_shopping:['#6a4ce2','#9887ef'], b_kids:['#a0663a','#c48a5c'], b_fun:['#ec4647','#eb6263'],
   b_clothes:['#8e24aa','#b55fcf'], b_care:['#9ccc65','#aed581'], b_gifts:['#ad1457','#d6407c'], b_travel:['#00838f','#26a6b3'],
   b_subs:['#455a64','#78909c'], b_edu:['#283593','#6f7fd6'], b_charity:['#b39ddb','#c5b3e6'], b_pets:['#c0ca33','#d4e157'],
+  // v146: more categories
+  b_coffee:['#795548','#a1887f'], b_fuel:['#d84315','#ff7043'], b_car:['#546e7a','#90a4ae'], b_rent:['#5d4037','#8d6e63'],
+  b_phone:['#0277bd','#4fc3f7'], b_tech:['#3949ab','#7986cb'], b_sport:['#2e7d32','#66bb6a'], b_events:['#e91e63','#f06292'],
+  b_helper:['#6d4c41','#a1887f'], b_gov:['#37474f','#78909c'], b_savings:['#f9a825','#fdd835'], b_loans:['#c62828','#ef5350'],
+  b_family:['#ff8f00','#ffb74d'], b_furniture:['#8d6e63','#bcaaa4'], b_laundry:['#4dd0e1','#80deea'], b_insurance:['#1565c0','#64b5f6'],
+  b_work:['#424242','#9e9e9e'], b_hajj:['#00695c','#4db6ac'], b_stationery:['#ff6f00','#ffa726'], b_water:['#0288d1','#29b6f6'],
   other:['#8a8f98','#7b8089'],
 };
 // entries left out of the totals (kept in the list, shown greyed, not added up anywhere)

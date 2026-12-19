@@ -1695,3 +1695,22 @@ body.slim header .searchbar:has(input:placeholder-shown):not(:focus-within){disp
 /* v143: one progress bar per list. Budgets, money collections and weight trackers keep only the bar on their card;
    a list's bar sits under its tabs, and the always-open search box comes after it */
 header > .searchbar{margin-top:12px}
+/* v146: budgets pick a category with one button that opens a sheet of tiles (with search), not a long chip row */
+.cat-btn{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden}
+.cat-btn.on{border-color:var(--c,var(--green));background:color-mix(in srgb,var(--c,var(--green)) 12%,var(--card))}
+.cat-btn .cb-l{overflow:hidden;text-overflow:ellipsis}
+.cat-btn .cb-g{color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.cat-btn .cb-chev{color:var(--muted);font-size:11px}
+.cat-x{border:0;background:none;color:var(--muted);font-size:14px;min-width:32px;min-height:32px;border-radius:8px;cursor:pointer}
+#eCats .cat-btn{font-size:15px;padding:9px 14px}
+.cat-sheet{z-index:40}
+.cat-sheet .box{max-height:calc(100vh - 24px);overflow:auto;padding-top:0}
+@supports (height:100dvh){ .cat-sheet .box{max-height:calc(100dvh - env(safe-area-inset-top) - 16px)} }
+.cat-sheet input[type=search]{margin-bottom:12px}
+.cat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cat-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:78px;padding:8px 3px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12px;font-weight:700;line-height:1.2;text-align:center;cursor:pointer}
+.cat-tile .ct-em{font-size:21px;line-height:1;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb,var(--c,var(--green)) 16%,transparent)}
+.cat-tile .ct-s{font-size:10px;font-weight:600;color:var(--muted)}
+.cat-tile.on{border-color:var(--c,var(--green));box-shadow:0 0 0 2px var(--c,var(--green)) inset}
+.cat-tile.auto{background:var(--card)}
+.cat-none{grid-column:1/-1}
