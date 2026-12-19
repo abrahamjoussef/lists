@@ -1472,8 +1472,9 @@ body.tabs .addbar{bottom:var(--tabh,0px);padding-bottom:10px}
 body.tabs main{margin-bottom:var(--tabh,0px)}
 body.tabs .cat-rail{height:calc(100vh - var(--top) - var(--abh,0px) - var(--tabh,0px))}
 body.typing .tabbar{display:none}
-body.typing .addbar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-body.typing main{margin-bottom:0}
+/* v147: with the keyboard up it covers the home bar, so no safe-area gap under the add bar; the page keeps its
+   length (no jump when the tabs step aside while scrolled down) */
+body.typing .addbar{bottom:0;padding-bottom:10px}
 /* v128: the Reminders calendar: a week strip that opens into a month */
 .r-cal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 10px 12px;margin:0 0 14px}
 .rc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
