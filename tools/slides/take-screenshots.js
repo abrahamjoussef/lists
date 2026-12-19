@@ -78,8 +78,8 @@ await shot(sara, 'tick');
 await head(sara, '#mHist'); await shot(sara, 'history');
 await head(sara, '#mPlan');
 // search
-await head(sara, '#searchBtn'); await sara.fill('#itemSearch', X.search); await shot(sara, 'search');
-await head(sara, '#searchBtn'); await sleep(300);
+await head(sara, '#itemSearch'); await sara.fill('#itemSearch', X.search); await shot(sara, 'search');
+await sara.fill('#itemSearch', ''); await sleep(300);
 // + New menu, a to-do list
 await sara.click('#newBtn'); await shot(sara, 'newmenu');
 await sara.click('#newListBtn'); await sara.click('.type-pick .chip[data-type="todo"]');
