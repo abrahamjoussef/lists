@@ -1530,7 +1530,6 @@ body.typing .split-fab{bottom:calc(14px + env(safe-area-inset-bottom))}
 /* v134: the Reminders page lines up on one 16px edge (like the title), and its search box is always open */
 body.rpage main{padding-inline:16px}
 body.rpage .searchbar{margin:4px 0 12px}
-body.rpage .searchbar .sb-x{display:none}
 body.rpage .top-acts{display:none}
 body.rpage header{padding-bottom:6px}
 #main.reminders .r-group .gh{padding:12px 16px}
@@ -1687,3 +1686,9 @@ body.spage .addbar,body.spage .split-fab,body.spage .sync-pill{display:none!impo
 .share-head h3 .th-ic{flex:none;width:34px;height:34px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:18px}
 .share-head h3 .th-ic svg{width:22px;height:22px}
 .top-acts .search-btn{margin-inline-start:auto}
+/* v142: no 🔍 button; the search box is always open in a list, ✕ shows only while there is text,
+   and the tabs row goes away when it has nothing left in it (money collections, weight trackers) */
+.searchbar input:placeholder-shown + .sb-x{display:none}
+.top-acts:not(:has(> :not(.hidden))){display:none}
+/* scrolled down (slim title): an empty search box steps aside with the tabs; one with words in it stays */
+body.slim header .searchbar:has(input:placeholder-shown):not(:focus-within){display:none}

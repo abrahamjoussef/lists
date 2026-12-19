@@ -82,7 +82,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=141$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=142$/);
   await close(p);
 });
 
@@ -796,7 +796,7 @@ test('RAIL-01 a long list: the title shrinks to one line, a coloured section rai
   assert.equal(await p.locator('#main .cat-rail .rail-btn').count(), 1);
   await switchList(p, 'Week shop');
   // searching shows plain results, without the rail
-  await p.click('#searchBtn'); await p.fill('#itemSearch', 'tea'); await sleep(300);
+  await p.fill('#itemSearch', 'tea'); await sleep(300);
   assert.equal(await p.locator('#main .cat-rail').count(), 0);
   await close(p);
 });
@@ -997,12 +997,15 @@ test('HOME-02 the home page shows 20 at a time with Previous and Next', async ()
 test('SRCH-01 search finds items in the open list and lists by name', async () => {
   const p = await person('Jana Qasem', { list: 'Groceries' });
   await addItems(p, ['2 milk', 'bread']);
-  // search sits beside the open list's tabs, not in the top bar
-  assert.equal(await p.locator('header .top-acts #searchBtn').count(), 1);
-  assert.equal(await p.locator('.toolbar #searchBtn').count(), 0);
-  await p.click('#searchBtn'); await p.fill('#itemSearch', 'mil');
+  // v142: no 🔍 button; the search box is always open under the open list's tabs, ✕ only while there is text
+  assert.equal(await p.locator('#searchBtn').count(), 0);
+  assert.ok(await p.locator('header #itemSearch').isVisible());
+  assert.ok(await p.locator('#itemSearchBar .sb-x').isHidden());
+  await p.fill('#itemSearch', 'mil');
   await p.locator('#main', { hasText: /1 found/ }).waitFor();
-  await p.click('#searchBtn');
+  await p.click('#itemSearchBar .sb-x');
+  assert.equal(await p.inputValue('#itemSearch'), '');
+  assert.ok(await p.locator('header #itemSearch').isVisible());
   await newNotebook(p, 'Birthday plans');
   // All lists: one sheet with every list, notebook and budget, and a search box
   await switchList(p, 'Groceries');
@@ -1168,7 +1171,7 @@ test('LIST-02 a new account starts with no lists, notebooks, budgets or split co
   assert.match(await text(p, '#main'), /You don’t have any lists, notebooks, budgets or split costs yet/);
   assert.equal(await p.locator('.ltab[data-list]').count(), 0, 'no Main list tab');
   assert.equal(await p.locator('#addbar').isVisible(), false, 'nothing to add items to');
-  assert.equal(await p.locator('#searchBtn').isVisible(), false);
+  assert.equal(await p.locator('#itemSearch').isVisible(), false);
   assert.equal(await p.locator('.mode').isVisible(), false, 'no List / Shop / History tabs');
   assert.equal(await p.locator('.progress').isVisible(), false);
   assert.doesNotMatch(await text(p, '#title'), /Main list/);
@@ -2017,7 +2020,7 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   await newReminder(p);
   assert.equal(await p.textContent('#eTitle'), 'New reminder');
   // the search box is always open on the Reminders page (no 🔍 button)
-  assert.ok(await p.locator('#itemSearch').isVisible()); assert.ok(await p.locator('#searchBtn').isHidden());
+  assert.ok(await p.locator('#itemSearch').isVisible()); assert.equal(await p.locator('#searchBtn').count(), 0);
   assert.equal(await p.getAttribute('#itemSearch', 'placeholder'), 'Search your reminders…');
   await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'eName');
   assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #ePhotoBox:visible, #eDel:visible').count(), 0);

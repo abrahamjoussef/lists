@@ -166,6 +166,7 @@
  "cancel": {"en": "Cancel", "ar": "إلغاء"},
  "save": {"en": "Save", "ar": "حفظ"},
  "close": {"en": "Close", "ar": "إغلاق"},
+ "clearSearch": {"en": "Clear search", "ar": "مسح البحث"},
  "heroTitle": {"en": "Welcome to Tickwise", "ar": "أهلًا بكم في تيك وايز"},
  "heroText": {"en": "Lists, notes, budgets, split costs, a weight tracker and money collections you share with the people you choose. Everyone sees every change right away.", "ar": "قوائم وملاحظات وميزانيات وتقسيم مصاريف ومتابعة للوزن وجمع مبالغ تشاركها مع من تختار، ويرى الجميع كل تغيير فورًا."},
  "invited": {"en": "You've been invited to a shared list 💚", "ar": "تمت دعوتك إلى قائمة مشتركة 💚"},

@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=141";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=141";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=141";
-import { openHelp } from "./help-chat.js?v=141";
-import { makeXlsx } from "./xlsx.js?v=141";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=141";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=141";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=141";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=141";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=141";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=142";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=142";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=142";
+import { openHelp } from "./help-chat.js?v=142";
+import { makeXlsx } from "./xlsx.js?v=142";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=142";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=142";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=142";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=142";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=142";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=141";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=142";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -578,7 +578,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=141'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=142'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -594,12 +594,11 @@ let homeView=true, homeQuery='', openedOnce=false;
 // forgiving match: ignores case, Arabic vowel marks and the common letter variants (أ إ آ ا, ة ه, ى ي)
 function itemMatches(i){ return !itemQuery || matches(i.name+' '+(i.note||''), itemQuery); }
 function renderSearchBar(){
-  // v134: on the Reminders page the search box is always open (no 🔍 button, no ✕)
+  // v142: every open list, notebook and page has its search box always open, with no 🔍 button; ✕ only clears it
   const rp=!homeView && isReminders();
-  const btn=$('searchBtn'); if(btn) btn.classList.toggle('hidden', !hasList() || rp);
-  if (!rp && !itemSearchOn && itemQuery){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
+  if (!searchOpen() && itemQuery){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
   const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : hasList() && curType()==='collect' ? 'cSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
-  if (!hasList() && itemSearchOn){ itemSearchOn=false; itemQuery=''; const i=$('itemSearch'); if(i) i.value=''; if(btn){ btn.classList.remove('on'); btn.setAttribute('aria-expanded','false'); } }
+  if (!hasList() && itemSearchOn){ itemSearchOn=false; itemQuery=''; const i=$('itemSearch'); if(i) i.value=''; }
   const bar=$('itemSearchBar'); if(!bar) return;
   bar.classList.toggle('hidden', !hasList() || !searchOpen());
 }
@@ -644,16 +643,14 @@ function otherHitsEl(){
 function openListWithSearch(id){
   const q=itemQuery; openList(owner, id);
   itemSearchOn=true; itemQuery=q; const i=$('itemSearch'); if(i) i.value=q;
-  const b=$('searchBtn'); if(b){ b.classList.add('on'); b.setAttribute('aria-expanded','true'); }
   renderSearchBar(); render(); updateOtherHits();
 }
-const searchOpen = () => itemSearchOn || (!homeView && isReminders());
+const searchOpen = () => !homeView && hasList();
 let itemSearchOn=false;
 function toggleItemSearch(on){
   itemSearchOn = on===undefined ? !itemSearchOn : on;
   if (!itemSearchOn){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i){ i.value=''; if (document.activeElement===i) i.blur(); } }
   else otherCache=null;   // fresh look at the other lists each time search opens
-  const b=$('searchBtn'); if(b){ b.classList.toggle('on', itemSearchOn); b.setAttribute('aria-expanded', itemSearchOn?'true':'false'); }
   renderSearchBar(); render();
   if (itemSearchOn) setTimeout(()=>{ const i=$('itemSearch'); if(i) i.focus(); },30);
 }
@@ -3680,11 +3677,6 @@ function addToolbar(){
   // the user button opens the user menu (profile, language, about, sign out)
   const ub=el('button','chip user-btn'); ub.type='button'; ub.id='userBtn'; ub.setAttribute('aria-haspopup','dialog');
   ub.onclick=openUserMenu;
-  const sb=el('button','chip search-btn','🔍'); sb.type='button'; sb.id='searchBtn'; sb.setAttribute('aria-label',t('searchItems')); sb.setAttribute('aria-expanded','false');
-  sb.onclick=()=>toggleItemSearch();
-  // iPhone: a tap first takes the focus off the search box, the keyboard drops and the page jumps before the tap lands;
-  // keeping the focus where it is until the tap ends makes 🔍 and ✕ close the search every time
-  sb.onmousedown=e=>{ if (itemSearchOn) e.preventDefault(); };
   // help chat (help-chat.js): questions about using the app
   const hb=el('button','chip help-btn','💬'); hb.type='button'; hb.id='helpBtn'; hb.setAttribute('aria-label',t('helpTitle')); hb.setAttribute('aria-haspopup','dialog'); hb.title=t('helpTitle');
   hb.onclick=openHelp;
@@ -3720,8 +3712,9 @@ function addToolbar(){
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
-  si.onkeydown=e=>{ if(e.key==='Escape'){ e.preventDefault(); if (isReminders()){ si.value=''; itemQuery=''; render(); } else toggleItemSearch(false); } };
-  const sx=el('button','sb-x','✕'); sx.type='button'; sx.setAttribute('aria-label',t('close')); sx.onclick=()=>toggleItemSearch(false); sx.onmousedown=e=>e.preventDefault();
+  si.onkeydown=e=>{ if(e.key==='Escape'){ e.preventDefault(); toggleItemSearch(false); } };
+  // ✕ (shown only while there is text) empties the box; iPhone: keep the focus so the tap lands before the keyboard drops
+  const sx=el('button','sb-x','✕'); sx.type='button'; sx.setAttribute('aria-label',t('clearSearch')); sx.onclick=()=>toggleItemSearch(false); sx.onmousedown=e=>e.preventDefault();
   sr.append(si, sx);
   sw.setAttribute('aria-label', t('peopleNav'));
   const lb=el('div','listbar'); lb.id='listbar'; lb.setAttribute('aria-label', t('listsNav'));
@@ -3736,11 +3729,11 @@ function addToolbar(){
   // the people row and the list tabs come first; the open list's title, description and tabs follow under them
   hdr.before(nav); hdr.querySelector('.top').after(ld);
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
-  const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md, sb);
-  // the search box opens right under its 🔍 button
+  const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md);
+  // the search box sits right under the tabs, always open
   acts.after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=141'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=142'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
