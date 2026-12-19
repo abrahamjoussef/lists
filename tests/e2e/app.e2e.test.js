@@ -82,7 +82,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=142$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=143$/);
   await close(p);
 });
 
@@ -734,6 +734,30 @@ test('SHARE-05 per-person None / View / Edit changes and Remove take effect', as
   await m.locator('.acts .btn-danger').click();
   await sara.locator('#shareSheet .confirm .btn-danger-solid').click();
   await sara.locator('#shareSheet .member', { hasText: 'Tariq Wael' }).waitFor({ state: 'detached' });
+  await close(sara, omar);
+});
+
+test('SHARE-06 Sharing has People and My things tabs: each thing shows who can open it, and someone can be added from there', async () => {
+  const sara = await person('Dana Fares', { list: 'Groceries' }), omar = await person('Karim Saad');
+  await newNotebook(sara, 'Garden');
+  await share(sara, omar.email);                     // the open notebook is ticked already
+  await closeShare(sara);
+  await sara.click('#shareBtn');
+  assert.match(await sara.locator('#shareSheet .st-tab.on').innerText(), /People/);
+  await sara.locator('#shareSheet .member', { hasText: 'Karim Saad' }).waitFor();
+  await sara.click('#shareSheet .st-tab[data-tab="things"]');
+  const groups = await text(sara, '#shareSheet');
+  assert.match(groups, /Shared · 1[\s\S]*Garden[\s\S]*Only you · 1[\s\S]*Groceries/);
+  assert.equal(await sara.locator('#shareSheet .thing-row', { hasText: 'Groceries' }).locator('.only-you').count(), 1);
+  // open Groceries: nobody can open it yet; add Karim from the chip
+  await sara.click('#shareSheet .thing-row:has-text("Groceries")');
+  await sara.locator('#shareThing').waitFor();
+  await sara.click('#shareThing .add-who:has-text("Karim Saad")');
+  await sara.locator('#shareThing .acc-person', { hasText: 'Karim Saad' }).waitFor();
+  // back on the tabs, both are shared now
+  await sara.click('#shareSubBack');
+  await sara.locator('#shareSheet .acc-h', { hasText: 'Shared · 2' }).waitFor();
+  await closeShare(sara);
   await close(sara, omar);
 });
 
@@ -1443,7 +1467,7 @@ test('SITE-01 the website: menu, the seven tools, feature rows with app screens,
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 34);
+  assert.equal(await p.locator('#faq details').count(), 35);
   assert.match(await text(p, '#faq'), /Can a reminder keep coming until I’ve done it\?/);
   assert.match(await text(p, '#faq'), /How do I collect money from a group, like for a gift\?/);
   // v124: formatted notes and split-costs payments are on the site too

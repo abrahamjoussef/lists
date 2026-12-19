@@ -190,7 +190,7 @@
  "f6t": {"en": "Budgets", "ar": "ميزانيات"},
  "f6d": {"en": "Add what you spend and see the % of your monthly limit, with a pie chart by category, one category at a time, and an Excel export. Leave out any amount you don’t want counted.", "ar": "أضف ما تصرفه وشاهد نسبته من حدّك الشهري، مع رسم دائري حسب الفئة وعرض فئة واحدة وتصدير إلى Excel. واستبعد أي مبلغ لا تريد احتسابه."},
  "f7t": {"en": "You choose who sees what", "ar": "أنت تختار من يرى ماذا"},
- "f7d": {"en": "For each list, notebook, budget, split costs, weight tracker or money collection, give each person View or Edit, or nothing. Archive what you’re done with and bring it back any time.", "ar": "لكل قائمة أو دفتر أو ميزانية أو تقسيم مصاريف أو متابعة وزن أو جمع مبلغ، أعطِ كل شخص مشاهدة أو تعديل أو لا شيء. وأرشف ما انتهيت منه واستعِده متى شئت."},
+ "f7d": {"en": "For each list, notebook, budget, split costs, weight tracker or money collection, give each person View or Edit, or nothing, and see it all by person or by list on the Sharing page. Archive what you’re done with and bring it back any time.", "ar": "لكل قائمة أو دفتر أو ميزانية أو تقسيم مصاريف أو متابعة وزن أو جمع مبلغ، أعطِ كل شخص مشاهدة أو تعديل أو لا شيء، وانظر إلى ذلك كله حسب الشخص أو حسب القائمة في صفحة المشاركة. وأرشف ما انتهيت منه واستعِده متى شئت."},
  "f8t": {"en": "Arabic & English", "ar": "عربي وإنجليزي"},
  "f8d": {"en": "Switch language any time. Arabic gets a full right-to-left layout and Arabic digits. Pick one of sixteen colours too, light or dark.", "ar": "بدّل اللغة في أي وقت. العربية بواجهة كاملة من اليمين لليسار وأرقام عربية. واختر أيضًا واحدًا من ستة عشر لونًا، فاتحًا أو داكنًا."},
  "f9t": {"en": "Reminders", "ar": "التذكيرات"},

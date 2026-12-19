@@ -352,8 +352,11 @@ await tap(app.locator('#shareAddBtn'), { wait: 1300 });
 if (!(await app.locator('#shareSheet .member.open').count())) await tap(app.locator('#shareSheet .member .top').first(), { wait: 400 });
 await frame().evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); });
 await sleep(1600);
-await hold(said, -800);
-if (await app.locator('#shareSubBack').count()) await tap(app.locator('#shareSubBack'), { wait: 400 }); await tap(app.locator('#shareBack'), { wait: 500 });
+// back to the tabs: People, then My things (each list, notebook and budget with who can open it)
+if (await app.locator('#shareSubBack').count()) await tap(app.locator('#shareSubBack'), { wait: 700 });
+await tap(app.locator('#shareSheet .st-tab[data-tab="things"]'), { wait: 1600 });
+await hold(said, -500);
+await tap(app.locator('#shareBack'), { wait: 500 });
 
 // 11 Omar adds to the note; it arrives live
 said = await step('live');
