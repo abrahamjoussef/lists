@@ -1686,3 +1686,4 @@ body.spage .addbar,body.spage .split-fab,body.spage .sync-pill{display:none!impo
 .share-page .share-head h3.sub{color:var(--ink);font-size:21px;gap:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex}
 .share-head h3 .th-ic{flex:none;width:34px;height:34px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:18px}
 .share-head h3 .th-ic svg{width:22px;height:22px}
+.top-acts .search-btn{margin-inline-start:auto}

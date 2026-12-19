@@ -764,6 +764,8 @@ function render(){
   $('mPlan').textContent = t(nl ? 'tabNotes' : isSplit() ? 'sExpenses' : bl ? 'tabEntries' : wl ? 'wTab' : rl ? 'rTab' : cl ? 'cTab' : 'tabList');
   $('mTick').classList.toggle('hidden', nl || bl || wl || rl || cl);
   $('mHist').classList.toggle('hidden', wl || rl || cl);
+  // one tab alone (a weight tracker, a money collection) looks like a button: no tab row then
+  $('mPlan').parentElement.classList.toggle('hidden', wl || cl);
   $('bar').parentElement.classList.toggle('hidden', nl);
   $('addAmount').classList.toggle('hidden', !bl);
   // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
