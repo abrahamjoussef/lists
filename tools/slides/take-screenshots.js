@@ -119,14 +119,21 @@ await sara.click('#editListBtn'); await shot(sara, 'editnotebook');
 await sara.keyboard.press('Escape'); await sara.locator('#listSheet').evaluate(e => e.remove()).catch(() => {});
 // share the notebook (edit) and the first list (view) with Omar
 await sara.click('#shareBtn'); await sara.click('#shareNewBtn'); await sara.fill('#shareEmail', who.otherEmail);
+// the open notebook is ticked already; tick the shopping list too
+await sara.locator('#sharePick .pick', { hasText: C.list }).first().click(); await sleep(300);
 await shot(sara, 'share');
 await sara.click('#shareAddBtn'); await sleep(900);
 if (!(await sara.locator('#shareSheet .member.open').count())) await sara.locator('#shareSheet .member .top').first().click(); await sleep(400);
-const row = sara.locator('#shareSheet .acc-row').first();
+const row = sara.locator('#shareSheet .acc-row', { hasText: C.list }).first();
 await row.locator('.seg-b[data-role="view"]').click(); await sleep(800);
 await sara.evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: 9999 }); });
 await shot(sara, 'share-access');
-if (await sara.locator('#shareSubBack').count()) await sara.click('#shareSubBack'); await sara.click('#shareBack'); await sleep(300);
+// back to the tabs: People (everyone you share with), then My things (each one with who can open it)
+if (await sara.locator('#shareSubBack').count()) await sara.click('#shareSubBack'); await sleep(500);
+await shot(sara, 'share-people');
+await sara.click('#shareSheet .st-tab[data-tab="things"]'); await sleep(500);
+await shot(sara, 'share-things');
+await sara.click('#shareBack'); await sleep(300);
 // v126: one Reminders page; + New > Reminder writes one straight away. One comes again every 15 minutes until 8 pm
 // and is shared with Omar, one is at a set time, one still needs a time.
 const RM = lang === 'ar'
