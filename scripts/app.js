@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=140";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=140";
-import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=140";
-import { openHelp } from "./help-chat.js?v=140";
-import { makeXlsx } from "./xlsx.js?v=140";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=140";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=140";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=140";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=140";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=140";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=141";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=141";
+import { t, has, lang, isAr, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=141";
+import { openHelp } from "./help-chat.js?v=141";
+import { makeXlsx } from "./xlsx.js?v=141";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=141";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=141";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=141";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=141";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=141";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=140";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=141";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -578,7 +578,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=140'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=141'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -3733,7 +3733,7 @@ function addToolbar(){
   // the search box opens right under its 🔍 button
   acts.after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=140'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=141'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -4051,6 +4051,8 @@ function openList(o, lid){
 // ---- sharing page ----
 // shareWork: the one sharing change on its way ({kind:'role', who, list, role} | {kind:'remove', who} | {kind:'back', who}), shown on its button
 let shareWork=null;
+// v141 Sharing has two tabs (People | My things) and three sub-pages: add (Share with someone), person, thing
+let shareView='list', shareTab='people', shareThing=null, shareAddEmail='', shareThingQuery='', shareLastView='';
 let shareOpen=false, shareMsg='', shareOk=false, shareBusy=false, shareConfirm=null, shareInviteRole='edit', shareMail=null, myListsCache=null, shareSel=new Set(), shareOpenPerson=null, shareQuery='', sharePickQuery='';
 // my own lists, to choose which ones each person can open
 // my lists that can be shared (the Reminders page can't: one reminder at a time is shared from its edit sheet)
@@ -4107,7 +4109,7 @@ function setShareTab(){
   if (shareOpen) for (const id of ['tabHome','remBtn']){ const b=$(id); if (b){ b.classList.remove('on'); b.setAttribute('aria-current','false'); } }
 }
 function shareKeys(e){ if(e.key==='Escape') closeSharing(); }
-function openSharing(){ if (shareOpen && $('shareSheet')) return; shareOpen=true; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() && !(curList()||{}).builtIn ? [listId] : []); loadMyLists(); document.addEventListener('keydown', shareKeys); renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i && window.innerWidth>600) i.focus(); },250); }
+function openSharing(){ if (shareOpen && $('shareSheet')){ if (shareView!=='list'){ shareView='list'; shareMsg=''; shareMail=null; renderSharing(); } return; } shareOpen=true; shareView='list'; shareTab='people'; shareThing=null; shareAddEmail=''; shareThingQuery=''; shareMsg=''; shareConfirm=null; shareInviteRole='edit'; shareMail=null; shareOpenPerson=null; shareQuery=''; sharePickQuery=''; shareSel=new Set(owner===uid && hasList() && !(curList()||{}).builtIn ? [listId] : []); loadMyLists(); document.addEventListener('keydown', shareKeys); renderSharing(); }
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();
@@ -4120,6 +4122,7 @@ function renderSharing(msg, ok){
   if(msg!==undefined){ shareMsg=msg; shareOk=!!ok; }
   let wrap=$('shareSheet');
   const keepEmail = wrap ? (wrap.querySelector('#shareEmail')||{}).value||'' : '';
+  const viewKey = shareView+':'+(shareView==='person'?shareOpenPerson:shareView==='thing'?shareThing:shareView==='list'?shareTab:'');
   const scroll = wrap ? (wrap.querySelector('.share-body')||{}).scrollTop||0 : 0;
   const asPage=document.body.classList.contains('tabs');
   if(!wrap){ wrap=el('div','sheet share-sheet'+(asPage?' share-page':'')); wrap.id='shareSheet'; wrap.onclick=e=>{ if(e.target===wrap && !asPage) closeSharing(); }; document.body.appendChild(wrap); }
@@ -4141,159 +4144,260 @@ function renderSharing(msg, ok){
 
   const body=el('div','share-body');
   const groups=shareGroups();
-
-  // share card: who, what, and how, then one button
-  const card=el('section','share-card');
-  card.appendChild(el('h4',null,t('inviteTitle')));
-  card.appendChild(el('p','lead',t('shareLead')));
-  const form=document.createElement('form'); form.className='share-form'; form.noValidate=true;
-  const field=el('label','share-field'); field.appendChild(iconEl('mail'));
-  const inp=document.createElement('input'); inp.id='shareEmail'; inp.type='email'; inp.placeholder='name@example.com'; inp.value=keepEmail; inp.autocomplete='off'; inp.inputMode='email'; inp.setAttribute('aria-label',t('memberEmail'));
-  field.appendChild(inp); form.appendChild(field);
-
-  form.appendChild(el('div','share-q',t('pickWhat')));
-  // search my lists and notebooks (filters the choices in place, so typing keeps focus)
-  if(myOwnLists().length>1){
-    const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
-    const q=document.createElement('input'); q.id='shareListSearch'; q.type='search'; q.placeholder=t('searchWhat'); q.setAttribute('aria-label',t('searchWhat')); q.autocomplete='off'; q.value=sharePickQuery;
-    q.oninput=()=>{ sharePickQuery=q.value; filterSharePick(); };
-    q.onkeydown=e=>{ if(e.key==='Enter') e.preventDefault(); };
-    sf.appendChild(q); form.appendChild(sf);
-  }
-  const pick=el('div','share-pick'); pick.id='sharePick';
-  if(!groups.length) pick.appendChild(el('div','acc-empty',t('noListsToShare')));
-  for(const [gk, ls] of groups){
-    const g=el('div','pick-group'); g.setAttribute('role','group'); g.setAttribute('aria-label',t(gk));
-    g.appendChild(el('div','acc-h',t(gk)));
-    for(const l of ls){
-      const on=shareSel.has(l.id);
-      const b=el('button','pick'+(on?' on':'')); b.type='button'; b.dataset.list=l.id; b.dataset.find=l.name;
-      b.setAttribute('role','checkbox'); b.setAttribute('aria-checked',on?'true':'false');
-      const box=el('span','pk-box'); if(on) box.appendChild(iconEl('check'));
-      b.append(box, listIcon('span','pk-ic',l.emoji), el('span','pk-nm',l.name));
-      b.onclick=()=>{ if(shareSel.has(l.id)) shareSel.delete(l.id); else shareSel.add(l.id); renderSharing(); };
-      g.appendChild(b);
-    }
-    pick.appendChild(g);
-  }
-  if(groups.length) pick.appendChild(el('div','acc-empty share-pick-none hidden',t('noListMatches')));
-  form.appendChild(pick);
-
-  form.appendChild(el('div','share-q',t('pickRole')));
-  const roles=el('div','role-pick'); roles.setAttribute('role','radiogroup'); roles.setAttribute('aria-label',t('pickRole'));
-  for (const [val,title,desc] of [['edit',t('canEdit'),t('canEditDesc')],['view',t('viewOnly'),t('viewOnlyDesc')]]){
-    const opt=document.createElement('button'); opt.type='button'; opt.className='role-opt'+(shareInviteRole===val?' on':''); opt.dataset.role=val;
-    opt.setAttribute('role','radio'); opt.setAttribute('aria-checked', shareInviteRole===val?'true':'false');
-    const dot=el('span','dot'); const txt=el('span','txt'); txt.appendChild(el('b',null,title)); txt.appendChild(el('small',null,desc));
-    opt.append(dot,txt); opt.onclick=()=>{ shareInviteRole=val; renderSharing(); };
-    roles.appendChild(opt);
-  }
-  form.appendChild(roles);
-  if(groups.length && !shareSel.size) form.appendChild(el('p','share-hint',t('pickNone')));
-  const add=document.createElement('button'); add.type='submit'; add.className='btn btn-primary share-go'; add.id='shareAddBtn'; add.disabled=shareBusy;
-  if(shareBusy) busyLook(add, t('sharingNow')); else add.textContent=t('shareBtn');
-  form.appendChild(add);
-  form.onsubmit=e=>{ e.preventDefault(); if(!shareBusy) addMember(inp.value); };
-  card.appendChild(form);
-  if(shareMsg){ const a=el('div','share-alert '+(shareOk?'ok':'err')); a.setAttribute('role','status'); a.appendChild(iconEl(shareOk?'ok':'err')); a.appendChild(el('span','msg',shareMsg)); card.appendChild(a); }
-  if(shareMail){ const m=el('a','btn btn-soft share-mail','✉️ '+t('emailThem',{name:shareMail.name||shareMail.email})); m.id='shareMailBtn'; m.href=mailtoFor(shareMail.name, shareMail.email, shareMail.grants, shareMail.pending); m.target='_blank'; m.rel='noopener'; card.appendChild(m); }
-  body.appendChild(card);
-
-  // people: one row each; open a row to change what they can open
   const people=sharePeople();
-  const sec=el('section');
-  const sh=el('div','share-sec-head'); sh.appendChild(el('h4',null,t('members'))); if(people.length) sh.appendChild(el('span','num',String(people.length)));
-  sec.appendChild(sh);
-  if(!people.length){
-    const e=el('div','members share-empty'); const ic=el('div','ic'); ic.innerHTML=ICON.people; e.appendChild(ic);
-    e.appendChild(el('b',null,t('noMembers'))); e.appendChild(document.createTextNode(t('noMembersHint')));
-    sec.appendChild(e);
-  } else {
-    const list=el('div','members');
-    // search people by name or email (filters the rows in place, so typing keeps focus)
-    if(people.length>1){
-      const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
-      const q=document.createElement('input'); q.id='sharePeopleSearch'; q.type='search'; q.placeholder=t('searchPeople'); q.setAttribute('aria-label',t('searchPeople')); q.autocomplete='off'; q.value=shareQuery;
-      q.oninput=()=>{ shareQuery=q.value; filterSharePeople(); };
-      sf.appendChild(q); list.appendChild(sf);
-      list.appendChild(el('div','share-nomatch hidden',t('noPeopleMatch')));
+  const mine=myOwnLists(), mineIds=new Set(mine.map(l=>l.id));
+  // what each person can open of mine (only lists I still have)
+  const accOf = p => Object.keys(p.access||{}).filter(id=>!mine.length || mineIds.has(id));
+  // a sub-page (Share with someone, a person, one of my things): ‹ back to the tabs, and its title
+  // a sub-page (Share with someone, a person, one of my things) takes over the page title, and ‹ goes back to the tabs
+  const subHead = (title, sub, ic) => {
+    h.textContent=''; if (ic) h.appendChild(ic); h.appendChild(document.createTextNode(title)); h.classList.add('sub');
+    const pp=ttl.querySelector('p'); if (pp) pp.textContent=sub||'';
+    const bk=$('shareBack') || head.querySelector('.share-back'); if (bk){ bk.id='shareSubBack'; bk.setAttribute('aria-label',t('back')); bk.onclick=()=>{ shareView='list'; shareConfirm=null; shareMsg=''; shareMail=null; renderSharing(); }; }
+  };
+  const alertEl = (noMail) => {
+    if (!shareMsg && !shareMail) return;
+    if (shareMsg){ const a=el('div','share-alert '+(shareOk?'ok':'err')); a.setAttribute('role','status'); a.appendChild(iconEl(shareOk?'ok':'err')); a.appendChild(el('span','msg',shareMsg)); body.appendChild(a); }
+    if (shareMail && !noMail){ const m=el('a','btn btn-soft share-mail','✉️ '+t('emailThem',{name:shareMail.name||shareMail.email})); m.id='shareMailBtn'; m.href=mailtoFor(shareMail.name, shareMail.email, shareMail.grants, shareMail.pending); m.target='_blank'; m.rel='noopener'; body.appendChild(m); }
+  };
+  // None / View / Edit for one person on one of my lists
+  const roleSeg = (p, l, cur) => {
+    const seg=el('div','seg'); seg.setAttribute('role','radiogroup'); seg.setAttribute('aria-label',t('accessFor',{list:l.name}));
+    for(const [val,lab] of [['',t('accNone')],['view',t('accView')],['edit',t('accEdit')]]){
+      const b=el('button','seg-b'+(cur===val?' on':''),lab); b.type='button'; b.dataset.role=val||'none';
+      b.setAttribute('role','radio'); b.setAttribute('aria-checked',cur===val?'true':'false');
+      b.onclick=()=>{ if(cur===val) return; if(p.pending) setInviteAccess(p.inviteEmail,l,val); else setListAccess(p.uid,p.name,p.email,l,val); };
+      const w=shareWork;
+      if(w && w.kind==='role' && w.who===p.uid && w.list===l.id){ b.disabled=true; b.classList.toggle('on', w.role===val); if(w.role===val) busyLook(b, lab); }
+      seg.appendChild(b);
     }
-    const mine=myOwnLists(), mineIds=new Set(mine.map(l=>l.id));
-    for(const p of people){
-      const open=shareOpenPerson===p.uid;
-      const m=el('div','member'+(open?' open':'')); m.dataset.uid=p.uid; m.dataset.find=p.name+' '+(p.email||p.inviteEmail||'');
-      const top=document.createElement('button'); top.type='button'; top.className='top';
-      top.setAttribute('aria-expanded',open?'true':'false'); top.setAttribute('aria-label',t('personOpen',{name:p.name}));
-      top.onclick=()=>{ shareOpenPerson = open ? null : p.uid; shareConfirm=null; renderSharing(); };
-      const av=el('div','avatar',initialsOf(p.name)); av.style.background=avatarColor(p.uid); av.setAttribute('aria-hidden','true');
-      const who=el('div','who2'); who.appendChild(el('div','nm',p.name)); if(p.email) who.appendChild(el('div','em',p.email));
-      // one short line: what they can open of mine, and whether they share with me
-      const nAcc=Object.keys(p.access||{}).filter(id=>!mine.length || mineIds.has(id)).length;
-      const parts=[];
-      if(p.pending) parts.push(t('bPending'));
-      if(p.canEditMine) parts.push(nAcc ? t(nAcc===1?'canOpenOne':'canOpenN',{n:nAcc}) : t('bNoLists'));
-      if(p.sharedWithMe) parts.push(t('bShared'));
-      who.appendChild(el('div','sum'+(p.pending?' pending':''),parts.join(' · ')));
-      const chev=el('span','chev'); chev.setAttribute('aria-hidden','true'); chev.innerHTML=ICON.chev;
-      top.append(av,who,chev); m.appendChild(top);
+    return seg;
+  };
+  const avatar = (p, cls) => { const av=el('div',cls||'avatar',initialsOf(p.name)); av.style.background=avatarColor(p.uid); av.setAttribute('aria-hidden','true'); return av; };
+  const kindOf = l => { const k='newKind'+kindK(l.type); return has(k) ? t(k) : ''; };
+  const person = shareView==='person' ? people.find(p=>p.uid===shareOpenPerson) : null;
+  const thing = shareView==='thing' ? mine.find(l=>l.id===shareThing) : null;
+  // a person or thing not (yet) known, e.g. an invite on its way: show the tabs meanwhile
+  const view = (shareView==='person' && !person) || (shareView==='thing' && !thing) ? 'list' : shareView;
 
-      if(open){
-        const box=el('div','acc-lists');
-        if(p.canEditMine && shareConfirm!==p.uid){
-          if(!groups.length) box.appendChild(el('div','acc-empty',t('noListsToShare')));
-          for(const [gk, ls] of groups){
-            box.appendChild(el('div','acc-h',t(gk)));
-            for(const l of ls){
-              const cur=(p.access||{})[l.id]||'';
-              const row=el('div','acc-row'); row.dataset.list=l.id;
-              row.appendChild(el('span','acc-ln',iconText(l.emoji)+' '+l.name));
-              const seg=el('div','seg'); seg.setAttribute('role','radiogroup'); seg.setAttribute('aria-label',t('accessFor',{list:l.name}));
-              for(const [val,lab] of [['',t('accNone')],['view',t('accView')],['edit',t('accEdit')]]){
-                const b=el('button','seg-b'+(cur===val?' on':''),lab); b.type='button'; b.dataset.role=val||'none';
-                b.setAttribute('role','radio'); b.setAttribute('aria-checked',cur===val?'true':'false');
-                b.onclick=()=>{ if(cur===val) return; if(p.pending) setInviteAccess(p.inviteEmail,l,val); else setListAccess(p.uid,p.name,p.email,l,val); };
-                const w=shareWork;
-                if(w && w.kind==='role' && w.who===p.uid && w.list===l.id){ b.disabled=true; b.classList.toggle('on', w.role===val); if(w.role===val) busyLook(b, lab); }
-                seg.appendChild(b);
-              }
-              row.appendChild(seg); box.appendChild(row);
-            }
-          }
-        }
-        if(!p.canEditMine) box.appendChild(el('p','acc-empty',t('notMyPeople',{name:p.name})));
-        m.appendChild(box);
-
-        if(shareConfirm===p.uid){
-          const c=el('div','confirm');
-          c.appendChild(el('div',null,p.pending ? t('confirmCancelInvite',{email:p.inviteEmail}) : t('confirmRemove',{name:p.name})));
-          const r=el('div','row2');
-          const cancel=el('button','btn',t('cancel')); cancel.type='button'; cancel.onclick=()=>{ shareConfirm=null; renderSharing(); };
-          const yes=el('button','btn btn-danger-solid',t('remove')); yes.type='button'; yes.onclick=()=>{ if(shareWork && shareWork.kind==='remove' && shareWork.who===p.uid) return; if(p.pending) removeInvite(p.inviteEmail); else removeMember(p.uid,p.name); };
-          if(shareWork && shareWork.kind==='remove' && shareWork.who===p.uid){ busyLook(yes, t('removingNow')); cancel.disabled=true; }
-          r.append(cancel,yes); c.appendChild(r); m.appendChild(c);
-        } else {
-          const acts=el('div','acts');
-          if(p.canEditMine && nAcc){ const grants=mine.filter(l=>(p.access||{})[l.id]).map(l=>({name:l.name, emoji:l.emoji, role:p.access[l.id]}));
-            const m2=el('a','btn btn-soft','✉️ '+t('emailThem',{name:p.pending?'':p.name}).trim()); m2.href=p.pending ? mailtoFor('',p.inviteEmail,grants,true) : mailtoFor(p.name,p.email,grants); m2.target='_blank'; m2.rel='noopener'; acts.appendChild(m2); }
-          if(p.sharedWithMe){ const o=el('button','btn btn-soft',t('openTheirList')); o.type='button'; o.onclick=()=>{ closeSharing(); openList(p.uid); }; acts.appendChild(o); }
-          if(!p.canEditMine){ const s=el('button','btn',t('shareMyList')); s.type='button'; s.onclick=()=>shareBack(p);
-            if(shareWork && shareWork.kind==='back' && shareWork.who===p.uid) busyLook(s, t('sharingNow'));
-            acts.appendChild(s); }
-          acts.appendChild(el('span','sp'));
-          if(p.canEditMine){ const rm=el('button','btn btn-danger',t('remove')); rm.type='button'; rm.onclick=()=>{ shareConfirm=p.uid; renderSharing(); }; acts.appendChild(rm); }
-          m.appendChild(acts);
+  if (view==='add'){
+    // ---- Share with someone: 1 who, 2 what, 3 what they can do, then one button ----
+    subHead(t('shareNew'), t('shareLead'));
+    alertEl();
+    const card=el('section','share-card share-add'); card.id='shareAdd';
+    const form=document.createElement('form'); form.className='share-form'; form.noValidate=true;
+    form.appendChild(el('div','share-q',t('shareStepWho')));
+    const field=el('label','share-field'); field.appendChild(iconEl('mail'));
+    const inp=document.createElement('input'); inp.id='shareEmail'; inp.type='email'; inp.placeholder='name@example.com'; inp.value=keepEmail||shareAddEmail; inp.autocomplete='off'; inp.inputMode='email'; inp.setAttribute('aria-label',t('memberEmail'));
+    inp.oninput=()=>{ shareAddEmail=inp.value; for (const c of form.querySelectorAll('.share-who .chip')) c.classList.toggle('on', c.dataset.email===inp.value.trim().toLowerCase()); };
+    field.appendChild(inp); form.appendChild(field);
+    // people I already share with: one tap fills their email
+    const known=people.filter(p=>p.canEditMine && (p.email||p.inviteEmail));
+    if (known.length){
+      const w=el('div','chips share-who'); w.setAttribute('role','group'); w.setAttribute('aria-label',t('members'));
+      for (const p of known){ const em=(p.email||p.inviteEmail).toLowerCase(); const c=el('button','chip'+(inp.value.trim().toLowerCase()===em?' on':''),p.pending?em:p.name); c.type='button'; c.dataset.email=em;
+        c.onclick=()=>{ inp.value=em; shareAddEmail=em; inp.oninput(); }; w.appendChild(c); }
+      form.appendChild(w);
+    }
+    form.appendChild(el('div','share-q',t('shareStepWhat')));
+    if(mine.length>1){
+      const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
+      const q=document.createElement('input'); q.id='shareListSearch'; q.type='search'; q.placeholder=t('searchWhat'); q.setAttribute('aria-label',t('searchWhat')); q.autocomplete='off'; q.value=sharePickQuery;
+      q.oninput=()=>{ sharePickQuery=q.value; filterSharePick(); };
+      q.onkeydown=e=>{ if(e.key==='Enter') e.preventDefault(); };
+      sf.appendChild(q); form.appendChild(sf);
+    }
+    const pick=el('div','share-pick'); pick.id='sharePick';
+    if(!groups.length) pick.appendChild(el('div','acc-empty',t('noListsToShare')));
+    for(const [gk, ls] of groups){
+      const g=el('div','pick-group'); g.setAttribute('role','group'); g.setAttribute('aria-label',t(gk));
+      g.appendChild(el('div','acc-h',t(gk)));
+      for(const l of ls){
+        const on=shareSel.has(l.id);
+        const b=el('button','pick'+(on?' on':'')); b.type='button'; b.dataset.list=l.id; b.dataset.find=l.name;
+        b.setAttribute('role','checkbox'); b.setAttribute('aria-checked',on?'true':'false');
+        const box=el('span','pk-box'); if(on) box.appendChild(iconEl('check'));
+        b.append(box, listIcon('span','pk-ic',l.emoji), el('span','pk-nm',l.name));
+        b.onclick=()=>{ if(shareSel.has(l.id)) shareSel.delete(l.id); else shareSel.add(l.id); renderSharing(); };
+        g.appendChild(b);
+      }
+      pick.appendChild(g);
+    }
+    if(groups.length) pick.appendChild(el('div','acc-empty share-pick-none hidden',t('noListMatches')));
+    form.appendChild(pick);
+    form.appendChild(el('div','share-q',t('shareStepRole')));
+    const roles=el('div','role-pick'); roles.setAttribute('role','radiogroup'); roles.setAttribute('aria-label',t('pickRole'));
+    for (const [val,title,desc] of [['edit',t('canEdit'),t('canEditDesc')],['view',t('viewOnly'),t('viewOnlyDesc')]]){
+      const opt=document.createElement('button'); opt.type='button'; opt.className='role-opt'+(shareInviteRole===val?' on':''); opt.dataset.role=val;
+      opt.setAttribute('role','radio'); opt.setAttribute('aria-checked', shareInviteRole===val?'true':'false');
+      const dot=el('span','dot'); const txt=el('span','txt'); txt.appendChild(el('b',null,title)); txt.appendChild(el('small',null,desc));
+      opt.append(dot,txt); opt.onclick=()=>{ shareInviteRole=val; renderSharing(); };
+      roles.appendChild(opt);
+    }
+    form.appendChild(roles);
+    if(groups.length && !shareSel.size) form.appendChild(el('p','share-hint',t('pickNone')));
+    const add=document.createElement('button'); add.type='submit'; add.className='btn btn-primary share-go'; add.id='shareAddBtn'; add.disabled=shareBusy;
+    if(shareBusy) busyLook(add, t('sharingNow')); else add.textContent=shareSel.size>1 ? t('shareBtnN',{n:shareSel.size}) : t('shareBtn');
+    form.appendChild(add);
+    form.onsubmit=e=>{ e.preventDefault(); if(!shareBusy) addMember(inp.value); };
+    card.appendChild(form);
+    body.appendChild(card);
+  } else if (view==='person'){
+    // ---- one person: what they can open of mine (change or take it away), and more ----
+    const p=person;
+    subHead(p.pending ? p.inviteEmail : p.name, '');
+    alertEl(true);
+    const m=el('div','member open person-page'); m.dataset.uid=p.uid;
+    const top=el('div','top'); const who=el('div','who2'); who.appendChild(el('div','nm',p.name)); if(p.email||p.inviteEmail) who.appendChild(el('div','em',p.email||p.inviteEmail));
+    const nAcc=accOf(p).length, parts=[];
+    if(p.pending) parts.push(t('bPending'));
+    if(p.canEditMine) parts.push(nAcc ? t(nAcc===1?'canOpenOne':'canOpenN',{n:nAcc}) : t('bNoLists'));
+    if(p.sharedWithMe) parts.push(t('bShared'));
+    who.appendChild(el('div','sum'+(p.pending?' pending':''),parts.join(' · ')));
+    top.append(avatar(p), who); m.appendChild(top);
+    const box=el('div','acc-lists');
+    if(p.canEditMine && shareConfirm!==p.uid){
+      const theirs=groups.map(([gk,ls])=>[gk, ls.filter(l=>(p.access||{})[l.id])]).filter(g=>g[1].length);
+      if(!theirs.length) box.appendChild(el('div','acc-empty',t('personNothing',{name:p.pending?p.inviteEmail:p.name})));
+      for(const [gk, ls] of theirs){
+        box.appendChild(el('div','acc-h',t(gk)));
+        for(const l of ls){
+          const row=el('div','acc-row'); row.dataset.list=l.id;
+          row.append(listIcon('span','acc-ic',l.emoji), el('span','acc-ln',l.name), roleSeg(p, l, (p.access||{})[l.id]||''));
+          box.appendChild(row);
         }
       }
-      list.appendChild(m);
+      if (groups.length){ const more=el('button','btn btn-soft share-more','+ '+t('shareMoreWith',{name:p.pending?p.inviteEmail:p.name})); more.type='button'; more.id='shareMoreBtn';
+        more.onclick=()=>{ shareView='add'; shareAddEmail=(p.email||p.inviteEmail||''); shareSel=new Set(); shareMsg=''; shareMail=null; renderSharing(); }; box.appendChild(more); }
     }
-    sec.appendChild(list);
+    if(!p.canEditMine) box.appendChild(el('p','acc-empty',t('notMyPeople',{name:p.name})));
+    m.appendChild(box);
+    if(shareConfirm===p.uid){
+      const c=el('div','confirm');
+      c.appendChild(el('div',null,p.pending ? t('confirmCancelInvite',{email:p.inviteEmail}) : t('confirmRemove',{name:p.name})));
+      const r=el('div','row2');
+      const cancel=el('button','btn',t('cancel')); cancel.type='button'; cancel.onclick=()=>{ shareConfirm=null; renderSharing(); };
+      const yes=el('button','btn btn-danger-solid',t('remove')); yes.type='button'; yes.onclick=()=>{ if(shareWork && shareWork.kind==='remove' && shareWork.who===p.uid) return; if(p.pending) removeInvite(p.inviteEmail); else removeMember(p.uid,p.name); };
+      if(shareWork && shareWork.kind==='remove' && shareWork.who===p.uid){ busyLook(yes, t('removingNow')); cancel.disabled=true; }
+      r.append(cancel,yes); c.appendChild(r); m.appendChild(c);
+    } else {
+      const acts=el('div','acts');
+      if(p.canEditMine && nAcc){ const grants=mine.filter(l=>(p.access||{})[l.id]).map(l=>({name:l.name, emoji:l.emoji, role:p.access[l.id]}));
+        const m2=el('a','btn btn-soft','✉️ '+t('emailThem',{name:p.pending?'':p.name}).trim()); m2.href=p.pending ? mailtoFor('',p.inviteEmail,grants,true) : mailtoFor(p.name,p.email,grants); m2.target='_blank'; m2.rel='noopener'; acts.appendChild(m2); }
+      if(p.sharedWithMe){ const o=el('button','btn btn-soft',t('openTheirList')); o.type='button'; o.onclick=()=>{ closeSharing(); openList(p.uid); }; acts.appendChild(o); }
+      if(!p.canEditMine){ const s=el('button','btn',t('shareMyList')); s.type='button'; s.onclick=()=>shareBack(p);
+        if(shareWork && shareWork.kind==='back' && shareWork.who===p.uid) busyLook(s, t('sharingNow'));
+        acts.appendChild(s); }
+      acts.appendChild(el('span','sp'));
+      if(p.canEditMine){ const rm=el('button','btn btn-danger',t(p.pending?'cancelInvite':'stopSharingAll')); rm.type='button'; rm.onclick=()=>{ shareConfirm=p.uid; renderSharing(); }; acts.appendChild(rm); }
+      m.appendChild(acts);
+    }
+    body.appendChild(m);
+  } else if (view==='thing'){
+    // ---- one of my things: who can open it, and add someone ----
+    const l=thing;
+    subHead(l.name, kindOf(l), listIcon('span','th-ic',l.emoji));
+    alertEl();
+    const sec=el('section','share-card thing-people'); sec.id='shareThing'; sec.dataset.list=l.id;
+    sec.appendChild(el('h4',null,t('whoCanOpen')));
+    const withIt=people.filter(p=>p.canEditMine && (p.access||{})[l.id]);
+    if (!withIt.length) sec.appendChild(el('p','acc-empty',t('onlyYouLong')));
+    for (const p of withIt){
+      const row=el('div','acc-row acc-person'); row.dataset.uid=p.uid;
+      const who=el('div','who2'); who.appendChild(el('div','nm',p.pending?p.inviteEmail:p.name)); if(p.pending) who.appendChild(el('div','em',t('bPending')));
+      row.append(avatar(p,'avatar sm'), who, roleSeg(p, l, p.access[l.id]));
+      sec.appendChild(row);
+    }
+    const others=people.filter(p=>p.canEditMine && !(p.access||{})[l.id]);
+    if (others.length){
+      sec.appendChild(el('div','share-q',t('addSomeone')));
+      const w=el('div','chips share-add-who');
+      for (const p of others){ const c=el('button','chip add-who','+ '+(p.pending?p.inviteEmail:p.name)); c.type='button'; c.dataset.uid=p.uid;
+        c.onclick=()=>{ if(p.pending) setInviteAccess(p.inviteEmail,l,'edit'); else setListAccess(p.uid,p.name,p.email,l,'edit'); }; w.appendChild(c); }
+      sec.appendChild(w);
+    }
+    const nb=el('button','btn btn-primary share-go','+ '+t('shareNewPerson')); nb.type='button'; nb.id='shareThingNew';
+    nb.onclick=()=>{ shareView='add'; shareAddEmail=''; shareSel=new Set([l.id]); shareMsg=''; shareMail=null; renderSharing(); };
+    sec.appendChild(nb);
+    body.appendChild(sec);
+  } else {
+    // ---- the two tabs: People | My things ----
+    const tabs=el('div','share-tabs'); tabs.setAttribute('role','tablist');
+    for (const [k,lab] of [['people',t('members')],['things',t('myThings')]]){
+      const b=el('button','st-tab'+(shareTab===k?' on':''),lab); b.type='button'; b.dataset.tab=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',String(shareTab===k));
+      b.onclick=()=>{ shareTab=k; shareMsg=''; shareMail=null; renderSharing(); }; tabs.appendChild(b);
+    }
+    body.appendChild(tabs);
+    alertEl();
+    if (shareTab==='things'){
+      const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
+      const q=document.createElement('input'); q.id='shareThingSearch'; q.type='search'; q.placeholder=t('searchWhat'); q.setAttribute('aria-label',t('searchWhat')); q.autocomplete='off'; q.value=shareThingQuery;
+      q.oninput=()=>{ shareThingQuery=q.value; filterShareThings(); };
+      sf.appendChild(q); body.appendChild(sf);
+      const holders = l => people.filter(p=>p.canEditMine && (p.access||{})[l.id]);
+      const shared=mine.filter(l=>holders(l).length), alone=mine.filter(l=>!holders(l).length);
+      if (!mine.length) body.appendChild(el('div','acc-empty',t('noListsToShare')));
+      for (const [key, ls] of [['sharedGroup', shared], ['onlyYouGroup', alone]]){
+        if (!ls.length) continue;
+        const g=el('section','thing-group'); g.appendChild(el('div','acc-h',t(key)+' · '+ls.length));
+        const box=el('div','members things');
+        for (const l of ls){
+          const r=el('button','thing-row'); r.type='button'; r.dataset.list=l.id; r.dataset.find=l.name+' '+kindOf(l);
+          const tx=el('div','who2'); tx.appendChild(el('div','nm',l.name)); tx.appendChild(el('div','em',kindOf(l)));
+          r.append(listIcon('span','th-ic',l.emoji), tx);
+          const hs=holders(l);
+          if (hs.length){ const avs=el('span','avs'); for (const p of hs.slice(0,3)) avs.appendChild(avatar(p,'avatar xs')); if (hs.length>3) avs.appendChild(el('span','avatar xs more','+'+(hs.length-3))); r.appendChild(avs); }
+          else r.appendChild(el('span','tag only-you',t('onlyYou')));
+          r.appendChild(el('span','chev2','›'));
+          r.onclick=()=>{ shareView='thing'; shareThing=l.id; shareMsg=''; shareMail=null; renderSharing(); };
+          box.appendChild(r);
+        }
+        g.appendChild(box); body.appendChild(g);
+      }
+      body.appendChild(el('div','acc-empty share-thing-none hidden',t('noListMatches')));
+    } else {
+      const nb=el('button','btn btn-primary share-go share-new','+ '+t('shareNew')); nb.type='button'; nb.id='shareNewBtn';
+      nb.onclick=()=>{ shareView='add'; shareAddEmail=''; shareMsg=''; shareMail=null; renderSharing(); setTimeout(()=>{ const i=$('shareEmail'); if(i) i.focus(); },60); };
+      body.appendChild(nb);
+      const sec=el('section');
+      const sh=el('div','share-sec-head'); sh.appendChild(el('h4',null,t('members'))); if(people.length) sh.appendChild(el('span','num',String(people.length)));
+      sec.appendChild(sh);
+      if(!people.length){
+        const e=el('div','members share-empty'); const ic=el('div','ic'); ic.innerHTML=ICON.people; e.appendChild(ic);
+        e.appendChild(el('b',null,t('noMembers'))); e.appendChild(document.createTextNode(t('noMembersHint')));
+        sec.appendChild(e);
+      } else {
+        const list=el('div','members');
+        if(people.length>3){
+          const sf=el('label','share-field share-search'); sf.appendChild(iconEl('search'));
+          const q=document.createElement('input'); q.id='sharePeopleSearch'; q.type='search'; q.placeholder=t('searchPeople'); q.setAttribute('aria-label',t('searchPeople')); q.autocomplete='off'; q.value=shareQuery;
+          q.oninput=()=>{ shareQuery=q.value; filterSharePeople(); };
+          sf.appendChild(q); list.appendChild(sf);
+          list.appendChild(el('div','share-nomatch hidden',t('noPeopleMatch')));
+        }
+        for(const p of people){
+          const m=el('div','member'); m.dataset.uid=p.uid; m.dataset.find=p.name+' '+(p.email||p.inviteEmail||'');
+          const top=document.createElement('button'); top.type='button'; top.className='top'; top.setAttribute('aria-label',t('personOpen',{name:p.name}));
+          top.onclick=()=>{ shareView='person'; shareOpenPerson=p.uid; shareConfirm=null; shareMsg=''; shareMail=null; renderSharing(); };
+          const who=el('div','who2'); who.appendChild(el('div','nm',p.name)); if(p.email) who.appendChild(el('div','em',p.email));
+          const nAcc=accOf(p).length, parts=[];
+          if(p.pending) parts.push(t('bPending'));
+          if(p.canEditMine) parts.push(nAcc ? t(nAcc===1?'canOpenOne':'canOpenN',{n:nAcc}) : t('bNoLists'));
+          if(p.sharedWithMe) parts.push(t('bShared'));
+          who.appendChild(el('div','sum'+(p.pending?' pending':''),parts.join(' · ')));
+          top.append(avatar(p),who,el('span','chev2','›')); m.appendChild(top);
+          list.appendChild(m);
+        }
+        sec.appendChild(list);
+      }
+      body.appendChild(sec);
+    }
   }
-  body.appendChild(sec);
   body.appendChild(el('p','share-note',t('shareNote')));
   panel.appendChild(body);
   wrap.appendChild(panel);
-  filterSharePick(); filterSharePeople();
-  body.scrollTop=scroll;
+  filterSharePick(); filterSharePeople(); filterShareThings();
+  body.scrollTop = viewKey===shareLastView ? scroll : 0; shareLastView=viewKey;
 }
 function filterSharePick(){
   const pick=$('sharePick'); if(!pick) return;
@@ -4305,6 +4409,14 @@ function filterSharePick(){
     g.classList.toggle('hidden',!n); shown+=n;
   }
   const none=pick.querySelector('.share-pick-none'); if(none) none.classList.toggle('hidden', !!shown);
+}
+function filterShareThings(){
+  const wrap=$('shareSheet'); if(!wrap) return;
+  let shown=0;
+  for (const g of wrap.querySelectorAll('.thing-group')){ let n=0;
+    for (const r of g.querySelectorAll('.thing-row')){ const ok=!shareThingQuery.trim() || matches(r.dataset.find||'', shareThingQuery); r.classList.toggle('hidden',!ok); if(ok) n++; }
+    g.classList.toggle('hidden',!n); shown+=n; }
+  const none=wrap.querySelector('.share-thing-none'); if(none) none.classList.toggle('hidden', !!shown || !wrap.querySelector('.thing-group'));
 }
 function filterSharePeople(){
   const wrap=$('shareSheet'); if(!wrap) return;
@@ -4340,7 +4452,7 @@ async function giveAccess(who, sel, role){
     }
   }catch(e){ return renderSharing(t('fRoleFail')); }
   const i=$('shareEmail'); if(i) i.value='';
-  shareOpenPerson = who.pending ? 'invite:'+who.email : who.uid;
+  shareOpenPerson = who.pending ? 'invite:'+who.email : who.uid; shareView='person'; shareAddEmail='';
   shareMail = {name:who.pending?'':who.name, email:who.email, grants:sel.map(l=>({name:l.name, emoji:l.emoji, role})), pending:!!who.pending};
   renderSharing(t(role==='view'?'fListView':'fListEdit',{name:who.pending?who.email:(who.name||t('they')), list:joinNames(sel)}), true);
 }
@@ -4370,7 +4482,7 @@ async function addPerson(who, sel, role){
       else await serverAct('share.setAccess', {uid:fid, list:l.id, role});
     }
   }catch(e){ return renderSharing(t('fRoleFail')); }
-  shareOpenPerson = fid;
+  shareOpenPerson = fid; shareView='person'; shareAddEmail='';
   shareMail = sel.length ? {name:pending?'':fname, email, grants:sel.map(l=>({name:l.name, emoji:l.emoji, role})), pending} : null;
   if (pending) return renderSharing(sel.length ? t('fInvited',{email, list:joinNames(sel)}) : t('fInvitedNone',{email}), true);
   renderSharing(sel.length ? t(role==='view'?'fListView':'fListEdit',{name:fname||t('they'), list:joinNames(sel)}) : t('fAdded',{name:fname||t('they')}), true);
@@ -4397,7 +4509,7 @@ async function setInviteAccess(email, l, role){
 async function removeInvite(email){
   try{
     await shareStep({kind:'remove', who:'invite:'+email}, ()=>serverAct('invite.remove', {email}));
-    shareConfirm=null; shareMail=null; renderSharing(t('fInviteRemoved',{email}), true);
+    shareConfirm=null; shareMail=null; shareView='list'; renderSharing(t('fInviteRemoved',{email}), true);
   }catch(e){ shareConfirm=null; renderSharing(t('fRemoveFail')); }
 }
 // once an invited person has registered, the server turns their invite into a normal member (same lists, same roles)
@@ -4418,7 +4530,7 @@ async function setListAccess(fid, fname, femail, l, role){
 async function removeMember(fid, fname){
   try{
     await shareStep({kind:'remove', who:fid}, ()=>serverAct('member.remove', {uid:fid}));
-    shareConfirm=null; shareMail=null; renderSharing(t('fRemoved',{name:fname||t('they')}), true);
+    shareConfirm=null; shareMail=null; shareView='list'; renderSharing(t('fRemoved',{name:fname||t('they')}), true);
   }catch(e){ shareConfirm=null; renderSharing(t('fRemoveFail')); }
 }
 

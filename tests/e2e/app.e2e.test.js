@@ -49,15 +49,22 @@ async function writeNote(p, title, body){
   await p.locator('#nState', { hasText: /Saved|تم الحفظ/ }).waitFor({ timeout: 10000 });
   await p.click('#nBack');
 }
-async function share(p, mail, { role = 'edit', open = null } = {}){
+// Sharing (v141): People | My things tabs; "+ Share with someone" opens who / what / what they can do
+async function openShareNew(p){
   await p.click('#shareBtn');
+  if (await p.locator('#shareSubBack').count()) await p.click('#shareSubBack');
+  await p.click('#shareNewBtn'); await p.locator('#shareEmail').waitFor();
+}
+async function share(p, mail, { role = 'edit', open = null } = {}){
+  await openShareNew(p);
   await p.fill('#shareEmail', mail);
   if (open) for (const name of open){ const b = p.locator('#sharePick .pick', { hasText: name }); if (!(await b.getAttribute('class')).includes('on')) await b.click(); }
   await p.click(`#shareSheet .role-opt[data-role="${role}"]`);
   await p.click('#shareAddBtn');
   await p.locator('#shareSheet .share-alert').waitFor();
 }
-const closeShare = p => p.click('#shareBack');
+// a sub-page's ‹ goes back to the tabs; the page's own ‹ closes Sharing
+const closeShare = async p => { if (await p.locator('#shareSubBack').count()) await p.click('#shareSubBack'); await p.click('#shareBack'); };
 
 // ---- welcome and accounts ----
 test('WEL-01 welcome screen: a short intro and fourteen short features, notebooks, budgets, split costs, the weight tracker, money collections, reminders, photos and My pocket among them', async () => {
@@ -75,7 +82,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=140$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=141$/);
   await close(p);
 });
 
@@ -679,7 +686,7 @@ test('VER-02 the notebook History tab lists created and edited notes', async () 
 test('SHARE-02 the share box ticks the open list, and lists and notebooks are grouped', async () => {
   const p = await person('Reem Jaber', { list: 'Groceries' });
   await newNotebook(p, 'Garden');
-  await p.click('#shareBtn');
+  await openShareNew(p);
   assert.match(await text(p, '#sharePick'), /Lists[\s\S]*Groceries[\s\S]*Notebooks[\s\S]*Garden/);
   assert.match(await p.locator('#sharePick .pick', { hasText: 'Garden' }).getAttribute('class'), /\bon\b/);
   await close(p);
@@ -1711,7 +1718,8 @@ test('SPLIT-03 shared split costs: the share box has a Split costs group, the be
   const nora = await person('Nora Khalil', { list: 'Groceries' }), amr = await person('Amr Khalil', { list: 'Mine' });
   await newSplit(nora, 'Flat rent');
   await nora.click('#shareBtn');
-  assert.match(await text(nora, '#shareSheet'), /Choose who can open your lists, notebooks, budgets and split costs/);
+  assert.match(await text(nora, '#shareSheet'), /Choose who can open your things, and what they can do/);
+  await nora.click('#shareNewBtn');
   assert.match(await text(nora, '#sharePick'), /Lists[\s\S]*Groceries[\s\S]*Split costs[\s\S]*Flat rent/);
   await closeShare(nora);
   await share(nora, amr.email, { role: 'edit', open: ['Flat rent'] }); await closeShare(nora);
