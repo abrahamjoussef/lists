@@ -1182,9 +1182,8 @@ function renderBudget(){
     : S.limit===null ? t('bSummary',{n:entriesCount(every.length), total:money(S.total)})
     : S.over ? t('bSummaryOver',{over:money(-S.left), limit:money(S.limit)})
     : t('bSummaryLeft',{left:money(S.left), limit:money(S.limit)});
-  const prog=$('bar').parentElement, B=budgetLevel(S); prog.classList.toggle('hidden', S.limit===null); prog.classList.toggle('over', S.over);
-  for (const k of ['ok','warn','high']) prog.classList.toggle('lvl-'+k, !!B && B.level===k);
-  $('bar').style.width=(S.ratio*100)+'%';
+  // v143: the budget card has its own bar, so the header's bar stays hidden (it showed the same thing twice)
+  $('bar').parentElement.classList.add('hidden'); const B=budgetLevel(S);
   $('mPlan').classList.toggle('on', mode!=='trips'); $('mHist').classList.toggle('on', mode==='trips');
   $('addInput').placeholder=t('addEntryPh'); $('addAmount').placeholder=t('addAmountPh');
   // the category chips (and for split costs who paid) show under the add box while adding, like a list's sections
@@ -1509,8 +1508,7 @@ function renderWeight(){
   if (mode!=='plan') mode='plan';
   $('summary').textContent = waiting ? t('loading') : !W.count ? t('wSummaryNone')
     : W.reached ? t('wSummaryReached',{w:wfmt(W.current)}) : W.toGo!==null ? t('wSummaryGoal',{w:wfmt(W.current), n:wfmt(W.toGo)}) : t('wSummary',{w:wfmt(W.current)});
-  const prog=$('bar').parentElement; prog.classList.toggle('hidden', W.pct===null); prog.classList.remove('over','lvl-warn','lvl-high'); prog.classList.toggle('lvl-ok', W.pct!==null);
-  $('bar').style.width=(W.pct||0)+'%';
+  $('bar').parentElement.classList.add('hidden'); // v143: the weight card has its own bar
   $('mPlan').classList.add('on'); $('mHist').classList.remove('on');
   $('addInput').placeholder=t('wAddPh',{unit:wUnitText()}); $('addInput').inputMode='decimal';
   // only a number: digits (Arabic ones too) and one decimal point
@@ -1630,8 +1628,7 @@ function renderCollect(){
   if (mode!=='plan') mode='plan';
   $('summary').textContent = waiting ? t('loading') : !every.length ? t('homeEmptyCollect')
     : C.goal!==null ? t('cSummaryGoal',{amount:money(C.collected), goal:money(C.goal)}) : t('cSummary',{amount:money(C.collected), n:peopleCount(C.paidCount)});
-  const prog=$('bar').parentElement; prog.classList.toggle('hidden', C.pct===null); prog.classList.remove('over','lvl-warn','lvl-high'); prog.classList.toggle('lvl-ok', C.pct!==null);
-  $('bar').style.width=(C.pct||0)+'%';
+  $('bar').parentElement.classList.add('hidden'); // v143: the collection card has its own bar
   $('mPlan').classList.add('on'); $('mHist').classList.remove('on');
   $('catPick').classList.add('hidden'); $('catPick').dataset.type='';
   // people are added through "+ Add person" (a form), not the add bar
@@ -3730,8 +3727,9 @@ function addToolbar(){
   hdr.before(nav); hdr.querySelector('.top').after(ld);
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md);
-  // the search box sits right under the tabs, always open
-  acts.after(sr);
+  // the search box is always open, under the tabs and the list's progress bar (v143: the bar sat under the search box
+  // and read as a second bar; now it stays with the title and tabs it belongs to)
+  hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
   logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=143'; bar.prepend(logo);
   renderUserBtn();
