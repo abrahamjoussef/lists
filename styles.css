@@ -1626,3 +1626,64 @@ body.spage .addbar,body.spage .split-fab,body.spage .sync-pill{display:none!impo
 .col-hint{margin:0 0 6px}
 .col-people:not(:empty){margin-bottom:8px}
 @media (prefers-color-scheme: dark){ .cc-stat.wait b,.col-row.waiting .sx-amt,.col-list.waiting .se-head b{color:#fbbf24} .collect-card.reached .cc-goal{color:#5ed17f} }
+/* v141 Sharing: two tabs (People | My things) and sub-pages for Share with someone, one person and one thing */
+.share-tabs{display:flex;background:color-mix(in srgb, var(--line) 70%, var(--bg));border-radius:12px;padding:3px;gap:3px}
+.st-tab{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:800;font-size:15px;padding:9px 8px;border-radius:10px;cursor:pointer}
+.st-tab.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.share-new{margin:0}
+.share-subhead{display:flex;align-items:center;gap:10px}
+.share-subhead .page-back{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font:inherit;font-size:1.5rem;line-height:1;padding:0 0 3px;cursor:pointer}
+.share-subhead .ttl{flex:1;min-width:0}
+.share-subhead h4{margin:0;font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share-subhead small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.share-subhead .th-ic,.thing-row .th-ic{flex:none;width:38px;height:38px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-size:20px}
+.share-subhead .th-ic svg,.thing-row .th-ic svg{width:24px;height:24px}
+.share-alert{margin-top:0}
+.share-mail{align-self:flex-start;text-decoration:none}
+.share-add .share-q:first-child{margin-top:0}
+.share-who,.share-add-who{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.share-who .chip.on{border-color:var(--green);background:var(--green-l)}
+/* what to share: a checklist, one row each */
+#sharePick .pick-group{flex-direction:column;gap:0;flex-wrap:nowrap}
+#sharePick .pick-group .acc-h{margin:6px 0 2px}
+#sharePick .pick{display:flex;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 2px;gap:10px;font-size:15px}
+#sharePick .pick-group .pick:last-child{border-bottom:0}
+#sharePick .pick.on{background:none}
+#sharePick .pick .pk-box{width:22px;height:22px;border-radius:7px}
+#sharePick .pick .pk-ic{flex:none;width:32px;height:32px;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:17px}
+#sharePick .pick .pk-ic svg{width:20px;height:20px}
+#sharePick .pick.hidden{display:none}
+.role-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+/* the People tab: rows that open a person */
+.member .chev2,.thing-row .chev2{flex:none;color:var(--muted);font-size:22px;line-height:1;padding:0 2px}
+[dir=rtl] .member .chev2,[dir=rtl] .thing-row .chev2{transform:scaleX(-1)}
+.person-page{background:var(--card)!important;border:1px solid var(--line);border-radius:18px}
+.person-page .top{cursor:default}
+.acc-row .acc-ic{flex:none;width:28px;height:28px;border-radius:9px;background:var(--bg);display:grid;place-items:center;font-size:15px}
+.acc-row .acc-ic svg{width:18px;height:18px}
+.share-more{margin-top:12px;width:100%}
+/* My things tab */
+.thing-group .acc-h{padding:0 4px;margin:2px 0 8px}
+.thing-group.hidden,.thing-row.hidden,.share-thing-none.hidden{display:none}
+.thing-row{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:start;padding:12px 14px;cursor:pointer}
+.thing-row:last-child{border-bottom:0}
+.thing-row .who2{flex:1;min-width:0}
+.thing-row .nm{font-weight:800;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thing-row .em{color:var(--muted);font-size:12.5px}
+.avs{display:flex;flex:none}
+.avatar.xs{width:26px;height:26px;font-size:10.5px;border:2px solid var(--card);margin-inline-start:-8px}
+.avs .avatar.xs:first-child{margin-inline-start:0}
+.avatar.xs.more{background:var(--line);color:var(--muted)}
+.avatar.sm{width:34px;height:34px;font-size:13px}
+.tag.only-you{flex:none;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--muted)}
+.thing-people{display:flex;flex-direction:column;gap:2px}
+.thing-people h4{margin:0 0 6px}
+.thing-people .acc-person .who2{flex:1;min-width:0}
+.thing-people .acc-person .nm{font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thing-people .acc-person .em{font-size:12px;color:var(--muted)}
+.thing-people .share-go{margin-top:12px}
+.share-body > .share-search{margin:0;background:var(--card)}
+.share-page .share-head h3.sub{color:var(--ink);font-size:21px;gap:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex}
+.share-head h3 .th-ic{flex:none;width:34px;height:34px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:18px}
+.share-head h3 .th-ic svg{width:22px;height:22px}
+.top-acts .search-btn{margin-inline-start:auto}

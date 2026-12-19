@@ -232,11 +232,11 @@ await type(app.locator('#lName'), C.split, 50);
 await app.locator('#lCurrency').fill(C.budgetCurrency); await sleep(400);
 await tap(app.locator('#lSave'), { wait: 800 });
 await app.locator('#addExpenseBtn').waitFor();
-await tap(app.locator('#shareBtn'), { wait: 500 });
+await tap(app.locator('#shareBtn'), { wait: 500 }); await tap(app.locator('#shareNewBtn'), { wait: 400 });
 await app.locator('#shareEmail').fill(who.otherEmail);
 await tap(app.locator('#shareSheet .role-opt[data-role="edit"]'), { wait: 300 });
 await tap(app.locator('#shareAddBtn'), { wait: 300 }); await app.locator('#shareSheet .share-alert').waitFor();
-await tap(app.locator('#shareBack'), { wait: 500 });
+if (await app.locator('#shareSubBack').count()) await tap(app.locator('#shareSubBack'), { wait: 400 }); await tap(app.locator('#shareBack'), { wait: 500 });
 // the app picks up the new person on its next start: open it again from My pocket
 await frame().evaluate(() => location.reload());
 await app.locator('body.home .home-row.k-split').first().waitFor({ timeout: 20000 }); await sleep(600);
@@ -345,7 +345,7 @@ await hold(said);
 
 said = await step('share');
 await tap(app.locator('.home-row', { hasText: C.notebook }).first().locator('.home-open'), { wait: 700 });
-await tap(app.locator('#shareBtn'), { wait: 700 });
+await tap(app.locator('#shareBtn'), { wait: 700 }); await tap(app.locator('#shareNewBtn'), { wait: 500 });
 await type(app.locator('#shareEmail'), who.otherEmail, 40);
 await sleep(600);
 await tap(app.locator('#shareAddBtn'), { wait: 1300 });
@@ -353,7 +353,7 @@ if (!(await app.locator('#shareSheet .member.open').count())) await tap(app.loca
 await frame().evaluate(() => { const b = document.querySelector('#shareSheet .share-body'); if (b) b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); });
 await sleep(1600);
 await hold(said, -800);
-await tap(app.locator('#shareBack'), { wait: 500 });
+if (await app.locator('#shareSubBack').count()) await tap(app.locator('#shareSubBack'), { wait: 400 }); await tap(app.locator('#shareBack'), { wait: 500 });
 
 // 11 Omar adds to the note; it arrives live
 said = await step('live');
