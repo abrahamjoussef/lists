@@ -1716,3 +1716,9 @@ header > .searchbar{margin-top:12px}
 .cat-tile.on{border-color:var(--c,var(--green));box-shadow:0 0 0 2px var(--c,var(--green)) inset}
 .cat-tile.auto{background:var(--card)}
 .cat-none{grid-column:1/-1}
+/* v149: a few category chips + More; the sheet shows the most used first, the rest after "Show all" */
+.catpick .chip.cat-chip.on{border-color:var(--c,var(--green));background:color-mix(in srgb,var(--c,var(--green)) 14%,var(--card));color:var(--ink)}
+.catpick .chip.cat-more{font-weight:800;color:var(--green-d,var(--green))}
+.cat-all{grid-column:1/-1;margin-top:4px;padding:12px;border-radius:12px;border:1px dashed var(--line);background:none;color:var(--green-d,var(--green));font:inherit;font-weight:800;cursor:pointer}
+.cat-h{grid-column:1/-1;margin:10px 2px 2px}
+.catpick.cat-few{flex-wrap:wrap;overflow:visible}

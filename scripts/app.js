@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=148";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=148";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=148";
-import { openHelp } from "./help-chat.js?v=148";
-import { makeXlsx } from "./xlsx.js?v=148";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=148";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=148";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=148";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=148";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=148";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=149";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=149";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=149";
+import { openHelp } from "./help-chat.js?v=149";
+import { makeXlsx } from "./xlsx.js?v=149";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=149";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=149";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=149";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=149";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=149";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=148";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=149";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -584,7 +584,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=148'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=149'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -967,19 +967,25 @@ function renderCatPick(){
   const box=$('catPick'), cats=curCats(), ty=curType(); box.innerHTML='';
   if (box.dataset.type!==ty){ box.dataset.type=ty; if (!cats.some(c=>c.id===pickedCat)) pickedCat=null; }
   if (cats.length<2){ box.classList.add('hidden'); return; } box.classList.remove('hidden');
-  // v146: budgets have many categories, so one button shows the category (picked, or guessed from the name)
-  // and opens a sheet with all of them and a search box, instead of a long row of chips
+  // v149: budgets have many categories: the add bar shows Auto (with its guess), the few used most in this budget and
+  // "More", which opens the sheet with every category and a search box
+  box.classList.toggle('cat-few', isBudget());
   if (isBudget()){
-    const guess = pickedCat ? null : catOf(guessCat($('addInput').value.trim() || '')), cur = pickedCat ? catOf(pickedCat) : null;
-    const b=el('button','cat-btn'+(cur?' on':'')); b.type='button'; b.id='catBtn';
-    b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-label', t('catChoose'));
-    if (cur){ b.style.setProperty('--c', catColor_(cur.id)); b.append(el('span','cb-em',cur.e), el('span','cb-l',catLabel(cur))); }
-    else { b.append(el('span','cb-em','✨'), el('span','cb-l',t('catAuto'))); if (guess && guess.id!=='other' && $('addInput').value.trim()) b.append(el('span','cb-g','· '+guess.e+' '+catLabel(guess))); }
-    b.append(el('span','cb-chev','▾'));
-    b.onmousedown=e=>e.preventDefault();   // the keyboard stays up while the sheet opens
-    b.onclick=()=>openCatSheet({ current:pickedCat, auto:true, onPick:id=>{ pickedCat=id; renderCatPick(); syncAdding(); } });
-    box.appendChild(b);
-    if (cur){ const x=el('button','cat-x','✕'); x.type='button'; x.setAttribute('aria-label',t('catAuto')); x.onmousedown=e=>e.preventDefault(); x.onclick=()=>{ pickedCat=null; renderCatPick(); }; box.appendChild(x); }
+    const typed=$('addInput').value.trim(), guess = typed ? catOf(guessCat(typed)) : null;
+    const auto=el('button','chip cat-auto'+(pickedCat===null?' on':'')); auto.type='button'; auto.id='catAutoChip';
+    auto.textContent = t('auto') + (pickedCat===null && guess && guess.id!=='other' ? ' · '+guess.e+' '+catLabel(guess) : '');
+    auto.onmousedown=e=>e.preventDefault(); auto.onclick=()=>{ pickedCat=null; renderCatPick(); };
+    box.appendChild(auto);
+    const top=topCats(3); if (pickedCat && !top.includes(pickedCat)) top.unshift(pickedCat);
+    for (const id of top){ const c=catOf(id);
+      const b=el('button','chip cat-chip'+(pickedCat===id?' on':''), c.e+' '+catLabel(c)); b.type='button'; b.dataset.cat=id;
+      if (pickedCat===id) b.style.setProperty('--c', catColor_(id));
+      b.onmousedown=e=>e.preventDefault(); b.onclick=()=>{ pickedCat = pickedCat===id ? null : id; renderCatPick(); syncAdding(); };
+      box.appendChild(b); }
+    const more=el('button','chip cat-more',t('catMore')); more.type='button'; more.id='catBtn';
+    more.setAttribute('aria-haspopup','dialog'); more.onmousedown=e=>e.preventDefault();   // the keyboard stays up
+    more.onclick=()=>openCatSheet({ current:pickedCat, auto:true, onPick:id=>{ pickedCat=id; renderCatPick(); syncAdding(); } });
+    box.appendChild(more);
     return;
   }
   const auto=el('button','chip'+(pickedCat===null?' on':''),t('auto'));
@@ -991,6 +997,15 @@ function renderCatPick(){
   }
 }
 
+// the categories used most in the open budget (most amounts first), topped up with everyday ones
+const CAT_DEFAULTS=['b_food','b_dining','b_coffee','b_transport','b_fuel','b_bills','b_kids','b_shopping'];
+function topCats(n){
+  const count=new Map(), ty=curType();
+  for (const e of items.values()){ if (e.pay) continue; const c=entryCat(e, ty); if (c!=='other') count.set(c,(count.get(c)||0)+1); }
+  const ids=[...count].sort((a,b)=>b[1]-a[1]).map(x=>x[0]).filter(id=>curCats().some(c=>c.id===id));
+  for (const d of CAT_DEFAULTS) if (ids.length<n && !ids.includes(d)) ids.push(d);
+  return ids.slice(0,n);
+}
 // ---- v146: the category sheet: every budget category as a tile, with a search that also knows the words that pick
 // each one ("petrol" finds Fuel); "Auto" lets the name choose ----
 let catQuery='';
@@ -1012,13 +1027,27 @@ function openCatSheet(o){
       const a=el('button','cat-tile auto'+(o.current===null?' on':'')); a.type='button'; a.dataset.cat='';
       a.append(el('span','ct-em','✨'), el('span','ct-l',t('catAuto')), el('small','ct-s',t('catAutoHint'))); a.onclick=()=>pick(null); grid.appendChild(a);
     }
-    const shown=curCats().filter(c=>!catQuery || matches(catLabel(c)+' '+((kw.en||{})[c.id]||'')+' '+((kw.ar||{})[c.id]||'')+' '+tBoth('cat_'+c.id), catQuery));
-    for (const c of shown){
-      const b=el('button','cat-tile'+(o.current===c.id?' on':'')); b.type='button'; b.dataset.cat=c.id; b.style.setProperty('--c', catColor_(c.id));
-      b.append(el('span','ct-em',c.e), el('span','ct-l',catLabel(c))); b.onclick=()=>pick(c.id); grid.appendChild(b);
+    const tile=c=>{ const b=el('button','cat-tile'+(o.current===c.id?' on':'')); b.type='button'; b.dataset.cat=c.id; b.style.setProperty('--c', catColor_(c.id));
+      b.append(el('span','ct-em',c.e), el('span','ct-l',catLabel(c))); b.onclick=()=>pick(c.id); return b; };
+    if (catQuery){
+      const shown=curCats().filter(c=>matches(catLabel(c)+' '+((kw.en||{})[c.id]||'')+' '+((kw.ar||{})[c.id]||'')+' '+tBoth('cat_'+c.id), catQuery));
+      for (const c of shown) grid.appendChild(tile(c));
+      if (!shown.length) grid.appendChild(el('div','empty cat-none',t('catNone')));
+      return;
     }
-    if (!shown.length) grid.appendChild(el('div','empty cat-none',t('catNone')));
+    // v149: the most used first; the rest only after "Show all categories"
+    const top=topCats(o.auto ? 7 : 8); if (o.current && !top.includes(o.current)) top.unshift(o.current);
+    for (const id of top) grid.appendChild(tile(catOf(id)));
+    const rest=curCats().filter(c=>!top.includes(c.id));
+    if (!allOpen){
+      const m=el('button','cat-all',t('catShowAll',{n:curCats().length})); m.type='button'; m.id='catShowAll';
+      m.onclick=()=>{ allOpen=true; fill(); }; grid.appendChild(m);
+    } else {
+      grid.appendChild(el('div','u-label cat-h',t('catAllH')));
+      for (const c of rest) grid.appendChild(tile(c));
+    }
   };
+  let allOpen=false;
   i.oninput=()=>{ catQuery=i.value.trim(); fill(); };
   box.append(top, i, grid); wrap.appendChild(box); document.body.appendChild(wrap); fill();
 }
@@ -3815,7 +3844,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=148'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=149'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
