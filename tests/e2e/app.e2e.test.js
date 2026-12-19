@@ -82,7 +82,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=145$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=146$/);
   await close(p);
 });
 
@@ -1346,9 +1346,15 @@ test('BUD-08 new categories, show only one category, and amounts left out of the
   assert.match(await entry(owner, 'Birthday gift').innerText(), /🎁/);
   await owner.locator('#budgetCats .cl-row[data-cat="b_subs"]').waitFor();
   await owner.locator('#budgetCats .cl-row[data-cat="b_gifts"]').waitFor();
-  // and offered in the add bar
+  // and offered in the add bar: v146 one button opens a sheet with every category and a search
   await owner.click('#addInput');
-  for (const c of ['Clothes', 'Personal care', 'Travel', 'Charity', 'Pets', 'Learning']) assert.ok(await owner.locator('#catPick .chip', { hasText: c }).count(), c);
+  await owner.click('#catBtn'); await owner.locator('#catSheet').waitFor();
+  assert.equal(await owner.locator('#catSheet .cat-tile[data-cat^="b_"], #catSheet .cat-tile[data-cat="other"]').count(), 38);
+  for (const c of ['Clothes', 'Personal care', 'Travel', 'Charity', 'Pets', 'Learning', 'Stationery', 'Fuel']) assert.ok(await owner.locator('#catSheet .cat-tile', { hasText: c }).count(), c);
+  // the search also knows the words that pick a category
+  await owner.fill('#catSearch', 'petrol');
+  assert.deepEqual(await owner.locator('#catSheet .cat-tile').evaluateAll(ts => ts.map(t => t.dataset.cat)), ['b_fuel']);
+  await owner.click('#catSheet .sheet-x');
   // show one category: tap its chip; only its amounts, with what they add up to
   await owner.locator('#catFilter .chip[data-cat="b_fun"]').click();
   await owner.locator('#entriesHead', { hasText: 'Fun' }).waitFor();
@@ -1608,19 +1614,25 @@ test('BUD-07 categories with a pie chart, a category picked while adding, and ex
   assert.equal(await owner.locator('#budgetCats svg circle').count(), 3);
   // the total sits inside the ring: amount and currency on their own lines
   assert.match(await text(owner, '#budgetCats .donut-mid'), /Total\s*600\s*SAR/);
-  // the category chips show under the add box while adding; the picked one is used instead of the guess
-  await owner.click('#addInput');
-  await owner.locator('#catPick .chip >> text=Kids & school').click();
+  // the category button shows under the add box while adding, with the guess for what is typed
+  await owner.click('#addInput'); await owner.fill('#addInput', 'Coffee');
+  assert.match(await text(owner, '#catBtn'), /Auto\s*· ☕ Coffee & snacks/);
+  await owner.fill('#addInput', '');
+  // the picked one is used instead of the guess
+  await owner.click('#catBtn'); await owner.click('#catSheet .cat-tile[data-cat="b_kids"]');
+  assert.match(await text(owner, '#catBtn'), /Kids & school/);
   await spend(owner, 'Something odd', '50');
   assert.match(await entry(owner, 'Something odd').innerText(), /🎒/);
   await owner.locator('#budgetCats .cl-row[data-cat="b_kids"]').waitFor();
   // after adding, the picker goes back to Auto
-  assert.match(await owner.locator('#catPick .chip.on').innerText(), /Auto/);
+  assert.match(await text(owner, '#catBtn'), /Auto/);
   // change a category in the edit sheet; a budget has no "Paid by" and no "Who paid" card
   await entry(owner, 'Cinema').locator('.body').click();
   await owner.locator('#eCats').waitFor();
   assert.equal(await owner.locator('#ePaidBox').isVisible(), false);
-  await owner.click('#eCats .chip >> text=Eating out'); await owner.click('#eSave');
+  await owner.click('#eCatBtn'); await owner.click('#catSheet .cat-tile[data-cat="b_dining"]');
+  assert.match(await text(owner, '#eCatBtn'), /Eating out/);
+  await owner.click('#eSave');
   await owner.locator('#budgetCats .cl-row[data-cat="b_dining"]').waitFor();
   await sleep(800);
   assert.equal(await owner.locator('#budgetPaid').count(), 0);

@@ -77,7 +77,7 @@ public static partial class Actions
         }
         return true;
     }
-    public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_kids", "b_fun", "b_clothes", "b_care", "b_edu", "b_travel", "b_gifts", "b_subs", "b_charity", "b_pets", "other"];
+    public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_kids", "b_fun", "b_clothes", "b_care", "b_edu", "b_travel", "b_gifts", "b_subs", "b_charity", "b_pets", "b_coffee", "b_fuel", "b_car", "b_rent", "b_phone", "b_tech", "b_sport", "b_events", "b_helper", "b_gov", "b_savings", "b_loans", "b_family", "b_furniture", "b_laundry", "b_insurance", "b_work", "b_hajj", "b_stationery", "b_water", "other"];
     const int TemplatesMax = 30, TemplateItemsMax = 300;
     /// <summary>Largest photo and thumbnail kept (bytes of JPEG); the app sends ~150 KB and ~6 KB.</summary>
     public const int PhotoMax = 450_000, ThumbMax = 24_000, NotePhotosMax = 6;

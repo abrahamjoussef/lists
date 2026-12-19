@@ -83,7 +83,7 @@ describe('budget categories and who paid', () => {
   });
   test('a budget entry gets its category from its name, in English and Arabic', () => {
     assert.equal(guessCat('Groceries', 'budget'), 'b_food'); assert.equal(guessCat('Electricity bill', 'budget'), 'b_bills');
-    assert.equal(guessCat('مقاضي', 'budget'), 'b_food'); assert.equal(guessCat('قهوة', 'budget'), 'b_dining');
+    assert.equal(guessCat('مقاضي', 'budget'), 'b_food'); assert.equal(guessCat('قهوة', 'budget'), 'b_coffee');
     assert.equal(guessCat('تذاكر السينما', 'budget'), 'b_fun'); assert.equal(guessCat('Something odd', 'budget'), 'other');
   });
   test('kids and school costs have their own category', () => {
@@ -91,13 +91,13 @@ describe('budget categories and who paid', () => {
     assert.equal(guessCat('دروس السباحة', 'budget'), 'b_kids'); assert.equal(guessCat('تحفيظ قرآن', 'split'), 'b_kids');
   });
   test('entries saved as "Other" before categories existed are counted under a guessed category; a chosen "Other" stays', () => {
-    assert.equal(entryCat({name:'Coffee', cat:'other'}), 'b_dining');
-    assert.equal(entryCat({name:'Coffee'}), 'b_dining');
+    assert.equal(entryCat({name:'Coffee', cat:'other'}), 'b_coffee');
+    assert.equal(entryCat({name:'Coffee'}), 'b_coffee');
     assert.equal(entryCat({name:'Coffee', cat:'other', catSet:true}), 'other');
     assert.equal(entryCat({name:'Coffee', cat:'b_fun'}), 'b_fun');
     assert.equal(entryCat({name:'Something odd', cat:'other'}), 'other');
     assert.deepEqual(spendByCat([{name:'Coffee',amount:20,cat:'other'},{name:'Captin Amer',amount:60,cat:'other'},{name:'Rent',amount:20,cat:'other',catSet:true}]),
-      [{cat:'b_kids',amount:60,pct:60},{cat:'b_dining',amount:20,pct:20},{cat:'other',amount:20,pct:20}]);
+      [{cat:'b_kids',amount:60,pct:60},{cat:'b_coffee',amount:20,pct:20},{cat:'other',amount:20,pct:20}]);
   });
   test('the new spending categories are guessed from the name, in English and Arabic', () => {
     const g = n => guessCat(n, 'budget');
@@ -109,8 +109,18 @@ describe('budget categories and who paid', () => {
     assert.equal(g('Books'), 'b_edu'); assert.equal(g('كتب'), 'b_edu');
     assert.equal(g('Zakat'), 'b_charity'); assert.equal(g('صدقة'), 'b_charity');
     assert.equal(g('Vet visit'), 'b_pets'); assert.equal(g('أكل قطط'), 'b_pets');
-    assert.equal(g('Petrol'), 'b_transport'); assert.equal(g('Cinema tickets'), 'b_fun'); assert.equal(g('Bus ticket'), 'b_transport'); assert.equal(g('Electricity bill'), 'b_bills');
+    assert.equal(g('Petrol'), 'b_fuel'); assert.equal(g('Cinema tickets'), 'b_fun'); assert.equal(g('Bus ticket'), 'b_transport'); assert.equal(g('Electricity bill'), 'b_bills');
     for (const c of TYPES.budget.cats) assert.ok(BUDGET_COLORS[c.id], c.id+' has a colour');
+  });
+  test('v146: twenty more categories, guessed from the name in English and Arabic', () => {
+    const g = n => guessCat(n, 'budget');
+    for (const [n, c] of [['Ballons','b_events'],['Youssef and Younis birthday Toys','b_events'],['زينة رمضان','b_events'],['Coffee','b_coffee'],['Starbucks','b_coffee'],
+      ['Gas','b_fuel'],['بنزين','b_fuel'],['Careem','b_transport'],['Car wash','b_car'],['كفرات','b_car'],['Rent','b_rent'],['ايجار الشقة','b_rent'],['STC','b_phone'],['شحن رصيد','b_phone'],
+      ['Laptop charger','b_tech'],['Gym','b_sport'],['Maid salary','b_helper'],['سائق','b_helper'],['Iqama fees','b_gov'],['مخالفة مرور','b_gov'],['Gold','b_savings'],['Tabby','b_loans'],['Credit card','b_loans'],
+      ['Pocket money for mum','b_family'],['IKEA sofa','b_furniture'],['Laundry','b_laundry'],['مغسلة','b_laundry'],['Car insurance','b_car'],['تأمين طبي','b_insurance'],['Office rent','b_rent'],['Umrah','b_hajj'],
+      ['Pens and paper','b_stationery'],['قرطاسية','b_stationery'],['مكتبة جرير','b_stationery'],['Nova water','b_water'],['غاز','b_water'],['Albaik','b_dining'],['Birthday gift','b_gifts'],['School fees','b_kids'],
+      ['Olive oil','other'],['Finest dates','other']]) assert.equal(g(n), c, n);
+    assert.equal(TYPES.budget.cats.length, 38);
   });
   test('amounts left out are not added up anywhere', () => {
     const E = [{name:'Rent',amount:300,cat:'b_home'},{name:'Coffee',amount:20,cat:'b_dining'},{name:'Car repair',amount:500,cat:'b_transport',excluded:true}];

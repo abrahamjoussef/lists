@@ -63,6 +63,9 @@ export function t(key, vars){
   return s;
 }
 
+// a text in both languages (searching categories finds them by either name)
+export const tBoth = key => [TEXTS.en?.[key], TEXTS.ar?.[key]].filter(Boolean).join(' ');
+
 // whether a text exists (list types only override some words)
 export function has(key){ return TEXTS.en?.[key] != null; }
 

@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=145";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=145";
-import { t, has, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=145";
-import { openHelp } from "./help-chat.js?v=145";
-import { makeXlsx } from "./xlsx.js?v=145";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=145";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=145";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=145";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=145";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=145";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=146";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=146";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=146";
+import { openHelp } from "./help-chat.js?v=146";
+import { makeXlsx } from "./xlsx.js?v=146";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=146";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=146";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=146";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=146";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=146";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=145";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=146";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -328,6 +328,12 @@ function renderEditWho(){
 function whoLabel(it){ return it.assignee===uid ? t('me') : String(it.assigneeName||'').split(' ')[0]; }
 function renderEditCats(){
   const box=$('eCats'); box.innerHTML='';
+  if (isBudget()){
+    const c=catOf(editCat), b=el('button','cat-btn on'); b.type='button'; b.id='eCatBtn'; b.style.setProperty('--c', catColor_(c.id));
+    b.setAttribute('aria-haspopup','dialog'); b.append(el('span','cb-em',c.e), el('span','cb-l',catLabel(c)), el('span','cb-chev','▾'));
+    b.onclick=()=>openCatSheet({ current:editCat, onPick:id=>{ editCat=id; renderEditCats(); } });
+    box.appendChild(b); return;
+  }
   for (const c of curCats()){
     const b=document.createElement('button'); b.type='button';
     b.className='chip'+(c.id===editCat?' on':''); b.textContent=c.e+' '+catLabel(c);
@@ -578,7 +584,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=145'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=146'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -961,6 +967,21 @@ function renderCatPick(){
   const box=$('catPick'), cats=curCats(), ty=curType(); box.innerHTML='';
   if (box.dataset.type!==ty){ box.dataset.type=ty; if (!cats.some(c=>c.id===pickedCat)) pickedCat=null; }
   if (cats.length<2){ box.classList.add('hidden'); return; } box.classList.remove('hidden');
+  // v146: budgets have many categories, so one button shows the category (picked, or guessed from the name)
+  // and opens a sheet with all of them and a search box, instead of a long row of chips
+  if (isBudget()){
+    const guess = pickedCat ? null : catOf(guessCat($('addInput').value.trim() || '')), cur = pickedCat ? catOf(pickedCat) : null;
+    const b=el('button','cat-btn'+(cur?' on':'')); b.type='button'; b.id='catBtn';
+    b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-label', t('catChoose'));
+    if (cur){ b.style.setProperty('--c', catColor_(cur.id)); b.append(el('span','cb-em',cur.e), el('span','cb-l',catLabel(cur))); }
+    else { b.append(el('span','cb-em','✨'), el('span','cb-l',t('catAuto'))); if (guess && guess.id!=='other' && $('addInput').value.trim()) b.append(el('span','cb-g','· '+guess.e+' '+catLabel(guess))); }
+    b.append(el('span','cb-chev','▾'));
+    b.onmousedown=e=>e.preventDefault();   // the keyboard stays up while the sheet opens
+    b.onclick=()=>openCatSheet({ current:pickedCat, auto:true, onPick:id=>{ pickedCat=id; renderCatPick(); syncAdding(); } });
+    box.appendChild(b);
+    if (cur){ const x=el('button','cat-x','✕'); x.type='button'; x.setAttribute('aria-label',t('catAuto')); x.onmousedown=e=>e.preventDefault(); x.onclick=()=>{ pickedCat=null; renderCatPick(); }; box.appendChild(x); }
+    return;
+  }
   const auto=el('button','chip'+(pickedCat===null?' on':''),t('auto'));
   auto.onclick=()=>{pickedCat=null; renderCatPick();}; box.appendChild(auto);
   for (const c of cats){
@@ -969,6 +990,40 @@ function renderCatPick(){
     box.appendChild(b);
   }
 }
+
+// ---- v146: the category sheet: every budget category as a tile, with a search that also knows the words that pick
+// each one ("petrol" finds Fuel); "Auto" lets the name choose ----
+let catQuery='';
+function closeCatSheet(){ const s=$('catSheet'); if(s) s.remove(); catQuery=''; }
+function openCatSheet(o){
+  closeCatSheet();
+  const wrap=el('div','sheet cat-sheet'); wrap.id='catSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeCatSheet(); };
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('catChoose'));
+  const top=el('div','sheet-top'); top.appendChild(el('h3',null,t('catChoose')));
+  const x=el('button','sheet-x','✕'); x.type='button'; x.setAttribute('aria-label',t('close')); x.onclick=closeCatSheet; top.appendChild(x);
+  const i=document.createElement('input'); i.id='catSearch'; i.type='search'; i.enterKeyHint='search'; i.autocomplete='off';
+  i.placeholder=t('catSearchPh'); i.setAttribute('aria-label',t('catSearchPh'));
+  const grid=el('div','cat-grid');
+  const kw=(TYPES[curType()]||{}).kw||{};
+  const pick=id=>{ closeCatSheet(); o.onPick(id); };
+  const fill=()=>{
+    grid.innerHTML='';
+    if (o.auto && !catQuery){
+      const a=el('button','cat-tile auto'+(o.current===null?' on':'')); a.type='button'; a.dataset.cat='';
+      a.append(el('span','ct-em','✨'), el('span','ct-l',t('catAuto')), el('small','ct-s',t('catAutoHint'))); a.onclick=()=>pick(null); grid.appendChild(a);
+    }
+    const shown=curCats().filter(c=>!catQuery || matches(catLabel(c)+' '+((kw.en||{})[c.id]||'')+' '+((kw.ar||{})[c.id]||'')+' '+tBoth('cat_'+c.id), catQuery));
+    for (const c of shown){
+      const b=el('button','cat-tile'+(o.current===c.id?' on':'')); b.type='button'; b.dataset.cat=c.id; b.style.setProperty('--c', catColor_(c.id));
+      b.append(el('span','ct-em',c.e), el('span','ct-l',catLabel(c))); b.onclick=()=>pick(c.id); grid.appendChild(b);
+    }
+    if (!shown.length) grid.appendChild(el('div','empty cat-none',t('catNone')));
+  };
+  i.oninput=()=>{ catQuery=i.value.trim(); fill(); };
+  box.append(top, i, grid); wrap.appendChild(box); document.body.appendChild(wrap); fill();
+}
+// the category button follows the name as it is typed (✨ Auto · ☕ Coffee & snacks)
+$('addInput').addEventListener('input', ()=>{ if (isBudget() && pickedCat===null) renderCatPick(); });
 
 // the section chips under the add box show only while adding (box focused, something typed or a section picked)
 function syncAdding(){ const bar=$('addbar'), ins=bar.contains(document.activeElement);
@@ -3750,7 +3805,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=145'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=146'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
