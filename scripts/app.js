@@ -3704,7 +3704,12 @@ function addToolbar(){
   share.className='tab tab-share';
   tabs.append(th, rb, share); document.body.appendChild(tabs); document.body.classList.add('tabs');
   const setTabh=()=>document.documentElement.style.setProperty('--tabh', tabs.offsetHeight+'px'); setTabh();
-  if (window.ResizeObserver) new ResizeObserver(setTabh).observe(tabs);
+  // iPhone: while the keyboard is up the safe area at the bottom is 0, so the tabs are shorter for a moment; watch the
+  // whole box (padding too) and measure again once the screen settles, so buttons above the tabs never end up on them
+  if (window.ResizeObserver) new ResizeObserver(setTabh).observe(tabs, {box:'border-box'});
+  const settle=()=>{ setTabh(); setTimeout(setTabh, 350); };
+  window.addEventListener('resize', settle); if (window.visualViewport) window.visualViewport.addEventListener('resize', settle);
+  document.addEventListener('visibilitychange', settle); window.addEventListener('pageshow', settle);
   // typing in the add bar with the phone's keyboard up: the keyboard needs the room, so the tabs step aside
   const ab=$('addbar'), vv=window.visualViewport;
   const kb=()=>document.body.classList.toggle('typing', !!ab && ab.contains(document.activeElement) && !!vv && vv.height < window.innerHeight-120);
