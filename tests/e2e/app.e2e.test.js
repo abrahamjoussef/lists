@@ -82,7 +82,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=148$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=149$/);
   await close(p);
 });
 
@@ -1348,7 +1348,13 @@ test('BUD-08 new categories, show only one category, and amounts left out of the
   await owner.locator('#budgetCats .cl-row[data-cat="b_gifts"]').waitFor();
   // and offered in the add bar: v146 one button opens a sheet with every category and a search
   await owner.click('#addInput');
+  // v149: a few chips (the ones used most here) and More
+  assert.ok(await owner.locator('#catPick .chip.cat-chip').count() <= 3);
+  assert.match(await text(owner, '#catPick'), /Groceries[\s\S]*More/);
   await owner.click('#catBtn'); await owner.locator('#catSheet').waitFor();
+  // the sheet shows the most used first; the rest after "Show all"
+  assert.ok(await owner.locator('#catSheet .cat-tile[data-cat^="b_"]').count() <= 8);
+  await owner.click('#catShowAll');
   assert.equal(await owner.locator('#catSheet .cat-tile[data-cat^="b_"], #catSheet .cat-tile[data-cat="other"]').count(), 38);
   for (const c of ['Clothes', 'Personal care', 'Travel', 'Charity', 'Pets', 'Learning', 'Stationery', 'Fuel']) assert.ok(await owner.locator('#catSheet .cat-tile', { hasText: c }).count(), c);
   // the search also knows the words that pick a category
@@ -1616,21 +1622,21 @@ test('BUD-07 categories with a pie chart, a category picked while adding, and ex
   assert.match(await text(owner, '#budgetCats .donut-mid'), /Total\s*600\s*SAR/);
   // the category button shows under the add box while adding, with the guess for what is typed
   await owner.click('#addInput'); await owner.fill('#addInput', 'Coffee');
-  assert.match(await text(owner, '#catBtn'), /Auto\s*· ☕ Coffee & snacks/);
+  assert.match(await text(owner, '#catAutoChip'), /Auto\s*· ☕ Coffee & snacks/);
   await owner.fill('#addInput', '');
   // the picked one is used instead of the guess
-  await owner.click('#catBtn'); await owner.click('#catSheet .cat-tile[data-cat="b_kids"]');
-  assert.match(await text(owner, '#catBtn'), /Kids & school/);
+  await owner.click('#catBtn'); await owner.fill('#catSearch', 'school'); await owner.click('#catSheet .cat-tile[data-cat="b_kids"]');
+  assert.match(await text(owner, '#catPick .chip.on'), /Kids & school/);
   await spend(owner, 'Something odd', '50');
   assert.match(await entry(owner, 'Something odd').innerText(), /🎒/);
   await owner.locator('#budgetCats .cl-row[data-cat="b_kids"]').waitFor();
   // after adding, the picker goes back to Auto
-  assert.match(await text(owner, '#catBtn'), /Auto/);
+  assert.match(await text(owner, '#catPick .chip.on'), /Auto/);
   // change a category in the edit sheet; a budget has no "Paid by" and no "Who paid" card
   await entry(owner, 'Cinema').locator('.body').click();
   await owner.locator('#eCats').waitFor();
   assert.equal(await owner.locator('#ePaidBox').isVisible(), false);
-  await owner.click('#eCatBtn'); await owner.click('#catSheet .cat-tile[data-cat="b_dining"]');
+  await owner.click('#eCatBtn'); await owner.click('#catShowAll'); await owner.click('#catSheet .cat-tile[data-cat="b_dining"]');
   assert.match(await text(owner, '#eCatBtn'), /Eating out/);
   await owner.click('#eSave');
   await owner.locator('#budgetCats .cl-row[data-cat="b_dining"]').waitFor();
