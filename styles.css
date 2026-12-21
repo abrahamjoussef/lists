@@ -1761,3 +1761,9 @@ body.home .navcard:has(.listbar.hidden) .switcher{margin:0}
 .pocket-picker .lp-av{width:36px;height:36px;font-size:12.5px}
 @media (prefers-color-scheme: dark){ .switcher{background:color-mix(in srgb,#fff 6%,var(--bg))} .switcher .person.on{box-shadow:0 1px 4px rgba(0,0,0,.4)} }
 @media (max-width:370px){ .switcher .person{gap:6px;padding:6px 5px;font-size:13.5px} .switcher .person .pn small{display:none} }
+/* v152: on the home page the toggle stands on the page, so the "Shared with you by …" note gets its own gap and the
+   same width; with one other person the two halves are equal */
+body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
+.switcher:not(:has(.person:nth-child(3))) .person{flex:1 1 0}
+/* v152: compact rows: a long name goes onto a second line instead of being cut to one word */
+.home-row.lay-compact .home-open > b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;overflow-wrap:anywhere}
