@@ -1735,3 +1735,29 @@ header > .searchbar{margin-top:12px}
 .cat-all{grid-column:1/-1;margin-top:4px;padding:12px;border-radius:12px;border:1px dashed var(--line);background:none;color:var(--green-d,var(--green));font:inherit;font-weight:800;cursor:pointer}
 .cat-h{grid-column:1/-1;margin:10px 2px 2px}
 .catpick.cat-few{flex-wrap:wrap;overflow:visible}
+/* v151: one slim top bar (logo and name, then bell, help and your initials in one pill) and the people row as a
+   toggle: Me, the 2 people opened most recently, and "+N" for everyone else */
+.tb-brand{flex:1 1 auto!important;min-width:0;font-size:19px;font-weight:900;letter-spacing:-.2px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-acts{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.toolbar.topbar .tb-acts .chip{width:38px;height:38px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;font-size:17px;line-height:1}
+.toolbar.topbar .tb-acts .chip:hover{background:var(--bg)}
+.tb-acts .bell-ic svg{width:20px;height:20px}
+.tb-acts .bell-n{top:-3px;inset-inline-end:-3px;box-shadow:0 0 0 2px var(--card)}
+.toolbar.topbar .tb-acts .user-btn{flex:none;padding:0}
+.tb-acts .user-btn .av{width:38px;height:38px;font-size:13px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.switcher{gap:4px;padding:4px;margin:0;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,var(--bg));overflow:hidden}
+.navcard .switcher{margin:8px}
+body.home .navcard:has(.listbar.hidden){background:transparent;border:0;box-shadow:none;overflow:visible}
+body.home .navcard:has(.listbar.hidden) .switcher{margin:0}
+.switcher .person{flex:1 1 auto;min-width:0;justify-content:center;gap:6px;padding:6px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:14.5px;font-weight:800}
+[dir=rtl] .switcher .person{padding:6px}
+.switcher .person .av{width:26px;height:26px;font-size:10.5px}
+.switcher .person .pn{min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:start;line-height:1.15}
+.switcher .person .pn small{font-size:10.5px;color:var(--muted);opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.switcher .person.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.switcher .person.more{flex:none;padding:6px 8px}
+.switcher .person .more-n{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 9px;border-radius:999px;background:var(--green);color:#fff;font-size:13.5px;font-weight:900}
+.pocket-picker .lp-av{width:36px;height:36px;font-size:12.5px}
+@media (prefers-color-scheme: dark){ .switcher{background:color-mix(in srgb,#fff 6%,var(--bg))} .switcher .person.on{box-shadow:0 1px 4px rgba(0,0,0,.4)} }
+@media (max-width:370px){ .switcher .person{gap:6px;padding:6px 5px;font-size:13.5px} .switcher .person .pn small{display:none} }
