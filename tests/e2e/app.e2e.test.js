@@ -90,7 +90,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=151$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=152$/);
   await close(p);
 });
 
@@ -730,6 +730,36 @@ test('SHARE-04 an invite for someone without an account turns into access when t
   await openShared(later, 'Noor Hamdan', 'Holiday');
   await later.locator('#newNoteBtn').waitFor();
   await close(sara, later);
+});
+
+test('PEOPLE-01 the top bar and the people toggle: Me plus the 2 people opened last, "+N" opens everyone with a search box', async () => {
+  const me = await person('Hiba Karam', { list: 'Groceries' });
+  // the slim top bar: the name Tickwise, then bell, help and my initials together
+  assert.match(await text(me, '.toolbar.topbar .tb-brand'), /Tickwise/);
+  assert.equal(await me.locator('.tb-acts #bellBtn, .tb-acts #helpBtn, .tb-acts #userBtn').count(), 3);
+  assert.equal(await me.locator('#switcher').isVisible(), false);   // nobody shares with me yet
+  const names = ['Adel Fakhoury', 'Basma Odeh', 'Fadi Habib', 'Jana Rizk'];
+  for (const [i, nm] of names.entries()){
+    const o = await person(nm, { list: 'Shop ' + i });
+    await share(o, me.email, { role: 'edit' }); await close(o);
+  }
+  await me.reload(); await me.locator('#switcher .person[data-uid]').nth(2).waitFor();
+  // Me + 2 people (first names) + "+2"
+  assert.equal(await me.locator('#switcher .person[data-uid]').count(), 3);
+  assert.equal((await text(me, '#pocketMore')).trim(), '+2');
+  assert.equal(await me.locator('#switcher .person.on').getAttribute('aria-pressed'), 'true');
+  // "+2" opens everyone: me first under Recent, then everyone A to Z; the search box narrows it down
+  await me.click('#pocketMore');
+  await me.locator('#pocketPicker .lp-row').first().waitFor();
+  assert.equal(await me.locator('#pocketPicker .lp-row').count(), 5);
+  await me.fill('#pocketSearch', 'jana');
+  assert.equal(await me.locator('#pocketPicker .lp-row').count(), 1);
+  await me.locator('#pocketPicker .lp-row', { hasText: 'Jana Rizk' }).click();
+  await me.locator('#ownerStrip', { hasText: 'Jana Rizk' }).waitFor();
+  // the open pocket always shows in the toggle, and is the one lit up
+  assert.match(await text(me, '#switcher .person.on'), /Jana/);
+  assert.equal(await me.locator('#switcher .person[data-uid]').count(), 3);
+  await close(me);
 });
 
 test('SHARE-05 per-person None / View / Edit changes and Remove take effect', async () => {
