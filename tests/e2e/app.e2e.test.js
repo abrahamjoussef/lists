@@ -2,7 +2,7 @@
 //   cd server && Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com dotnet run    # http://localhost:5080; the tests sign up ~40 people, more than the usual 20 a minute
 //   npm run test:e2e
 // Set APP_URL to test another server. Each test signs up its own people, so tests don't share data.
-// Case ids match the "Tickwise — Test Cases" doc.
+// Case ids match the "Tickwise — Test Cases" list, tests/TEST-CASES.md (re-write it with node tools/test-cases.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, BASE, phone, register, openShared, switchList, sleep } from '../../tools/demo-video/app-harness.js';
