@@ -64,7 +64,15 @@ async function share(p, mail, { role = 'edit', open = null } = {}){
   await p.locator('#shareSheet .share-alert').waitFor();
 }
 // a sub-page's ‹ goes back to the tabs; the page's own ‹ closes Sharing
-const closeShare = async p => { if (await p.locator('#shareSubBack').count()) await p.click('#shareSubBack'); await p.click('#shareBack'); };
+// The panel draws itself again when the server confirms a share, which can swap the ‹ button for a new one (or the
+// sub-page's ‹) mid-click; so press whichever ‹ is there until Sharing has closed
+const closeShare = async p => {
+  for (let i = 0; i < 8 && await p.locator('#shareSheet').count(); i++){
+    await p.locator('#shareSubBack, #shareBack').first().click({ timeout: 3000 }).catch(() => {});
+    await sleep(150);
+  }
+  await p.locator('#shareSheet').waitFor({ state: 'detached', timeout: 5000 });
+};
 
 // ---- welcome and accounts ----
 test('WEL-01 welcome screen: a short intro and fourteen short features, notebooks, budgets, split costs, the weight tracker, money collections, reminders, photos and My pocket among them', async () => {
@@ -82,7 +90,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=150$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=151$/);
   await close(p);
 });
 

@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=150";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=150";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=150";
-import { openHelp } from "./help-chat.js?v=150";
-import { makeXlsx } from "./xlsx.js?v=150";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=150";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=150";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=150";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=150";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=150";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=151";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, signOut } from "./account.js?v=151";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=151";
+import { openHelp } from "./help-chat.js?v=151";
+import { makeXlsx } from "./xlsx.js?v=151";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=151";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=151";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=151";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=151";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=151";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=150";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=151";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -584,7 +584,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=150'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=151'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -2908,24 +2908,95 @@ const archivedLists = () => allLists().filter(l=>l.archived);
 const firstListId = () => { const a=liveLists().concat(archivedLists()); return a.length ? a[0].id : 'none'; };
 const hasList = () => listId!=='none';
 function ownerName(o){ if(o===uid) return t('myList'); const p=sharedWithMe.find(x=>x.uid===o); return p ? t('listOf',{name:p.name}) : t('list'); }
+// v151: the people row is a toggle: Me, then the 2 people whose pockets were opened most recently (the open one always
+// shows). With more people, "+N" opens a sheet with everyone and a search box, so 50 people never scroll sideways.
+const SW_SHOWN=2;
+function recentPockets(){ try{ const r=JSON.parse(store('pocketRecent')||'[]'); return Array.isArray(r) ? r : []; }catch(e){ return []; } }
+function notePocketUse(o){ if (!o || o===uid) return; const r=recentPockets().filter(x=>x!==o); r.unshift(o); store('pocketRecent', JSON.stringify(r.slice(0,30))); }
+const byPerson = (a,b) => (a.name||'').localeCompare(b.name||'', dateLocale);
+// everyone who shares with me, most recently opened first, then A to Z
+function pocketPeople(){
+  const r=recentPockets(), rank=u=>{ const i=r.indexOf(u); return i<0 ? 1e9 : i; };
+  return sharedWithMe.filter(sharesWithMe).map(p=>({uid:p.uid, name:p.name})).sort((a,b)=>rank(a.uid)-rank(b.uid) || byPerson(a,b));
+}
+function personAv(p, cls='av'){ const av=el('span',cls,initialsOf(p.name)); av.style.background=avatarColor(p.uid); av.setAttribute('aria-hidden','true'); return av; }
 function renderSwitcher(){
   const box=$('switcher'); if(!box) return; box.innerHTML='';
-  const all=[{uid, name:me}, ...sharedWithMe.filter(sharesWithMe).map(p=>({uid:p.uid, name:p.name}))];
+  const others=pocketPeople();
+  let shown=others.slice(0,SW_SHOWN);
+  if (owner!==uid && !shown.some(p=>p.uid===owner)){ const cur=others.find(p=>p.uid===owner); if (cur) shown=[...shown.slice(0,SW_SHOWN-1), cur]; }
+  shown.sort(byPerson);   // the same order while you tap between them: nothing jumps under your finger
+  const more=others.length-shown.length;
+  const all=[{uid, name:me}, ...shown];
   for (const p of all){
     const on = p.uid===owner, mine = p.uid===uid;
     const b=el('button','person'+(on?' on':'')); b.type='button'; b.dataset.uid=p.uid;
     b.setAttribute('aria-pressed', on?'true':'false');
-    const av=el('span','av',initialsOf(p.name)); av.style.background=avatarColor(p.uid); av.setAttribute('aria-hidden','true');
-    const pn=el('span','pn', mine ? t('me') : p.name); pn.dir='auto';
-    if (!mine){ pn.appendChild(el('small',null,t('sharedWithYouShort'))); b.title=t('sharedByName',{name:p.name}); }
-    b.append(av, pn);
+    const pn=el('span','pn', mine ? t('me') : null); pn.dir='auto';
+    // others: the first name shows (three fit side by side on a phone); screen readers get the whole name
+    if (!mine){ const first=(p.name||'').trim().split(/\s+/)[0] || p.name; const v=el('span',null,first); v.setAttribute('aria-hidden','true'); pn.append(v); if (first!==p.name) pn.append(el('span','sr-only',p.name)); else v.removeAttribute('aria-hidden'); }
+    if (!mine){ pn.appendChild(el('small',null,t(others.length>1 ? 'sharedTag' : 'sharedWithYouShort'))); b.title=t('sharedByName',{name:p.name}); }
+    b.append(personAv(p), pn);
     b.onclick=()=>{ if(!on) openList(p.uid); };
     box.appendChild(b);
   }
+  if (more>0){
+    const m=el('button','person more'); const mn=el('span','more-n','+'+more); mn.dir='ltr'; m.appendChild(mn); m.type='button'; m.id='pocketMore'; m.setAttribute('aria-haspopup','dialog');
+    m.setAttribute('aria-label', t('morePockets',{n:more})); m.title=t('morePockets',{n:more});
+    m.onclick=openPocketPicker; box.appendChild(m);
+  }
   box.classList.toggle('hidden', all.length<2);
+  if ($('pocketPicker')) renderPocketPicker();
   const sb=$('shareBtn');
   if (sb){ sb.innerHTML=''; const ic=el('span','tab-ic'); ic.innerHTML=ICON.people; sb.append(ic, el('span','tab-l',t('sharingBtn'))); }   // v129: a tab at the bottom   // no number on it: a badge there read like an unread notification (the bell has those)
   updateTitle();
+}
+// ---- every pocket: a sheet with me and everyone who shares with me, recent first, then A to Z, with a search box ----
+let pocketQuery='';
+function closePocketPicker(){ const s=$('pocketPicker'); if(s){ s.remove(); const m=$('pocketMore'); if (m) m.focus(); } }
+function openPocketPicker(){ pocketQuery=''; renderPocketPicker(true); }
+function renderPocketPicker(first){
+  let wrap=$('pocketPicker');
+  if (!wrap){ wrap=el('div','sheet list-picker pocket-picker'); wrap.id='pocketPicker'; wrap.onclick=e=>{ if(e.target===wrap) closePocketPicker(); }; document.body.appendChild(wrap); }
+  const old=$('pocketSearch'), hadFocus=old && document.activeElement===old;
+  wrap.innerHTML='';
+  const others=pocketPeople();
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('pocketsTitle',{n:others.length}));
+  const top=el('div','sheet-top'); top.appendChild(el('h3',null,t('pocketsTitle',{n:others.length})));
+  const x=el('button','sheet-x','✕'); x.type='button'; x.setAttribute('aria-label',t('close')); x.onclick=closePocketPicker; top.appendChild(x);
+  box.appendChild(top);
+  const i=document.createElement('input'); i.id='pocketSearch'; i.type='search'; i.enterKeyHint='search'; i.value=pocketQuery; i.autocomplete='off';
+  i.placeholder=t('pocketSearchPh'); i.setAttribute('aria-label',t('pocketSearchPh'));
+  const body=el('div','lp-body');
+  const row=p=>{
+    const mine=p.uid===uid, on=p.uid===owner;
+    const r=el('button','lp-row'+(on?' on':'')); r.type='button'; r.dataset.uid=p.uid;
+    const tx=el('span','lp-t'); const b=el('b',null,mine ? t('myLists') : t('listsOf',{name:p.name})); b.dir='auto'; tx.append(b, el('small',null,mine ? t('pocketYours') : t('sharedWithYouShort')));
+    r.append(personAv(p,'av lp-av'), tx);
+    if (on) r.appendChild(el('span','lp-on','✓'));
+    r.onclick=()=>{ closePocketPicker(); if(!on) openList(p.uid); };
+    return r;
+  };
+  const group=(key, ps)=>{ if(!ps.length) return; const g=el('div','lp-group'); g.appendChild(el('div','u-label',t(key))); const card=el('div','lp-card'); ps.forEach(p=>card.appendChild(row(p))); g.appendChild(card); body.appendChild(g); };
+  const fill=()=>{
+    body.innerHTML='';
+    const meP={uid, name:me};
+    if (pocketQuery){
+      const hits=[meP, ...others].filter(p=>matches(p.uid===uid ? me+' '+t('me')+' '+t('myLists') : p.name, pocketQuery));
+      group('pocketsFound', hits);
+      if (!hits.length) body.appendChild(el('div','empty lp-none',t('noPocketMatch')));
+      return;
+    }
+    // recent: the people opened lately (up to 5), then everyone else A to Z
+    const r=recentPockets(), recent=others.filter(p=>r.includes(p.uid)).slice(0,5);
+    group('pocketsRecent', [meP, ...recent]);
+    group('pocketsAll', others.filter(p=>!recent.includes(p)).sort(byPerson));
+  };
+  i.oninput=()=>{ pocketQuery=i.value; fill(); };
+  i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const f=body.querySelector('.lp-row'); if(f) f.click(); } if(e.key==='Escape'){ e.preventDefault(); closePocketPicker(); } };
+  box.append(i, body); fill();
+  wrap.appendChild(box);
+  if (hadFocus || (first && window.innerWidth>600)) setTimeout(()=>{ try{ i.focus(); }catch(e){} }, hadFocus ? 0 : 60);
 }
 function updateTitle(){
   const op = sharedWithMe.find(x=>x.uid===owner);
@@ -3806,7 +3877,9 @@ function addToolbar(){
   const rb=el('button','chip rem-btn','⏰'); rb.type='button'; rb.id='remBtn'; rb.setAttribute('aria-label',t('remindersPage')); rb.title=t('remindersPage');
   rb.onclick=()=>openRemindersPage();
   // v128: My pocket, Reminders and (v129) Sharing are tabs at the bottom, like most phone apps; the bell is in the top bar
-  bar.append(ub, bellButton(), hb);
+  // v151: one slim bar: logo and name, then the bell, help and your photo together in one pill
+  const tbActs=el('div','tb-acts'); tbActs.append(bellButton(), hb, ub);
+  bar.append(el('span','tb-brand',t('docTitle')), tbActs);
   const tabs=el('nav','tabbar'); tabs.id='tabBar'; tabs.setAttribute('aria-label',t('tabsNav'));
   const th=el('button','tab tab-home'); th.type='button'; th.id='tabHome'; th.onclick=()=>{ if (inboxOpen()) closeInbox(); if (shareOpen) closeSharing(); goHome(); };
   th.append(el('span','tab-ic'), el('span','tab-l',t('myLists')));
@@ -3862,7 +3935,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=150'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=151'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -3880,7 +3953,9 @@ function renderUserBtn(){
   const ub=$('userBtn'); if(!ub) return;
   ub.innerHTML='';
   // first name only, so the top bar fits on one line on a phone
-  ub.append(el('span','av',initialsOf(me)), el('span','who-am-i',(me||'').trim().split(/\s+/)[0]||me), el('span','caret','▾'));
+  // v151: just your initials in the bar; the name stays for screen readers
+  ub.append(el('span','av',initialsOf(me)), el('span','who-am-i sr-only',(me||'').trim().split(/\s+/)[0]||me));
+  ub.title=me||'';
   ub.setAttribute('aria-label', t('userMenu'));
 }
 // ---- user menu: profile (editable), language, about, sign out ----
@@ -4066,6 +4141,7 @@ const parseList = (id,v) => ({id, name:id==='reminders' && v.type==='reminders' 
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
   if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }
+  notePocketUse(o);
   if (lid===undefined){ if (o!==owner || !openedOnce) homeView=true; } else if (lid!==listId || o!==owner) homeView=false;
   openedOnce=true;
   if (noteEd) closeNote(true);   // sends what was typed to the list it belongs to
