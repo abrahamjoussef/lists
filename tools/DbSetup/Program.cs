@@ -8,6 +8,10 @@
 //                                       (--replace-docs first empties the documents table: for the final copy at switch-over)
 //   status                              counts, and when documents were last written
 //   copy <target connection string>     copy every table into an empty database that has the schema
+//   from-firestore <project id> <key.json> [--replace]
+//                                       copy every account and document from a Firestore database into this one
+//                                       (key.json: a service account key for that project; --replace first empties
+//                                       Users, Sessions, PasswordResets and Documents here, so it can be run again)
 //   to-firestore <project id> <key.json>
 //                                       copy every account, session, reset code and document into a Firestore database
 //                                       (key.json: a service account key for that project)
@@ -129,6 +133,39 @@ switch (cmd)
             while (await r.ReadAsync()) { await docs.PutAsync(r.GetString(0), r.GetString(1), r.GetDateTime(2)); nd++; }
         Console.WriteLine($"Copied {na} accounts, {ns} sessions, {nr} reset codes, {nd} documents.");
         Console.WriteLine($"Firestore now has {(await accounts.ListAccountsAsync()).Count} accounts and {(await docs.ScanAsync("")).Count} documents.");
+        return 0;
+    }
+    case "from-firestore":
+    {
+        // the reverse of to-firestore: Firestore (the live app's data) into this SQL Server database.
+        // Accounts keep their uid, email, name, password hash and creation time, so everyone signs in with the same password
+        // (accounts still on an imported "fbscrypt:" hash also need the ImportedPasswordHash settings on the server).
+        // Sign-in sessions are not copied: the app is at a new address, so everyone signs in once.
+        var fdb = new Google.Cloud.Firestore.FirestoreDbBuilder { ProjectId = args[2], JsonCredentials = await File.ReadAllTextAsync(args[3]) }.Build();
+        var accounts = await new SharedLists.Auth.FirestoreAccountStore(fdb).ListAccountsAsync();
+        var docs = await fdb.Collection(SharedLists.Data.FirestoreDocumentStore.Collection).GetSnapshotAsync();
+        Console.WriteLine($"Firestore has {accounts.Count} accounts and {docs.Count} documents.");
+        if (args.Contains("--replace"))
+            Console.WriteLine($"Emptied this database: {await Exec("DELETE FROM dbo.Sessions; DELETE FROM dbo.PasswordResets; DELETE FROM dbo.Users; DELETE FROM dbo.Documents;")} rows removed.");
+        else
+        {
+            await using var chk = new SqlCommand("SELECT (SELECT COUNT(*) FROM dbo.Users) + (SELECT COUNT(*) FROM dbo.Documents)", conn);
+            if ((int)(await chk.ExecuteScalarAsync())! > 0) { Console.Error.WriteLine("This database already has accounts or documents. Add --replace to empty it first."); return 1; }
+        }
+        int na = 0, nd = 0, nskip = 0;
+        foreach (var a in accounts)
+        {
+            na += await Exec("INSERT INTO dbo.Users (Uid, Email, DisplayName, PasswordHash, CreatedAt) VALUES (@u, @e, @n, @h, @c)",
+                ("@u", a.Uid), ("@e", a.Email), ("@n", a.DisplayName), ("@h", a.PasswordHash), ("@c", a.CreatedAt));
+        }
+        foreach (var d in docs.Documents)
+        {
+            if (!d.TryGetValue<string>("path", out var path) || !d.TryGetValue<string>("json", out var json)) { nskip++; continue; }
+            var at = d.TryGetValue<Google.Cloud.Firestore.Timestamp>("updatedAt", out var t) ? t.ToDateTime() : DateTime.UtcNow;
+            nd += await Exec("INSERT INTO dbo.Documents (Path, Parent, DocId, Data, UpdatedAt) VALUES (@p, @parent, @id, @d, @at)",
+                ("@p", path), ("@parent", path[..path.LastIndexOf('/')]), ("@id", path[(path.LastIndexOf('/') + 1)..]), ("@d", json), ("@at", at));
+        }
+        Console.WriteLine($"Copied {na} accounts and {nd} documents" + (nskip > 0 ? $" ({nskip} unreadable documents skipped)." : "."));
         return 0;
     }
     case "firestore-catch-up":
