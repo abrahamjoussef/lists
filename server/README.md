@@ -75,7 +75,7 @@ the PNG icons from those colours. The home-screen icon always uses the default t
   path and the app fetches it. `data-store.js` also keeps the last data seen and a queue of unsent actions in
   localStorage, so lists open and can be edited offline.
 - **Email** (`Auth/EmailSender.cs`): the app sends two kinds, both from `Email:From` (`tickwise@incodiya.com`): the "Forgot password"
-  link (`/api/auth/reset`, opens the page `new-password/?reset=code` to choose a new password) and "Email {name}" in Sharing
+  link (`/api/auth/reset`, opens the page `new-password/?reset=code` to choose a new password, which also signs in; "Change password" in the account menu asks for the current password instead, `/api/auth/password`) and "Email {name}" in Sharing
   (`/api/share-email`, `ShareEmail.cs`). They go through that mailbox's own mail server. It is off, and the app says so,
   until `Email:Host` is set. Set on the server only (`appsettings.Production.json`, or `Email__Host` and so on), never in the repository:
   `Email:Host`, `Email:Password`, and if they differ from the defaults `Email:Port` (587; 465 also works) and `Email:User`

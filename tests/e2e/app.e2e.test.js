@@ -35,6 +35,8 @@ async function newList(p, name, type = 'shopping'){
   await p.locator('.ltab.on', { hasText: name }).waitFor();
   await p.locator('#addInput').waitFor();
 }
+// signed in and in the app (its empty home is also there behind the welcome screen, so look at that screen)
+const inApp = async p => { await p.locator('#auth.hidden').waitFor({ state: 'attached' }); await p.locator('#userBtn').waitFor(); };
 const close = async (...ps) => { for (const p of ps) await p.context().close(); };
 // the + New menu: the tab-row button, or the big Create button when there is nothing yet
 const openNew = p => p.locator('#newBtn:visible, #createFirstList:visible, #homeNewBtn:visible').first().click();
@@ -92,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=154$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=155$/);
   await close(p);
 });
 
@@ -180,7 +182,7 @@ test('AUTH-02 sign out, then sign in again; a wrong password is refused', async 
   await close(p);
 });
 
-test('AUTH-06 "Forgot password?" emails a link from tickwise@incodiya.com; it opens a page of its own to choose a new password, which then signs in', async () => {
+test('AUTH-06 "Forgot password?" emails a link from tickwise@incodiya.com; it opens a page of its own to choose a new password, which signs in', async () => {
   const p = await person('Nada');
   await p.evaluate(() => localStorage.clear()); await p.goto(BASE + '/');
   await p.click('#heroSignin'); await p.fill('#aEmail', p.email);
@@ -203,24 +205,34 @@ test('AUTH-06 "Forgot password?" emails a link from tickwise@incodiya.com; it op
   await p.locator('.np-eye').first().click(); assert.equal(await p.getAttribute('#npPass2', 'type'), 'text');
   await p.fill('#npPass2', 'brand-new1'); await p.locator('#npSame.ok').waitFor();
   await p.click('#npSave');
-  await p.locator('#npEnd', { hasText: 'Your new password is saved' }).waitFor();
-  await p.click('#npEndGo');
-  // the app opens on its sign-in form
-  await p.locator('#aGo', { hasText: 'Sign in' }).waitFor();
+  await p.locator('#npEnd', { hasText: 'you’re signed in' }).waitFor();
+  await p.click('#npEndGo'); await inApp(p);   // straight into the app
+  // the new password is the one that counts
+  await p.click('#userBtn'); await p.click('#uSignOut'); await p.locator('#auth:not(.hidden)').waitFor();
+  await p.goto(BASE + '/?signin');
   await p.fill('#aEmail', p.email); await p.fill('#aPass', 'brand-new1'); await p.click('#aGo');
-  await p.locator('#createFirstList').waitFor();
-  // the link works once; opened again it says so (an email from before v154 opens the app, which passes it on)
+  await inApp(p);
+  // the link works once; opened again it says so before anything is typed, and sends a new one from there
+  // (an email from before v154 opens the app, which passes it on)
   await p.goto(BASE + '/?reset=' + code);
   await p.waitForURL('**/new-password/');
-  await p.fill('#npPass', 'brand-new3'); await p.fill('#npPass2', 'brand-new3'); await p.click('#npSave');
   await p.locator('#npEnd', { hasText: 'This link no longer works' }).waitFor();
-  await p.click('#npEndGo'); await p.locator('#createFirstList').waitFor();   // still signed in, so back to the app
+  assert.equal(await p.locator('#npForm').isVisible(), false);
+  assert.equal(await p.inputValue('#npMail'), p.email);
+  await p.click('#npSend');
+  await p.locator('#npEnd', { hasText: 'Check your email' }).waitFor();
+  const again = await mail.to(p.email, 2);
+  await p.goto(BASE + '/new-password/?reset=' + again.text.match(/\/new-password\/\?reset=([\w%.~-]+)/)[1]);
+  await p.locator('#npForm', { hasText: p.email }).waitFor();
   await close(p);
 });
 
 test('AUTH-07 the new password page in Arabic, and without a link', async () => {
+  const s = await person('Rima');
+  await fetch(BASE + '/api/auth/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: s.email, lang: 'ar' }) });
+  const code = (await mail.to(s.email)).text.match(/\/new-password\/\?reset=([\w%.~-]+)/)[1];
   const p = await phone(browser, { lang: 'ar' });
-  await p.goto(BASE + '/new-password/?reset=made-up');
+  await p.goto(BASE + '/new-password/?reset=' + code);
   await p.locator('#npForm h1', { hasText: 'اختر كلمة مرور جديدة' }).waitFor();
   assert.equal(await p.evaluate(() => document.documentElement.dir), 'rtl');
   await p.click('#npLang');   // switching the language keeps the link
@@ -229,7 +241,36 @@ test('AUTH-07 the new password page in Arabic, and without a link', async () => 
   await q.goto(BASE + '/new-password/');
   await q.locator('#npEnd', { hasText: 'This link no longer works' }).waitFor();
   assert.equal(await q.locator('#npForm').isVisible(), false);
-  await close(p, q);
+  await q.click('#npSend'); await q.locator('#npMailErr', { hasText: 'valid email' }).waitFor();
+  await close(s, p, q);
+});
+
+test('AUTH-08 "Change password" in the account menu: current password, then the new one; this phone stays signed in, the others don\'t', async () => {
+  const p = await person('Salma', { list: 'Groceries' });
+  const other = await phone(browser);
+  await other.goto(BASE + '/?signin');
+  await other.fill('#aEmail', p.email); await other.fill('#aPass', 'secret123'); await other.click('#aGo');
+  await other.locator('.home-row', { hasText: 'Groceries' }).waitFor();
+  await p.click('#userBtn'); await p.click('#uReset');
+  await p.click('#pwSave'); await p.locator('#pwMsg', { hasText: 'type your current password' }).waitFor();
+  const type = async (now, next, again) => { await p.fill('#pwNow', now); await p.fill('#pwNew', next); await p.fill('#pwNew2', again); await p.click('#pwSave'); };
+  await type('secret123', 'brand-new1', 'brand-new2'); await p.locator('#pwMsg', { hasText: 'match' }).waitFor();
+  await type('secret123', 'secret123', 'secret123'); await p.locator('#pwMsg', { hasText: 'already have' }).waitFor();
+  await type('wrong-one', 'brand-new1', 'brand-new1'); await p.locator('#pwMsg', { hasText: 'isn’t your current password' }).waitFor();
+  assert.equal(await p.inputValue('#pwNew'), 'brand-new1');   // only the wrong one has to be typed again
+  // forgot it: a link by email, said right there
+  await p.click('#pwMail'); await p.locator('#pwMsg.ok', { hasText: p.email }).waitFor();
+  assert.match((await mail.to(p.email)).text, /new-password/);
+  await p.fill('#pwNow', 'secret123'); await p.click('#pwSave');
+  await p.locator('#userSheet .umsg', { hasText: 'Your password is changed' }).waitFor();
+  await p.reload(); await p.locator('.home-row', { hasText: 'Groceries' }).waitFor();   // still signed in
+  await other.reload(); await other.locator('#auth:not(.hidden)').waitFor();
+  await other.goto(BASE + '/?signin');
+  await other.fill('#aEmail', p.email); await other.fill('#aPass', 'secret123'); await other.click('#aGo');
+  await other.locator('#aErr', { hasText: 'incorrect' }).waitFor();
+  await other.fill('#aPass', 'brand-new1'); await other.click('#aGo');
+  await other.locator('.home-row', { hasText: 'Groceries' }).waitFor();
+  await close(p, other);
 });
 
 test('AUTH-05 signing in or opening the app never shows a made-up "Main list" before the person\'s own lists arrive', async () => {

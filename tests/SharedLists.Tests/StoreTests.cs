@@ -97,11 +97,23 @@ public class StoreTests
         Assert.True((await a.LastSeenAsync()).ContainsKey(r));
         await a.DeleteSessionAsync(tok);
         Assert.Null(await a.UseSessionAsync(tok, DateTime.UtcNow.AddDays(30)));
-        // a reset code works once
+        // signing out everywhere else keeps this one
+        byte[] here = Guid.NewGuid().ToByteArray(), there = Guid.NewGuid().ToByteArray();
+        await a.CreateSessionAsync(here, r, DateTime.UtcNow.AddDays(1)); await a.CreateSessionAsync(there, r, DateTime.UtcNow.AddDays(1));
+        await a.DeleteSessionsAsync(r, here);
+        Assert.Equal(r, await a.UseSessionAsync(here, DateTime.UtcNow.AddDays(30)));
+        Assert.Null(await a.UseSessionAsync(there, DateTime.UtcNow.AddDays(30)));
+        await a.DeleteSessionsAsync(r);
+        Assert.Null(await a.UseSessionAsync(here, DateTime.UtcNow.AddDays(30)));
+        // a reset code works once; looking at it doesn't use it up
         byte[] code = Guid.NewGuid().ToByteArray();
         await a.CreateResetAsync(code, r, DateTime.UtcNow.AddHours(1));
+        Assert.Equal(r, await a.FindResetAsync(code)); Assert.Equal(r, await a.FindResetAsync(code));
         Assert.Equal(r, await a.TakeResetAsync(code));
-        Assert.Null(await a.TakeResetAsync(code));
+        Assert.Null(await a.TakeResetAsync(code)); Assert.Null(await a.FindResetAsync(code));
+        byte[] late = Guid.NewGuid().ToByteArray();
+        await a.CreateResetAsync(late, r, DateTime.UtcNow.AddMinutes(-1));
+        Assert.Null(await a.FindResetAsync(late));
         // deleting the account frees its email
         Assert.Contains(await a.ListAccountsAsync(), x => x.Uid == r);
         await a.DeleteAccountAsync(r);

@@ -99,24 +99,50 @@ public sealed partial class AuthService(IAccountStore accounts, ImportedPassword
         return (acct, code);
     }
 
-    public async Task FinishResetAsync(string? code, string? password)
+    /// <summary>The account a reset link is for, while the link still works; the link is not used up.</summary>
+    public async Task<Account> CheckResetAsync(string? code)
+    {
+        var uid = string.IsNullOrEmpty(code) ? null : await accounts.FindResetAsync(Hash(code));
+        return (uid is null ? null : await accounts.FindByUidAsync(uid)) ?? throw new AuthError("auth/invalid-action-code");
+    }
+
+    /// <summary>
+    /// Saves the new password from a reset link and signs in the person who opened it. No token for a banned account:
+    /// its new password waits behind the ban.
+    /// </summary>
+    public async Task<(Account, string? Token)> FinishResetAsync(string? code, string? password)
     {
         if (string.IsNullOrEmpty(password) || password.Length < 6) throw new AuthError("auth/weak-password");
         var uid = string.IsNullOrEmpty(code) ? null : await accounts.TakeResetAsync(Hash(code));
         if (uid is null) throw new AuthError("auth/invalid-action-code");
         await SetPasswordAsync(uid, password);
+        var acct = await accounts.FindByUidAsync(uid) ?? throw new AuthError("auth/invalid-action-code");
+        return (acct, acct.Banned ? null : await NewSessionAsync(uid));
     }
 
     /// <summary>
-    /// Gives an account a new password and signs it out everywhere. Used by a reset code and by a super admin's
+    /// "Change password" in the account menu: needs the current password. The device it was changed on
+    /// (<paramref name="token"/>) stays signed in; every other one is signed out.
+    /// </summary>
+    public async Task ChangePasswordAsync(string uid, string token, string? current, string? password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Length < MinPassword) throw new AuthError("auth/weak-password");
+        var acct = await accounts.FindByUidAsync(uid);
+        if (acct is null || string.IsNullOrEmpty(current) || !await CheckPasswordAsync(acct, current))
+            throw new AuthError("auth/invalid-credential");
+        await SetPasswordAsync(uid, password, token);
+    }
+
+    /// <summary>
+    /// Gives an account a new password and signs it out everywhere (but not <paramref name="keepToken"/>). Used by a reset code and by a super admin's
     /// "Reset password" on the admin page. A banned account stays banned: the new password waits behind the ban.
     /// </summary>
-    public async Task SetPasswordAsync(string uid, string password)
+    public async Task SetPasswordAsync(string uid, string password, string? keepToken = null)
     {
         if (string.IsNullOrEmpty(password) || password.Length < MinPassword) throw new AuthError("auth/weak-password");
         var banned = (await accounts.FindByUidAsync(uid))?.Banned == true;   // a new password doesn't lift a ban
         await accounts.SetPasswordHashAsync(uid, (banned ? Account.BannedPrefix : "") + "pbkdf2:" + Hasher.HashPassword("", password));
-        await accounts.DeleteSessionsAsync(uid);   // sign out everywhere else
+        await accounts.DeleteSessionsAsync(uid, keepToken is null ? null : Hash(keepToken));   // sign out everywhere else
     }
 
     public const int MinPassword = 6;

@@ -15,6 +15,7 @@ public static class Api
     public record Profile(string? DisplayName);
     public record ResetStart(string? Email, string? Lang = null);
     public record ResetFinish(string? Code, string? Password);
+    public record PasswordChange(string? Current, string? Password);
     public record HelpQuestion(string? Question, string? Lang, string? Topic = null);
 
     static object UserJson(Account a, Admins admins) => new
@@ -83,6 +84,12 @@ public static class Api
             return Results.Ok();
         });
 
+        auth.MapPost("/password", [Authorize] async (PasswordChange p, ClaimsPrincipal u, AuthService svc) =>
+        {
+            try { await svc.ChangePasswordAsync(Me(u).Uid, u.FindFirstValue("token")!, p.Current, p.Password); return Results.Ok(); }
+            catch (AuthError e) { return Err(e.Code); }
+        }).RequireRateLimiting("auth");
+
         auth.MapPost("/reset", async (ResetStart r, HttpRequest req, AuthService svc, IEmailSender mail, ResetEmailLimit limit, IConfiguration config, ILogger<AuthService> log) =>
         {
             if (!mail.Enabled) return Err("auth/operation-not-allowed");
@@ -99,9 +106,20 @@ public static class Api
             return Results.Ok();   // same answer whether or not the email has an account
         }).RequireRateLimiting("auth");
 
-        auth.MapPost("/reset/confirm", async (ResetFinish r, AuthService svc) =>
+        // opening the link: does it still work, and for which account? (the link itself was sent to that email)
+        auth.MapPost("/reset/check", async (ResetFinish r, AuthService svc) =>
         {
-            try { await svc.FinishResetAsync(r.Code, r.Password); return Results.Ok(); }
+            try { return Results.Ok(new { email = (await svc.CheckResetAsync(r.Code)).Email }); }
+            catch (AuthError e) { return Err(e.Code); }
+        }).RequireRateLimiting("auth");
+
+        auth.MapPost("/reset/confirm", async (ResetFinish r, AuthService svc, Admins admins) =>
+        {
+            try
+            {
+                var (a, token) = await svc.FinishResetAsync(r.Code, r.Password);
+                return token is null ? Results.Ok(new { }) : Results.Ok(new { token, user = UserJson(a, admins) });
+            }
             catch (AuthError e) { return Err(e.Code); }
         }).RequireRateLimiting("auth");
 

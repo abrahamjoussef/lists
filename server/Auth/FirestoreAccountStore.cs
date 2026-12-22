@@ -71,10 +71,16 @@ public sealed class FirestoreAccountStore(FirestoreDb db) : IAccountStore
     }
 
     public async Task DeleteSessionAsync(byte[] h) => await Sessions.Document(Hex(h)).DeleteAsync();
-    public Task DeleteSessionsAsync(string uid) => DeleteWhereUidAsync(Sessions, uid);
+    public Task DeleteSessionsAsync(string uid, byte[]? keep = null) => DeleteWhereUidAsync(Sessions, uid, keep is null ? null : Hex(keep));
 
     public Task CreateResetAsync(byte[] h, string uid, DateTime exp) =>
         Resets.Document(Hex(h)).SetAsync(new Dictionary<string, object> { ["uid"] = uid, ["expiresAt"] = Ts(exp) });
+
+    public async Task<string?> FindResetAsync(byte[] h)
+    {
+        var s = await Resets.Document(Hex(h)).GetSnapshotAsync();
+        return s.Exists && s.GetValue<Timestamp>("expiresAt").ToDateTime() > DateTime.UtcNow ? s.GetValue<string>("uid") : null;
+    }
 
     public async Task<string?> TakeResetAsync(byte[] h)
     {
@@ -105,8 +111,9 @@ public sealed class FirestoreAccountStore(FirestoreDb db) : IAccountStore
         await DeleteWhereUidAsync(Resets, uid);
     }
 
-    static async Task DeleteWhereUidAsync(CollectionReference c, string uid)
+    static async Task DeleteWhereUidAsync(CollectionReference c, string uid, string? keep = null)
     {
-        foreach (var d in (await c.WhereEqualTo("uid", uid).GetSnapshotAsync()).Documents) await d.Reference.DeleteAsync();
+        foreach (var d in (await c.WhereEqualTo("uid", uid).GetSnapshotAsync()).Documents)
+            if (d.Id != keep) await d.Reference.DeleteAsync();
     }
 }

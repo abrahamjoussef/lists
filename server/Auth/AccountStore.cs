@@ -30,9 +30,12 @@ public interface IAccountStore
     /// <summary>The session's account uid, or null if unknown or expired. Pushes the expiry out (sliding).</summary>
     Task<string?> UseSessionAsync(byte[] tokenHash, DateTime newExpiry);
     Task DeleteSessionAsync(byte[] tokenHash);
-    Task DeleteSessionsAsync(string uid);
+    /// <summary>Signs the account out everywhere, except the session <paramref name="keep"/> when given.</summary>
+    Task DeleteSessionsAsync(string uid, byte[]? keep = null);
 
     Task CreateResetAsync(byte[] tokenHash, string uid, DateTime expires);
+    /// <summary>Whose password reset code this is while it still works, without using it up; or null.</summary>
+    Task<string?> FindResetAsync(byte[] tokenHash);
     /// <summary>Uses up a password reset code: returns its uid once, or null.</summary>
     Task<string?> TakeResetAsync(byte[] tokenHash);
 
@@ -75,9 +78,10 @@ public sealed class InMemoryAccountStore : IAccountStore
         return Task.FromResult<string?>(s.Uid);
     }
     public Task DeleteSessionAsync(byte[] h) { sessions.TryRemove(Convert.ToHexString(h), out _); return Task.CompletedTask; }
-    public Task DeleteSessionsAsync(string uid)
+    public Task DeleteSessionsAsync(string uid, byte[]? keep = null)
     {
-        foreach (var k in sessions.Where(kv => kv.Value.Uid == uid).Select(kv => kv.Key).ToList()) sessions.TryRemove(k, out _);
+        var kept = keep is null ? null : Convert.ToHexString(keep);
+        foreach (var k in sessions.Where(kv => kv.Value.Uid == uid && kv.Key != kept).Select(kv => kv.Key).ToList()) sessions.TryRemove(k, out _);
         return Task.CompletedTask;
     }
     public Task CreateResetAsync(byte[] h, string uid, DateTime exp) { resets[Convert.ToHexString(h)] = (uid, exp); return Task.CompletedTask; }
@@ -96,6 +100,8 @@ public sealed class InMemoryAccountStore : IAccountStore
         foreach (var k in resets.Where(kv => kv.Value.Uid == uid).Select(kv => kv.Key).ToList()) resets.TryRemove(k, out _);
         return Task.CompletedTask;
     }
+    public Task<string?> FindResetAsync(byte[] h) =>
+        Task.FromResult(resets.TryGetValue(Convert.ToHexString(h), out var r) && r.Exp > DateTime.UtcNow ? r.Uid : null);
     public Task<string?> TakeResetAsync(byte[] h) =>
         Task.FromResult(resets.TryRemove(Convert.ToHexString(h), out var r) && r.Exp > DateTime.UtcNow ? r.Uid : null);
 }
@@ -145,10 +151,20 @@ public sealed class SqlAccountStore(string connectionString) : IAccountStore
         return await cmd.ExecuteScalarAsync() as string;
     }
     public Task DeleteSessionAsync(byte[] h) => ExecAsync("DELETE FROM dbo.Sessions WHERE TokenHash = @t", ("@t", h));
-    public Task DeleteSessionsAsync(string uid) => ExecAsync("DELETE FROM dbo.Sessions WHERE Uid = @u", ("@u", uid));
+    public Task DeleteSessionsAsync(string uid, byte[]? keep = null) => keep is null
+        ? ExecAsync("DELETE FROM dbo.Sessions WHERE Uid = @u", ("@u", uid))
+        : ExecAsync("DELETE FROM dbo.Sessions WHERE Uid = @u AND TokenHash <> @k", ("@u", uid), ("@k", keep));
 
     public Task CreateResetAsync(byte[] h, string uid, DateTime exp) =>
         ExecAsync("INSERT INTO dbo.PasswordResets (TokenHash, Uid, ExpiresAt) VALUES (@t, @u, @x)", ("@t", h), ("@u", uid), ("@x", exp));
+    public async Task<string?> FindResetAsync(byte[] h)
+    {
+        await using var conn = await OpenAsync();
+        await using var cmd = new SqlCommand("SELECT Uid, ExpiresAt FROM dbo.PasswordResets WHERE TokenHash = @t", conn);
+        cmd.Parameters.Add("@t", SqlDbType.Binary, 32).Value = h;
+        await using var r = await cmd.ExecuteReaderAsync();
+        return await r.ReadAsync() && r.GetDateTime(1) > DateTime.UtcNow ? r.GetString(0) : null;
+    }
     public async Task<string?> TakeResetAsync(byte[] h)
     {
         await using var conn = await OpenAsync();

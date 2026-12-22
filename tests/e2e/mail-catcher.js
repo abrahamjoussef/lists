@@ -28,8 +28,9 @@ export async function mailCatcher(port = +(process.env.MAIL_PORT || 2525)){
   });
   await new Promise((ok, bad) => { server.once('error', bad); server.listen(port, '127.0.0.1', ok); });
   return {
-    async to(address){
-      for (let i = 0; i < 100; i++){ const m = mail.find(x => x.to === address); if (m) return m; await new Promise(r => setTimeout(r, 100)); }
+    /** The nth email that arrived for this address; waits for it. */
+    async to(address, nth = 1){
+      for (let i = 0; i < 100; i++){ const m = mail.filter(x => x.to === address)[nth - 1]; if (m) return m; await new Promise(r => setTimeout(r, 100)); }
       throw new Error('no email arrived for ' + address);
     },
     close: () => new Promise(r => server.close(r)),

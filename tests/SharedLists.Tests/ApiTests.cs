@@ -125,6 +125,28 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Changing_the_password_needs_the_current_one_and_keeps_only_this_device_signed_in()
+    {
+        var p = await Register();
+        var other = f.CreateClient();
+        var signedIn = (await (await other.PostAsJsonAsync("/api/auth/signin", new { email = p.Email, password = "secret1" })).Content.ReadFromJsonAsync<JsonObject>())!;
+        other.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (string)signedIn["token"]!);
+        Task<HttpResponseMessage> Change(HttpClient http, string? current, string? password) => http.PostAsJsonAsync("/api/auth/password", new { current, password });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Change(f.CreateClient(), "secret1", "brand-new")).StatusCode);
+        Assert.Equal("auth/invalid-credential", await Code(await Change(p.Http, "wrong-one", "brand-new")));
+        Assert.Equal("auth/invalid-credential", await Code(await Change(p.Http, null, "brand-new")));
+        Assert.Equal("auth/weak-password", await Code(await Change(p.Http, "secret1", "short")));
+        Assert.Equal(HttpStatusCode.OK, (await other.GetAsync("/api/auth/me")).StatusCode);   // nothing changed so far
+
+        Assert.Equal(HttpStatusCode.OK, (await Change(p.Http, "secret1", "brand-new")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await p.Http.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await other.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal("auth/invalid-credential", await Code(await f.CreateClient().PostAsJsonAsync("/api/auth/signin", new { email = p.Email, password = "secret1" })));
+        Assert.Equal(HttpStatusCode.OK, (await f.CreateClient().PostAsJsonAsync("/api/auth/signin", new { email = p.Email, password = "brand-new" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Sign_out_ends_the_session()
     {
         var p = await Register();
