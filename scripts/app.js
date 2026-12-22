@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=154";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, sendShareEmail, signOut } from "./account.js?v=154";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=154";
-import { openHelp } from "./help-chat.js?v=154";
-import { makeXlsx } from "./xlsx.js?v=154";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=154";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=154";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=154";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=154";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=154";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=155";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=155";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=155";
+import { openHelp } from "./help-chat.js?v=155";
+import { makeXlsx } from "./xlsx.js?v=155";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=155";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=155";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=155";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=155";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=155";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=154";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=155";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -584,7 +584,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=154'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=155'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -3935,7 +3935,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=154'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=155'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -3964,6 +3964,7 @@ function closeUserMenu(){ userMenu=null; const s=$('userSheet'); if(s) s.remove(
 function openUserMenu(){ userMenu={name:me, err:'', msg:'', busy:false}; renderUserMenu(); }
 function renderUserMenu(){
   if(!userMenu) return; const U=userMenu;
+  if (U.pw) return;   // changing the password: keep what is typed
   let wrap=$('userSheet');
   if (wrap){ const i=$('uName'); if(i) U.name=i.value; }
   else { wrap=el('div','sheet user-sheet'); wrap.id='userSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeUserMenu(); }; document.body.appendChild(wrap); }
@@ -4012,13 +4013,7 @@ function renderUserMenu(){
   const item=(tag,ic,label,id)=>{ const x=el(tag,'u-item'); if(tag==='button') x.type='button'; if(id) x.id=id; x.append(el('span','u-ic',ic), el('span','u-t',label), el('span','u-chev','›')); return x; };
   const help=item('button','💬',t('helpTitle'),'uHelp'); help.onclick=()=>{ closeUserMenu(); openHelp(); };
   const reset=item('button','🔑',t('resetPassword'),'uReset');
-  if (U.resetting) busyLook(reset, t('sendingReset'));
-  reset.onclick=async()=>{
-    if (U.resetting) return;
-    U.resetting=true; U.msg=''; U.err=''; renderUserMenu();
-    try{ await buttonWork(requestPasswordReset(myEmail, lang)); U.msg=t('pwResetSent',{email:myEmail}); U.err=''; }catch(e){ U.err=t(e && e.code==='auth/reset-unavailable' ? 'resetUnavailable' : 'errSave'); }
-    U.resetting=false; renderUserMenu();
-  };
+  reset.onclick=()=>{ U.pw=true; U.msg=''; U.err=''; renderPassword(U); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const inst=item('button','📲',t('installApp'),'uInstall');
   inst.onclick=async()=>{
@@ -4040,6 +4035,69 @@ function renderUserMenu(){
   out.onclick=async()=>{ busyButton(out, t('signingOut')); try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
   box.appendChild(out);
   wrap.appendChild(box);
+}
+// ---- "Change password" in the account menu: the current password, then the new one twice ----
+const EYE='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>';
+const TICK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function renderPassword(U){
+  const wrap=$('userSheet'); if (!wrap) return;
+  const back=msg=>{ U.pw=false; U.msg=msg||''; renderUserMenu(); };
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('resetPassword'));
+  const top=el('div','sheet-top');
+  const bk=el('button','sheet-x pw-back'); bk.type='button'; bk.id='pwBack'; bk.setAttribute('aria-label',t('pwBack')); bk.append(el('span',null,'‹')); bk.onclick=()=>back();
+  const close=el('button','sheet-x u-close','✕'); close.type='button'; close.setAttribute('aria-label',t('close')); close.onclick=closeUserMenu;
+  top.append(bk, el('h3',null,t('resetPassword')), close);
+  const form=el('form','pw-form'); form.id='pwForm'; form.noValidate=true;
+  // for password managers: whose password this is
+  const user=document.createElement('input'); user.type='email'; user.autocomplete='username'; user.value=myEmail; user.readOnly=true; user.hidden=true;
+  const inputs=[], eyes=[];
+  const field=(id,label,auto,ph)=>{
+    const f=el('div','np-field'), lb=el('label',null,label), w=el('div','np-in'), i=document.createElement('input'), eye=el('button','np-eye');
+    lb.htmlFor=i.id=id; i.type='password'; i.autocomplete=auto; if (ph) i.placeholder=ph; i.oninput=typed;
+    eye.type='button'; eye.innerHTML=EYE; eye.setAttribute('aria-label',t('newPassShow')); eye.setAttribute('aria-pressed','false');
+    eye.onclick=()=>{ const show=i.type==='password'; for (const x of inputs) x.type=show?'text':'password'; for (const x of eyes) x.setAttribute('aria-pressed',String(show)); };
+    inputs.push(i); eyes.push(eye); w.append(i,eye); f.append(lb,w); form.appendChild(f); return i;
+  };
+  form.append(user);
+  const now=field('pwNow',t('pwNow'),'current-password'), next=field('pwNew',t('newPassLabel'),'new-password',t('passPh')), again=field('pwNew2',t('newPassAgain'),'new-password',t('confirmPassPh'));
+  const rules=el('ul','np-rules'), rule=words=>{ const li=el('li'), i=el('i'); i.setAttribute('aria-hidden','true'); i.innerHTML=TICK; li.append(i, el('span',null,words)); rules.appendChild(li); return li; };
+  const long=rule(t('passPh')), same=rule(t('newPassSame'));
+  const note=el('div','auth-alert hidden'); note.id='pwMsg'; note.setAttribute('role','alert');
+  const say=(kind,words,at)=>{
+    note.innerHTML=''; note.className='auth-alert'+(words ? ' '+kind+' pop' : ' hidden');
+    for (const i of inputs){ i.classList.toggle('bad',i===at); if (i===at) i.setAttribute('aria-invalid','true'); else i.removeAttribute('aria-invalid'); }
+    if (words){ const ic=el('span','ic'); ic.setAttribute('aria-hidden','true'); note.append(ic, el('span','msg',words)); }
+    if (at) at.focus(); else if (words) note.scrollIntoView({block:'nearest'});
+  };
+  function typed(){ say(); long.classList.toggle('ok',next.value.length>=6); same.classList.toggle('ok',!!next.value && next.value===again.value); }
+  const save=el('button','btn btn-primary u-save',t('newPassSave')); save.type='submit'; save.id='pwSave';
+  const mail=el('button','linkbtn',t('pwForgot')); mail.type='button'; mail.id='pwMail';
+  form.append(rules, el('p','sub',t('pwOthers')), note, save, mail);
+  const trouble=(e,other)=>{ const c=(e && e.code)||''; return t(c.includes('too-many') ? 'errMany' : c.includes('network') ? 'errNet' : other); };
+  form.onsubmit=async e=>{
+    e.preventDefault(); if (save.disabled || mail.disabled) return;
+    if (!now.value) return say('err',t('pwNowNeeded'),now);
+    if (!next.value) return say('err',t('newPassNeeded'),next);
+    if (next.value.length<6) return say('err',t('errWeak'),next);
+    if (next.value!==again.value) return say('err',t(again.value?'passMismatch':'confirmPassNeeded'),again);
+    if (next.value===now.value) return say('err',t('pwSame'),next);
+    say(); const idle=busyButton(save,t('savingBtn'));
+    try{ await buttonWork(changePassword(now.value, next.value)); }
+    catch(err){
+      idle(); const c=(err && err.code)||'';
+      if (c.includes('invalid-credential')){ now.value=''; return say('err',t('pwWrong'),now); }
+      return say('err', c.includes('weak-password') ? t('errWeak') : trouble(err,'errGeneric'));
+    }
+    if (userMenu===U && U.pw) back(t('pwChanged'));
+  };
+  mail.onclick=async()=>{
+    if (save.disabled || mail.disabled) return;
+    say(); const idle=busyButton(mail,t('sendingReset'));
+    try{ await buttonWork(requestPasswordReset(myEmail, lang)); idle(); say('ok',t('pwResetSent',{email:myEmail})); }
+    catch(e){ idle(); say('err', e && e.code==='auth/reset-unavailable' ? t('resetUnavailable') : trouble(e,'errGeneric')); }
+  };
+  box.append(top, form); wrap.innerHTML=''; wrap.appendChild(box);
+  setTimeout(()=>{ try{ now.focus(); }catch(e){} },30);
 }
 // ---- phone notifications (Web Push; server/Push). One subscription per device, kept by the browser ----
 const pushReady = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

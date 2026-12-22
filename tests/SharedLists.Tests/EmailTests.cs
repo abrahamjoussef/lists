@@ -124,9 +124,20 @@ public sealed class EmailTests : IDisposable
         Assert.False(logo.IsAttachment);
 
         var http = app.CreateClient();
-        Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync("/api/auth/reset/confirm", new { code, password = "brand-new" })).StatusCode);
+        // opening the link says whose it is, as often as it is opened, without using it up
+        for (int i = 0; i < 2; i++)
+            Assert.Equal(p.Email, (string?)(await (await http.PostAsJsonAsync("/api/auth/reset/check", new { code })).Content.ReadFromJsonAsync<JsonObject>())!["email"]);
+        // saving signs this person in, and signs the account out where it was open before
+        var done = (await (await http.PostAsJsonAsync("/api/auth/reset/confirm", new { code, password = "brand-new" })).Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Equal(p.Email, (string?)done["user"]!["email"]);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await p.Http.GetAsync("/api/auth/me")).StatusCode);
+        var here = app.CreateClient();
+        here.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (string)done["token"]!);
+        Assert.Equal(HttpStatusCode.OK, (await here.GetAsync("/api/auth/me")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync("/api/auth/signin", new { email = p.Email, password = "brand-new" })).StatusCode);
         Assert.Equal("auth/invalid-action-code", await Code(await http.PostAsJsonAsync("/api/auth/reset/confirm", new { code, password = "again-new" })));
+        Assert.Equal("auth/invalid-action-code", await Code(await http.PostAsJsonAsync("/api/auth/reset/check", new { code })));
+        Assert.Equal("auth/invalid-action-code", await Code(await http.PostAsJsonAsync("/api/auth/reset/check", new { })));
     }
 
     [Fact]

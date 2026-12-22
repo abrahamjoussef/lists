@@ -238,7 +238,7 @@
  "newPassHint": {"en": "You'll use it the next time you sign in.", "ar": "ستستخدمها عند تسجيل الدخول في المرة القادمة."},
  "newPassSave": {"en": "Save new password", "ar": "حفظ كلمة المرور الجديدة"},
  "newPassDone": {"en": "Your new password is saved. Sign in with it now.", "ar": "حُفظت كلمة المرور الجديدة. سجّل الدخول بها الآن."},
- "newPassOld": {"en": "This link has expired or was already used. Tap “Forgot password?” to get a new one.", "ar": "انتهت صلاحية هذا الرابط أو سبق استخدامه. اضغط «نسيت كلمة المرور؟» للحصول على رابط جديد."},
+ "newPassOld": {"en": "This link has expired or was already used. Type your email and we’ll send you a new one.", "ar": "انتهت صلاحية هذا الرابط أو سبق استخدامه. اكتب بريدك الإلكتروني وسنرسل إليك رابطًا جديدًا."},
  "newPassNeeded": {"en": "Please type your new password.", "ar": "اكتب كلمة المرور الجديدة."},
  "errInUse": {"en": "This email is already registered — tap \"Sign in\" below.", "ar": "هذا البريد مسجّل مسبقًا — اضغط «تسجيل الدخول» بالأسفل."},
  "errEmail": {"en": "Please enter a valid email address.", "ar": "يرجى إدخال بريد إلكتروني صحيح."},
@@ -1280,5 +1280,18 @@
  "newPassBack": {"en": "Back to sign in", "ar": "العودة إلى تسجيل الدخول"},
  "newPassSavedTitle": {"en": "You’re all set", "ar": "تم كل شيء"},
  "newPassOldTitle": {"en": "This link no longer works", "ar": "لم يعد هذا الرابط يعمل"},
- "newPassShow": {"en": "Show or hide the passwords", "ar": "إظهار كلمتي المرور أو إخفاؤهما"}
+ "newPassShow": {"en": "Show or hide the passwords", "ar": "إظهار كلمتي المرور أو إخفاؤهما"},
+ "newPassFor": {"en": "This is for {email}.", "ar": "هذه للحساب {email}."},
+ "newPassIn": {"en": "Your new password is saved and you’re signed in.", "ar": "حُفظت كلمة المرور الجديدة، وتم تسجيل دخولك."},
+ "newPassSend": {"en": "Email me a new link", "ar": "أرسل لي رابطًا جديدًا"},
+ "newPassSentTitle": {"en": "Check your email", "ar": "تحقق من بريدك الإلكتروني"},
+ "newPassSent": {"en": "If {email} has a Tickwise account, a new link is on its way. It works for one hour.", "ar": "إن كان لـ{email} حساب في تيك وايز، فسيصله رابط جديد يعمل لمدة ساعة."},
+ "pwNow": {"en": "Current password", "ar": "كلمة المرور الحالية"},
+ "pwNowNeeded": {"en": "Please type your current password.", "ar": "اكتب كلمة المرور الحالية."},
+ "pwWrong": {"en": "That isn’t your current password.", "ar": "هذه ليست كلمة المرور الحالية."},
+ "pwSame": {"en": "That’s the password you already have. Choose a different one.", "ar": "هذه كلمة مرورك الحالية نفسها. اختر كلمة أخرى."},
+ "pwOthers": {"en": "You’ll stay signed in here. Your other phones and computers will ask for the new password.", "ar": "ستبقى مسجّل الدخول هنا، أما أجهزتك الأخرى فستطلب كلمة المرور الجديدة."},
+ "pwForgot": {"en": "Forgot it? Email me a link", "ar": "نسيتها؟ أرسل لي رابطًا"},
+ "pwChanged": {"en": "Your password is changed. You’re still signed in here.", "ar": "تم تغيير كلمة المرور، وما زلت مسجّل الدخول هنا."},
+ "pwBack": {"en": "Back to your account", "ar": "العودة إلى حسابك"}
 }

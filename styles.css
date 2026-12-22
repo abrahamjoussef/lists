@@ -1767,3 +1767,29 @@ body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
 .switcher:not(:has(.person:nth-child(3))) .person{flex:1 1 0}
 /* v152: compact rows: a long name goes onto a second line instead of being cut to one word */
 .home-row.lay-compact .home-open > b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;overflow-wrap:anywhere}
+/* password boxes with a show/hide eye, and the ticks that fill in while typing (new-password/ and the account menu) */
+.np-field{display:flex;flex-direction:column;gap:7px}
+.np-field label{font-size:15px;font-weight:800}
+.np-in{position:relative}
+.np-in input{width:100%;height:54px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;padding-block:0;padding-inline:16px 56px;outline:none}
+.np-in input:focus{border-color:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 22%,transparent)}
+.np-in input.bad{border-color:var(--red)}
+.np-eye{position:absolute;inset-inline-end:5px;top:5px;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.np-eye .slash{display:none}
+.np-eye[aria-pressed=true] .slash{display:block}
+.np-rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;font-weight:700}
+.np-rules li{display:flex;align-items:center;gap:10px}
+.np-rules i{flex:none;width:24px;height:24px;border-radius:50%;border:2.5px solid var(--green);display:grid;place-items:center}
+.np-rules svg{opacity:0}
+.np-rules .ok i{background:var(--green)}
+.np-rules .ok svg{opacity:1}
+.np-in input[type=email]{padding-inline-end:16px}
+.np-eye:focus-visible{outline:3px solid var(--green-hi);outline-offset:2px}
+/* "Change password" in the account menu */
+.pw-form{display:flex;flex-direction:column;gap:16px}
+.pw-form .auth-alert{margin:0}
+.pw-form .sub{margin:0;line-height:1.5}
+.pw-form .u-save{margin:0}
+.pw-form .linkbtn{align-self:center;min-height:44px}
+.sheet-top .pw-back + h3{flex:1}
+[dir=rtl] .pw-back span{display:block;transform:scaleX(-1)}

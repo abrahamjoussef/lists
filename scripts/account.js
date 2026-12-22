@@ -1,5 +1,5 @@
 // Sign-in against the app's own server (accounts live in Firebase's Firestore).
-import { track } from './loading-feedback.js?v=154';
+import { track } from './loading-feedback.js?v=155';
 const TOKEN = 'sl.token', USER = 'sl.user';
 const state = { user: null };
 const listeners = new Set();
@@ -85,8 +85,19 @@ export async function requestPasswordReset(email, lang) {
 /** Tells someone by email what you share with them; the app sends it (POST api/share-email). */
 export const sendShareEmail = (email, lang) => call('../share-email', { email, lang });
 
-/** Finishes a reset from the emailed link (?reset=code). */
-export async function finishPasswordReset(code, password) { await call('reset/confirm', { code, password }); }
+/** Whether the emailed link (?reset=code) still works; answers {email} or throws auth/invalid-action-code. */
+export const checkPasswordReset = code => call('reset/check', { code });
+
+/** Saves the new password from the emailed link and signs in with it. False: saved, but this account can't sign in now. */
+export async function finishPasswordReset(code, password) {
+  const r = await call('reset/confirm', { code, password });
+  if (state.user && (!r.user || state.user.uid !== r.user.uid)) await signOut();   // someone else was signed in here
+  if (r.token) setUser(r.user, r.token);
+  return !!r.token;
+}
+
+/** Changes the password from inside the app. This device stays signed in; the others are signed out. */
+export const changePassword = (current, password) => call('password', { current, password });
 
 export async function signOut() {
   try { await call('signout', {}); } catch (e) {}

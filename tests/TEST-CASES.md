@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-109 cases in 41 areas.
+110 cases in 41 areas.
 
 ## Welcome screen
 
@@ -21,8 +21,9 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | AUTH-03 | sign-up needs the Terms ticked; the links open the terms page; sign-in has no box |
 | AUTH-04 | the terms page and sign-up box in Arabic |
 | AUTH-02 | sign out, then sign in again; a wrong password is refused |
-| AUTH-06 | "Forgot password?" emails a link from tickwise@incodiya.com; it opens a page of its own to choose a new password, which then signs in |
+| AUTH-06 | "Forgot password?" emails a link from tickwise@incodiya.com; it opens a page of its own to choose a new password, which signs in |
 | AUTH-07 | the new password page in Arabic, and without a link |
+| AUTH-08 | "Change password" in the account menu: current password, then the new one; this phone stays signed in, the others don't |
 | AUTH-05 | signing in or opening the app never shows a made-up "Main list" before the person's own lists arrive |
 
 ## Items
