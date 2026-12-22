@@ -19,6 +19,8 @@
     <PackageReference Include="AngleSharp" Version="1.11.1" />
     <PackageReference Include="Google.Cloud.Firestore" Version="4.7.0" />
     <PackageReference Include="MailKit" Version="5.2.0" />
+    <!-- only used by SqlClient, which asks for 10.0.15; that one has a known security issue (GHSA-jhxf-6qff-p2jg). Drop this line once SqlClient asks for 10.0.16 or later -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
   </ItemGroup>
