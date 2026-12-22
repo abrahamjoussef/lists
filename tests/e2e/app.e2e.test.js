@@ -92,7 +92,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=153$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=154$/);
   await close(p);
 });
 
@@ -180,7 +180,7 @@ test('AUTH-02 sign out, then sign in again; a wrong password is refused', async 
   await close(p);
 });
 
-test('AUTH-06 "Forgot password?" emails a link from tickwise@incodiya.com; it opens a screen to choose a new password, which then signs in', async () => {
+test('AUTH-06 "Forgot password?" emails a link from tickwise@incodiya.com; it opens a page of its own to choose a new password, which then signs in', async () => {
   const p = await person('Nada');
   await p.evaluate(() => localStorage.clear()); await p.goto(BASE + '/');
   await p.click('#heroSignin'); await p.fill('#aEmail', p.email);
@@ -188,23 +188,48 @@ test('AUTH-06 "Forgot password?" emails a link from tickwise@incodiya.com; it op
   await p.locator('#aErr', { hasText: 'Check your email for a reset link.' }).waitFor();
   const m = await mail.to(p.email);
   assert.equal(m.from, 'tickwise@incodiya.com');
-  const code = m.text.match(/\/\?reset=([\w%.~-]+)/)[1];
-  await p.goto(BASE + '/?reset=' + code);
-  await p.locator('#aTitle', { hasText: 'Choose a new password' }).waitFor();
-  assert.equal(await p.locator('#aEmail').isVisible(), false);
-  // no scrolling past the welcome text to find it
-  assert.ok(await p.locator('#aPass').evaluate(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
-  await p.fill('#aPass', 'brand-new1'); await p.fill('#aPass2', 'brand-new2'); await p.click('#aGo');
-  await p.locator('#aErr', { hasText: 'match' }).waitFor();
-  await p.fill('#aPass2', 'brand-new1'); await p.click('#aGo');
-  await p.locator('#aErr', { hasText: 'Your new password is saved' }).waitFor();
+  const code = m.text.match(/\/new-password\/\?reset=([\w%.~-]+)/)[1];
+  await p.goto(BASE + '/new-password/?reset=' + code);
+  await p.locator('#npForm h1', { hasText: 'Choose a new password' }).waitFor();
+  // a page of its own: nothing of the welcome screen, no scrolling on a phone, and the code is out of the address
+  assert.equal(await p.locator('#auth, .features').count(), 0);
+  assert.ok(await p.locator('#npSave').evaluate(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  assert.equal(new URL(p.url()).search, '');
+  // the ticks fill in while typing
+  await p.fill('#npPass', 'short'); assert.equal(await p.locator('.np-rules .ok').count(), 0);
+  await p.fill('#npPass', 'brand-new1'); await p.locator('#npLen.ok').waitFor();
+  await p.fill('#npPass2', 'brand-new2'); assert.equal(await p.locator('#npSame.ok').count(), 0);
+  await p.click('#npSave'); await p.locator('#npErr', { hasText: 'match' }).waitFor();
+  await p.locator('.np-eye').first().click(); assert.equal(await p.getAttribute('#npPass2', 'type'), 'text');
+  await p.fill('#npPass2', 'brand-new1'); await p.locator('#npSame.ok').waitFor();
+  await p.click('#npSave');
+  await p.locator('#npEnd', { hasText: 'Your new password is saved' }).waitFor();
+  await p.click('#npEndGo');
+  // the app opens on its sign-in form
+  await p.locator('#aGo', { hasText: 'Sign in' }).waitFor();
   await p.fill('#aEmail', p.email); await p.fill('#aPass', 'brand-new1'); await p.click('#aGo');
   await p.locator('#createFirstList').waitFor();
-  // the link works once; opened again it says so
+  // the link works once; opened again it says so (an email from before v154 opens the app, which passes it on)
   await p.goto(BASE + '/?reset=' + code);
-  await p.fill('#aPass', 'brand-new3'); await p.fill('#aPass2', 'brand-new3'); await p.click('#aGo');
-  await p.locator('#createFirstList').waitFor();   // still signed in, so back to the app
+  await p.waitForURL('**/new-password/');
+  await p.fill('#npPass', 'brand-new3'); await p.fill('#npPass2', 'brand-new3'); await p.click('#npSave');
+  await p.locator('#npEnd', { hasText: 'This link no longer works' }).waitFor();
+  await p.click('#npEndGo'); await p.locator('#createFirstList').waitFor();   // still signed in, so back to the app
   await close(p);
+});
+
+test('AUTH-07 the new password page in Arabic, and without a link', async () => {
+  const p = await phone(browser, { lang: 'ar' });
+  await p.goto(BASE + '/new-password/?reset=made-up');
+  await p.locator('#npForm h1', { hasText: 'اختر كلمة مرور جديدة' }).waitFor();
+  assert.equal(await p.evaluate(() => document.documentElement.dir), 'rtl');
+  await p.click('#npLang');   // switching the language keeps the link
+  await p.locator('#npForm h1', { hasText: 'Choose a new password' }).waitFor();
+  const q = await phone(browser);
+  await q.goto(BASE + '/new-password/');
+  await q.locator('#npEnd', { hasText: 'This link no longer works' }).waitFor();
+  assert.equal(await q.locator('#npForm').isVisible(), false);
+  await close(p, q);
 });
 
 test('AUTH-05 signing in or opening the app never shows a made-up "Main list" before the person\'s own lists arrive', async () => {

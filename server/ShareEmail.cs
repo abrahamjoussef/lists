@@ -35,6 +35,7 @@ public static class ShareEmail
         var ar = r.Lang == "ar";
         string T(string key) => TextStore.Shared.Text("app", key, ar);
         var lines = new List<string>();
+        var shared = new List<EmailHtml.Shared>();
         foreach (var (lid, role) in access ?? [])
         {
             if ((string?)role is not ("edit" or "view")) continue;
@@ -42,7 +43,9 @@ public static class ShareEmail
             if (list?["deleted"] is JsonValue d && d.TryGetValue<bool>(out var gone) && gone) continue;
             if (list is null && lid != "main") continue;
             var title = EmailText.Name((string?)list?["name"]);
-            lines.Add($"• {(title.Length > 0 ? title : T(lid == "main" ? "mainList" : "list"))} — {T((string?)role == "view" ? "viewOnly" : "canEdit")}");
+            if (title.Length == 0) title = T(lid == "main" ? "mainList" : "list");
+            lines.Add($"• {title} — {T((string?)role == "view" ? "viewOnly" : "mailCanEdit")}");
+            shared.Add(new(EmailHtml.Icon((string?)list?["emoji"]), title, (string?)role == "edit"));
         }
         if (lines.Count == 0) return "not-shared";
 
@@ -56,7 +59,7 @@ public static class ShareEmail
         var text = EmailText.Fill(T(invite is null ? "mailBody" : "mailBodyNew"), parts);
         // the subject's {name} is the sender
         var subject = EmailText.Fill(T("mailSubject"), new Dictionary<string, string> { ["name"] = sender });
-        await mail.SendAsync(email, subject, text, EmailText.Html(text, link, ar));
+        await mail.SendAsync(email, subject, text, EmailHtml.Share(sender, EmailText.Name(name), email, shared, link, invite is not null, ar));
         return null;
     }
 }

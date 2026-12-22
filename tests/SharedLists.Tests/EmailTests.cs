@@ -114,9 +114,14 @@ public sealed class EmailTests : IDisposable
         Assert.Equal(("Tickwise", From), (msg.From.Mailboxes.Single().Name, msg.From.Mailboxes.Single().Address));
         Assert.Equal($"|{From}|mail-secret", smtp.Login);
         Assert.Equal("Reset your Tickwise password", msg.Subject);
-        var code = Uri.UnescapeDataString(Regex.Match(msg.TextBody, @"https://tickwise\.example/\?reset=(\S+)").Groups[1].Value);
+        var code = Uri.UnescapeDataString(Regex.Match(msg.TextBody, @"https://tickwise\.example/new-password/\?reset=(\S+)").Groups[1].Value);
         Assert.NotEmpty(code);
-        Assert.Contains("<a href=\"https://tickwise.example/?reset=", msg.HtmlBody);
+        // the designed version: the headline, a button that opens the link, and the logo sent along inside the email
+        Assert.Contains("Let’s get you back in", WebUtility.HtmlDecode(msg.HtmlBody));
+        Assert.Contains("<a href=\"https://tickwise.example/new-password/?reset=" + Uri.EscapeDataString(code), msg.HtmlBody);
+        var logo = Assert.Single(msg.BodyParts.OfType<MimeKit.MimePart>(), x => x.ContentType.MimeType == "image/png");
+        Assert.Contains("cid:" + logo.ContentId, msg.HtmlBody);
+        Assert.False(logo.IsAttachment);
 
         var http = app.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync("/api/auth/reset/confirm", new { code, password = "brand-new" })).StatusCode);
@@ -139,6 +144,7 @@ public sealed class EmailTests : IDisposable
         Assert.Equal(HttpStatusCode.TooManyRequests, (await http.PostAsJsonAsync("/api/auth/reset", new { email = p.Email })).StatusCode);
         Assert.Equal(5, smtp.Mail.Count);
         Assert.Contains("dir=\"rtl\"", smtp.Mail[0].Message.HtmlBody);
+        Assert.Contains("لنُعِدك إلى حسابك", WebUtility.HtmlDecode(smtp.Mail[0].Message.HtmlBody));
     }
 
     [Fact]
@@ -156,13 +162,45 @@ public sealed class EmailTests : IDisposable
         Assert.Contains("• Camp {link} food — View only", msg.TextBody);
         Assert.Contains("https://tickwise.example/", msg.TextBody);
         Assert.DoesNotContain("<b>Lee", msg.HtmlBody);
+        var html = WebUtility.HtmlDecode(msg.HtmlBody);
+        Assert.Contains("Sam <b>Lee</b> shared “Camp {link} food” with you", html);
+        Assert.Contains("Hi Mia,", html);
+        Assert.Contains("🛒", html);
+        Assert.Contains("View only means", html);
+        Assert.DoesNotContain("Where you can edit", html);
 
         var guest = NewEmail();
         await Act(sam.Http, "share.add", new { email = guest, list = "camp1", role = "edit" });
+        await Act(sam.Http, "list.create", new { id = "weight1", name = "My weight", type = "weight", emoji = "scale" });
+        await Act(sam.Http, "invite.setAccess", new { email = guest, list = "weight1", role = "edit" });
         Assert.Equal(HttpStatusCode.OK, (await Mail(sam.Http, guest)).StatusCode);
         Assert.Equal(guest, smtp.Mail[1].To);
         Assert.Contains("https://tickwise.example/?invite=" + Uri.EscapeDataString(guest), smtp.Mail[1].Message.TextBody);
         Assert.Contains("Can edit", smtp.Mail[1].Message.TextBody);
+        html = WebUtility.HtmlDecode(smtp.Mail[1].Message.HtmlBody);
+        Assert.Contains("shared 2 lists with you", html);
+        Assert.Contains("⚖️", html);   // the weight tracker's icon is kept as the word "scale"
+        Assert.Contains("Create a free account", html);
+    }
+
+    [Theory]
+    [InlineData("🧳", "🧳")]
+    [InlineData("scale", "⚖️")]
+    [InlineData(null, "🛒")]
+    [InlineData("<img>", "🛒")]
+    [InlineData("call 0123", "🛒")]
+    public void Only_an_icon_is_shown_as_a_lists_icon(string? saved, string shown) => Assert.Equal(shown, EmailHtml.Icon(saved));
+
+    [Fact]
+    public void A_sharing_email_fits_any_number_of_lists()
+    {
+        for (int n = 1; n <= 7; n++)
+        {
+            var html = EmailHtml.Share("Sam Lee", "Mia", "mia@example.com", [.. Enumerable.Range(1, n).Select(i => new EmailHtml.Shared("🛒", "List " + i, true))], "https://tickwise.example/", false, false);
+            Assert.Equal(n, Regex.Count(html, "class=\"tile\""));
+            Assert.Equal((n + 2) / 3 * 3 - n, Regex.Count(html, "class=\"gap\" width=\"32%\""));
+            Assert.Contains(">SL</div>", html);
+        }
     }
 
     [Fact]

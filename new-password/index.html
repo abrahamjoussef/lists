@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- the page the "Forgot password" email opens (new-password/?reset=code). It uses the app's texts, styles and scripts. -->
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-i18n="newPassTitle"></title>
+<!-- the app's English and Arabic texts, put in by the server from the database (server/Texts/PageTexts.cs) -->
+<script type="application/json" id="texts"></script>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0284c7">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=154">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=154">
+<script src="scripts/themes.js?v=154"></script>
+<style>
+body{padding:0;background:var(--card)}
+.np{display:flex;min-height:100vh;min-height:100dvh}
+.np-side{flex:1 1 50%;background:var(--hero-2);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+.np-side img{width:200px;height:200px;border-radius:46px}
+.np-side h2{margin:0;font-size:48px;line-height:1.12;font-weight:900;letter-spacing:-.4px}
+.np-side p{margin:0;font-size:19px;line-height:1.5;max-width:34em;color:rgba(255,255,255,.9)}
+html[lang=ar] .np h1,html[lang=ar] .np h2{letter-spacing:0;font-weight:800;line-height:1.3}
+.np-main{flex:1 1 50%;display:flex;flex-direction:column;padding:20px 24px 48px}
+.np-lang{align-self:flex-end;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:44px;padding:0 18px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.np-form,.np-end{width:100%;max-width:420px;margin:auto;display:flex;flex-direction:column;gap:20px}
+.np h1{margin:0 0 6px;font-size:32px;line-height:1.15;font-weight:900;letter-spacing:-.4px}
+.np-hint{margin:0;color:var(--muted);font-size:17px;line-height:1.5}
+.np-field{display:flex;flex-direction:column;gap:7px}
+.np-field label{font-size:15px;font-weight:800}
+.np-in{position:relative}
+.np-in input{width:100%;height:54px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;padding-block:0;padding-inline:16px 56px;outline:none}
+.np-in input:focus{border-color:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 22%,transparent)}
+.np-in input.bad{border-color:var(--red)}
+.np-eye{position:absolute;inset-inline-end:5px;top:5px;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.np-eye .slash{display:none}
+.np-eye[aria-pressed=true] .slash{display:block}
+.np-rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;font-weight:700}
+.np-rules li{display:flex;align-items:center;gap:10px}
+.np-rules i{flex:none;width:24px;height:24px;border-radius:50%;border:2.5px solid var(--green);display:grid;place-items:center}
+.np-rules svg{opacity:0}
+.np-rules .ok i{background:var(--green)}
+.np-rules .ok svg{opacity:1}
+.np .auth-alert{margin:0}
+.np-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:14px;background:#fbbf24;color:#3a2500;font:inherit;font-size:18px;font-weight:800;cursor:pointer;text-decoration:none}
+.np-back{align-self:flex-start;display:flex;align-items:center;min-height:44px;color:var(--green-d);font-size:16px;font-weight:700;text-underline-offset:3px}
+.np-lang:focus-visible,.np-eye:focus-visible,.np-go:focus-visible,.np-back:focus-visible{outline:3px solid var(--green-hi);outline-offset:2px}
+.np .hidden,.np-top{display:none}
+@media (prefers-color-scheme: dark){ .np-back{color:var(--green-hi)} }
+/* phone: the blue part becomes a short top with the page's name in it */
+@media (max-width:799px){
+  .np{flex-direction:column}
+  .np-side{flex:none;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 22px 24px}
+  .np-side img{width:76px;height:76px;border-radius:18px;flex:none}
+  .np-words{display:none}
+  .np-top{display:flex;flex-direction:column;gap:6px}
+  .np-top b{font-size:16px;font-weight:800;color:rgba(255,255,255,.8)}
+  .np-top strong{font-size:27px;line-height:1.15;font-weight:900}
+  html[lang=ar] .np-top strong{line-height:1.35;font-weight:800}
+  .np-main{flex:1;position:relative;padding:20px 22px calc(28px + env(safe-area-inset-bottom))}
+  .np-form,.np-end{margin:0 auto}
+  /* the title is in the blue top; this one is for screen readers */
+  .np h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+  .np-lang{position:absolute;top:14px;inset-inline-end:22px}
+  .np-hint{min-height:44px;padding-inline-end:104px;font-size:16px}
+}
+</style>
+</head>
+<body>
+<div class="np">
+  <div class="np-side">
+    <img data-theme-icon src="icons/icon.svg?v=154" alt="" width="200" height="200">
+    <div class="np-top" aria-hidden="true"><b data-i18n="docTitle"></b><strong id="npTop" data-i18n="newPassTitle"></strong></div>
+    <div class="np-words"><h2 data-i18n="newPassSide"></h2><p style="margin-top:16px" data-i18n="newPassSideText"></p></div>
+  </div>
+  <main class="np-main">
+    <button type="button" class="np-lang" id="npLang" data-i18n="langSwitch"></button>
+    <form class="np-form" id="npForm" novalidate>
+      <div><h1 data-i18n="newPassTitle"></h1><p class="np-hint" data-i18n="newPassHint"></p></div>
+      <div class="np-field"><label for="npPass" data-i18n="newPassLabel"></label>
+        <div class="np-in"><input id="npPass" type="password" autocomplete="new-password" data-i18n-ph="passPh"><button type="button" class="np-eye" aria-pressed="false" data-i18n-aria="newPassShow"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div></div>
+      <div class="np-field"><label for="npPass2" data-i18n="newPassAgain"></label>
+        <div class="np-in"><input id="npPass2" type="password" autocomplete="new-password" data-i18n-ph="confirmPassPh"><button type="button" class="np-eye" aria-pressed="false" data-i18n-aria="newPassShow"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div></div>
+      <ul class="np-rules">
+        <li id="npLen"><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span data-i18n="passPh"></span></li>
+        <li id="npSame"><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span data-i18n="newPassSame"></span></li>
+      </ul>
+      <div class="auth-alert hidden" id="npErr" role="alert"></div>
+      <button class="np-go" id="npSave" type="submit" data-i18n="newPassSave"></button>
+      <a class="np-back" href="./?signin" data-i18n="newPassBack"></a>
+    </form>
+    <section class="np-end hidden" id="npEnd" tabindex="-1" style="outline:none">
+      <div><h1 id="npEndTitle"></h1><p class="np-hint" id="npEndText"></p></div>
+      <a class="np-go" id="npEndGo" href="./?signin" data-i18n="signIn"></a>
+    </section>
+  </main>
+</div>
+<script type="module" src="scripts/new-password.js?v=154"></script>
+</body>
+</html>

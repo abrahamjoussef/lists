@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=153";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, finishPasswordReset, sendShareEmail, signOut } from "./account.js?v=153";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=153";
-import { openHelp } from "./help-chat.js?v=153";
-import { makeXlsx } from "./xlsx.js?v=153";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=153";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=153";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=153";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=153";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=153";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=154";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, sendShareEmail, signOut } from "./account.js?v=154";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=154";
+import { openHelp } from "./help-chat.js?v=154";
+import { makeXlsx } from "./xlsx.js?v=154";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=154";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=154";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=154";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=154";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=154";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=153";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=154";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -584,7 +584,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=153'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=154'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -2774,18 +2774,15 @@ let authMode='register';
 function setAuthMode(m){
   authMode=m;
   const reg = m==='register';
-  const np = m==='newpass';   // from the emailed link: only the new password, twice
-  $('aTitle').textContent = np ? t('newPassTitle') : reg ? t('createAccount') : t('welcomeBack');
-  $('aHint').textContent = np ? t('newPassHint') : reg ? t('takes30') : t('signInHint');
-  $('emailWrap').classList.toggle('hidden', np);
+  $('aTitle').textContent = reg ? t('createAccount') : t('welcomeBack');
+  $('aHint').textContent = reg ? t('takes30') : t('signInHint');
   $('nameWrap').classList.toggle('hidden', !reg);
-  $('pass2Wrap').classList.toggle('hidden', !reg && !np);
+  $('pass2Wrap').classList.toggle('hidden', !reg);
   $('termsWrap').classList.toggle('hidden', !reg);
-  $('aPass').autocomplete = reg || np ? 'new-password' : 'current-password';
-  $('aGo').textContent = np ? t('newPassSave') : reg ? t('register') : t('signIn');
+  $('aPass').autocomplete = reg ? 'new-password' : 'current-password';
+  $('aGo').textContent = reg ? t('register') : t('signIn');
   clearAuthAlert();
   const sw=$('aSwitch'); sw.innerHTML='';
-  if (np) return;
   sw.append(reg ? t('alreadyReg') : t('newHere'));
   const b=el('button','linkbtn', reg ? t('signIn') : t('createAnAccount')); b.type='button';
   b.onclick=()=>setAuthMode(reg?'signin':'register'); sw.appendChild(b);
@@ -2866,29 +2863,10 @@ $('heroSite').onclick=syncSiteLang;
 function openAuthForm(mode){ setAuthMode(mode); $('authForm').scrollIntoView({behavior:'smooth', block:'start'}); setTimeout(()=>{ const f=mode==='signin'?$('aEmail'):$('aName'); try{ f.focus({preventScroll:true}); }catch(_){} },450); }
 $('heroCta').onclick=e=>{ e.preventDefault(); openAuthForm('register'); };
 $('heroSignin').onclick=()=>openAuthForm('signin');
-// the code from an emailed "Forgot password" link (?reset=code), until the new password is saved
-let resetCode='';
-async function saveNewPassword(pass){
-  if(!pass){ authAlert(t('newPassNeeded'), {fields:['aPass']}); return; }
-  if(pass!==$('aPass2').value){ authAlert(t($('aPass2').value?'passMismatch':'confirmPassNeeded'), {fields:['aPass2']}); return; }
-  const idle=busyButton($('aGo'), t('savingBtn'));
-  let msg='newPassDone', kind='ok';
-  try{
-    await finishPasswordReset(resetCode, pass);
-    if (currentUser()) await signOut();   // the new password signed this account out everywhere, here too
-  }catch(err){
-    if(!((err&&err.code)||'').includes('invalid-action-code')){ idle(); authError(err); return; }
-    msg='newPassOld'; kind='err';
-  }
-  idle(); resetCode=''; $('aPass').value=''; $('aPass2').value='';
-  if (currentUser()){ location.reload(); return; }   // an old link, and still signed in: back to the app
-  setAuthMode('signin'); authAlert(t(msg), {kind});
-}
 $('authForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const name=$('aName').value.trim(), email=$('aEmail').value.trim(), pass=$('aPass').value;
   clearAuthAlert();
-  if(authMode==='newpass') return saveNewPassword(pass);
   if(authMode==='register' && !name){ authAlert(t('enterName'), {fields:['aName']}); return; }
   if(authMode==='register' && (name.match(/\p{L}/gu)||[]).length<3){ authAlert(t('nameShort'), {fields:['aName']}); return; }
   if(!email || !pass){ authAlert(t('enterEmailPass'), {fields:[!email&&'aEmail', !pass&&'aPass'].filter(Boolean)}); return; }
@@ -3957,7 +3935,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=153'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=154'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -4819,14 +4797,13 @@ renderCatPick(); render();
   const invitedEmail = (new URLSearchParams(location.search).get('invite')||'').trim().toLowerCase();
   if (invitedEmail) openInvite = true;
   const openAsked = (new URLSearchParams(location.search).get('open')||'').match(/^([\w-]{1,128}):([\w-]{1,128})$/);
-  resetCode = new URLSearchParams(location.search).get('reset')||'';
+  const signInAsked = new URLSearchParams(location.search).has('signin');   // from new-password/
   if (location.hash || location.search) window.history.replaceState(null,'',location.pathname);
   let started = false;
 
   onUserChanged(async user=>{
     hideSplash();
-    if (resetCode){ showLanding(''); setAuthMode('newpass'); $('authForm').scrollIntoView({block:'center'}); return; }
-    if (!user){ if(!started) showLanding(invitedEmail); return; }
+    if (!user){ if(!started){ showLanding(invitedEmail); if (signInAsked){ setAuthMode('signin'); $('authForm').scrollIntoView({block:'center'}); } } return; }
     if (started) return; started = true;
     $('auth').classList.add('hidden');
     uid = user.uid; myEmail = (user.email||'').toLowerCase();

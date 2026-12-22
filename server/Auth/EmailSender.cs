@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
 using MailKit.Net.Smtp;
@@ -51,7 +50,15 @@ public sealed class SmtpEmailSender(EmailSettings settings) : IEmailSender
         msg.From.Add(new MailboxAddress(settings.FromName, settings.From));
         msg.To.Add(new MailboxAddress("", to));
         msg.Subject = subject;
-        msg.Body = new BodyBuilder { TextBody = text, HtmlBody = html }.ToMessageBody();
+        var body = new BodyBuilder { TextBody = text, HtmlBody = html };
+        if (html.Contains("cid:" + EmailHtml.LogoId))
+        {
+            // the logo travels inside the email, so it shows even where pictures from the internet are blocked
+            var logo = body.LinkedResources.Add("tickwise.png", EmailHtml.Logo, new ContentType("image", "png"));
+            logo.ContentId = EmailHtml.LogoId;
+            logo.ContentDisposition = new ContentDisposition(ContentDisposition.Inline) { FileName = "tickwise.png" };
+        }
+        msg.Body = body.ToMessageBody();
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         using var smtp = new SmtpClient();
@@ -73,7 +80,7 @@ public sealed class ResetEmailLimit
     public bool Allow(string email) { using var l = perAddress.AttemptAcquire(email); return l.IsAcquired; }
 }
 
-/// <summary>Fills the {name} parts of an email's wording (Texts, page "app") and makes its HTML version.</summary>
+/// <summary>Fills the {name} parts of an email's wording (Texts, page "app"). The HTML version is made in EmailHtml.cs.</summary>
 public static partial class EmailText
 {
     /// <summary>In one pass, so a list called "{link}" stays just that.</summary>
@@ -85,14 +92,6 @@ public static partial class EmailText
     {
         s = SpaceRx().Replace(s ?? "", " ").Trim();
         return s.Length > 80 ? s[..80] + "…" : s;
-    }
-
-    /// <summary>Only our own link becomes a link; everything else is plain text.</summary>
-    public static string Html(string text, string link, bool ar)
-    {
-        var l = WebUtility.HtmlEncode(link);
-        var body = WebUtility.HtmlEncode(text).Replace(l, $"<a href=\"{l}\">{l}</a>").Replace("\n", "<br>\n");
-        return $"<div dir=\"{(ar ? "rtl" : "ltr")}\" style=\"font-family:Arial,sans-serif;font-size:16px;line-height:1.5\">{body}</div>";
     }
 
     [GeneratedRegex(@"\{(\w+)\}")] private static partial Regex PartRx();

@@ -42,6 +42,7 @@ public class TextsTests(AppFactory f) : IClassFixture<AppFactory>
 
     [Theory]
     [InlineData("/", "app", "tabTick", "Shop", "التسوق")]
+    [InlineData("/new-password/", "app", "newPassTitle", "Choose a new password", "اختر كلمة مرور جديدة")]
     [InlineData("/admin/", "admin", "tOverview", "Overview", "نظرة عامة")]
     [InlineData("/about/", "site", "navFaq", "FAQ", "الأسئلة")]
     [InlineData("/terms/", "terms", "privacyTitle", "Privacy note", "ملاحظة الخصوصية")]

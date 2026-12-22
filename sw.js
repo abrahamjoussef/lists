@@ -3,50 +3,51 @@
 // this file only caches the app's files so the page can load without a connection.
 // Files are served as immutable for a year, so ANY change to styles.css or a .js file needs a new ?v= on every
 // reference (index.html, this list, imports in the .js files), and VERSION here must match it. tests/asset-version.test.js checks this.
-const VERSION = 'v153';
+const VERSION = 'v154';
 const CACHE = 'lists-' + VERSION;
 const SIGNALR = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js';
 
 const APP_SHELL = [
   './',
   'index.html',
-  'styles.css?v=153',
-  'scripts/app.js?v=153',
-  'scripts/translations.js?v=153',
-  'scripts/list-types.js?v=153',
-  'scripts/list-logic.js?v=153',
-  'scripts/data-store.js?v=153',
-  'scripts/account.js?v=153',
-  'scripts/help-chat.js?v=153',
-  'scripts/xlsx.js?v=153',
-  'scripts/photos.js?v=153',
-  'scripts/loading-feedback.js?v=153',
-  'scripts/notifications.js?v=153',
-  'scripts/themes.js?v=153',
-  'scripts/scroll-lock.js?v=153',
-  'scripts/rich-text.js?v=153',
+  'styles.css?v=154',
+  'scripts/app.js?v=154',
+  'scripts/translations.js?v=154',
+  'scripts/list-types.js?v=154',
+  'scripts/list-logic.js?v=154',
+  'scripts/data-store.js?v=154',
+  'scripts/account.js?v=154',
+  'scripts/help-chat.js?v=154',
+  'scripts/xlsx.js?v=154',
+  'scripts/photos.js?v=154',
+  'scripts/loading-feedback.js?v=154',
+  'scripts/notifications.js?v=154',
+  'scripts/themes.js?v=154',
+  'scripts/scroll-lock.js?v=154',
+  'scripts/rich-text.js?v=154',
+  'scripts/new-password.js?v=154',
   'manifest.webmanifest',
-  'icons/icon-192.png?v=153',
-  'icons/icon-512.png?v=153',
-  'icons/apple-touch-icon.png?v=153',
-  'icons/favicon-32.png?v=153',
-  'icons/icon.svg?v=153',
-  'icons/theme-ocean.svg?v=153',
-  'icons/theme-indigo.svg?v=153',
-  'icons/theme-sunset.svg?v=153',
-  'icons/theme-plum.svg?v=153',
-  'icons/theme-green.svg?v=153',
-  'icons/theme-teal.svg?v=153',
-  'icons/theme-rose.svg?v=153',
-  'icons/theme-amber.svg?v=153',
-  'icons/theme-slate.svg?v=153',
-  'icons/theme-cocoa.svg?v=153',
-  'icons/theme-berry.svg?v=153',
-  'icons/theme-olive.svg?v=153',
-  'icons/theme-navy.svg?v=153',
-  'icons/theme-graphite.svg?v=153',
-  'icons/theme-wine.svg?v=153',
-  'icons/theme-forest.svg?v=153',
+  'icons/icon-192.png?v=154',
+  'icons/icon-512.png?v=154',
+  'icons/apple-touch-icon.png?v=154',
+  'icons/favicon-32.png?v=154',
+  'icons/icon.svg?v=154',
+  'icons/theme-ocean.svg?v=154',
+  'icons/theme-indigo.svg?v=154',
+  'icons/theme-sunset.svg?v=154',
+  'icons/theme-plum.svg?v=154',
+  'icons/theme-green.svg?v=154',
+  'icons/theme-teal.svg?v=154',
+  'icons/theme-rose.svg?v=154',
+  'icons/theme-amber.svg?v=154',
+  'icons/theme-slate.svg?v=154',
+  'icons/theme-cocoa.svg?v=154',
+  'icons/theme-berry.svg?v=154',
+  'icons/theme-olive.svg?v=154',
+  'icons/theme-navy.svg?v=154',
+  'icons/theme-graphite.svg?v=154',
+  'icons/theme-wine.svg?v=154',
+  'icons/theme-forest.svg?v=154',
 ];
 const CDN = [SIGNALR];
 const ROOT = new URL('./', self.location).pathname;
@@ -97,7 +98,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
 
-  // The app itself (/ and /index.html, with any ?invite= or ?reset=): open the copy kept on this phone AT ONCE
+  // The app itself (/ and /index.html, with any ?invite=): open the copy kept on this phone AT ONCE
   // and fetch a fresh one in the background for next time. The server runs on Azure's free plan and sleeps when
   // idle, so waiting for it first meant a blank white page for 10+ seconds. The app then shows what this phone
   // kept and its "server is waking up" pill (loading-feedback.js) while the server wakes. A new release still arrives:
@@ -117,7 +118,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Other pages (about/, terms/, admin/): network first, as before. Only the app itself is kept as the
+  // Other pages (about/, terms/, new-password/, admin/): network first, as before. Only the app itself is kept as the
   // offline page, so admin/ is never served from the cache (see PR 27).
   if (req.mode === 'navigate' && sameOrigin) {
     event.respondWith((async () => {

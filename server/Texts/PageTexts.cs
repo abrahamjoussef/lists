@@ -9,7 +9,7 @@ using Microsoft.Net.Http.Headers;
 namespace SharedLists.Texts;
 
 /// <summary>
-/// Serves the four pages (the app, admin/, about/ and terms/) with their words from the database put in:
+/// Serves the pages (the app, admin/, about/, terms/ and new-password/, which uses the app's texts) with their words from the database put in:
 /// - the page's English and Arabic texts as JSON in &lt;script type="application/json" id="texts"&gt;&lt;/script&gt;,
 ///   which the page's script reads (no extra request, and the app's offline copy carries its words with it);
 /// - the English text inside every empty element marked data-i, data-i-html, data-i18n or data-t, so the page
@@ -24,6 +24,7 @@ public static class PageTexts
         ["/admin/"] = ("admin/index.html", "admin"), ["/admin/index.html"] = ("admin/index.html", "admin"),
         ["/about/"] = ("about/index.html", "site"), ["/about/index.html"] = ("about/index.html", "site"),
         ["/terms/"] = ("terms/index.html", "terms"), ["/terms/index.html"] = ("terms/index.html", "terms"),
+        ["/new-password/"] = ("new-password/index.html", "app"), ["/new-password/index.html"] = ("new-password/index.html", "app"),
     };
 
     static readonly ConcurrentDictionary<string, (string Key, byte[] Body, string ETag)> Cache = new();

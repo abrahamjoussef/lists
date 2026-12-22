@@ -91,9 +91,9 @@ public static class Api
             if (started is var (acct, code))
             {
                 var ar = r.Lang == "ar";
-                var link = $"{SiteUrl(config, req)}/?reset={Uri.EscapeDataString(code)}";
+                var link = $"{SiteUrl(config, req)}/new-password/?reset={Uri.EscapeDataString(code)}";
                 var text = EmailText.Fill(TextStore.Shared.Text("app", "resetMailBody", ar), new Dictionary<string, string> { ["link"] = link });
-                try { await mail.SendAsync(acct.Email, TextStore.Shared.Text("app", "resetMailSubject", ar), text, EmailText.Html(text, link, ar)); }
+                try { await mail.SendAsync(acct.Email, TextStore.Shared.Text("app", "resetMailSubject", ar), text, EmailHtml.Reset(link, ar)); }
                 catch (Exception e) { log.LogError(e, "Reset email failed"); return Err("auth/internal-error", 500); }
             }
             return Results.Ok();   // same answer whether or not the email has an account
