@@ -29,11 +29,13 @@
     <EmbeddedResource Include="Data/Schema.sql" />
     <!-- the default English and Arabic wording, copied into the database at start-up (Texts/Texts.cs) -->
     <EmbeddedResource Include="Texts/seed/*.json" LogicalName="texts.%(Filename).json" />
+    <!-- the logo inside the emails (Auth/EmailHtml.cs) -->
+    <EmbeddedResource Include="../icons/icon-192.png" LogicalName="email.logo.png" />
   </ItemGroup>
 
   <ItemGroup>
     <AppFile Include="../index.html;../styles.css;../sw.js;../manifest.webmanifest" />
-    <AppFile Include="../scripts/*.js;../icons/**/*;../about/**/*;../terms/**/*;../admin/**/*" Exclude="../**/.DS_Store" />
+    <AppFile Include="../scripts/*.js;../icons/**/*;../about/**/*;../terms/**/*;../new-password/**/*;../admin/**/*" Exclude="../**/.DS_Store" />
     <Content Include="@(AppFile)" Link="wwwroot/$([MSBuild]::MakeRelative($([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..')), $([System.IO.Path]::GetFullPath('%(FullPath)'))))" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

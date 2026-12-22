@@ -57,7 +57,7 @@ the PNG icons from those colours. The home-screen icon always uses the default t
   Admins change them on the admin page (Texts tab); the change shows the next time a page is opened. The default wording
   is in `Texts/seed/{page}.json` (built into the server): at start-up new keys are added, unused ones dropped, and a text
   nobody edited follows the seed, while an admin's edit is kept. To add a text, add it to the seed file. `Texts/PageTexts.cs`
-  serves the four pages (`/`, `admin/`, `about/`, `terms/`) with their texts in `<script type="application/json" id="texts">`
+  serves the pages (`/`, `admin/`, `about/`, `terms/`, and `new-password/` with the app's texts) with their texts in `<script type="application/json" id="texts">`
   and the English already inside every empty element marked `data-i18n`, `data-i`, `data-i-html` or `data-t`, so the app's
   offline copy carries its words with it. A change must keep the `{name}` parts the page fills in and may use only simple tags
   (b, strong, em, i, br, span, a). Not in the database: the slide images, the demo videos and their narration, the
@@ -75,12 +75,13 @@ the PNG icons from those colours. The home-screen icon always uses the default t
   path and the app fetches it. `data-store.js` also keeps the last data seen and a queue of unsent actions in
   localStorage, so lists open and can be edited offline.
 - **Email** (`Auth/EmailSender.cs`): the app sends two kinds, both from `Email:From` (`tickwise@incodiya.com`): the "Forgot password"
-  link (`/api/auth/reset`, opens the app at `?reset=code` to choose a new password) and "Email {name}" in Sharing
+  link (`/api/auth/reset`, opens the page `new-password/?reset=code` to choose a new password) and "Email {name}" in Sharing
   (`/api/share-email`, `ShareEmail.cs`). They go through that mailbox's own mail server. It is off, and the app says so,
   until `Email:Host` is set. Set on the server only (`appsettings.Production.json`, or `Email__Host` and so on), never in the repository:
   `Email:Host`, `Email:Password`, and if they differ from the defaults `Email:Port` (587; 465 also works) and `Email:User`
   (the From address). Also set `Site:Url` (such as `https://tickwise.incodiya.com`), the address used in the emails' links.
-  The wording is in the texts `resetMail*`, `mailSubject`, `mailBody` and `mailBodyNew`. Limits: 5 password emails an hour to one
+  The look is in `Auth/EmailHtml.cs`; the wording is in the texts `resetMail*` and `mail*` (`resetMailBody`, `mailBody` and
+  `mailBodyNew` are the plain-text versions, for mail apps that show no design). Limits: 5 password emails an hour to one
   address, `Email:SharesPerHour` (20) sharing emails an hour from one account.
 
 ## Run and test
