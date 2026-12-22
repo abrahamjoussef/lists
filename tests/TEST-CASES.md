@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-106 cases in 41 areas.
+108 cases in 41 areas.
 
 ## Welcome screen
 
@@ -21,6 +21,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | AUTH-03 | sign-up needs the Terms ticked; the links open the terms page; sign-in has no box |
 | AUTH-04 | the terms page and sign-up box in Arabic |
 | AUTH-02 | sign out, then sign in again; a wrong password is refused |
+| AUTH-06 | "Forgot password?" emails a link from tickwise@incodiya.com; it opens a screen to choose a new password, which then signs in |
 | AUTH-05 | signing in or opening the app never shows a made-up "Main list" before the person's own lists arrive |
 
 ## Items
@@ -92,6 +93,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | Id | What is checked |
 |---|---|
 | SHARE-01 | share a notebook; the other person edits a note and it arrives live |
+| SHARE-MAIL-01 | "Email them" in Sharing sends the email from the app itself and never opens your mail app |
 | SHARE-02 | the share box ticks the open list, and lists and notebooks are grouped |
 | SHARE-03 | view-only access says whose it is, shows a banner and hides the add bar |
 | SHARE-04 | an invite for someone without an account turns into access when they sign up |

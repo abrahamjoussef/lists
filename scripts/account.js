@@ -1,5 +1,5 @@
 // Sign-in against the app's own server (accounts live in Firebase's Firestore).
-import { track } from './loading-feedback.js?v=152';
+import { track } from './loading-feedback.js?v=153';
 const TOKEN = 'sl.token', USER = 'sl.user';
 const state = { user: null };
 const listeners = new Set();
@@ -77,10 +77,13 @@ export async function signIn(email, password) {
   return { user: state.user };
 }
 
-export async function requestPasswordReset(email) {
-  try { await call('reset', { email }); }
+export async function requestPasswordReset(email, lang) {
+  try { await call('reset', { email, lang }); }
   catch (e) { if (e.code === 'auth/operation-not-allowed') e.code = 'auth/reset-unavailable'; throw e; }
 }
+
+/** Tells someone by email what you share with them; the app sends it (POST api/share-email). */
+export const sendShareEmail = (email, lang) => call('../share-email', { email, lang });
 
 /** Finishes a reset from the emailed link (?reset=code). */
 export async function finishPasswordReset(code, password) { await call('reset/confirm', { code, password }); }
