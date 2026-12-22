@@ -74,7 +74,10 @@ var ih = config.GetSection("ImportedPasswordHash");
 if (!ih.Exists()) ih = config.GetSection("FirebaseHash");
 ImportedPasswordHash? importedHash = ih.Exists() ? new ImportedPasswordHash(ih["SignerKey"]!, ih["SaltSeparator"]!, ih.GetValue<int>("Rounds"), ih.GetValue<int>("MemCost")) : null;
 services.AddSingleton(sp => new AuthService(sp.GetRequiredService<IAccountStore>(), importedHash, sp.GetRequiredService<ILogger<AuthService>>()));
-services.AddSingleton<IEmailSender, NoEmailSender>();
+// every email goes out from Email:From, once Email:Host (and Email:Password) are set on the server
+var email = config.GetSection("Email").Get<EmailSettings>() ?? new EmailSettings();
+services.AddSingleton<IEmailSender>(email.Ready ? new SmtpEmailSender(email) : new NoEmailSender());
+services.AddSingleton<ResetEmailLimit>();
 services.AddAuthentication(SessionAuthHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>(SessionAuthHandler.SchemeName, null);
 services.AddAuthorization();
@@ -87,7 +90,7 @@ services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
     o.OnRejected = (ctx, ct) => new ValueTask(ctx.HttpContext.Response.WriteAsJsonAsync(
-        new { code = ctx.HttpContext.Request.Path.StartsWithSegments("/api/help") ? "too-many-requests" : "auth/too-many-requests" }, ct));
+        new { code = ctx.HttpContext.Request.Path.StartsWithSegments("/api/help") || ctx.HttpContext.Request.Path.StartsWithSegments("/api/share-email") ? "too-many-requests" : "auth/too-many-requests" }, ct));
     o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = config.GetValue("Auth:AttemptsPerMinute", 20), Window = TimeSpan.FromMinutes(1) }));
@@ -95,6 +98,10 @@ services.AddRateLimiter(o =>
     o.AddPolicy("help", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirst("uid")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = config.GetValue("Help:PerMinute", 20), Window = TimeSpan.FromMinutes(1) }));
+    // sharing emails: at most Email:SharesPerHour (20) an hour from one account
+    o.AddPolicy("share-email", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirst("uid")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = config.GetValue("Email:SharesPerHour", 20), Window = TimeSpan.FromHours(1) }));
 });
 
 // App Service passes the visitor's address and https in X-Forwarded-* headers

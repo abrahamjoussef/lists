@@ -1,19 +1,21 @@
 // Browser tests: the real app in Chromium against a running server (in-memory data).
-//   cd server && Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com dotnet run    # http://localhost:5080; the tests sign up ~40 people, more than the usual 20 a minute
+//   cd server && Auth__AttemptsPerMinute=1000 Admin__Emails=admin@example.com Email__Host=127.0.0.1 Email__Port=2525 Email__Tls=false dotnet run    # http://localhost:5080; the tests sign up ~40 people, more than the usual 20 a minute
 //   npm run test:e2e
 // Set APP_URL to test another server. Each test signs up its own people, so tests don't share data.
 // Case ids match the "Tickwise — Test Cases" list, tests/TEST-CASES.md (re-write it with node tools/test-cases.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, BASE, phone, register, openShared, switchList, sleep } from '../../tools/demo-video/app-harness.js';
+import { mailCatcher } from './mail-catcher.js';
 
-let browser;
+let browser, mail;
 before(async () => {
+  mail = await mailCatcher();
   const ok = await fetch(BASE + '/').then(r => r.ok).catch(() => false);
   if (!ok) throw new Error(`No app at ${BASE}. Start it first: cd server && Auth__AttemptsPerMinute=1000 dotnet run`);
   browser = await chromium.launch();
 });
-after(async () => { await browser?.close(); });
+after(async () => { await browser?.close(); await mail?.close(); });
 
 const run = Date.now().toString(36);
 let n = 0;
@@ -90,7 +92,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=152$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=153$/);
   await close(p);
 });
 
@@ -175,6 +177,33 @@ test('AUTH-02 sign out, then sign in again; a wrong password is refused', async 
   await p.click('#aGo');
   await p.locator('#auth.hidden').waitFor({ state: 'attached' });
   assert.match(await text(p, '#userBtn'), /Nora/);
+  await close(p);
+});
+
+test('AUTH-06 "Forgot password?" emails a link from tickwise@incodiya.com; it opens a screen to choose a new password, which then signs in', async () => {
+  const p = await person('Nada');
+  await p.evaluate(() => localStorage.clear()); await p.goto(BASE + '/');
+  await p.click('#heroSignin'); await p.fill('#aEmail', p.email);
+  await p.locator('#aSwitch .linkbtn', { hasText: 'Forgot password?' }).click();
+  await p.locator('#aErr', { hasText: 'Check your email for a reset link.' }).waitFor();
+  const m = await mail.to(p.email);
+  assert.equal(m.from, 'tickwise@incodiya.com');
+  const code = m.text.match(/\/\?reset=([\w%.~-]+)/)[1];
+  await p.goto(BASE + '/?reset=' + code);
+  await p.locator('#aTitle', { hasText: 'Choose a new password' }).waitFor();
+  assert.equal(await p.locator('#aEmail').isVisible(), false);
+  // no scrolling past the welcome text to find it
+  assert.ok(await p.locator('#aPass').evaluate(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  await p.fill('#aPass', 'brand-new1'); await p.fill('#aPass2', 'brand-new2'); await p.click('#aGo');
+  await p.locator('#aErr', { hasText: 'match' }).waitFor();
+  await p.fill('#aPass2', 'brand-new1'); await p.click('#aGo');
+  await p.locator('#aErr', { hasText: 'Your new password is saved' }).waitFor();
+  await p.fill('#aEmail', p.email); await p.fill('#aPass', 'brand-new1'); await p.click('#aGo');
+  await p.locator('#createFirstList').waitFor();
+  // the link works once; opened again it says so
+  await p.goto(BASE + '/?reset=' + code);
+  await p.fill('#aPass', 'brand-new3'); await p.fill('#aPass2', 'brand-new3'); await p.click('#aGo');
+  await p.locator('#createFirstList').waitFor();   // still signed in, so back to the app
   await close(p);
 });
 
@@ -506,6 +535,23 @@ test('SHARE-01 share a notebook; the other person edits a note and it arrives li
   await sara.locator('.note-card', { hasText: 'Camera' }).waitFor({ timeout: 10000 });
   assert.match(await sara.locator('.note-card', { hasText: 'Camera' }).innerText(), /Omar Haddad/);
   await close(sara, omar);
+});
+
+test('SHARE-MAIL-01 "Email them" in Sharing sends the email from the app itself and never opens your mail app', async () => {
+  const owner = await person('Lina', { list: 'Camp food' });
+  const guest = email('guest');
+  await share(owner, guest);
+  const b = owner.locator('#shareSheet .share-mail').first();
+  assert.equal(await b.evaluate(x => x.tagName), 'BUTTON');
+  assert.equal(await owner.locator('a[href^="mailto:"]').count(), 0);
+  await b.click();
+  await owner.locator('#shareSheet .share-alert', { hasText: 'Email sent to ' + guest }).waitFor();
+  const m = await mail.to(guest);
+  assert.equal(m.from, 'tickwise@incodiya.com');
+  assert.match(m.text, /Lina shared these with you on Tickwise/);
+  assert.match(m.text, /Camp food — Can edit/);
+  assert.match(m.text, /\?invite=guest/);
+  await close(owner);
 });
 
 test('VER-01 version history shows who changed what, and restore brings an old version back', async () => {

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.SignalR;
 using SharedLists.Auth;
 using SharedLists.Data;
 using SharedLists.Help;
+using SharedLists.Texts;
 
 namespace SharedLists;
 
@@ -12,7 +13,7 @@ public static class Api
 {
     public record Creds(string? Email, string? Password, string? Name, string? TermsVersion = null);
     public record Profile(string? DisplayName);
-    public record ResetStart(string? Email);
+    public record ResetStart(string? Email, string? Lang = null);
     public record ResetFinish(string? Code, string? Password);
     public record HelpQuestion(string? Question, string? Lang, string? Topic = null);
 
@@ -27,6 +28,9 @@ public static class Api
         related = a.Related.Select(HelpService.Topic).OfType<HelpTopic>().Select(t => new { id = t.Id, question = ar ? t.QAr : t.QEn }),
     };
     static IResult Err(string code, int status = 400) => Results.Json(new { code }, statusCode: status);
+    /// <summary>The app's address for links in emails: Site:Url when set, else the address this request came to.</summary>
+    static string SiteUrl(IConfiguration config, HttpRequest req) =>
+        config["Site:Url"] is { Length: > 0 } url ? url.TrimEnd('/') : $"{req.Scheme}://{req.Host}";
     static Caller Me(ClaimsPrincipal u) => new(u.FindFirstValue("uid")!, u.FindFirstValue("email") ?? "");
 
     public static void Map(WebApplication app)
@@ -79,16 +83,17 @@ public static class Api
             return Results.Ok();
         });
 
-        auth.MapPost("/reset", async (ResetStart r, HttpRequest req, AuthService svc, IEmailSender mail, ILogger<AuthService> log) =>
+        auth.MapPost("/reset", async (ResetStart r, HttpRequest req, AuthService svc, IEmailSender mail, ResetEmailLimit limit, IConfiguration config, ILogger<AuthService> log) =>
         {
             if (!mail.Enabled) return Err("auth/operation-not-allowed");
+            if (!limit.Allow(AuthService.Normalize(r.Email))) return Err("auth/too-many-requests", 429);
             var started = await svc.StartResetAsync(r.Email);
             if (started is var (acct, code))
             {
-                var link = $"{req.Scheme}://{req.Host}/?reset={Uri.EscapeDataString(code)}";
-                try { await mail.SendAsync(acct.Email, "Reset your Tickwise password",
-                    $"Open this link within an hour to choose a new password:\n{link}\n\nIf you didn't ask for this, you can ignore this email.",
-                    $"<p>Open this link within an hour to choose a new password:</p><p><a href=\"{link}\">{link}</a></p><p>If you didn't ask for this, you can ignore this email.</p>"); }
+                var ar = r.Lang == "ar";
+                var link = $"{SiteUrl(config, req)}/?reset={Uri.EscapeDataString(code)}";
+                var text = EmailText.Fill(TextStore.Shared.Text("app", "resetMailBody", ar), new Dictionary<string, string> { ["link"] = link });
+                try { await mail.SendAsync(acct.Email, TextStore.Shared.Text("app", "resetMailSubject", ar), text, EmailText.Html(text, link, ar)); }
                 catch (Exception e) { log.LogError(e, "Reset email failed"); return Err("auth/internal-error", 500); }
             }
             return Results.Ok();   // same answer whether or not the email has an account
@@ -120,6 +125,14 @@ public static class Api
             var list = await store.ListAsync(collection);
             return Results.Ok(new { docs = list.Select(x => new { id = x.Id, data = x.Data }) });
         });
+
+        // "Email {name}" in Sharing: sent by the app, from Email:From (ShareEmail.cs)
+        data.MapPost("/share-email", async (ShareEmail.Request r, ClaimsPrincipal u, HttpRequest req, IDocumentStore store, IAccountStore accounts, IEmailSender mail, IConfiguration config, ILogger<EmailSettings> log) =>
+        {
+            if (!mail.Enabled) return Err("email-unavailable");
+            try { return await ShareEmail.SendAsync(r, Me(u), SiteUrl(config, req), store, accounts, mail) is { } code ? Err(code) : Results.Ok(new { }); }
+            catch (Exception e) { log.LogError(e, "Sharing email failed"); return Err("email-failed", 500); }
+        }).RequireRateLimiting("share-email");
 
         // the in-app help chat (Help/HelpService.cs): questions about using the app only
         // send a question, or a topic id (a tapped suggestion); answers in the person's language
