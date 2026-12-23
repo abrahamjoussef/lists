@@ -2869,7 +2869,7 @@ test('CIRCLE-05 savings circle: someone leaves before their turn, gets their pay
   await close(p);
 });
 
-test('CIRCLE-06 savings circle: leaving after receiving the pot still owes the rest, and a new person can take a place', async () => {
+test('CIRCLE-06 savings circle: leaving after receiving the pot still owes the rest, a paid-up leaver comes off the pots to come, and a new person can take a place', async () => {
   const p = await person('Maha Fahad');
   await newCircle(p, 'Office circle', '500', { currency: 'SAR', people: ['Omar', 'Amr', 'Lina'] });
   await p.click('#circleStart');
@@ -2884,7 +2884,10 @@ test('CIRCLE-06 savings circle: leaving after receiving the pot still owes the r
   await payRow(p, 'Omar').filter({ hasText: 'Left, still owes this' }).waitFor();
   assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Lina']);
   await p.click('#circleLeft .ci-rest'); await p.locator('#circleLeft', { hasText: 'Everything is paid' }).waitFor();
-  await p.locator('#circlePaid .ci-pay', { hasText: 'Omar' }).waitFor();
+  // he paid the others himself: this pot is one share less, and he is not in its lists
+  assert.match(await text(p, '#circleCard'), /1,000 SAR\s*0 SAR in · 0 of 2 paid\s*Omar left and already paid 500 SAR/);
+  assert.equal(await p.locator('.ci-pay[data-id]', { hasText: 'Omar' }).count(), 0);
+  await p.click('#circlePrev'); await p.locator('#circleCard', { hasText: '1,500 SAR in · 3 of 3 paid' }).waitFor(); await p.click('#circleNext');
   // Sami takes Lina's place
   await leaving(p, 'Lina'); await p.click('#lvTake'); await p.locator('#status', { hasText: 'name' }).waitFor();
   await p.fill('#lvName', 'Sami'); await p.click('#lvTake');

@@ -948,7 +948,7 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(Do(a, "leave", new { id = "m2", on = true })); Assert.Equal(2.0, (double)(await Member("m2"))["turn"]!);
         await Ok(Do(a, "payrest", new { id = "m2" })); Assert.Equal(4, (await Member("m2"))["pays"]!.AsObject().Count);
         // somebody else takes a place: the same turn and payments
-        await Ok(Do(a, "takeover", new { id = "m5", name = "Sami" }));
+        await Ok(Do(a, "takeover", new { id = "m5", name = "Sami" })); await Ok(Do(a, "takeover", new { id = "m5", name = "Sami" }));   // the phone may send it twice
         var sami = await Member("m5"); Assert.Equal("Sami", (string)sami["name"]!); Assert.Equal("P5", (string)sami["was"]!); Assert.Equal(4.0, (double)sami["turn"]!); Assert.NotNull(sami["pays"]!["1"]);
         // joining midway: one more round, never a turn already taken; a mistake can be taken out until they pay
         Assert.Equal("invalid-argument", await Code(await Do(a, "add", new { id = "m6", name = "Late", turn = 2 })));

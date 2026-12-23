@@ -718,9 +718,17 @@ export function circleDate(startDay, every, round){
 export function circleSummary(members, list){
   // someone who left before their turn is out of the order; after receiving the pot they stay, and still owe every round
   const l = list || {}, isOut = m => !!m.leftAt && !m.gotAt, order = sortCircle(members).filter(m => !isOut(m)), n = order.length, each = +l.each || 0;
+  // someone who left after receiving, and has paid all the rest straight to the others, is not part of the pots handed over
+  // after that: each is one share less. Rounds of people who joined later don't undo it.
+  const settledAt = new Map(order.filter(m => m.leftAt).map(m => {
+    const paid = Object.values(m.pays || {}).map(Number).filter(Boolean), at = Math.max(+m.leftAt, ...paid);
+    return [m.id, paid.length >= order.filter(x => !(x.joined && +x.createdAt > at)).length ? at : Infinity];
+  }));
   const rounds = order.map((who, i) => {
-    const round = i + 1, waiting = order.filter(m => !circlePaid(m, round));
-    return { round, who, date: circleDate(l.startDay, l.every, round), given: +who.gotAt || 0, paidCount: n - waiting.length, waiting, collected: r2(each * (n - waiting.length)) };
+    const round = i + 1, given = +who.gotAt || 0;
+    const settled = order.filter(m => m.leftAt && circlePaid(m, round) && (given || Infinity) > settledAt.get(m.id));
+    const people = order.filter(m => !settled.includes(m)), waiting = people.filter(m => !circlePaid(m, round)), k = people.length;
+    return { round, who, date: circleDate(l.startDay, l.every, round), given, people, settled, pot: r2(each * k), paidCount: k - waiting.length, waiting, collected: r2(each * (k - waiting.length)) };
   });
   const open = rounds.findIndex(r => !r.given), given = rounds.filter(r => r.given).length;
   // payments still missing from rounds that are over
@@ -735,7 +743,8 @@ export function circleSummary(members, list){
     const dues = rounds.filter(r => r.round < who.joined).map(r => ({ round: r.round, to: r.who, at: circlePaid(who, r.round) ? +who.pays[r.round] : 0 }));
     return { who, dues, owes: r2(each * dues.filter(d => !d.at).length) };
   });
-  return { n, each, pot: r2(each * n), rounds, order, left, joined, given, now: open < 0 ? null : open + 1, done: n > 0 && open < 0, late,
+  const settled = order.filter(m => settledAt.get(m.id) < Infinity).length;
+  return { n, each, pot: r2(each * n), settled, rounds, order, left, joined, given, now: open < 0 ? null : open + 1, done: n > 0 && open < 0, late,
     started: !!l.startedAt, untouched: order.every(m => !m.gotAt && !Object.keys(m.pays || {}).length) };
 }
 // What happens when a member drops out (the server does the same, Actions.Circle.cs).
@@ -748,7 +757,7 @@ export function leavePlan(members, id, list){
   if (m.gotAt) return { got: true, paid: r2(C.each * paid), rounds: C.n - paid, rest: r2(C.each * (C.n - paid)) };
   const owed = {}, rest = C.order.filter(x => x !== m), ahead = rest.filter(x => circlePaid(x, C.n));
   for (const r of C.rounds) if (circlePaid(m, r.round)){ const k = r.given ? r.who.id : 'pot'; owed[k] = (owed[k] || 0) + 1; }
-  return { got: false, paid: r2(C.each * paid), rounds: C.n - 1, pot: r2(C.each * (C.n - 1)), owed, from: rest.filter(x => owed[x.id]), inHand: r2(C.each * (owed.pot || 0)),
+  return { got: false, paid: r2(C.each * paid), rounds: C.n - 1, pot: r2(C.each * (C.n - 1 - C.settled)), owed, from: rest.filter(x => owed[x.id]), inHand: r2(C.each * (owed.pot || 0)),
     ahead, blocked: ahead.some(x => !owed[x.id]) ? 'ahead' : rest.length < 2 && rest.some(x => !x.gotAt) ? 'alone' : '', rest, turn: C.order.indexOf(m) + 1, given: C.given };
 }
 // a member moved to another turn: the others close up. Those who already received the pot keep their places.

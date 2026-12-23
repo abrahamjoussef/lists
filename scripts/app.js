@@ -2038,9 +2038,10 @@ function circleRound(main, C, ro, hit){
   const mid=el('div','ci-mid'); mid.append(el('b',null,t('ciRoundOf',{i, n:C.n})), el('span',null,circleDay(R.date)));
   nav.append(arrow('circlePrev', i-1, 'ciPrev', '‹'), mid, arrow('circleNext', i+1, 'ciNext', '›')); card.appendChild(nav);
   const who=el('div','ci-who'), av=el('span','sw-av',colInitials(R.who.name)); av.style.background=avatarColor(R.who.name);
-  who.append(av, circleBig(t(R.given ? 'ciReceived' : 'ciReceives',{name:memberName(R.who)}), money(C.pot))); card.appendChild(who);
-  const bar=el('div','bc-bar'), fill=el('i'); fill.style.width=Math.round(R.paidCount*100/C.n)+'%'; bar.appendChild(fill); card.appendChild(bar);
-  card.appendChild(el('div','cc-goal',t('ciPaidOf',{a:money(R.collected), i:R.paidCount, n:C.n})));
+  who.append(av, circleBig(t(R.given ? 'ciReceived' : 'ciReceives',{name:memberName(R.who)}), money(R.pot))); card.appendChild(who);
+  const bar=el('div','bc-bar'), fill=el('i'); fill.style.width=Math.round(R.paidCount*100/(R.people.length||1))+'%'; bar.appendChild(fill); card.appendChild(bar);
+  card.appendChild(el('div','cc-goal',t('ciPaidOf',{a:money(R.collected), i:R.paidCount, n:R.people.length})));
+  if (R.settled.length) card.appendChild(el('p','ci-less',t('ciSettled',{names:R.settled.map(m=>m.name).join(t('sComma')), amount:money(C.each*R.settled.length)})));
   if (R.given){
     const g=el('div','ci-given'); g.appendChild(el('span',null,'✓ '+t('ciGivenOn',{date:circleDay(R.given)})));
     if (!ro && i===C.given){ const u=el('button','link-btn',t('ciTakeBack')); u.type='button'; u.id='circleUndo'; u.onclick=()=>givePot(R.who, false); g.appendChild(u); }
@@ -2053,7 +2054,7 @@ function circleRound(main, C, ro, hit){
   // payments missing from rounds that are over: a tap goes to the first of them
   const late=C.late.filter(x=>x.round!==i);
   if (late.length){ const b=el('button','ci-late','⚠️ '+t('ciLate',{names:[...new Set(late.map(x=>x.who.name))].slice(0,3).join(t('sComma')), n:late.length})); b.type='button'; b.id='circleLate'; b.onclick=()=>go(late[0].round); main.appendChild(b); }
-  const shown=C.order.filter(hit);
+  const shown=R.people.filter(hit);
   for (const [key, list, id] of [['cWaiting', shown.filter(m=>!circlePaid(m,i)), 'circleWaiting'], ['cPaidList', shown.filter(m=>circlePaid(m,i)), 'circlePaid']]){
     if (!list.length) continue;
     const g=el('section','bx-card split-exps col-list'+(id==='circleWaiting'?' waiting':'')); g.id=id;
@@ -2154,7 +2155,7 @@ function payCircle(m, round, paid){
 function givePot(m, given){
   if (!canEdit()) return viewOnly();
   if (!given && circleNow().left.some(x=>x.out && x.who.owed && x.who.owed[m.id])) return setStatus(t('ciLeftErr'), true);
-  const now=Date.now(), pot=money(circleNow().pot);
+  const now=Date.now(), pot=money((circleNow().rounds.find(r=>r.who.id===m.id)||{}).pot||0);
   circleView.round=0; items.set(m.id, {...m, gotAt:given ? now : 0}); render(); window.scrollTo(0,0);
   setStatus(given ? t('ciGiven',{name:m.name, amount:pot}) : t('ciTaken',{name:m.name}));
   change('circle.payout', {...here(), id:m.id, given}, [{path:P('items/'+m.id), op:'merge', data:{gotAt:given ? now : removeField()}}]);
@@ -2256,7 +2257,7 @@ function openCircle(m){
   if (m) for (const R of C.rounds) if (!R.given){ const o=document.createElement('option'); o.value=String(R.round); o.textContent=R.round+' · '+circleDay(R.date); o.selected=R.who.id===m.id; sel.appendChild(o); }
   if (late){
     for (let r=C.given+1; r<=C.n+1; r++){ const o=document.createElement('option'); o.value=String(r); o.textContent=r+' · '+circleDay(circleDate((curList()||{}).startDay, (curList()||{}).every, r)); o.selected=r===C.n+1; sel.appendChild(o); }
-    $('cirJoin').textContent=[t('ciJoinHint',{n:C.n+1, pot:money(C.each*(C.n+1))}), C.given && t('ciJoinDues',{amount:money(C.each*C.given), each:money(C.each), names:C.rounds.slice(0,C.given).map(r=>r.who.name).join(t('sComma'))})].filter(Boolean).join(' ');
+    $('cirJoin').textContent=[t('ciJoinHint',{n:C.n+1, pot:money(C.each*(C.n+1-C.settled))}), C.given && t('ciJoinDues',{amount:money(C.each*C.given), each:money(C.each), names:C.rounds.slice(0,C.given).map(r=>r.who.name).join(t('sComma'))})].filter(Boolean).join(' ');
   }
   $('cirJoin').classList.toggle('hidden', !late);
   // fixed once started; before anything is paid the circle can be opened again

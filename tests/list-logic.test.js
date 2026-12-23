@@ -829,6 +829,22 @@ describe('savings circle', () => {
     const got = leavePlan(four, 'a', list); assert.equal(got.got, true); assert.equal(got.rest, 3000); assert.equal(got.rounds, 3);
     const C = circleSummary(four.map(m => m.id === 'a' ? { ...m, leftAt: 9 } : m), list); assert.equal(C.n, 4); assert.equal(C.left[0].amount, 3000); assert.equal(C.left[0].out, false);
   });
+  test('someone who left after receiving and paid all the rest is not counted in the pots still to come', () => {
+    const upTo = k => Object.fromEntries(Array.from({ length: k }, (_, r) => [r + 1, 10]));
+    // eleven people, 2,000 each; the second received, left at 50 and paid everything at 60; three pots are handed over
+    const make = (over = {}) => Array.from({ length: 11 }, (_, i) => ({ id: 'm' + i, turn: i + 1, createdAt: 1, pays: upTo(3), ...(i < 3 ? { gotAt: 20 + i } : {}), ...(i === 1 ? { leftAt: 50, pays: { ...upTo(3), ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11].map(r => [r, 60])) }, ...over } : {}) }));
+    const l = { ...list, each: 2000 }, C = circleSummary(make(), l), R = C.rounds[3];
+    assert.equal(C.n, 11); assert.equal(C.now, 4); assert.equal(R.pot, 20000); assert.equal(R.collected, 0); assert.equal(R.paidCount, 0); assert.equal(R.people.length, 10); assert.equal(R.waiting.length, 10); assert.deepEqual(R.settled.map(m => m.id), ['m1']);
+    assert.deepEqual(C.rounds.map(r => r.pot), [22000, 22000, 22000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000]); assert.equal(C.rounds[0].paidCount, 11);
+    // still counted while something is owed, or before they leave; the pot stays as it was when it is handed over later
+    assert.equal(circleSummary(make({ pays: upTo(5) }), l).rounds[3].pot, 22000); assert.equal(circleSummary(make({ leftAt: 0 }), l).rounds[3].pot, 22000);
+    const later = make(); later[3].gotAt = 70; assert.equal(circleSummary(later, l).rounds[3].pot, 20000);
+    // a pot handed over before they had paid it all was a full one
+    const before = make(); before[3].gotAt = 55; assert.equal(circleSummary(before, l).rounds[3].pot, 22000);
+    // marked round by round before leaving counts the same; a newcomer afterwards changes only their own round
+    assert.equal(circleSummary(make({ pays: upTo(11) }), l).rounds[3].pot, 20000);
+    const J = circleSummary([...make(), { id: 'x', turn: 12, joined: 4, createdAt: 80, pays: {} }], l); assert.equal(J.rounds[3].pot, 22000); assert.equal(J.rounds[3].people.length, 11); assert.equal(J.rounds[11].people.length, 12);
+  });
   test('drawing lots keeps everyone once and reaches every order', () => {
     const seen = new Set(); for (let i = 0; i < 600; i++) seen.add(drawLots(['a', 'b', 'c']).join(''));
     assert.deepEqual([...seen].sort(), ['abc', 'acb', 'bac', 'bca', 'cab', 'cba']);
