@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=158$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=159$/);
   await close(p);
 });
 
@@ -2869,7 +2869,7 @@ test('CIRCLE-05 savings circle: someone leaves before their turn, gets their pay
   await close(p);
 });
 
-test('CIRCLE-06 savings circle: leaving after receiving the pot still owes the rest, and a new person can take a place', async () => {
+test('CIRCLE-06 savings circle: leaving after receiving the pot still owes the rest, a paid-up leaver comes off the pots to come, and a new person can take a place', async () => {
   const p = await person('Maha Fahad');
   await newCircle(p, 'Office circle', '500', { currency: 'SAR', people: ['Omar', 'Amr', 'Lina'] });
   await p.click('#circleStart');
@@ -2884,7 +2884,10 @@ test('CIRCLE-06 savings circle: leaving after receiving the pot still owes the r
   await payRow(p, 'Omar').filter({ hasText: 'Left, still owes this' }).waitFor();
   assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Lina']);
   await p.click('#circleLeft .ci-rest'); await p.locator('#circleLeft', { hasText: 'Everything is paid' }).waitFor();
-  await p.locator('#circlePaid .ci-pay', { hasText: 'Omar' }).waitFor();
+  // he paid the others himself: this pot is one share less, and he is not in its lists
+  assert.match(await text(p, '#circleCard'), /1,000 SAR\s*0 SAR in · 0 of 2 paid\s*Omar left and already paid 500 SAR/);
+  assert.equal(await p.locator('.ci-pay[data-id]', { hasText: 'Omar' }).count(), 0);
+  await p.click('#circlePrev'); await p.locator('#circleCard', { hasText: '1,500 SAR in · 3 of 3 paid' }).waitFor(); await p.click('#circleNext');
   // Sami takes Lina's place
   await leaving(p, 'Lina'); await p.click('#lvTake'); await p.locator('#status', { hasText: 'name' }).waitFor();
   await p.fill('#lvName', 'Sami'); await p.click('#lvTake');
@@ -2920,5 +2923,28 @@ test('CIRCLE-08 savings circle: someone joins after the start, takes an open tur
   assert.equal(await p.locator('#circleLate').count(), 0);
   await p.click('#circleGive'); await p.locator('#circleCard[data-round="4"]', { hasText: 'Lina receives' }).waitFor(); await p.click('#circleGive');
   await p.locator('.ci-done', { hasText: 'All 4 rounds are done' }).waitFor(); assert.equal(await p.locator('#addLateBtn').count(), 0);
+  await close(p);
+});
+
+test('CIRCLE-09 the savings circle form fits an iPhone: the date stays inside, the note has room, and a tall form scrolls', async () => {
+  const p = await person('Maha Fahad');
+  await newCircle(p, 'Company ROSCA', '2000', { currency: 'SAR', people: ['Omar', 'Amr'] });
+  await p.click('#circleStart');
+  // Safari on iPhone adds a date field's padding and border to its width; this makes Chromium do the same
+  await p.addStyleTag({ content: 'input[type=date]{box-sizing:content-box!important}' });
+  await p.setViewportSize({ width: 393, height: 660 });
+  await p.click('#editListBtn'); await p.locator('#lStartDay').waitFor();
+  const m = await p.evaluate(() => {
+    const r = s => document.querySelector(s).getBoundingClientRect(), box = document.querySelector('#listSheet .box');
+    return { box: r('#listSheet .box').top, wide: box.scrollWidth - box.clientWidth, name: r('#lName'), date: r('#listSheet .date-box'), day: r('#lStartDay'), amount: r('#lEach'), note: r('.bf-note'), chip: r('.every-pick .chip') };
+  });
+  assert.ok(m.box >= 0); assert.equal(m.wide, 0);
+  assert.equal(m.date.left, m.name.left); assert.equal(m.date.right, m.name.right); assert.ok(m.day.right <= m.date.right);
+  assert.ok(m.note.top - m.amount.bottom >= 6); assert.ok(Math.abs(m.chip.left - m.name.left) < 1);
+  // choosing an icon further down keeps the place in the form
+  await p.evaluate(() => { document.querySelector('#listSheet .box').scrollTop = 9999; });
+  const at = await p.evaluate(() => document.querySelector('#listSheet .box').scrollTop); assert.ok(at > 0);
+  await p.locator('#listSheet .icon-pick .chip').first().click();
+  assert.ok(Math.abs(await p.evaluate(() => document.querySelector('#listSheet .box').scrollTop) - at) < 3);
   await close(p);
 });

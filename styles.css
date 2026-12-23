@@ -1808,8 +1808,16 @@ body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
 .circle-card .cc-goal{margin-top:6px}
 .circle-card .cc-big{align-items:flex-start}
 /* tall on a small phone: they scroll instead of running off the top */
-#cirSheet .box,#leaveSheet .box{max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain}
-@supports (height:100dvh){ #cirSheet .box,#leaveSheet .box{max-height:calc(100dvh - env(safe-area-inset-top) - 16px)} }
+.list-sheet .box,#colSheet .box,#cirSheet .box,#leaveSheet .box,#expSheet .box,#paySheet .box{max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain}
+@supports (height:100dvh){ .list-sheet .box,#colSheet .box,#cirSheet .box,#leaveSheet .box,#expSheet .box,#paySheet .box{max-height:calc(100dvh - env(safe-area-inset-top) - 16px)} }
+/* iPhone draws a date field its own way, wider than its place: the box around it is the field, and the date inside has no padding to add */
+.date-box{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.date-box:focus-within{outline:2px solid var(--ink);outline-offset:0}
+.sheet .date-box input{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:24px;margin:0;padding:0;border:0;border-radius:0;outline:0;background:none;text-align:start}
+.date-box input::-webkit-date-and-time-value{margin:0;text-align:start}
+.sheet .bf-note{margin:8px 0 0}
+/* the choices line up with the fields; the 4px stays inside the row for the focus ring */
+.list-sheet .chips:not(.icon-pick),.exp-box .col-people{margin-inline:-4px}
 .ci-join{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--green-l);color:var(--ink);font-size:14px;line-height:1.5}
 .ci-leave{width:100%;margin-top:14px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .lv-opt{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px}
@@ -1824,6 +1832,7 @@ body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
 .ci-turn .tag:not(.tag-edit){color:#8a5a12;background:rgba(242,169,59,.2)}
 @media (prefers-color-scheme: dark){ .ci-turn .tag:not(.tag-edit){color:#f2c27a} }
 .ci-line{margin:10px 0 0;font-size:14px;font-weight:700}
+.ci-less{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
 .ci-hint{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--muted);text-align:center}
 .ci-go{width:100%;margin-top:12px;min-height:46px}
 .ci-nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}

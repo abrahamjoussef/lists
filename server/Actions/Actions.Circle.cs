@@ -233,7 +233,9 @@ public static partial class Actions
     {
         var (b, _, members) = await Circle(a, started: true);
         var m = members.FirstOrDefault(x => x.Id == a.Id("id")) ?? throw new ActionError("not-found", 404);
-        var patch = new JsonObject { ["name"] = a.Text("name", 80, required: true), ["was"] = (string?)m.Data["name"], ["note"] = "", ["leftAt"] = Del() };
+        var name = a.Text("name", 80, required: true);
+        if (name == (string?)m.Data["name"] && m.Data["was"] is not null) return null;   // sent again after a lost answer: already done
+        var patch = new JsonObject { ["name"] = name, ["was"] = (string?)m.Data["name"], ["note"] = "", ["leftAt"] = Del() };
         await SetCollectPerson(a, patch, isPatch: true);
         await a.Merge(b + "items/" + m.Id, patch);
         return null;
