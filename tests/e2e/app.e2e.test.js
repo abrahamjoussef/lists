@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=155$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=156$/);
   await close(p);
 });
 
@@ -1293,7 +1293,7 @@ test('THEME-02 in Arabic the colours have Arabic names', async () => {
 
 test('THEME-03 in every colour, light and dark, the budget bar keeps its own green / orange / red and stays readable', async () => {
   const p = await person('Yara Nassar');
-  await p.clock.setFixedTime(new Date(2026, 11, 28, 12));
+  await p.clock.setFixedTime(new Date(2026, 11, 15, 12));   // 15 December: 48% is normal
   await p.reload(); await p.locator('#main').waitFor();
   await newBudget(p, 'Food', { limit: '100' });
   // contrast of the level text on the card, and the bar colour, in each theme
@@ -1737,6 +1737,40 @@ test('BUD-04 a note compares spending with the month: on track in green, faster 
   assert.match(over, /spent 105% of your budget, and 27 of the 31 days of December are still left/);
   assert.match(over, /Over the limit by 500 SAR/);
   assert.match(over, /hold off on new spending/);
+  await close(p);
+});
+
+test('BUD-05 scrolling a budget with a long name: no empty gap under the title on the way down or back up, and spent, left and the bar stay in sight', async () => {
+  const p = await person('Samir Haddad');
+  await p.clock.setFixedTime(new Date(2026, 11, 23, 9));   // 23 December: 74% is normal
+  await p.reload(); await p.locator('#main').waitFor();
+  await newBudget(p, 'Captain Amer (Quran + Swimming) and the summer club for the children', { limit: '3600', currency: 'SAR' });
+  for (const [n, a] of [['Swimming','900'], ['Quran','800'], ['Club','400'], ['Bus','200'], ['Shoes','150'], ['Snacks','100'], ['Books','100'], ['Gift','50']]) await spend(p, n, a);
+  // 75% spent late in the month is on track: the bar is green like the note under it
+  await p.locator('#budgetPct', { hasText: '75% spent' }).waitFor();
+  assert.match(await text(p, '#budgetPace'), /on track/);
+  assert.equal(await p.locator('.bc-bar i').evaluate(b => getComputedStyle(b).backgroundColor), 'rgb(22, 163, 74)');
+  await p.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); }); await sleep(300);
+  assert.equal(await p.locator('#budgetPin').isVisible(), false);
+  const top0 = await p.evaluate(() => document.querySelector('#main .budget-card').getBoundingClientRect().top + scrollY);
+  const at = () => p.evaluate(() => {
+    const h = document.querySelector('header').getBoundingClientRect(), bar = document.querySelector('.toolbar.topbar').getBoundingClientRect(), c = document.querySelector('#main .budget-card').getBoundingClientRect(), l = document.querySelector('#main .bc-limit').getBoundingClientRect();
+    return { y: scrollY, gap: c.top - Math.max(h.bottom, bar.bottom), card: c.top + scrollY, gone: l.bottom <= h.bottom, slim: document.body.classList.contains('slim'), pin: !document.getElementById('budgetPin').classList.contains('hidden') };
+  });
+  let sawSlim = false, sawPin = false;
+  for (const dy of [...Array(30).fill(20), ...Array(30).fill(-20)]){
+    await p.mouse.move(200, 400); await p.mouse.wheel(0, dy); await sleep(60);
+    const s = await at();
+    assert.ok(s.gap <= 30, `an empty gap under the title: ${JSON.stringify(s)}`);
+    assert.ok(Math.abs(s.card - top0) < 1, `the page jumped: ${JSON.stringify(s)}`);
+    if (s.gone) assert.ok(s.pin, `the totals are out of sight: ${JSON.stringify(s)}`);
+    sawSlim ||= s.slim; sawPin ||= s.pin;
+    if (s.pin) assert.match(await text(p, '#budgetPin'), /2,700 SAR[\s\S]*900 SAR/);
+  }
+  assert.ok(sawSlim && sawPin);
+  await sleep(200);
+  assert.equal(await p.locator('body.slim').count(), 0);
+  assert.equal(await p.locator('#budgetPin').isVisible(), false);
   await close(p);
 });
 

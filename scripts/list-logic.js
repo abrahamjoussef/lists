@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=155";
-import { TYPES } from "./list-types.js?v=155";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=156";
+import { TYPES } from "./list-types.js?v=156";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -521,17 +521,14 @@ export function budgetSummary(entries, limit){
   return { total, limit: lim, left, over: left < 0, ratio: Math.max(0, Math.min(1, total / lim)) };
 }
 // how much of a budget's limit is used: the percentage (rounded, can pass 100) and a level for the bar's colour:
-// "ok" (green) under 70%, "warn" (orange) from 70% to 90% or when spending runs ahead of the month (see budgetPace),
-// "high" (red) above 90% or over the limit. No limit → null.
-export const BUDGET_WARN = 70, BUDGET_HIGH = 90;
+// "ok" (green) while spending is on track for the month, "warn" (orange) when it runs ahead of it (see budgetPace),
+// "high" (red) over the limit. No limit → null.
+// v156: always the colour of the note under the bar. Before, the bar also turned orange at 70% and red at 90%, so late
+// in the month an orange bar stood over a green "Your spending is on track".
 export function budgetLevel(S, now = new Date()){
   if (!S || S.limit === null || !(S.limit > 0)) return null;
-  const exact = S.total * 100 / S.limit;
-  const pct = Math.max(0, Math.round(exact));
-  let level = (S.over || exact > BUDGET_HIGH) ? 'high' : exact >= BUDGET_WARN ? 'warn' : 'ok';
-  // spending faster than the month is going (the warning note shows): orange even under 70%
-  if (level === 'ok' && budgetPace(S, now).ahead) level = 'warn';
-  return { pct, level };
+  const pct = Math.max(0, Math.round(S.total * 100 / S.limit));
+  return { pct, level: S.over ? 'high' : budgetPace(S, now).ahead ? 'warn' : 'ok' };
 }
 // days left in the calendar month, counting today (1 on its last day), by the device's clock
 export function daysLeftInMonth(now = new Date()){

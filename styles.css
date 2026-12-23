@@ -574,7 +574,7 @@ html[lang=ar] h1{font-size:22px}
 .bc-bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s}
 .budget-card.over .bc-bar i{background:var(--red)}
 .bc-limit{font-size:13px;color:var(--muted);margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-/* budget use by level, the same in every colour theme: green under 70%, orange 70-90%, red above 90% or over */
+/* budget use by level, the same in every colour theme: green on track, orange faster than planned, red over the limit */
 :root{--lvl-ok:#16a34a;--lvl-ok-ink:#15803d;--lvl-warn:#f08c00;--lvl-warn-ink:#b45309;--lvl-high:var(--red);--lvl-high-ink:var(--red-ink)}
 @media (prefers-color-scheme: dark){ :root{--lvl-ok:#22c55e;--lvl-ok-ink:#4ade80;--lvl-warn:#f59e0b;--lvl-warn-ink:#fbbf24;--lvl-high-ink:#ff8a85} }
 .lvl-ok{--lvl:var(--lvl-ok);--lvl-ink:var(--lvl-ok-ink)}
@@ -585,6 +585,14 @@ html[lang=ar] h1{font-size:22px}
 .budget-card[class*="lvl-"] .bc-bar i,.progress[class*="lvl-"] i,.home-bar[class*="lvl-"] i{background:var(--lvl)}
 .bc-pct{font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;color:var(--lvl-ink,var(--ink));background:color-mix(in srgb,var(--lvl,var(--line)) 15%,transparent);white-space:nowrap}
 .bc-limit b{color:var(--ink)}
+/* v156: a budget's totals in short under the slim title, once the card itself has scrolled away (app.js pinBudget) */
+.budget-pin{position:absolute;top:100%;left:0;right:0;padding:2px 16px 10px;background:var(--bg);box-shadow:0 8px 16px -12px rgba(0,0,0,.35)}
+.bp-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px;font-weight:700;color:var(--muted)}
+.bp-row b{font-size:16px;font-weight:800;color:var(--ink)}
+.bp-left b{color:var(--lvl-ink,var(--ink))}
+.bp-bar{height:5px;margin-top:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.bp-bar i{display:block;height:100%;border-radius:99px;background:var(--lvl,var(--green))}
+body.slim header:has(.budget-pin:not(.hidden)){box-shadow:none}
 .bc-pace{margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--lvl-warn) 12%,var(--card));border:1px solid color-mix(in srgb,var(--lvl-warn) 45%,transparent);font-size:13.5px;line-height:1.45}
 .bc-pace>b{display:block;color:var(--lvl-warn-ink);font-size:14px;margin-bottom:4px}
 .bc-pace p{margin:2px 0 0}
@@ -832,6 +840,8 @@ header #title{overflow-wrap:anywhere}
    and the list title sticks just below it (--tbh = the bar's height, set in app.js) */
 .toolbar.topbar{position:sticky;top:env(safe-area-inset-top);z-index:7;background:var(--bg);margin:0;padding:12px 16px 6px}
 header{top:calc(env(safe-area-inset-top) + var(--tbh,0px))}
+/* v156: the full title scrolls away with the page; only the slim one is pinned (app.js slimHeader) */
+body:not(.slim) .navcard ~ header{position:relative;top:auto}
 /* v80: scrolling a list. Once scrolled, the title shrinks to one slim line with a shadow (body.slim, app.js
    slimHeader); with two or more sections a rail of coloured section buttons sits beside the items (main.railed),
    each section heading stays pinned under the title, and the add bar fades the items out under it */
@@ -851,7 +861,7 @@ body.slim header .progress{height:4px;margin-top:8px}
 .gh-nm{min-width:0}
 /* the rail */
 main.railed{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:10px;align-items:start;padding-inline-start:0}
-.cat-rail{--top:calc(env(safe-area-inset-top) + var(--tbh,0px) + var(--hdh,0px));position:sticky;top:var(--top);
+.cat-rail{--top:calc(env(safe-area-inset-top) + var(--tbh,0px) + var(--hdh,0px));position:sticky;top:calc(env(safe-area-inset-top) + var(--tbh,0px) + var(--hdp,0px));
   height:calc(100vh - var(--top) - var(--abh,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
   display:flex;flex-direction:column;gap:2px;padding:8px 6px 24px;background:var(--card);border-inline-end:1px solid var(--line);
   border-start-end-radius:18px;border-end-end-radius:18px}
@@ -871,7 +881,7 @@ body:has(#addbar.hidden) .cat-rail{height:calc(100vh - var(--top))}
 .rail-body{min-width:0;padding-inline-end:2px}
 .rail-body > .chips{margin-inline-end:-12px}
 main.railed .group{background:none;border:0;border-radius:0;overflow:visible;margin-bottom:4px}
-main.railed .group .gh{position:sticky;top:calc(env(safe-area-inset-top) + var(--tbh,0px) + var(--hdh,0px));z-index:3;background:var(--bg);border:0;
+main.railed .group .gh{position:sticky;top:calc(env(safe-area-inset-top) + var(--tbh,0px) + var(--hdp,0px));z-index:3;background:var(--bg);border:0;
   padding:12px 4px 6px;font-size:15px;color:color-mix(in srgb,var(--c,var(--green)) 72%,var(--ink))}
 main.railed .group .gh-ic{display:none}
 main.railed .group .gh .n{color:var(--muted)}
