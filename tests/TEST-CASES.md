@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-116 cases in 42 areas.
+119 cases in 42 areas.
 
 ## Welcome screen
 
@@ -316,6 +316,9 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | CIRCLE-01 | savings circle: add people, move turns, start, tick payments, hand over the pot round by round |
 | CIRCLE-02 | savings circle shared: an editor marks payments, the owner is told, view only just looks |
 | CIRCLE-03 | Arabic: the savings circle reads right to left |
+| CIRCLE-05 | savings circle: someone leaves before their turn, gets their payments back, and the rounds close up |
+| CIRCLE-06 | savings circle: leaving after receiving the pot still owes the rest, and a new person can take a place |
+| CIRCLE-08 | savings circle: someone joins after the start, takes an open turn and catches up on earlier rounds |
 
 ## Admin page
 

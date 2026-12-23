@@ -168,13 +168,32 @@ else if (/[?&]reset=/.test(location.search)) location.replace('new-password/' + 
     <input id="cirName" maxlength="80" data-i18n-ph="cNamePh" autocomplete="off" enterkeyhint="done">
     <div id="cirTurnBox" class="hidden"><label for="cirTurn" data-i18n="ciTurnLabel"></label><select id="cirTurn" class="bank-sel"></select></div>
     <label for="cirNote" data-i18n="cNoteLabel"></label><input id="cirNote" maxlength="120" data-i18n-ph="ciNotePh">
-    <p class="sub hidden" id="cirFixed" data-i18n="ciFixed"></p>
+    <p class="ci-join hidden" id="cirJoin"></p>
+    <button type="button" class="ci-leave hidden" id="cirLeave" data-i18n="ciLeave"></button>
     <button type="button" class="link-btn hidden" id="cirReopen" data-i18n="ciReopen"></button>
     <div class="row">
       <button class="danger hidden" id="cirDel" data-i18n="delete"></button>
       <button id="cirCancel" data-i18n="cancel"></button>
       <button class="primary" id="cirSave" data-i18n="cAddPerson"></button>
     </div>
+  </div>
+</div>
+
+<div class="sheet hidden" id="leaveSheet">
+  <div class="box exp-box">
+    <h3 id="lvTitle"></h3>
+    <p class="sub" id="lvState"></p>
+    <section class="lv-opt">
+      <b data-i18n="ciTakeTitle"></b><p id="lvTakeText"></p>
+      <div class="chips col-people" id="lvPeople" role="group" data-i18n-aria="ciTakeWho"></div>
+      <input id="lvName" maxlength="80" data-i18n-ph="ciTakePh" data-i18n-aria="ciTakeWho" autocomplete="off" enterkeyhint="done">
+      <button type="button" class="btn btn-soft" id="lvTake" data-i18n="ciTakeGo"></button>
+    </section>
+    <section class="lv-opt">
+      <b id="lvGoTitle"></b><p id="lvGoText"></p>
+      <button type="button" class="btn btn-soft" id="lvGo"></button>
+    </section>
+    <div class="row"><button id="lvCancel" data-i18n="cancel"></button></div>
   </div>
 </div>
 

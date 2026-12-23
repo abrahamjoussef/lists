@@ -13,7 +13,7 @@ import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HT
 import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=158";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=158";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=158";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -51,6 +51,8 @@ function handleWriteError(err){
   if (code==='permission-denied') setStatus(t('errPerm'), true);
   else if (code==='duplicate-name') setStatus(t('dupNameSaved'), true);
   else if (code==='circle-started') setStatus(t('ciFixed'), true);
+  else if (code==='circle-paid-ahead') setStatus(t('ciAheadErr'), true);
+  else if (code==='circle-someone-left') setStatus(t('ciLeftErr'), true);
   else if (code==='archived') setStatus(t('archivedMsg'), true);
   else setStatus(t('errSave'), true);
 }
@@ -2004,6 +2006,8 @@ function renderCircle(){
       if (!C.order.some(hit)){ const e=el('div','empty'); e.innerHTML='<b>🔍</b>'; e.appendChild(document.createTextNode(t('noMatches'))); main.appendChild(e); }
     }
     if (C.order.some(hit)) main.appendChild(circleTurns(C, ro, hit));
+    if (C.joined.some(x=>x.owes && hit(x.who))) main.appendChild(circleJoined(C, ro, hit));
+    if (C.left.some(x=>hit(x.who))) main.appendChild(circleLeft(C, ro, hit));
   }
   if (canAdd){ const f=el('button','split-fab','+ '+t('cAddPerson')); f.type='button'; f.id='addMemberBtn'; f.onclick=()=>openCircle(null); main.appendChild(f); }
 }
@@ -2061,7 +2065,7 @@ function circleRound(main, C, ro, hit){
 function circlePayRow(C, m, round, ro){
   const at=m.pays && +m.pays[round], row=el('div','sx-row col-row ci-pay'+(at?'':' waiting')); row.dataset.id=m.id;
   const av=el('span','sw-av',colInitials(m.name)); av.style.background=avatarColor(m.name);
-  const body=el('div','sx-body'); body.append(el('b',null,memberName(m)), el('span','sx-desc',at ? t('ciPaidOn',{date:circleDay(at)}) : '⏳ '+t('cNotYet')));
+  const body=el('div','sx-body'); body.append(el('b',null,memberName(m)), el('span','sx-desc',at ? t('ciPaidOn',{date:circleDay(at)}) : '⏳ '+t(m.leftAt ? 'ciLeftOwes' : 'cNotYet')));
   const amt=el('b','sx-amt',money(C.each)); amt.dir='ltr'; row.append(av, body, amt);
   if (!ro){
     const b=el('button',at ? 'link-btn ci-unpay' : 'sw-settle col-mark', at ? t('ciUndo') : '✓ '+t('cMarkPaid')); b.type='button';
@@ -2075,15 +2079,59 @@ function circleTurns(C, ro, hit){
   const g=el('section','bx-card split-exps ci-turns'); g.id='circleTurns';
   const h=el('div','se-head'); h.appendChild(el('b',null,t('ciTurns')));
   if (!ro && !C.started && C.n>1){ const b=el('button','link-btn','🎲 '+t('ciDraw')); b.type='button'; b.id='circleDraw'; b.onclick=()=>{ orderCircle(drawLots(C.order.map(m=>m.id))); setStatus(t('ciDrawn')); }; h.appendChild(b); }
+  if (!ro && C.started && !C.done){ const b=el('button','link-btn','+ '+t('cAddPerson')); b.type='button'; b.id='addLateBtn'; b.onclick=()=>openCircle(null); h.appendChild(b); }
   g.appendChild(h);
   for (const R of C.rounds){
     if (!hit(R.who)) continue;
     const now=C.started && R.round===C.now, row=el('div','sx-row ci-turn'+(R.given?' given':'')+(now?' now':'')); row.dataset.id=R.who.id;
-    const body=el('div','sx-body'); body.append(el('b',null,memberName(R.who)), el('span','sx-desc',circleDay(R.date))); if (R.who.note) body.appendChild(el('span','sx-desc sx-note',R.who.note));
+    const body=el('div','sx-body'); body.append(el('b',null,memberName(R.who)), el('span','sx-desc',circleDay(R.date))); if (R.who.joined>1) body.appendChild(el('span','sx-desc',t('ciJoinedIn',{i:R.who.joined}))); if (R.who.was) body.appendChild(el('span','sx-desc',t('ciTookFrom',{name:R.who.was}))); if (R.who.note) body.appendChild(el('span','sx-desc sx-note',R.who.note));
     row.append(el('span','ci-num',String(R.round)), body);
+    if (R.who.leftAt) row.appendChild(el('span','tag ci-out',t('ciLeftTag')));
     if (R.given || now) row.appendChild(el('span','tag'+(R.given?' tag-edit':''),t(R.given ? 'ciGot' : 'ciNow')));
     if (!ro){ row.tabIndex=0; row.setAttribute('role','button'); row.onclick=()=>openCircle(R.who); row.onkeydown=k=>{ if(k.key==='Enter') openCircle(R.who); }; }
     g.appendChild(row);
+  }
+  return g;
+}
+// the people who joined after the start and still have earlier rounds to pay, each to whoever received that round
+function circleJoined(C, ro, hit){
+  const g=el('section','bx-card split-exps ci-left'); g.id='circleJoined';
+  const h=el('div','se-head'); h.appendChild(el('b',null,t('ciJoinedTitle'))); g.appendChild(h);
+  for (const J of C.joined){
+    if (!J.owes || !hit(J.who)) continue;
+    const box=el('div','ci-gone'), row=el('div','sx-row col-row ci-pay'), av=el('span','sw-av',colInitials(J.who.name)), body=el('div','sx-body'); box.dataset.id=J.who.id; av.style.background=avatarColor(J.who.name);
+    body.append(el('b',null,memberName(J.who)), el('span','sx-desc',t('ciJoinedIn',{i:J.who.joined})), el('span','sx-desc',t('ciCatchUp',{amount:money(J.owes)}))); row.append(av, body); box.appendChild(row);
+    for (const d of J.dues){
+      const r=el('div','ci-back'+(d.at?' done':'')); r.dataset.round=d.round; r.appendChild(el('span',null,t('ciPaysTo',{amount:money(C.each), name:d.to.name})));
+      if (!ro){ const b=el('button',d.at ? 'link-btn' : 'sw-settle', d.at ? t('ciUndo') : '✓ '+t('cMarkPaid')); b.type='button'; b.setAttribute('aria-label',b.textContent+': '+d.to.name); b.onclick=()=>payCircle(J.who, d.round, !d.at); r.appendChild(b); }
+      box.appendChild(r);
+    }
+    g.appendChild(box);
+  }
+  return g;
+}
+// the people who left: what they get back and from whom, or what they still owe after receiving the pot
+function circleLeft(C, ro, hit){
+  const g=el('section','bx-card split-exps ci-left'); g.id='circleLeft';
+  const h=el('div','se-head'); h.appendChild(el('b',null,t('ciLeftTitle'))); g.appendChild(h);
+  const act=(label, cls, fn, aria)=>{ const b=el('button',cls,label); b.type='button'; if (aria) b.setAttribute('aria-label',label+': '+aria); b.onclick=fn; return b; };
+  for (const L of C.left){
+    if (!hit(L.who)) continue;
+    const box=el('div','ci-gone'); box.dataset.id=L.who.id;
+    const row=el('div','sx-row col-row ci-pay'), av=el('span','sw-av',colInitials(L.who.name)); av.style.background=avatarColor(L.who.name);
+    const body=el('div','sx-body'); body.append(el('b',null,memberName(L.who)), el('span','sx-desc',t('ciLeftOn',{date:circleDay(+L.who.leftAt)})));
+    body.appendChild(el('span','sx-desc',!L.amount ? t(L.out ? 'ciNothingBack' : 'ciOwesNothing') : !L.out ? t('ciOwes',{amount:money(L.amount), n:L.owes}) : t(L.settled ? 'ciGotBack' : 'ciGetsBack',{amount:money(L.amount)})));
+    row.append(av, body);
+    if (!ro && (!L.out || L.canReturn)) row.appendChild(act(t('ciUndo'), 'link-btn ci-return', ()=>leaveCircle(L.who, false), L.who.name));
+    box.appendChild(row);
+    if (!L.out && L.amount && !ro) box.appendChild(act('✓ '+t('ciPaidRest',{amount:money(L.amount)}), 'btn btn-soft ci-rest', ()=>payRest(L.who)));
+    if (L.out) for (const x of L.back){
+      const r=el('div','ci-back'); r.dataset.from=x.from; r.appendChild(el('span',null,x.from==='pot' ? t('ciBackPot',{amount:money(x.amount)}) : t('ciBackFrom',{name:x.who ? x.who.name : '•', amount:money(x.amount)})));
+      if (!ro) r.appendChild(act(x.at ? t('ciUndo') : '✓ '+t('ciBackDone'), x.at ? 'link-btn' : 'sw-settle', ()=>giveBack(L.who, x.from, !x.at), x.who ? x.who.name : ''));
+      if (x.at) r.classList.add('done');
+      box.appendChild(r);
+    }
+    g.appendChild(box);
   }
   return g;
 }
@@ -2105,11 +2153,89 @@ function payCircle(m, round, paid){
 }
 function givePot(m, given){
   if (!canEdit()) return viewOnly();
+  if (!given && circleNow().left.some(x=>x.out && x.who.owed && x.who.owed[m.id])) return setStatus(t('ciLeftErr'), true);
   const now=Date.now(), pot=money(circleNow().pot);
   circleView.round=0; items.set(m.id, {...m, gotAt:given ? now : 0}); render(); window.scrollTo(0,0);
   setStatus(given ? t('ciGiven',{name:m.name, amount:pot}) : t('ciTaken',{name:m.name}));
   change('circle.payout', {...here(), id:m.id, given}, [{path:P('items/'+m.id), op:'merge', data:{gotAt:given ? now : removeField()}}]);
 }
+function leaveCircle(m, on){
+  if (!canEdit()) return viewOnly();
+  const now=Date.now(), ops=[], put=(x, nx, data)=>{ items.set(x.id, {...x, ...nx}); ops.push({path:P('items/'+x.id), op:'merge', data}); };
+  const gone={leftAt:0, leftTurn:0, leftGot:0, owed:{}}, forget={leftAt:removeField(), leftTurn:removeField(), leftGot:removeField(), owed:removeField()};
+  const turns=order=>order.forEach((x,k)=>{ if (x.turn!==k+1) put(items.get(x.id), {turn:k+1}, {turn:k+1}); });
+  if (!on){
+    const C=circleNow(), order=C.order.slice();
+    if (!m.gotAt) order.splice(Math.min(Math.max((+m.leftTurn||0)-1, C.given), C.n), 0, m);
+    put(m, gone, forget); turns(order);
+  } else {
+    const plan=leavePlan([...items.values()], m.id, curList()); if (!plan) return;
+    if (plan.blocked) return setStatus(t(plan.blocked==='ahead' ? 'ciAheadErr' : 'ciAlone'), true);
+    if (plan.got) put(m, {leftAt:now}, {leftAt:now});
+    else {
+      const back={}, last=plan.rounds+1;
+      for (const x of plan.ahead){ back[x.id]=now; const pays={...x.pays}; delete pays[last]; put(x, {pays}, {pays:{[last]:removeField()}}); }
+      const data={leftAt:now, leftTurn:plan.turn, leftGot:plan.given, owed:plan.owed, back}; put(m, data, data); turns(plan.rest);
+    }
+  }
+  circleView.round=0; render(); setStatus(t(on ? 'ciLeftDone' : 'ciReturned',{name:m.name}));
+  change('circle.leave', {...here(), id:m.id, on}, ops);
+}
+function giveBack(m, from, given){
+  if (!canEdit()) return viewOnly();
+  const now=Date.now(), back={...m.back}; if (given) back[from]=now; else delete back[from];
+  items.set(m.id, {...m, back}); render();
+  change('circle.refund', {...here(), id:m.id, from, given}, [{path:P('items/'+m.id), op:'merge', data:{back:{[from]:given ? now : removeField()}}}]);
+}
+function payRest(m){
+  if (!canEdit()) return viewOnly();
+  const now=Date.now(), C=circleNow(), pays={}; for (const r of C.rounds) if (!circlePaid(m, r.round)) pays[r.round]=now;
+  items.set(m.id, {...m, pays:{...m.pays, ...pays}}); render(); setStatus(t('cMarkedPaid',{name:m.name, amount:money(C.each*Object.keys(pays).length)}));
+  change('circle.payrest', {...here(), id:m.id}, [{path:P('items/'+m.id), op:'merge', data:{pays}}]);
+}
+// ---- someone wants to leave: another person takes their place, or they go and the money is settled ----
+let lvDraft=null;   // {id, uid (of the new person)}
+function openLeave(m){
+  const plan=leavePlan([...items.values()], m.id, curList()); if (!plan) return;
+  lvDraft={id:m.id, uid:null}; $('lvName').value='';
+  $('lvTitle').textContent=t('ciLeaveTitle',{name:m.name});
+  $('lvState').textContent=t(plan.got ? 'ciLeaveGot' : 'ciLeaveNot',{name:m.name, paid:money(plan.paid)});
+  $('lvTakeText').textContent=t(plan.got ? (plan.rest ? 'ciTakeGot' : 'ciTakeSame') : (plan.paid ? 'ciTakeNot' : 'ciTakeSame'),{name:m.name, amount:money(plan.got ? plan.rest : plan.paid)});
+  $('lvGoTitle').textContent=t('ciGoTitle'); $('lvGo').textContent=t('ciGoBtn',{name:m.name});
+  const names=(plan.from||[]).map(x=>x.name).join(t('sComma'));
+  $('lvGoText').textContent = plan.blocked ? t(plan.blocked==='ahead' ? 'ciAheadErr' : 'ciAlone')
+    : plan.got ? t(plan.rest ? 'ciGoGot' : 'ciOwesNothing',{name:m.name, amount:money(plan.rest), n:plan.rounds})
+    : [t('ciGoNot',{n:plan.rounds, pot:money(plan.pot)}), names && t('ciGoFrom',{names, each:money((curList()||{}).each||0)}), plan.inHand && t('ciGoHand',{amount:money(plan.inHand)}), !plan.paid && t('ciNothingBack')].filter(Boolean).join(' ');
+  $('lvGo').disabled=!!plan.blocked;
+  $('lvGo').closest('.lv-opt').classList.toggle('hidden', !!m.leftAt);
+  renderLeavePeople(); $('leaveSheet').classList.remove('hidden');
+  if (!localOnly()) loadPeople().then(()=>{ if (lvDraft) renderLeavePeople(); });
+}
+function renderLeavePeople(){
+  const box=$('lvPeople'); box.innerHTML='';
+  const taken=new Set([...items.values()].map(x=>x.uid).filter(Boolean)), people=peopleNow().filter(p=>!taken.has(p.uid));
+  box.classList.toggle('hidden', !people.length);
+  for (const x of people){
+    const on=lvDraft.uid===x.uid, b=el('button','chip'+(on?' on':''), x.uid===uid ? t('sYou') : x.name||'•'); b.type='button'; b.setAttribute('aria-pressed',String(on));
+    b.onclick=()=>{ if (on) lvDraft.uid=null; else { lvDraft.uid=x.uid; $('lvName').value=x.name||''; } renderLeavePeople(); };
+    box.appendChild(b);
+  }
+}
+function closeLeave(){ lvDraft=null; $('leaveSheet').classList.add('hidden'); }
+function takePlace(){
+  const d=lvDraft, m=d && items.get(d.id), name=$('lvName').value.trim().slice(0,80); if (!m) return closeLeave();
+  if (!name){ $('lvName').focus(); return setStatus(t('cNeedName'), true); }
+  closeLeave();
+  const nx={...m, name, was:m.name, note:'', leftAt:0}; if (d.uid) nx.uid=d.uid; else delete nx.uid;
+  items.set(m.id, nx); render(); setStatus(t('ciTaken2',{name, was:m.name}));
+  change('circle.takeover', {...here(), id:m.id, name, uid:d.uid||null}, [{path:P('items/'+m.id), op:'merge', data:{name, was:m.name, note:'', leftAt:removeField(), uid:d.uid||removeField()}}]);
+}
+$('lvName').addEventListener('input', ()=>{ if (lvDraft && lvDraft.uid){ lvDraft.uid=null; renderLeavePeople(); } });
+$('lvCancel').onclick=closeLeave;
+$('lvTake').onclick=takePlace;
+$('lvGo').onclick=()=>{ const m=lvDraft && items.get(lvDraft.id); closeLeave(); if (m) leaveCircle(m, true); };
+$('leaveSheet').onclick=e=>{ if(e.target.id==='leaveSheet') closeLeave(); };
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && lvDraft) closeLeave(); });
 function orderCircle(ids){
   ids.forEach((id,k)=>{ const m=items.get(id); if (m) items.set(id, {...m, turn:k+1}); }); render();
   change('circle.order', {...here(), ids}, ids.map((id,k)=>({path:P('items/'+id), op:'merge', data:{turn:k+1}})));
@@ -2124,11 +2250,18 @@ function openCircle(m){
   $('cirTitle').textContent=t(m?'ciEditPerson':'cAddPerson'); $('cirSave').textContent=t(m?'save':'cAddPerson');
   $('cirName').value=m?m.name:''; $('cirNote').value=m&&m.note?m.note:'';
   // the turns that are still open; someone who received the pot keeps theirs
-  const sel=$('cirTurn'); sel.innerHTML=''; $('cirTurnBox').classList.toggle('hidden', !m || !!m.gotAt || C.n<2);
+  const sel=$('cirTurn'); sel.innerHTML='';
+  const late=!m && C.started;   // joining a circle that has started: one more round, the last unless they choose another
+  $('cirTurnBox').classList.toggle('hidden', late ? false : !m || !!m.gotAt || C.n<2);
   if (m) for (const R of C.rounds) if (!R.given){ const o=document.createElement('option'); o.value=String(R.round); o.textContent=R.round+' · '+circleDay(R.date); o.selected=R.who.id===m.id; sel.appendChild(o); }
+  if (late){
+    for (let r=C.given+1; r<=C.n+1; r++){ const o=document.createElement('option'); o.value=String(r); o.textContent=r+' · '+circleDay(circleDate((curList()||{}).startDay, (curList()||{}).every, r)); o.selected=r===C.n+1; sel.appendChild(o); }
+    $('cirJoin').textContent=[t('ciJoinHint',{n:C.n+1, pot:money(C.each*(C.n+1))}), C.given && t('ciJoinDues',{amount:money(C.each*C.given), each:money(C.each), names:C.rounds.slice(0,C.given).map(r=>r.who.name).join(t('sComma'))})].filter(Boolean).join(' ');
+  }
+  $('cirJoin').classList.toggle('hidden', !late);
   // fixed once started; before anything is paid the circle can be opened again
-  $('cirDel').classList.toggle('hidden', !m || C.started);
-  $('cirFixed').classList.toggle('hidden', !C.started); $('cirReopen').classList.toggle('hidden', !C.started || !C.untouched);
+  $('cirDel').classList.toggle('hidden', !m || (C.started && !(m.joined && !m.gotAt && !Object.keys(m.pays||{}).length)));
+  $('cirLeave').classList.toggle('hidden', !m || !C.started); $('cirReopen').classList.toggle('hidden', !C.started || !C.untouched);
   renderCircleForm(); $('cirSheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (cirDraft) renderCircleForm(); });
   if (!m) setTimeout(()=>$('cirName').focus(), 50);
@@ -2157,10 +2290,12 @@ function saveCircle(){
   const turn=+$('cirTurn').value||0;
   closeCircle();
   if (!d.id){
-    const order=circleNow().order, data={name, turn:order.length ? order[order.length-1].turn+1 : 1, note, qty:1, cat:'other', done:false, addedBy:me||null, doneBy:null, createdAt:Date.now(), ...(d.uid ? {uid:d.uid} : {})};
+    const C=circleNow(), order=C.order, late=C.started, at=late ? turn||C.n+1 : order.length ? order[order.length-1].turn+1 : 1, data={name, turn:at, ...(late ? {joined:C.given+1} : {}), note, qty:1, cat:'other', done:false, addedBy:me||null, doneBy:null, createdAt:Date.now(), ...(d.uid ? {uid:d.uid} : {})};
     const ref=db.collection('items').doc();
+    const ops=[{path:P('items/'+ref.id), op:'set', data}];
+    if (late) order.forEach((x,k)=>{ if (k+1>=at){ items.set(x.id, {...x, turn:k+2}); ops.push({path:P('items/'+x.id), op:'merge', data:{turn:k+2}}); } });
     items.set(ref.id, {id:ref.id, pays:{}, gotAt:0, ...data}); render(); setStatus(t('ciAdded',{name}));
-    return change('circle.add', {...here(), id:ref.id, name, note, ...(d.uid ? {uid:d.uid} : {})}, [{path:P('items/'+ref.id), op:'set', data}]);
+    return change('circle.add', {...here(), id:ref.id, name, note, ...(late ? {turn:at} : {}), ...(d.uid ? {uid:d.uid} : {})}, ops);
   }
   const m=items.get(d.id); if (!m) return;
   const args={}, data={}, nx={...m};
@@ -2173,9 +2308,18 @@ function saveCircle(){
 }
 $('cirCancel').onclick=closeCircle;
 $('cirSave').onclick=saveCircle;
+$('cirLeave').onclick=()=>{ const m=cirDraft && items.get(cirDraft.id); closeCircle(); if (m) openLeave(m); };
 $('cirReopen').onclick=()=>{ closeCircle(); startCircle(false); };
 $('cirSheet').onclick=e=>{ if(e.target.id==='cirSheet') closeCircle(); };
-$('cirDel').onclick=()=>{ const id=cirDraft&&cirDraft.id; closeCircle(); if (id) removeItem(id); };
+$('cirDel').onclick=()=>{ const id=cirDraft&&cirDraft.id, C=circleNow(); closeCircle(); if (!id) return; if (C.started) dropJoined(C, id); else removeItem(id); };
+// someone added by mistake after the start goes again, with their round
+function dropJoined(C, id){
+  if (!canEdit()) return viewOnly();
+  if (C.order.some(m=>circlePaid(m, C.n))) return setStatus(t('ciAheadErr'), true);
+  const ops=[{path:P('items/'+id), op:'delete'}]; items.delete(id); circleView.round=0;
+  C.order.filter(m=>m.id!==id).forEach((m,k)=>{ if (m.turn!==k+1){ items.set(m.id, {...m, turn:k+1}); ops.push({path:P('items/'+m.id), op:'merge', data:{turn:k+1}}); } });
+  render(); change('circle.remove', {...here(), id}, ops);
+}
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && cirDraft) closeCircle(); });
 // ---- split costs: "You get back 100 SAR", who owes what (with Settle), and the expenses ----
 // The people sharing it (owner and editors) come from list.people. Each expense has who paid (paidBy, else who
@@ -4563,7 +4707,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(v.method ? {method:['cash','bank','other'].includes(v.method)?v.method:'cash', bank:String(v.bank||''), toBank:String(v.toBank||''), paid:v.paid!==false, paidAt:+v.paidAt||0, ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.turn>0 ? {turn:+v.turn, pays:v.pays && typeof v.pays==='object' ? v.pays : {}, gotAt:+v.gotAt||0, ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(v.method ? {method:['cash','bank','other'].includes(v.method)?v.method:'cash', bank:String(v.bank||''), toBank:String(v.toBank||''), paid:v.paid!==false, paidAt:+v.paidAt||0, ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.turn>0 ? {turn:+v.turn, pays:v.pays && typeof v.pays==='object' ? v.pays : {}, gotAt:+v.gotAt||0, ...(v.was ? {was:String(v.was)} : {}), ...(+v.joined>0 ? {joined:+v.joined} : {}), ...(+v.leftAt>0 ? {leftAt:+v.leftAt, leftTurn:+v.leftTurn||0, leftGot:+v.leftGot||0, owed:v.owed && typeof v.owed==='object' ? v.owed : {}, back:v.back && typeof v.back==='object' ? v.back : {}} : {}), ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();

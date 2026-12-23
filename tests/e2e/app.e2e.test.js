@@ -2839,3 +2839,83 @@ test('CIRCLE-03 Arabic: the savings circle reads right to left', async () => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await close(p);
 });
+
+const leaving = async (p, name) => { await p.locator('.ci-turn', { hasText: name }).click(); await p.click('#cirLeave'); await p.locator('#leaveSheet:not(.hidden)').waitFor(); };
+
+test('CIRCLE-05 savings circle: someone leaves before their turn, gets their payments back, and the rounds close up', async () => {
+  const p = await person('Maha Fahad');
+  await newCircle(p, 'Family circle', '1000', { currency: 'SAR', people: ['Omar', 'Amr', 'Huda', 'Lina'] });
+  await p.click('#circleStart');
+  for (const n of ['Omar', 'Amr', 'Huda', 'Lina']) await payRow(p, n).locator('.col-mark').click();
+  await p.click('#circleGive'); await p.locator('#circleCard[data-round="2"]').waitFor();
+  await payRow(p, 'Huda').locator('.col-mark').click();
+  await leaving(p, 'Huda');
+  assert.match(await text(p, '#leaveSheet'), /Huda is leaving[\s\S]*has paid 2,000 SAR and hasn’t received[\s\S]*pay Huda back 2,000 SAR[\s\S]*3 rounds of 3,000 SAR[\s\S]*gives back 1,000 SAR each: Omar[\s\S]*1,000 SAR comes back from the money/);
+  await p.click('#lvGo');
+  await p.locator('#circleCard', { hasText: 'Round 2 of 3' }).waitFor();
+  assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Lina']);
+  assert.match(await text(p, '#circleLeft'), /People who left[\s\S]*Huda[\s\S]*Gets back 2,000 SAR[\s\S]*1,000 SAR/);
+  // a mistake can be undone, with the same turn; then she leaves after all
+  await p.click('#circleLeft .ci-return'); await p.locator('#circleCard', { hasText: 'Round 2 of 4' }).waitFor();
+  assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Huda', 'Lina']);
+  await leaving(p, 'Huda'); await p.click('#lvGo');
+  for (const from of ['pot', '']) await p.locator(from ? `.ci-back[data-from="${from}"] .sw-settle` : '.ci-back:not(.done) .sw-settle').click();
+  await p.locator('#circleLeft', { hasText: 'Got back all 2,000 SAR' }).waitFor();
+  assert.equal(await p.locator('#circleLeft .ci-return').count(), 0);
+  await p.reload(); await switchList(p, 'Family circle');
+  await p.locator('#circleLeft', { hasText: 'Got back all 2,000 SAR' }).waitFor();
+  await p.click('#circleGive'); await p.locator('#circleCard[data-round="3"]').waitFor(); await p.click('#circleGive');
+  await p.locator('.ci-done', { hasText: 'All 3 rounds are done' }).waitFor();
+  await close(p);
+});
+
+test('CIRCLE-06 savings circle: leaving after receiving the pot still owes the rest, and a new person can take a place', async () => {
+  const p = await person('Maha Fahad');
+  await newCircle(p, 'Office circle', '500', { currency: 'SAR', people: ['Omar', 'Amr', 'Lina'] });
+  await p.click('#circleStart');
+  for (const n of ['Omar', 'Amr', 'Lina']) await payRow(p, n).locator('.col-mark').click();
+  await p.click('#circleGive'); await p.locator('#circleCard[data-round="2"]').waitFor();
+  await leaving(p, 'Omar'); assert.match(await text(p, '#leaveSheet'), /already received the pot[\s\S]*Omar gives them 1,000 SAR[\s\S]*still owes 1,000 SAR for 2 rounds/);
+  await p.click('#lvGo');
+  await p.locator('#circleLeft', { hasText: 'Still owes 1,000 SAR for 2 rounds' }).waitFor();
+  await payRow(p, 'Omar').filter({ hasText: 'Left, still owes this' }).waitFor();
+  assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Lina']);
+  await p.click('#circleLeft .ci-rest'); await p.locator('#circleLeft', { hasText: 'Everything is paid' }).waitFor();
+  await p.locator('#circlePaid .ci-pay', { hasText: 'Omar' }).waitFor();
+  // Sami takes Lina's place
+  await leaving(p, 'Lina'); await p.click('#lvTake'); await p.locator('#status', { hasText: 'name' }).waitFor();
+  await p.fill('#lvName', 'Sami'); await p.click('#lvTake');
+  await p.locator('.ci-turn', { hasText: 'Took over from Lina' }).waitFor();
+  await p.reload(); await switchList(p, 'Office circle');
+  await p.locator('.ci-turn', { hasText: 'Took over from Lina' }).waitFor(); assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Sami']);
+  await p.locator('#circleLeft', { hasText: 'Everything is paid' }).waitFor();
+  await close(p);
+});
+
+test('CIRCLE-08 savings circle: someone joins after the start, takes an open turn and catches up on earlier rounds', async () => {
+  const p = await person('Maha Fahad');
+  await newCircle(p, 'Family circle', '1000', { currency: 'SAR', people: ['Omar', 'Amr', 'Lina'] });
+  await p.click('#circleStart');
+  for (const r of ['2', '3']){
+    for (const n of ['Omar', 'Amr', 'Lina']) await payRow(p, n).locator('.col-mark').click();
+    await p.click('#circleGive'); await p.locator(`#circleCard[data-round="${r}"]`).waitFor();
+  }
+  // added by mistake: gone again, with the round
+  await p.click('#addLateBtn'); await p.fill('#cirName', 'Oops'); await p.click('#cirSave'); await p.locator('#circleCard', { hasText: 'Round 3 of 4' }).waitFor();
+  await p.locator('.ci-turn', { hasText: 'Oops' }).click(); await p.click('#cirDel'); await p.locator('#circleCard', { hasText: 'Round 3 of 3' }).waitFor();
+  await p.click('#addLateBtn');
+  assert.match(await text(p, '#cirJoin'), /4 rounds of 4,000 SAR[\s\S]*also pays 2,000 SAR for the rounds already over: 1,000 SAR each to Omar, Amr/);
+  assert.deepEqual(await p.locator('#cirTurn option').evaluateAll(o => o.map(x => x.value)), ['3', '4']);
+  await p.fill('#cirName', 'Sami'); await p.selectOption('#cirTurn', '3'); await p.click('#cirSave');
+  await p.locator('#circleCard', { hasText: 'Sami receives' }).filter({ hasText: '4,000 SAR' }).waitFor();
+  assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Sami', 'Lina']);
+  assert.match(await text(p, '#circleJoined'), /Catching up[\s\S]*Joined in round 3[\s\S]*Still to pay 2,000 SAR[\s\S]*1,000 SAR to Omar[\s\S]*1,000 SAR to Amr/);
+  await p.locator('.ci-back[data-round="1"] .sw-settle').click(); await p.locator('#circleJoined', { hasText: 'Still to pay 1,000 SAR' }).waitFor();
+  await p.reload(); await switchList(p, 'Family circle');
+  await p.locator('#circleJoined', { hasText: 'Still to pay 1,000 SAR' }).waitFor();
+  await p.locator('.ci-back[data-round="2"] .sw-settle').click(); await p.locator('#circleJoined').waitFor({ state: 'detached' });
+  assert.equal(await p.locator('#circleLate').count(), 0);
+  await p.click('#circleGive'); await p.locator('#circleCard[data-round="4"]', { hasText: 'Lina receives' }).waitFor(); await p.click('#circleGive');
+  await p.locator('.ci-done', { hasText: 'All 4 rounds are done' }).waitFor(); assert.equal(await p.locator('#addLateBtn').count(), 0);
+  await close(p);
+});

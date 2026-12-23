@@ -491,6 +491,11 @@ public static partial class Actions
         ["circle.start"] = CircleStart,
         ["circle.pay"] = CirclePay,
         ["circle.payout"] = CirclePayout,
+        ["circle.remove"] = CircleRemove,
+        ["circle.leave"] = CircleLeave,
+        ["circle.refund"] = CircleRefund,
+        ["circle.payrest"] = CirclePayRest,
+        ["circle.takeover"] = CircleTakeover,
 
         // ---- lists (only their owner creates, changes or deletes them) ----
         ["list.create"] = async a =>

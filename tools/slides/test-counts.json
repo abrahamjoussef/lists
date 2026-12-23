@@ -1,1 +1,1 @@
-{"total":478,"passed":478,"failed":0,"parts":{"app logic (npm test)":125,"server (dotnet test)":237,"browser (npm run test:e2e)":116},"date":"2026-12-23"}
+{"total":485,"passed":485,"failed":0,"parts":{"app logic (npm test)":128,"server (dotnet test)":238,"browser (npm run test:e2e)":119},"date":"2026-12-23"}

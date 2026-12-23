@@ -70,6 +70,7 @@ function sentence(e){
     case 'added': return [t('nAdded'), null];
     case 'ticked': return [t(K==='Collect' || K==='Circle' ? 'nCollectPaid' : 'nTicked'), null];
     case 'payout': return [t('nCirclePayout'), null];
+    case 'left': return [t('nCircleLeft'), null];
     case 'noteCreated': return [t('nNoteCreated'), null];
     case 'noteEdited': return [t('nNoteEdited'), null];
     case 'noteRestored': return [t('nNoteRestored'), null];

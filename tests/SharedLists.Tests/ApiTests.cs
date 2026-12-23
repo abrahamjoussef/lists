@@ -871,7 +871,6 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
 
         // started: the people and the amount are fixed; until a payment it can be opened again
         await Ok(Do(a, "start", new { on = true })); await Ok(Do(a, "start", new { on = false })); await Ok(Do(a, "start", new { on = true }));
-        Assert.Equal("circle-started", await Code(await Do(a, "add", new { id = "m4", name = "Late" })));
         Assert.Equal("circle-started", await Code(await Act(a, "items.remove", new { owner = a.Uid, list = "ci", ids = new[] { "m1" } })));
         Assert.Equal("circle-started", await Code(await Act(a, "list.update", New("ci", each: 500))));
         await Ok(Act(a, "list.update", New("ci", day: "2027-02-01")));
@@ -901,6 +900,71 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         // a circle stays one, and its members only go into circles
         Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "ci", name = "Shop", type = "shopping" })));
         Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "ci", id = "p1", name = "X", amount = 10 })));
+    }
+
+    [Fact]
+    public async Task Someone_can_leave_a_savings_circle_or_be_replaced_midway()
+    {
+        var a = await Register(); var b = await Register(); await Ok(Act(b, "profile.ensure", new { }));
+        await Ok(Act(a, "list.create", new { id = "ci", name = "Circle", type = "circle", emoji = "🪙", currency = "SAR", each = 1000, every = "month", startDay = "2027-01-01" }));
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "view", list = "ci" }));
+        Task<HttpResponseMessage> Do(Person p, string what, object args)
+        {
+            var o = System.Text.Json.JsonSerializer.SerializeToNode(args)!.AsObject(); o["owner"] = a.Uid; o["list"] = "ci";
+            return Act(p, "circle." + what, o);
+        }
+        async Task<JsonObject> Member(string id) => (await Read(a, $"ulists/{a.Uid}/lists/ci/items/{id}"))!;
+        async Task Pay(int round, params string[] ids) { foreach (var id in ids) await Ok(Do(a, "pay", new { id, round, paid = true })); }
+        foreach (var n in new[] { 1, 2, 3, 4, 5 }) await Ok(Do(a, "add", new { id = "m" + n, name = "P" + n }));
+        Assert.Equal("circle-not-started", await Code(await Do(a, "leave", new { id = "m3", on = true })));
+        await Ok(Do(a, "start", new { on = true }));
+        await Pay(1, "m1", "m2", "m3", "m4", "m5"); await Ok(Do(a, "payout", new { id = "m1", given = true }));
+        await Pay(2, "m1", "m2", "m3"); await Ok(Do(a, "payout", new { id = "m2", given = true })); await Pay(3, "m3");
+        Assert.Equal("permission-denied", await Code(await Do(b, "leave", new { id = "m3", on = true })));
+
+        // before their turn: the two who received give back a payment each, one is in hand, and the others close up
+        await Ok(Do(a, "leave", new { id = "m3", on = true }));
+        var gone = await Member("m3"); var owed = gone["owed"]!.AsObject();
+        Assert.Equal(3, owed.Count); Assert.Equal(1.0, (double)owed["m1"]!); Assert.Equal(1.0, (double)owed["m2"]!); Assert.Equal(1.0, (double)owed["pot"]!);
+        Assert.Equal(3.0, (double)(await Member("m4"))["turn"]!); Assert.Equal(4.0, (double)(await Member("m5"))["turn"]!);
+        Assert.Equal("not-found", await Code(await Do(a, "pay", new { id = "m3", round = 3, paid = true })));
+        Assert.Equal("invalid-argument", await Code(await Do(a, "pay", new { id = "m4", round = 5, paid = true })));   // four rounds now
+        Assert.Equal("circle-someone-left", await Code(await Do(a, "payout", new { id = "m2", given = false })));
+        // a mistake: back in the same place
+        await Ok(Do(a, "leave", new { id = "m3", on = false }));
+        Assert.Equal(3.0, (double)(await Member("m3"))["turn"]!); Assert.Equal(5.0, (double)(await Member("m5"))["turn"]!); Assert.Null((await Member("m3"))["owed"]);
+        // somebody who prepaid the round that goes: refused, unless they owe the one leaving (then it is given back with that)
+        await Pay(5, "m4"); Assert.Equal("circle-paid-ahead", await Code(await Do(a, "leave", new { id = "m3", on = true })));
+        Assert.Null((await Member("m3"))["leftAt"]);
+        await Ok(Do(a, "pay", new { id = "m4", round = 5, paid = false })); await Pay(5, "m1");
+        await Ok(Do(a, "leave", new { id = "m3", on = true }));
+        Assert.NotNull((await Member("m3"))["back"]!["m1"]); Assert.Null((await Member("m1"))["pays"]!["5"]);
+        await Ok(Do(a, "refund", new { id = "m3", from = "m2", given = true })); Assert.NotNull((await Member("m3"))["back"]!["m2"]);
+        Assert.Equal("invalid-argument", await Code(await Do(a, "refund", new { id = "m3", from = "m4", given = true })));
+        Assert.Equal("circle-someone-left", await Code(await Do(a, "leave", new { id = "m3", on = false })));
+
+        // after receiving: still in the order, owing every round, until it is paid at once
+        Assert.Equal("invalid-argument", await Code(await Do(a, "payrest", new { id = "m2" })));
+        await Ok(Do(a, "leave", new { id = "m2", on = true })); Assert.Equal(2.0, (double)(await Member("m2"))["turn"]!);
+        await Ok(Do(a, "payrest", new { id = "m2" })); Assert.Equal(4, (await Member("m2"))["pays"]!.AsObject().Count);
+        // somebody else takes a place: the same turn and payments
+        await Ok(Do(a, "takeover", new { id = "m5", name = "Sami" }));
+        var sami = await Member("m5"); Assert.Equal("Sami", (string)sami["name"]!); Assert.Equal("P5", (string)sami["was"]!); Assert.Equal(4.0, (double)sami["turn"]!); Assert.NotNull(sami["pays"]!["1"]);
+        // joining midway: one more round, never a turn already taken; a mistake can be taken out until they pay
+        Assert.Equal("invalid-argument", await Code(await Do(a, "add", new { id = "m6", name = "Late", turn = 2 })));
+        Assert.Equal("invalid-argument", await Code(await Do(a, "add", new { id = "m6", name = "Late", turn = 6 })));
+        Assert.Equal("already-exists", await Code(await Do(a, "add", new { id = "m3", name = "Again" })));
+        await Ok(Do(a, "add", new { id = "m6", name = "Late", turn = 3 }));
+        var late = await Member("m6"); Assert.Equal(3.0, (double)late["turn"]!); Assert.Equal(3.0, (double)late["joined"]!); Assert.Equal(5.0, (double)(await Member("m5"))["turn"]!);
+        await Ok(Do(a, "remove", new { id = "m6" })); Assert.Null(await Read(a, $"ulists/{a.Uid}/lists/ci/items/m6")); Assert.Equal(4.0, (double)(await Member("m5"))["turn"]!);
+        await Ok(Do(a, "add", new { id = "m7", name = "Later" })); Assert.Equal(5.0, (double)(await Member("m7"))["turn"]!);
+        await Pay(1, "m7"); await Pay(5, "m7"); Assert.Equal("circle-started", await Code(await Do(a, "remove", new { id = "m7" })));
+        Assert.Equal("circle-started", await Code(await Do(a, "remove", new { id = "m4" })));
+        // one person alone is no circle
+        await Ok(Act(a, "list.create", new { id = "c2", name = "Two", type = "circle", emoji = "🪙", each = 10, every = "week", startDay = "2027-01-01" }));
+        foreach (var n in new[] { "x", "y" }) await Ok(Act(a, "circle.add", new { owner = a.Uid, list = "c2", id = n, name = n }));
+        await Ok(Act(a, "circle.start", new { owner = a.Uid, list = "c2", on = true }));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "circle.leave", new { owner = a.Uid, list = "c2", id = "x", on = true })));
     }
 
     [Fact]

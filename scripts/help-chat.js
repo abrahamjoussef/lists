@@ -25,7 +25,7 @@ const AREAS = [
   ['split',  '🤝', ['split','split-between','split-payment','split-paid','split-settle']],
   ['weight', 'scale', ['weight','weight-goal']],
   ['collect','💵', ['collect','collect-paid']],
-  ['circle', '🪙', ['circle','circle-start','circle-round','circle-turns']],
+  ['circle', '🪙', ['circle','circle-start','circle-round','circle-turns','circle-leave']],
   ['share',  '👥', ['share','access','their-lists']],
   ['notif',  '🔔', ['notifications','push']],
   ['app',    '⚙️', ['install','language','theme','account','free','slow']],
