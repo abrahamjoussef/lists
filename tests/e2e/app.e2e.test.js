@@ -2875,7 +2875,10 @@ test('CIRCLE-06 savings circle: leaving after receiving the pot still owes the r
   await p.click('#circleStart');
   for (const n of ['Omar', 'Amr', 'Lina']) await payRow(p, n).locator('.col-mark').click();
   await p.click('#circleGive'); await p.locator('#circleCard[data-round="2"]').waitFor();
-  await leaving(p, 'Omar'); assert.match(await text(p, '#leaveSheet'), /already received the pot[\s\S]*Omar gives them 1,000 SAR[\s\S]*still owes 1,000 SAR for 2 rounds/);
+  // on a small phone the form scrolls and its title stays on the screen
+  const size = p.viewportSize(); await p.setViewportSize({ width: 375, height: 553 });
+  await leaving(p, 'Omar'); assert.ok(await p.evaluate(() => document.querySelector('#leaveSheet .box').getBoundingClientRect().top >= 0)); await p.setViewportSize(size);
+  assert.match(await text(p, '#leaveSheet'), /already received the pot[\s\S]*Omar gives them 1,000 SAR[\s\S]*still owes 1,000 SAR for 2 rounds/);
   await p.click('#lvGo');
   await p.locator('#circleLeft', { hasText: 'Still owes 1,000 SAR for 2 rounds' }).waitFor();
   await payRow(p, 'Omar').filter({ hasText: 'Left, still owes this' }).waitFor();

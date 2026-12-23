@@ -1807,6 +1807,9 @@ body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
 /* v158 savings circle: the round (whose turn, how much is in), who paid, and everybody's turn */
 .circle-card .cc-goal{margin-top:6px}
 .circle-card .cc-big{align-items:flex-start}
+/* tall on a small phone: they scroll instead of running off the top */
+#cirSheet .box,#leaveSheet .box{max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain}
+@supports (height:100dvh){ #cirSheet .box,#leaveSheet .box{max-height:calc(100dvh - env(safe-area-inset-top) - 16px)} }
 .ci-join{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--green-l);color:var(--ink);font-size:14px;line-height:1.5}
 .ci-leave{width:100%;margin-top:14px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .lv-opt{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px}
