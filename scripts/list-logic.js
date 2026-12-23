@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=157";
-import { TYPES } from "./list-types.js?v=157";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=158";
+import { TYPES } from "./list-types.js?v=158";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -697,3 +697,48 @@ export const sortCollect = es => [
   ...es.filter(e => !collectPaid(e)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
   ...es.filter(collectPaid).sort((a, b) => (b.paidAt || b.createdAt || 0) - (a.paidAt || a.createdAt || 0)),
 ];
+
+// ---- savings circle (lists of type "circle", also called a ROSCA or جمعية) ----
+// Everyone pays the same amount (list.each) every round, and each round one member receives the whole pot, until
+// everybody has had a turn: as many rounds as members. A member has a turn (their place in the order), pays
+// ({round number: when they paid}) and gotAt (when they received the pot). The list keeps startDay (the first round's
+// day), every (week | 2weeks | month) and startedAt, once the circle has started and its members are fixed.
+export const CIRCLE_EVERY = ['month', '2weeks', 'week'];
+export const CIRCLE_MIN = 2, CIRCLE_MAX = 60;
+export const sortCircle = ms => [...(ms || [])].sort((a, b) => (+a.turn || 0) - (+b.turn || 0) || (+a.createdAt || 0) - (+b.createdAt || 0));
+export const circlePaid = (m, round) => !!(m && m.pays && m.pays[round]);
+// the day of a round (1 = the first), as local midnight; a month without that day uses its last one (31 Jan → 28 Feb → 31 Mar)
+export function circleDate(startDay, every, round){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDay || ''); if (!m) return null;
+  const y = +m[1], mo = +m[2] - 1, d = +m[3], n = round - 1;
+  if (every === 'week' || every === '2weeks') return new Date(y, mo, d + n * (every === 'week' ? 7 : 14)).getTime();
+  const last = new Date(y, mo + n + 1, 0).getDate();
+  return new Date(y, mo + n, Math.min(d, last)).getTime();
+}
+export function circleSummary(members, list){
+  const l = list || {}, order = sortCircle(members), n = order.length, each = +l.each || 0;
+  const rounds = order.map((who, i) => {
+    const round = i + 1, waiting = order.filter(m => !circlePaid(m, round));
+    return { round, who, date: circleDate(l.startDay, l.every, round), given: +who.gotAt || 0, paidCount: n - waiting.length, waiting, collected: r2(each * (n - waiting.length)) };
+  });
+  const open = rounds.findIndex(r => !r.given), given = rounds.filter(r => r.given).length;
+  // payments still missing from rounds that are over
+  const late = rounds.filter(r => r.given && r.waiting.length).flatMap(r => r.waiting.map(who => ({ round: r.round, who })));
+  return { n, each, pot: r2(each * n), rounds, order, given, now: open < 0 ? null : open + 1, done: n > 0 && open < 0, late,
+    started: !!l.startedAt, untouched: order.every(m => !m.gotAt && !Object.keys(m.pays || {}).length) };
+}
+// a member moved to another turn: the others close up. Those who already received the pot keep their places.
+export function moveTurn(members, id, to){
+  const order = sortCircle(members), at = order.findIndex(m => m.id === id), dest = to - 1;
+  if (at < 0 || dest < 0 || dest >= order.length || order[at].gotAt || order[dest].gotAt) return order.map(m => m.id);
+  const free = order.filter(m => !m.gotAt), slots = order.map((m, i) => m.gotAt ? -1 : i).filter(i => i >= 0);
+  const me = free.splice(free.indexOf(order[at]), 1)[0]; free.splice(slots.indexOf(dest), 0, me);
+  const out = order.slice(); slots.forEach((s, k) => { out[s] = free[k]; });
+  return out.map(m => m.id);
+}
+// drawing lots: every order is equally likely (rnd() is 0 up to 1)
+export function drawLots(ids, rnd = Math.random){
+  const a = ids.slice();
+  for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}

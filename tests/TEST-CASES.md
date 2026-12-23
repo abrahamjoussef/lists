@@ -3,13 +3,13 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-113 cases in 41 areas.
+116 cases in 42 areas.
 
 ## Welcome screen
 
 | Id | What is checked |
 |---|---|
-| WEL-01 | welcome screen: a short intro and fourteen short features, notebooks, budgets, split costs, the weight tracker, money collections, reminders, photos and My pocket among them |
+| WEL-01 | welcome screen: a short intro and fifteen short features, notebooks, budgets, split costs, the weight tracker, money collections, savings circles, reminders, photos and My pocket among them |
 | WEL-02 | welcome screen switches to Arabic, right to left |
 | WEL-03 | "Get started" opens sign-up and "I already have an account" opens sign-in |
 
@@ -75,7 +75,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 
 | Id | What is checked |
 |---|---|
-| NEW-01 | one + New button offers a list, a notebook, a budget, split costs, a weight tracker, a money collection or reminders |
+| NEW-01 | one + New button offers a list, a notebook, a budget, split costs, a weight tracker, a money collection, a savings circle or reminders |
 | NEW-02 | a to-do list gets its own sections, tick tab name and suggestions |
 | NEW-04 | a new notebook stays open when a list read made before it arrives late |
 | NEW-03 | a second list or notebook with the same name is refused |
@@ -238,7 +238,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 
 | Id | What is checked |
 |---|---|
-| SITE-01 | the website: menu, the seven tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens |
+| SITE-01 | the website: menu, the eight tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens |
 
 ## Split costs
 
@@ -308,6 +308,14 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | COLLECT-01 | collect money: people by name, cash or a transfer from their bank to mine, paid or still to pay, totals by where received |
 | COLLECT-02 | collect money shared: an editor picks themself, the owner is told, view only cannot add |
 | COLLECT-03 | Arabic: the money collection reads right to left |
+
+## Savings circle
+
+| Id | What is checked |
+|---|---|
+| CIRCLE-01 | savings circle: add people, move turns, start, tick payments, hand over the pot round by round |
+| CIRCLE-02 | savings circle shared: an editor marks payments, the owner is told, view only just looks |
+| CIRCLE-03 | Arabic: the savings circle reads right to left |
 
 ## Admin page
 

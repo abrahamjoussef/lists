@@ -768,3 +768,36 @@ describe('amount boxes with thousands commas (v145)', () => {
     assert.equal(amountIn(2500), '2,500'); assert.equal(amountIn(null), '');
   });
 });
+
+// ---- savings circle (v158) ----
+import { circleSummary, circleDate, circlePaid, moveTurn, drawLots, sortCircle } from '../scripts/list-logic.js';
+describe('savings circle', () => {
+  const day = ms => { const d = new Date(ms); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-'); };
+  const list = { each: 1000, every: 'month', startDay: '2027-01-31', startedAt: 1 };
+  const ms = [{ id: 'c', name: 'C', turn: 3 }, { id: 'a', name: 'A', turn: 1, gotAt: 5, pays: { 1: 1, 2: 2 } }, { id: 'b', name: 'B', turn: 2, pays: { 1: 1 } }];
+  test('rounds fall every month (the last day when a month is short), 2 weeks or week', () => {
+    assert.deepEqual([1, 2, 3, 12, 13].map(r => day(circleDate('2027-01-31', 'month', r))), ['2027-1-31', '2027-2-28', '2027-3-31', '2027-12-31', '2028-1-31']);
+    assert.equal(day(circleDate('2026-12-24', '2weeks', 2)), '2027-1-7'); assert.equal(day(circleDate('2026-12-24', 'week', 3)), '2027-1-7');
+    assert.equal(circleDate('', 'month', 1), null);
+  });
+  test('the pot is everyone’s share, one round per member, and the current round is the first not handed over', () => {
+    const C = circleSummary(ms, list);
+    assert.equal(C.n, 3); assert.equal(C.pot, 3000); assert.equal(C.now, 2); assert.equal(C.given, 1); assert.equal(C.done, false); assert.equal(C.started, true); assert.equal(C.untouched, false);
+    assert.deepEqual(C.rounds.map(r => [r.who.id, r.paidCount, r.collected]), [['a', 2, 2000], ['b', 1, 1000], ['c', 0, 0]]);
+    assert.deepEqual(C.late.map(x => [x.who.id, x.round]), [['c', 1]]);
+    assert.equal(circlePaid(ms[1], 2), true); assert.equal(circlePaid(ms[0], 1), false);
+    const all = circleSummary(ms.map(m => ({ ...m, gotAt: 9 })), list); assert.equal(all.done, true); assert.equal(all.now, null);
+    const none = circleSummary([], { each: 100 }); assert.equal(none.pot, 0); assert.equal(none.done, false);
+  });
+  test('moving a turn closes the others up and never touches someone who received the pot', () => {
+    const five = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, turn: i + 1, ...(i === 0 ? { gotAt: 1 } : {}) }));
+    assert.deepEqual(moveTurn(five, 'e', 2), ['a', 'e', 'b', 'c', 'd']);
+    assert.deepEqual(moveTurn(five, 'b', 4), ['a', 'c', 'd', 'b', 'e']);
+    assert.deepEqual(moveTurn(five, 'b', 1), ['a', 'b', 'c', 'd', 'e']); assert.deepEqual(moveTurn(five, 'a', 3), ['a', 'b', 'c', 'd', 'e']);
+    assert.deepEqual(sortCircle([{ id: 'x', turn: 1, createdAt: 2 }, { id: 'y', turn: 1, createdAt: 1 }]).map(m => m.id), ['y', 'x']);
+  });
+  test('drawing lots keeps everyone once and reaches every order', () => {
+    const seen = new Set(); for (let i = 0; i < 600; i++) seen.add(drawLots(['a', 'b', 'c']).join(''));
+    assert.deepEqual([...seen].sort(), ['abc', 'acb', 'bac', 'bca', 'cab', 'cba']);
+  });
+});

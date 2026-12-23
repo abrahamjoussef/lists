@@ -23,13 +23,13 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 /// </summary>
 public static partial class Actions
 {
-    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight", "collect", "reminders"];
-    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale", "⏰", "💵"];
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight", "collect", "circle", "reminders"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale", "⏰", "💵", "🪙"];
 
     // budgets: entries of a name and an amount, added up against an optional limit (pocket money, monthly spending)
     public const double AmountMax = 1_000_000_000;
     // checklists, notebooks and budgets keep different records, so a list never changes from one kind to another
-    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" or "collect" or "reminders" ? type : "list";
+    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" or "collect" or "circle" or "reminders" ? type : "list";
     /// <summary>Lists whose entries are amounts: budgets, and split costs (what each person paid, shared equally).</summary>
     public static bool IsMoneyType(string? type) => type is "budget" or "split";
     /// <summary>A weight tracker's weights: kg or lb, from 1 to 1500, kept to 1 decimal place.</summary>
@@ -254,6 +254,7 @@ public static partial class Actions
         {
             var b = await a.ListBase(edit: true);
             var ids = a.Ids("ids", 500);
+            await CircleNotStarted(a);
             var removed = new List<JsonObject>();
             foreach (var id in ids)
             {
@@ -483,6 +484,14 @@ public static partial class Actions
             return null;
         },
 
+        // ---- savings circle (Actions.Circle.cs) ----
+        ["circle.add"] = CircleAdd,
+        ["circle.update"] = CircleUpdate,
+        ["circle.order"] = CircleOrder,
+        ["circle.start"] = CircleStart,
+        ["circle.pay"] = CirclePay,
+        ["circle.payout"] = CirclePayout,
+
         // ---- lists (only their owner creates, changes or deletes them) ----
         ["list.create"] = async a =>
         {
@@ -524,7 +533,7 @@ public static partial class Actions
             var name = a.Text("name", 40, required: true);
             var l = await a.Get(a.ListDocPath());
             var type = (string?)l?["type"] ?? "shopping";
-            if (type is "notes" or "budget" or "split" or "weight" or "collect" or "reminders") throw new ActionError("invalid-argument");
+            if (type is "notes" or "budget" or "split" or "weight" or "collect" or "circle" or "reminders") throw new ActionError("invalid-argument");
             var items = new JsonArray();
             foreach (var (_, d) in (await a.Store.ListAsync(b + "items")).OrderBy(x => (double?)x.Data["createdAt"] ?? 0).Take(TemplateItemsMax))
             {
@@ -558,6 +567,7 @@ public static partial class Actions
             // a notes list can't become a checklist or the other way round: their records are different
             var oldType = (string?)(await a.Get(path))?["type"] ?? "shopping";
             if (KindOf(oldType) != KindOf((string?)data["type"])) throw new ActionError("invalid-argument");
+            if (oldType == "circle") await CircleListChange(a, path, data);
             await CheckListName(a, (string)data["name"]!, id);
             if (id == "main") data["main"] = true;
             await a.Merge(path, data);
@@ -1084,6 +1094,8 @@ public static partial class Actions
         public double Num(string k) => args[k] is JsonValue jv && jv.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : throw new ActionError("invalid-argument");
         /// <summary>The unit of an item's quantity: one of Units, or "" for none.</summary>
         public string Unit() => args["unit"] is null ? "" : args["unit"] is JsonValue jv && jv.TryGetValue<string>(out var s) && (s == "" || Units.Contains(s)) ? s : throw new ActionError("invalid-argument");
+        /// <summary>A day that exists, as "2026-12-31".</summary>
+        public string Day(string k) => args[k] is JsonValue jv && jv.TryGetValue<string>(out var s) && DateOnly.TryParseExact(s, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _) ? s : throw new ActionError("invalid-argument");
         public string Day() => args["day"] is JsonValue jv && jv.TryGetValue<string>(out var s) && DayRx().IsMatch(s) ? s : throw new ActionError("invalid-argument");
         public string Email(string k)
         {
@@ -1113,6 +1125,16 @@ public static partial class Actions
                 double? goal = args["goal"] is null ? null : Amount("goal"), each = args["each"] is null ? null : Amount("each");
                 if (goal <= 0 || each <= 0) throw new ActionError("invalid-argument");
                 fields["goal"] = goal; fields["each"] = each;
+            }
+            // a savings circle: what each person pays every round, how often, and the first round's day
+            if (type == "circle")
+            {
+                fields["currency"] = Text("currency", 6);
+                var each = Amount("each");
+                if (each <= 0) throw new ActionError("invalid-argument");
+                fields["each"] = each;
+                fields["every"] = args["every"] is JsonValue ev && ev.TryGetValue<string>(out var ey) && CircleEvery.Contains(ey) ? ey : throw new ActionError("invalid-argument");
+                fields["startDay"] = Day("startDay");
             }
             // a weight tracker: kg or lb, the starting weight and an optional goal
             if (type == "weight")

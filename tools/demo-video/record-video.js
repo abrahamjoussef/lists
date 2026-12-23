@@ -300,6 +300,26 @@ await tap(app.locator('#collectWaiting .col-mark').first(), { wait: 1400 });
 await scrollApp(0);
 await hold(said, 400);
 
+// 8c3 a savings circle: the amount, the people in turn, then the first round's payments and the pot handed over
+said = await step('circle');
+await tap(app.locator('#newBtn'), { wait: 600 });
+await tap(app.locator('#newCircleBtn'), { wait: 500 });
+await type(app.locator('#lName'), C.circle, 50);
+await app.locator('#lEach').fill(C.circleEach); await sleep(300); await app.locator('#lCurrency').fill(C.collectCurrency); await sleep(500);
+await tap(app.locator('#lSave'), { wait: 600 });
+for (const [i, name] of C.circlePeople.entries()){
+  await tap(app.locator('#addMemberBtn'), { wait: 350 });
+  if (i === 0) await type(app.locator('#cirName'), name, 50); else await app.locator('#cirName').fill(name);
+  await sleep(200); await tap(app.locator('#cirSave'), { wait: 350 });
+}
+await scrollApp(0); await sleep(900);
+await tap(app.locator('#circleStart'), { wait: 1000 });
+await frame().evaluate(() => { const c = document.querySelector('#circleCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); await sleep(900);
+for (let i = 0; i < C.circlePeople.length; i++) await tap(app.locator('#circleWaiting .col-mark').first(), { wait: 450 });
+await scrollApp(0); await sleep(700);
+await tap(app.locator('#circleGive'), { wait: 1800 });
+await hold(said, 400);
+
 // 8d reminders: + New > Reminder, straight onto the one Reminders page; every 15 minutes from 7 pm until 8 pm
 said = await step('reminders');
 await tap(app.locator('#newBtn'), { wait: 600 });

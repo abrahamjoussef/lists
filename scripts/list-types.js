@@ -157,13 +157,15 @@ export const TYPES = {
   weight: { e:'scale', icon:'scale', qty:false, weight:true, cats:[ {id:'other', e:'scale'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} },
   // collect money: who gives how much, by cash or bank transfer, and who still has to (see app.js "collect money")
   collect: { e:'💵', icon:'💵', qty:false, collect:true, cats:[ {id:'other', e:'💵'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} },
+  // savings circle (ROSCA): everyone pays the same each round and one person takes the pot (see app.js "savings circle")
+  circle: { e:'🪙', icon:'🪙', qty:false, circle:true, cats:[ {id:'other', e:'🪙'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} },
   // reminders: things to be reminded of at a time, once or again and again (see app.js "reminders")
   reminders: { e:'⏰', icon:'⏰', qty:false, reminders:true, cats:[ {id:'other', e:'⏰'} ], kw:{en:{},ar:{}}, sug:{en:[],ar:[]} }
 };
 // split costs use the budget's spending categories and the words that guess them
 TYPES.split.cats = TYPES.budget.cats; TYPES.split.kw = TYPES.budget.kw;
 // the kinds of checklist offered in the list type picker (notebooks and budgets are made from their own + New choice)
-export const CHECKLIST_TYPES = Object.keys(TYPES).filter(ty => !TYPES[ty].notes && !TYPES[ty].budget && !TYPES[ty].weight && !TYPES[ty].collect && !TYPES[ty].reminders);
+export const CHECKLIST_TYPES = Object.keys(TYPES).filter(ty => !TYPES[ty].notes && !TYPES[ty].budget && !TYPES[ty].weight && !TYPES[ty].collect && !TYPES[ty].circle && !TYPES[ty].reminders);
 export const TYPE_IDS = Object.keys(TYPES);
 
 // shopping suggestions (sections come from the shopping keywords)

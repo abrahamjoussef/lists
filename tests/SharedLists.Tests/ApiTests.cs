@@ -835,6 +835,75 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Savings_circles_take_turns_and_fix_their_members_once_started()
+    {
+        var a = await Register(); var b = await Register(); var c = await Register();
+        await Ok(Act(b, "profile.ensure", new { })); await Ok(Act(c, "profile.ensure", new { }));
+        object New(string id, object? each = null, string every = "month", string day = "2027-01-31") => new { id, name = "Circle " + id, type = "circle", emoji = "🪙", currency = "SAR", each = each ?? 1000, every, startDay = day };
+        await Ok(Act(a, "list.create", New("ci")));
+        var list = (await Read(a, $"ulists/{a.Uid}/lists/ci"))!;
+        Assert.Equal("circle", (string)list["type"]!); Assert.Equal(1000.0, (double)list["each"]!); Assert.Equal("month", (string)list["every"]!); Assert.Equal("2027-01-31", (string)list["startDay"]!); Assert.Equal("🪙", (string)list["emoji"]!);
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", New("x1", each: 0))));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", New("x2", every: "day"))));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.create", New("x3", day: "2027-02-30"))));
+
+        Task<HttpResponseMessage> Do(Person p, string what, object args)
+        {
+            var o = System.Text.Json.JsonSerializer.SerializeToNode(args)!.AsObject(); o["owner"] = a.Uid; o["list"] = "ci";
+            return Act(p, "circle." + what, o);
+        }
+        async Task<JsonObject> Member(string id) => (await Read(a, $"ulists/{a.Uid}/lists/ci/items/{id}"))!;
+        await Ok(Do(a, "add", new { id = "m1", name = "Amr" }));
+        Assert.Equal("invalid-argument", await Code(await Do(a, "start", new { on = true })));   // one person is no circle
+        await Ok(Act(a, "share.add", new { email = b.Email, role = "edit", list = "ci" }));
+        await Ok(Act(a, "share.add", new { email = c.Email, role = "view", list = "ci" }));
+        await Ok(Do(b, "add", new { id = "m2", name = "Bob", uid = b.Uid }));
+        await Ok(Do(a, "add", new { id = "m3", name = "Huda" }));
+        Assert.Equal(b.Uid, (string)(await Member("m2"))["uid"]!); Assert.Equal(3.0, (double)(await Member("m3"))["turn"]!);
+        Assert.Equal("permission-denied", await Code(await Do(c, "add", new { id = "m4", name = "C" })));
+        Assert.Equal("not-a-member", await Code(await Do(a, "add", new { id = "m4", name = "C", uid = c.Uid })));
+        // the order needs everyone exactly once
+        Assert.Equal("invalid-argument", await Code(await Do(a, "order", new { ids = new[] { "m1", "m2" } })));
+        Assert.Equal("invalid-argument", await Code(await Do(a, "order", new { ids = new[] { "m1", "m2", "m2" } })));
+        await Ok(Do(a, "order", new { ids = new[] { "m3", "m1", "m2" } }));
+        Assert.Equal(1.0, (double)(await Member("m3"))["turn"]!);
+        Assert.Equal("circle-not-started", await Code(await Do(a, "pay", new { id = "m1", round = 1, paid = true })));
+
+        // started: the people and the amount are fixed; until a payment it can be opened again
+        await Ok(Do(a, "start", new { on = true })); await Ok(Do(a, "start", new { on = false })); await Ok(Do(a, "start", new { on = true }));
+        Assert.Equal("circle-started", await Code(await Do(a, "add", new { id = "m4", name = "Late" })));
+        Assert.Equal("circle-started", await Code(await Act(a, "items.remove", new { owner = a.Uid, list = "ci", ids = new[] { "m1" } })));
+        Assert.Equal("circle-started", await Code(await Act(a, "list.update", New("ci", each: 500))));
+        await Ok(Act(a, "list.update", New("ci", day: "2027-02-01")));
+        Assert.NotNull((await Read(a, $"ulists/{a.Uid}/lists/ci"))!["startedAt"]);
+
+        // payments are per round
+        await Ok(Do(b, "pay", new { id = "m1", round = 1, paid = true })); await Ok(Do(b, "pay", new { id = "m1", round = 2, paid = true }));
+        await Ok(Do(b, "pay", new { id = "m1", round = 2, paid = false }));
+        var pays = (await Member("m1"))["pays"]!.AsObject(); Assert.NotNull(pays["1"]); Assert.Null(pays["2"]);
+        Assert.Equal("invalid-argument", await Code(await Do(a, "pay", new { id = "m1", round = 4, paid = true })));
+        Assert.Equal("permission-denied", await Code(await Do(c, "pay", new { id = "m1", round = 1, paid = false })));
+        Assert.Equal("circle-started", await Code(await Do(a, "start", new { on = false })));
+
+        // the pot goes round in turn, and only the latest one can be taken back
+        Assert.Equal("invalid-argument", await Code(await Do(a, "payout", new { id = "m1", given = true })));
+        await Ok(Do(b, "payout", new { id = "m3", given = true })); await Ok(Do(b, "payout", new { id = "m1", given = true }));
+        Assert.NotNull((await Member("m3"))["gotAt"]);
+        Assert.Equal("invalid-argument", await Code(await Do(a, "payout", new { id = "m3", given = false })));
+        await Ok(Do(a, "payout", new { id = "m1", given = false })); Assert.Null((await Member("m1"))["gotAt"]);
+        // turns still open can move, one already taken can't; a member can be replaced by name
+        Assert.Equal("invalid-argument", await Code(await Do(a, "order", new { ids = new[] { "m1", "m3", "m2" } })));
+        await Ok(Do(a, "order", new { ids = new[] { "m3", "m2", "m1" } }));
+        await Ok(Do(a, "update", new { id = "m2", name = "Bob's sister", uid = (string?)null })); Assert.Null((await Member("m2"))["uid"]);
+        // the owner was told about the payment and the pot
+        var feed = (await Read(a, $"users/{a.Uid}/inbox/feed"))!["events"]!.AsArray();
+        Assert.Contains(feed, e => (string)e!["kind"]! == "payout" && (bool)e["circle"]!); Assert.Contains(feed, e => (string)e!["kind"]! == "ticked");
+        // a circle stays one, and its members only go into circles
+        Assert.Equal("invalid-argument", await Code(await Act(a, "list.update", new { id = "ci", name = "Shop", type = "shopping" })));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "collect.add", new { owner = a.Uid, list = "ci", id = "p1", name = "X", amount = 10 })));
+    }
+
+    [Fact]
     public async Task Money_collections_keep_who_paid_how_much_and_how()
     {
         var a = await Register(); var b = await Register(); var c = await Register();

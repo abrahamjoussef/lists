@@ -79,11 +79,11 @@ const closeShare = async p => {
 };
 
 // ---- welcome and accounts ----
-test('WEL-01 welcome screen: a short intro and fourteen short features, notebooks, budgets, split costs, the weight tracker, money collections, reminders, photos and My pocket among them', async () => {
+test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks, budgets, split costs, the weight tracker, money collections, savings circles, reminders, photos and My pocket among them', async () => {
   const p = await phone(browser); await p.goto(BASE + '/');
   await p.locator('#auth:not(.hidden)').waitFor();
-  assert.equal(await p.locator('#auth .feature').count(), 14);
-  assert.match(await text(p, '#auth .features'), /Weight tracker[\s\S]*Collect money[\s\S]*who hasn’t paid yet[\s\S]*Reminders/);
+  assert.equal(await p.locator('#auth .feature').count(), 15);
+  assert.match(await text(p, '#auth .features'), /Weight tracker[\s\S]*Collect money[\s\S]*who hasn’t paid yet[\s\S]*Savings circle[\s\S]*Reminders/);
   assert.match(await text(p, '#auth .features'), /Budgets[\s\S]*Split costs[\s\S]*get money back or owe[\s\S]*Weight tracker[\s\S]*how much is left to your goal/);
   assert.equal(await p.locator('#auth .feature svg.ic-scale').count(), 1);
   assert.match(await text(p, '#auth .features'), /Notebooks[\s\S]*headings, bullets, checklists, bold words and colours/);
@@ -93,8 +93,8 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Archive/);
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
-  assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=157$/);
+  assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=158$/);
   await close(p);
 });
 
@@ -481,12 +481,16 @@ test('HIST-01 ticked items show in History and can be added again', async () => 
 });
 
 // ---- + New menu ----
-test('NEW-01 one + New button offers a list, a notebook, a budget, split costs, a weight tracker, a money collection or reminders', async () => {
+test('NEW-01 one + New button offers a list, a notebook, a budget, split costs, a weight tracker, a money collection, a savings circle or reminders', async () => {
   const p = await person('Yara Mansour');
   await openNew(p);
   await p.locator('#newSheet').waitFor();
-  assert.equal(await p.locator('#newSheet .new-opt').count(), 7);
+  assert.equal(await p.locator('#newSheet .new-opt').count(), 8);
   assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/); assert.match(await text(p, '#newCollectBtn'), /Collect money/); assert.match(await text(p, '#newReminderBtn'), /Reminder/);
+  assert.match(await text(p, '#newCircleBtn'), /Savings circle/);
+  // v158: the menu never runs off the top of a small phone
+  const full = p.viewportSize(); await p.setViewportSize({ width: 375, height: 600 });
+  assert.ok(await p.locator('#newSheet .box').evaluate(b => b.getBoundingClientRect().top >= 0 && b.scrollHeight >= b.clientHeight)); await p.setViewportSize(full);
   await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
   await close(p);
 });
@@ -1645,20 +1649,20 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   await p.locator('.help-msg.bot').last().filter({ hasText: /Add photo/ }).waitFor();
   await close(p);
 });
-test('SITE-01 the website: menu, the seven tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
+test('SITE-01 the website: menu, the eight tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
   const p = await phone(browser, { lang: 'en' });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
-  assert.equal(await p.locator('#features .tool').count(), 7);
-  assert.match(await text(p, '#features'), /ONE APP, SEVEN TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb[\s\S]*Collect money[\s\S]*from their bank to yours[\s\S]*Reminders[\s\S]*until 8 pm/i);
-  assert.equal(await p.locator('.show .row').count(), 11);
+  assert.equal(await p.locator('#features .tool').count(), 8);
+  assert.match(await text(p, '#features'), /ONE APP, EIGHT TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb[\s\S]*Collect money[\s\S]*from their bank to yours[\s\S]*Savings circle[\s\S]*draw lots[\s\S]*Reminders[\s\S]*until 8 pm/i);
+  assert.equal(await p.locator('.show .row').count(), 12);
   assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom[\s\S]*Watch your progress, weigh-in by weigh-in[\s\S]*Know who has paid, and how/);
   assert.match(await text(p, '.show'), /Nothing slips through[\s\S]*Show exactly which one/);
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 35);
+  assert.equal(await p.locator('#faq details').count(), 36);
   assert.match(await text(p, '#faq'), /Can a reminder keep coming until I’ve done it\?/);
   assert.match(await text(p, '#faq'), /How do I collect money from a group, like for a gift\?/);
   // v124: formatted notes and split-costs payments are on the site too
@@ -2733,5 +2737,105 @@ test('COLLECT-03 Arabic: the money collection reads right to left', async () => 
   assert.match(await text(p, '#collectPaid'), /البنك الأهلي السعودي ← مصرف الراجحي/);
   assert.match(await text(p, '#collectWaiting'), /لم يدفعوا بعد/);
   assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
+  await close(p);
+});
+
+// ---- savings circle (v158): everyone pays each round and one person takes the pot, in turn ----
+async function newCircle(p, name, each, { currency = '', every = 'month', day = '2027-01-31', people = [] } = {}){
+  await openNew(p); await p.click('#newCircleBtn');
+  await p.fill('#lName', name); await p.fill('#lEach', each); if (currency) await p.fill('#lCurrency', currency);
+  await p.click(`.every-pick .chip[data-every="${every}"]`); await p.fill('#lStartDay', day);
+  await p.click('#lSave'); await p.locator('#addMemberBtn').waitFor();
+  for (const n of people) await addMember(p, n);
+}
+async function addMember(p, name){
+  await p.click('#addMemberBtn'); await p.locator('#cirSheet:not(.hidden)').waitFor();
+  await p.fill('#cirName', name); await p.click('#cirSave');
+  await p.locator('#circleTurns .ci-turn', { hasText: name }).waitFor();
+}
+const turnsOf = p => p.locator('#circleTurns .ci-turn .sx-body > b').allInnerTexts();
+const payRow = (p, name) => p.locator('#main .ci-pay').filter({ hasText: name }).first();
+
+test('CIRCLE-01 savings circle: add people, move turns, start, tick payments, hand over the pot round by round', async () => {
+  const p = await person('Maha Fahad');
+  await openNew(p); await p.click('#newCircleBtn');
+  assert.equal(await p.locator('#lLimit, .type-pick').count(), 0);
+  await p.fill('#lName', 'Family circle'); await p.click('#lSave');
+  await p.locator('#listSheet .lerr', { hasText: 'Enter what each person pays' }).waitFor();
+  await p.fill('#lEach', '1000'); await p.fill('#lCurrency', 'SAR'); await p.fill('#lStartDay', '2027-01-31'); await p.click('#lSave');
+  await p.locator('#main .empty', { hasText: 'Nobody added yet' }).waitFor();
+  assert.equal(await p.locator('#mTick:visible, #mHist:visible, #addbar:visible, header .progress:visible').count(), 0);
+  await addMember(p, 'Amr'); assert.equal(await p.locator('#circleStart').isDisabled(), true);
+  await addMember(p, 'Huda'); await addMember(p, 'Omar');
+  assert.match(await text(p, '#circleCard'), /3,000 SAR\s*3 people × 1,000 SAR[\s\S]*Every month, 31 Jan 2027 to 31 Mar 2027/);
+  assert.match(await text(p, '#circleTurns'), /Amr\s*31 Jan 2027[\s\S]*Huda\s*28 Feb 2027/);
+  // move Omar to the first turn; draw lots keeps everyone
+  await p.locator('.ci-turn', { hasText: 'Omar' }).click(); await p.selectOption('#cirTurn', '1'); await p.click('#cirSave');
+  await p.locator('.ci-turn').first().filter({ hasText: 'Omar' }).waitFor();
+  assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Huda']);
+  await p.click('#circleDraw'); assert.deepEqual((await turnsOf(p)).sort(), ['Amr', 'Huda', 'Omar']);
+  for (const [n, k] of [['Omar', '1'], ['Amr', '2']]){ await p.locator('.ci-turn', { hasText: n }).click(); await p.selectOption('#cirTurn', k); await p.click('#cirSave'); }
+  assert.deepEqual(await turnsOf(p), ['Omar', 'Amr', 'Huda']);
+  // started: nobody can be added or deleted; before a payment it can be opened again
+  await p.click('#circleStart'); await p.locator('#circleCard[data-round="1"]', { hasText: 'Omar receives' }).waitFor();
+  assert.equal(await p.locator('#addMemberBtn, #circleDraw').count(), 0);
+  await p.locator('.ci-turn', { hasText: 'Huda' }).click();
+  assert.equal(await p.locator('#cirDel:visible').count(), 0); await p.click('#cirReopen');
+  await p.locator('#addMemberBtn').waitFor(); await p.click('#circleStart');
+  // round 1: two of three pay, one by mistake; the pot is handed over anyway
+  await payRow(p, 'Omar').locator('.col-mark').click(); await payRow(p, 'Amr').locator('.col-mark').click(); await payRow(p, 'Huda').locator('.col-mark').click();
+  await p.locator('#circleCard .cc-goal', { hasText: '3,000 SAR in · 3 of 3 paid' }).waitFor();
+  await payRow(p, 'Huda').locator('.ci-unpay').click();
+  await p.locator('#circleCard .cc-goal', { hasText: '2,000 SAR in · 2 of 3 paid' }).waitFor();
+  assert.match(await text(p, '#circleWaiting'), /Still to pay · 1[\s\S]*Huda/);
+  await p.click('#circleGive');
+  await p.locator('#circleCard[data-round="2"]', { hasText: 'Amr receives' }).waitFor();
+  // Huda still owes round 1: the line leads there
+  await p.locator('#circleLate', { hasText: 'Huda (1)' }).click();
+  await p.locator('#circleCard[data-round="1"]', { hasText: 'Received on' }).waitFor();
+  await payRow(p, 'Huda').locator('.col-mark').click();
+  await p.click('#circleNext'); await p.locator('#circleCard[data-round="2"]').waitFor();
+  assert.equal(await p.locator('#circleLate').count(), 0);
+  // undo the hand-over, then again; it all stays after a reload, and My pocket shows the round
+  await p.click('#circlePrev'); await p.click('#circleUndo'); await p.locator('#circleGive', { hasText: 'Omar received the pot' }).click();
+  await p.reload(); await switchList(p, 'Family circle');
+  await p.locator('#circleCard[data-round="2"]', { hasText: 'Amr receives' }).waitFor();
+  await p.click('#homeBtn');
+  await p.locator('.home-row', { hasText: 'Family circle' }).filter({ hasText: 'Round 2 of 3 · Amr receives' }).first().waitFor();
+  await switchList(p, 'Family circle');
+  await p.click('#circleGive'); await p.locator('#circleCard[data-round="3"]').waitFor(); await p.click('#circleGive');
+  await p.locator('.ci-done', { hasText: 'All 3 rounds are done' }).waitFor();
+  await close(p);
+});
+
+test('CIRCLE-02 savings circle shared: an editor marks payments, the owner is told, view only just looks', async () => {
+  const owner = await person('Rana Khaled'), ed = await person('Faisal Khaled'), viewer = await person('Dana Khaled');
+  await newCircle(owner, 'Office circle', '500', { currency: 'SAR', every: '2weeks', people: ['Rana', 'Lina'] });
+  await share(owner, ed.email, { role: 'edit' }); await closeShare(owner);
+  await share(owner, viewer.email, { role: 'view' }); await closeShare(owner);
+  await ed.reload(); await openShared(ed, 'Rana', 'Office circle');
+  await ed.click('#addMemberBtn'); await ed.locator('#cirPeople .chip', { hasText: 'You' }).click();
+  assert.equal(await ed.inputValue('#cirName'), 'Faisal Khaled'); await ed.click('#cirSave');
+  await ed.locator('.ci-turn', { hasText: 'Faisal Khaled (You)' }).waitFor();
+  await ed.click('#circleStart'); await payRow(ed, 'Lina').locator('.col-mark').click(); await ed.click('#circleGive');
+  await owner.reload(); await switchList(owner, 'Office circle');
+  await owner.locator('#circleCard[data-round="2"]').waitFor();
+  await owner.click('#bellBtn');
+  await owner.locator('#inboxSheet', { hasText: /Faisal Khaled marked that Rana received the pot in 🪙 Office circle/ }).waitFor();
+  assert.match(await text(owner, '#inboxSheet'), /marked Lina \(500\) as paid/);
+  await viewer.reload(); await openShared(viewer, 'Rana', 'Office circle');
+  await viewer.locator('#circleCard[data-round="2"]').waitFor();
+  assert.equal(await viewer.locator('.col-mark, .ci-unpay, #circleGive, #circleUndo, #addMemberBtn').count(), 0);
+  await close(owner, ed, viewer);
+});
+
+test('CIRCLE-03 Arabic: the savings circle reads right to left', async () => {
+  const p = await person('نورة علي', { lang: 'ar' });
+  await newCircle(p, 'جمعية العائلة', '1000', { people: ['خالد', 'سلمى'] });
+  await p.locator('#circleCard', { hasText: 'قيمة كل دور' }).waitFor();
+  await p.click('#circleStart'); await p.locator('#circleCard', { hasText: 'الدور 1 من 2' }).waitFor();
+  assert.match(await text(p, '#circleCard'), /المستلم: خالد/); assert.match(await text(p, '#circleWaiting'), /لم يدفعوا بعد/);
+  assert.equal(await p.getAttribute('html', 'dir'), 'rtl');
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await close(p);
 });

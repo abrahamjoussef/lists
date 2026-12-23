@@ -30,6 +30,8 @@ export const CONTENT = {
     // money collection: [name, amount, how, their bank, my bank (as the drop-down shows them), paid]
     collect: 'Gift for Nora', collectGoal: '600', collectEach: '100', collectCurrency: 'SAR',
     payers: [['Omar Haddad', '100', 'bank', 'Al Rajhi Bank', 'Bank Albilad', true], ['Lina', '100', 'cash', '', '', true], ['Uncle Amr', '200', 'bank', 'Saudi National Bank (SNB)', 'Bank Albilad', true], ['Huda', '100', 'cash', '', '', false]],
+    // savings circle: each person's turn, in order
+    circle: 'Family circle', circleEach: '1000', circlePeople: ['Omar Haddad', 'Sara', 'Lina', 'Huda'],
     reminder: 'Take my medicine',
   },
   ar: {
@@ -51,6 +53,7 @@ export const CONTENT = {
     weighToday: '٨٧٫١',
     collect: 'هدية نورة', collectGoal: '٦٠٠', collectEach: '١٠٠', collectCurrency: 'ر.س',
     payers: [['عمر حداد', '١٠٠', 'bank', 'مصرف الراجحي', 'بنك البلاد', true], ['لينا', '١٠٠', 'cash', '', '', true], ['العم عمرو', '٢٠٠', 'bank', 'البنك الأهلي السعودي', 'بنك البلاد', true], ['هدى', '١٠٠', 'cash', '', '', false]],
+    circle: 'جمعية العائلة', circleEach: '١٠٠٠', circlePeople: ['عمر حداد', 'سارة', 'لينا', 'هدى'],
     reminder: 'أخذ الدواء',
   },
 };
@@ -61,8 +64,8 @@ export const STEP_OF = { en: (i, n) => `STEP ${i} OF ${n}`, ar: (i, n) => `ال�
 // id, then [title, line, narration] per language
 export const STEPS = [
   { id: 'intro',
-    en: ['Lists and notes you share with the people you choose', 'Shopping, to-dos, packing, events — notebooks with full history, budgets, split costs, a weight tracker and money collections.', 'Meet Tickwise. Lists, notebooks, budgets and more, that you share with the people you choose.'],
-    ar: ['قوائم وملاحظات تشاركها مع من تختار', 'تسوق، مهام، تجهيز سفر، مناسبات — ودفاتر ملاحظات بسجلها الكامل، وميزانيات وتقسيم مصاريف ومتابعة للوزن وجمع مبالغ.', 'هذي «تيك وايز». قوائم ودفاتر وميزانيات وأكثر، تشاركها مع اللي تختارهم.'] },
+    en: ['Lists and notes you share with the people you choose', 'Shopping, to-dos, packing, events — notebooks with full history, budgets, split costs, a weight tracker, money collections and savings circles.', 'Meet Tickwise. Lists, notebooks, budgets and more, that you share with the people you choose.'],
+    ar: ['قوائم وملاحظات تشاركها مع من تختار', 'تسوق، مهام، تجهيز سفر، مناسبات — ودفاتر ملاحظات بسجلها الكامل، وميزانيات وتقسيم مصاريف ومتابعة للوزن وجمع مبالغ وجمعيات.', 'هذي «تيك وايز». قوائم ودفاتر وميزانيات وأكثر، تشاركها مع اللي تختارهم.'] },
   { id: 'start',
     en: ['Everything at a glance', 'The welcome screen shows what it can do. Sign up, tick “I agree” to the short terms, and you’re in.', 'Everything it does is right there on the welcome screen. Tap Get started, and you’re in.'],
     ar: ['كل شيء من أول شاشة', 'شاشة الترحيب تعرض كل الميزات. سجّل، وعلّم «أوافق» على الشروط القصيرة، وتكون جاهزًا.', 'كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز.'] },
@@ -82,8 +85,8 @@ export const STEPS = [
     en: ['Everything you finish is saved', 'History fills itself. Repeat a past list in one tap.', 'Everything you finish is saved in History, so nothing gets lost.'],
     ar: ['كل ما تنجزه محفوظ', 'السجل يمتلئ وحده. كرّر قائمة سابقة بلمسة.', 'وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي.'] },
   { id: 'new',
-    en: ['One + New button', 'Make a list to tick off — shopping, to-do, packing or event — a notebook to write in, a budget, split costs, a weight tracker, a money collection or reminders.', 'One New button makes everything. A list to tick off, a notebook to write in, a budget, split costs, a weight tracker, a money collection, or reminders.'],
-    ar: ['زر «+ جديد» واحد', 'أنشئ قائمة تعلّم عليها — تسوق أو مهام أو سفر أو مناسبة — أو دفترًا تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة للوزن، أو جمع مبلغ، أو تذكيرات.', 'زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة وزن، أو جمع مبلغ، أو تذكيرات.'] },
+    en: ['One + New button', 'Make a list to tick off — shopping, to-do, packing or event — a notebook to write in, a budget, split costs, a weight tracker, a money collection, a savings circle or reminders.', 'One New button makes everything. A list to tick off, a notebook to write in, a budget, split costs, a weight tracker, a money collection, a savings circle, or reminders.'],
+    ar: ['زر «+ جديد» واحد', 'أنشئ قائمة تعلّم عليها — تسوق أو مهام أو سفر أو مناسبة — أو دفترًا تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة للوزن، أو جمع مبلغ، أو جمعية، أو تذكيرات.', 'زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة وزن، أو جمع مبلغ، أو جمعية، أو تذكيرات.'] },
   { id: 'notebook',
     en: ['Notebooks for what you write', 'Headings, checklists, bold words and colours — and each note saves itself as you type.', 'Notebooks hold the notes you write together. Add headings, checklists and colours, and each note saves itself as you type.'],
     ar: ['دفاتر لكل ما تكتبه', 'عناوين وقوائم مهام وكلمات عريضة وألوان — والملاحظة تُحفظ وأنت تكتب.', 'الدفتر يجمع الملاحظات اللي تكتبونها مع بعض. أضف عناوين وقوائم مهام وألوان، وكل ملاحظة تنحفظ وأنت تكتب.'] },
@@ -99,11 +102,14 @@ export const STEPS = [
   { id: 'collect',
     en: ['Collect money from a group', 'For a gift or a trip: add each person, the amount, and cash or a transfer from their bank to yours. See who has paid and who hasn’t yet.', 'Collecting for a gift? Add each person and how they paid, cash or bank. See what’s in, and who still has to pay.'],
     ar: ['اجمع مبلغًا من مجموعة', 'لهدية أو رحلة: أضف كل شخص والمبلغ، ونقدًا أو تحويلًا من بنكه إلى بنكك. واعرف من دفع ومن لم يدفع بعد.', 'تجمعون لهدية؟ أضف كل شخص وكيف دفع، كاش أو تحويل. وشوف كم وصل، ومين باقي ما دفع.'] },
+  { id: 'circle',
+    en: ['Run a savings circle', 'Everyone pays the same each month and one person takes the pot. Add the people, set the turns, and tick off each payment.', 'Saving together? In a savings circle, everyone pays each month, and one person takes the pot. See whose turn it is, and who has paid.'],
+    ar: ['أدِر الجمعية', 'الجميع يدفع المبلغ نفسه كل شهر ويستلمه واحد منهم. أضف الأشخاص، ورتّب الأدوار، وسجّل كل دفعة.', 'عندكم جمعية؟ الكل يدفع كل شهر، وواحد يستلم المبلغ كامل. وتشوف دور مين، ومين دفع.'] },
   { id: 'reminders',
     en: ['Reminders, again and again', 'Tap + New, then Reminder: write what to remember and pick when — like every 15 minutes from 7 pm until 8 pm. All your reminders live on one page, and your phone reminds you until it’s done.', 'Never forget the medicine. New, Reminder. Write it, pick a time, and how often. Every fifteen minutes, until eight. Your phone does the rest.'],
     ar: ['تذكيرات تتكرر', 'اضغط + جديد ثم تذكير: اكتب ما تريد تذكّره واختر متى — مثل كل ١٥ دقيقة من ٧ حتى ٨ مساءً. كل تذكيراتك في صفحة واحدة، ويذكّرك جوالك حتى تنجزه.', 'لا تنسَ الدواء. جديد، ثم تذكير. اكتبه، واختر الوقت، وكل كم. كل ربع ساعة، لين الثمانية. وجوالك يتكفّل بالباقي.'] },
   { id: 'home',
-    en: ['Everything in My pocket', 'All your lists, notebooks, budgets, split costs, weight trackers and money collections on one page. Search what’s inside, and tap View for rows, a grid, cards and more.', 'My pocket shows everything on one page. Search what’s inside, and make it look the way you like.'],
+    en: ['Everything in My pocket', 'All your lists, notebooks, budgets, split costs, weight trackers, money collections and savings circles on one page. Search what’s inside, and tap View for rows, a grid, cards and more.', 'My pocket shows everything on one page. Search what’s inside, and make it look the way you like.'],
     ar: ['كل شيء في «جيبي»', 'كل قوائمك ودفاترك وميزانياتك وتقسيم مصاريفك ومتابعة وزنك وجمع المبالغ في صفحة واحدة. ابحث فيما بداخلها، واضغط «العرض» لصفوف أو شبكة أو بطاقات وغيرها.', 'و«جيبي» يعرض كل شي في صفحة وحدة. ابحث باللي داخلها، وخلّ شكلها مثل ما تحب.'] },
   { id: 'archive',
     en: ['Archive, don’t delete', 'Done with something? Archive it: it leaves My pocket but keeps everything, and Restore brings it back.', 'Finished with something? Archive it. It keeps everything, and comes back with one tap.'],
