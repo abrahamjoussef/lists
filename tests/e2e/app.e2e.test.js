@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fourteen short features, notebook
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker and money collections you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=156$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=157$/);
   await close(p);
 });
 
@@ -1018,6 +1018,29 @@ test('FLICK-01 scrolling down a short list on an iPhone: the title shrinks once 
   await sleep(300);
   assert.equal(await p.locator('body.slim').count(), 0);
   assert.equal(await p.locator('header .mode').isVisible(), true);
+  await close(p);
+});
+
+test('FLICK-02 a short page can be scrolled to its end: the page is never shorter for a moment while the title shrinks (Safari then jumps back up)', async () => {
+  const p = await person('Nader Omar');
+  await newCollect(p, 'Swimming coach gift collection for all the boys in the club', { goal: '2500', currency: 'SAR' });
+  for (const [n, a] of [['Omar', '300'], ['Talal', '400'], ['Fouad', '200'], ['Emad', '350']]) await addPayer(p, n, a);
+  await p.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); }); await sleep(300);
+  // Chromium doesn't jump like Safari, so look at the page's length each time the app measures the title
+  const full = await p.evaluate(() => {
+    const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'), page = document.documentElement;
+    window.__len = [];
+    Object.defineProperty(document.querySelector('header'), 'offsetHeight', { get(){ window.__len.push(page.scrollHeight); return d.get.call(this); } });
+    return page.scrollHeight;
+  });
+  await p.mouse.move(200, 400);
+  for (let i = 0; i < 30; i++){ await p.mouse.wheel(0, 20); await sleep(40); }
+  assert.equal(await p.locator('body.slim').count(), 1);
+  const shortest = await p.evaluate(() => Math.min(...window.__len));
+  assert.ok(shortest >= full, `the page was ${full - shortest}px shorter for a moment`);
+  // at the end, the last person is above the + Add person button
+  const [last, add] = await p.evaluate(() => [[...document.querySelectorAll('#main .col-row')].pop().getBoundingClientRect().bottom, document.getElementById('addPayerBtn').getBoundingClientRect().top]);
+  assert.ok(last <= add, `the last person ends at ${last}, under the button at ${add}`);
   await close(p);
 });
 
