@@ -768,3 +768,69 @@ describe('amount boxes with thousands commas (v145)', () => {
     assert.equal(amountIn(2500), '2,500'); assert.equal(amountIn(null), '');
   });
 });
+
+// ---- savings circle (v158) ----
+import { circleSummary, leavePlan, circleDate, circlePaid, moveTurn, drawLots, sortCircle } from '../scripts/list-logic.js';
+describe('savings circle', () => {
+  const day = ms => { const d = new Date(ms); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-'); };
+  const list = { each: 1000, every: 'month', startDay: '2027-01-31', startedAt: 1 };
+  const ms = [{ id: 'c', name: 'C', turn: 3 }, { id: 'a', name: 'A', turn: 1, gotAt: 5, pays: { 1: 1, 2: 2 } }, { id: 'b', name: 'B', turn: 2, pays: { 1: 1 } }];
+  test('rounds fall every month (the last day when a month is short), 2 weeks or week', () => {
+    assert.deepEqual([1, 2, 3, 12, 13].map(r => day(circleDate('2027-01-31', 'month', r))), ['2027-1-31', '2027-2-28', '2027-3-31', '2027-12-31', '2028-1-31']);
+    assert.equal(day(circleDate('2026-12-24', '2weeks', 2)), '2027-1-7'); assert.equal(day(circleDate('2026-12-24', 'week', 3)), '2027-1-7');
+    assert.equal(circleDate('', 'month', 1), null);
+  });
+  test('the pot is everyone’s share, one round per member, and the current round is the first not handed over', () => {
+    const C = circleSummary(ms, list);
+    assert.equal(C.n, 3); assert.equal(C.pot, 3000); assert.equal(C.now, 2); assert.equal(C.given, 1); assert.equal(C.done, false); assert.equal(C.started, true); assert.equal(C.untouched, false);
+    assert.deepEqual(C.rounds.map(r => [r.who.id, r.paidCount, r.collected]), [['a', 2, 2000], ['b', 1, 1000], ['c', 0, 0]]);
+    assert.deepEqual(C.late.map(x => [x.who.id, x.round]), [['c', 1]]);
+    assert.equal(circlePaid(ms[1], 2), true); assert.equal(circlePaid(ms[0], 1), false);
+    const all = circleSummary(ms.map(m => ({ ...m, gotAt: 9 })), list); assert.equal(all.done, true); assert.equal(all.now, null);
+    const none = circleSummary([], { each: 100 }); assert.equal(none.pot, 0); assert.equal(none.done, false);
+  });
+  test('moving a turn closes the others up and never touches someone who received the pot', () => {
+    const five = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, turn: i + 1, ...(i === 0 ? { gotAt: 1 } : {}) }));
+    assert.deepEqual(moveTurn(five, 'e', 2), ['a', 'e', 'b', 'c', 'd']);
+    assert.deepEqual(moveTurn(five, 'b', 4), ['a', 'c', 'd', 'b', 'e']);
+    assert.deepEqual(moveTurn(five, 'b', 1), ['a', 'b', 'c', 'd', 'e']); assert.deepEqual(moveTurn(five, 'a', 3), ['a', 'b', 'c', 'd', 'e']);
+    assert.deepEqual(sortCircle([{ id: 'x', turn: 1, createdAt: 2 }, { id: 'y', turn: 1, createdAt: 1 }]).map(m => m.id), ['y', 'x']);
+  });
+  test('someone who leaves before their turn gets back what they paid, and it comes out even for everybody', () => {
+    for (let n = 2; n <= 7; n++) for (let given = 0; given < n; given++) for (let at = given; at < n; at++){
+      const pays = Object.fromEntries(Array.from({ length: given }, (_, r) => [r + 1, 1]));
+      const five = Array.from({ length: n }, (_, i) => ({ id: 'm' + i, turn: i + 1, pays, ...(i < given ? { gotAt: 1 } : {}) }));
+      const p = leavePlan(five, 'm' + at, list);
+      if (n === 2 && !given){ assert.equal(p.blocked, 'alone'); continue; }
+      assert.equal(p.blocked, ''); assert.equal(p.rounds, n - 1); assert.equal(p.paid, given * 1000); assert.equal(Object.keys(p.owed).length, given);
+      // each receiver got n shares, gives one back, and pays n - 1: nobody gains or loses
+      for (const x of p.from) assert.equal(n * 1000 - p.owed[x.id] * 1000 - p.pot, 0);
+      const after = circleSummary([...p.rest, { ...five[at], leftAt: 5, leftGot: given, owed: p.owed, back: {} }], list);
+      assert.equal(after.n, n - 1); assert.equal(after.left[0].amount, given * 1000); assert.equal(after.left[0].canReturn, true); assert.equal(after.done, given === n - 1);
+    }
+  });
+  test('someone who joins after the start pays the earlier rounds too, and it comes out even for everybody', () => {
+    for (let n = 2; n <= 6; n++) for (let given = 0; given < n; given++){
+      const ms = Array.from({ length: n }, (_, i) => ({ id: 'm' + i, turn: i + 1, pays: Object.fromEntries(Array.from({ length: given }, (_, r) => [r + 1, 1])), ...(i < given ? { gotAt: 1 } : {}) }));
+      const C = circleSummary([...ms, { id: 'x', turn: n + 1, joined: given + 1, pays: {} }], list);
+      assert.equal(C.n, n + 1); assert.equal(C.now, given + 1); assert.equal(C.late.length, given);
+      const dues = C.joined[0] ? C.joined[0].dues : []; assert.deepEqual(dues.map(d => d.to.id), ms.slice(0, given).map(m => m.id)); assert.equal(C.joined[0] ? C.joined[0].owes : 0, given * 1000);
+      // an earlier receiver got n shares, gets one more now, and pays n + 1
+      for (const d of dues) assert.equal(n * 1000 + 1000 - C.pot, 0, d.to.id);
+    }
+    const paid = circleSummary([{ id: 'a', turn: 1, gotAt: 1, pays: { 1: 1 } }, { id: 'x', turn: 2, joined: 2, pays: { 1: 7 } }], list); assert.equal(paid.joined[0].owes, 0); assert.equal(paid.late.length, 0);
+  });
+  test('leaving: payments ahead come from the money in hand, a prepaid last round counts, and after receiving the rest is owed', () => {
+    const four = [{ id: 'a', turn: 1, gotAt: 1, pays: { 1: 1 } }, { id: 'b', turn: 2, pays: { 1: 1, 2: 1, 3: 1 } }, { id: 'c', turn: 3, pays: {} }, { id: 'd', turn: 4, pays: { 1: 1 } }];
+    const p = leavePlan(four, 'b', list); assert.deepEqual(p.owed, { a: 1, pot: 2 }); assert.equal(p.inHand, 2000);
+    assert.deepEqual(leavePlan(four, 'c', list).owed, {});
+    const ahead = i => four.map((m, k) => k === i ? { ...m, pays: { ...m.pays, 4: 1 } } : m);
+    assert.equal(leavePlan(ahead(0), 'b', list).blocked, ''); assert.equal(leavePlan(ahead(3), 'b', list).blocked, 'ahead');
+    const got = leavePlan(four, 'a', list); assert.equal(got.got, true); assert.equal(got.rest, 3000); assert.equal(got.rounds, 3);
+    const C = circleSummary(four.map(m => m.id === 'a' ? { ...m, leftAt: 9 } : m), list); assert.equal(C.n, 4); assert.equal(C.left[0].amount, 3000); assert.equal(C.left[0].out, false);
+  });
+  test('drawing lots keeps everyone once and reaches every order', () => {
+    const seen = new Set(); for (let i = 0; i < 600; i++) seen.add(drawLots(['a', 'b', 'c']).join(''));
+    assert.deepEqual([...seen].sort(), ['abc', 'acb', 'bac', 'bca', 'cab', 'cba']);
+  });
+});

@@ -292,6 +292,26 @@ await sara.locator('#collectCard').evaluate(e => window.scrollTo(0, e.getBoundin
 await shot(sara, 'collect');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
+// a savings circle (v158): the people and their turns before it starts, then the second round, part paid
+await sara.click('#newBtn'); await sara.click('#newCircleBtn');
+await sara.fill('#lName', C.circle); await sara.fill('#lEach', C.circleEach); await sara.fill('#lCurrency', C.collectCurrency);
+await sara.click('#lSave'); await sara.locator('#addMemberBtn').waitFor();
+for (const name of C.circlePeople){
+  await sara.click('#addMemberBtn'); await sara.fill('#cirName', name); await sara.click('#cirSave');
+  await sara.locator('#circleTurns .ci-turn', { hasText: name }).waitFor();
+}
+await sleep(4600);   // the short message fades first
+await sara.locator('#circleCard').evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 128)); await sleep(800);
+await shot(sara, 'circle-setup');
+await sara.click('#circleStart');
+for (let i = 0; i < C.circlePeople.length; i++){ await sara.locator('#circleWaiting .col-mark').first().click(); await sleep(150); }
+await sara.click('#circleGive'); await sara.locator('#circleCard[data-round="2"]').waitFor();
+for (let i = 0; i < 2; i++){ await sara.locator('#circleWaiting .col-mark').first().click(); await sleep(150); }
+await sleep(4600);
+await sara.locator('#circleCard').evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 128)); await sleep(800);
+await shot(sara, 'circle');
+await sara.evaluate(() => window.scrollTo(0, 0));
+
 // My pocket (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made
 await sara.click('#homeBtn'); await sara.locator('body.home .home-row').nth(3).waitFor(); await sleep(900);
 await shot(sara, 'home');

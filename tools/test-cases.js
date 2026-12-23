@@ -8,7 +8,7 @@ const AREAS = {
   TOP: 'Top bar', PEOPLE: 'Top bar and people toggle', HOME: 'My pocket (home page)', NEW: '+ New', LIST: 'Lists', ITEM: 'Items',
   TICK: 'Ticking off', HIST: 'History', SRCH: 'Search', RAIL: 'Long lists', SCROLL: 'Scrolling', BACK: 'Going back', FLICK: 'No flicker',
   DATE: 'Dates', DUE: 'Due dates', REPEAT: 'Repeating items', REMIND: 'Reminders', RECIPE: 'Recipes', TPL: 'Templates', PHOTO: 'Photos',
-  NOTE: 'Notebooks', RICH: 'Formatted notes', VER: 'Version history', BUD: 'Budgets', SPLIT: 'Split costs', WEIGHT: 'Weight tracker',
+  NOTE: 'Notebooks', RICH: 'Formatted notes', VER: 'Version history', BUD: 'Budgets', SPLIT: 'Split costs', WEIGHT: 'Weight tracker', CIRCLE: 'Savings circle',
   COLLECT: 'Money collections', ARCH: 'Archive', SHARE: 'Sharing', ASSIGN: 'Giving items to people', NOTIF: 'Notifications',
   PUSH: 'Phone notifications', OFF: 'Offline', HELP: 'Help', SITE: 'Website', ADM: 'Admin page',
 };

@@ -80,8 +80,8 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
   // people active, new accounts, changes and sharing: each says what it counts
   assert.equal(await a.locator('#tiles .tile').count(), 4);
   assert.equal(await a.locator('#tiles .tile .x:not(:empty)').count(), 4);
-  // lists, notebooks, budgets, split costs, weight trackers, money collections, reminders: how many, what is in them, what it is
-  assert.equal(await a.locator('#content tbody tr').count(), 7);
+  // lists, notebooks, budgets, split costs, weight trackers, money collections, savings circles, reminders: how many, what is in them, what it is
+  assert.equal(await a.locator('#content tbody tr').count(), 8);
   assert.equal(await a.locator('#content tbody td:empty').count(), 0);
   // the newer features: archived, photos, due dates, assigned, repeating, units, templates, phone notifications
   assert.equal(await a.locator('#features tbody tr').count(), 8);

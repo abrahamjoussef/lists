@@ -8,6 +8,8 @@ namespace SharedLists;
 /// { events: [newest first], at } and read only by that person. An event is
 /// { id, kind, by, byUid, owner, list, listName, emoji, notebook, at, read, ... } where kind is one of
 ///   added / ticked            (items: names + ids, one person's run of changes to one list close together is one event)
+///   payout                    (a savings circle: names = who received the pot)
+///   left                      (a savings circle: names = who dropped out)
 ///   noteCreated / noteEdited / noteRestored / noteDeleted   (note: id, title)
 ///   shared                    (role: edit | view, also when the role changed)
 ///   unshared / listDeleted / removed   (removed: they stopped sharing everything with you)
@@ -38,7 +40,7 @@ public static partial class Actions
         {
             ["owner"] = owner, ["list"] = lid, ["listName"] = (string?)l?["name"] ?? "",
             ["emoji"] = (string?)l?["emoji"] ?? (lid == "main" ? "🛒" : "📋"), ["notebook"] = (string?)l?["type"] == "notes",
-            ["budget"] = Actions.IsMoneyType((string?)l?["type"]), ["split"] = (string?)l?["type"] == "split", ["weight"] = (string?)l?["type"] == "weight", ["collect"] = (string?)l?["type"] == "collect", ["reminders"] = (string?)l?["type"] == "reminders",
+            ["budget"] = Actions.IsMoneyType((string?)l?["type"]), ["split"] = (string?)l?["type"] == "split", ["weight"] = (string?)l?["type"] == "weight", ["collect"] = (string?)l?["type"] == "collect", ["circle"] = (string?)l?["type"] == "circle", ["reminders"] = (string?)l?["type"] == "reminders",
         };
     }
 
@@ -74,7 +76,7 @@ public static partial class Actions
     }
 
     // ---- phone notifications (Push/WebPush.cs) for some inbox events ----
-    static readonly HashSet<string> PushKinds = ["added", "assigned", "due", "shared", "noteCreated", "reminderShared"];
+    static readonly HashSet<string> PushKinds = ["added", "assigned", "due", "shared", "noteCreated", "reminderShared", "payout", "left"];
     public static void PushEvent(string uid, JsonObject e)
     {
         var push = WebPush.Instance;
@@ -97,9 +99,9 @@ public static partial class Actions
     public static string PushText(JsonObject e, bool ar)
     {
         string T(string k) => TextStore.Shared.Text("app", k, ar);
-        string K = e["reminders"] is JsonValue rm && rm.TryGetValue<bool>(out var rv) && rv ? "Reminders" : e["collect"] is JsonValue cl && cl.TryGetValue<bool>(out var cv) && cv ? "Collect" : e["weight"] is JsonValue wt && wt.TryGetValue<bool>(out var wv) && wv ? "Weight" : e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
+        string K = e["reminders"] is JsonValue rm && rm.TryGetValue<bool>(out var rv) && rv ? "Reminders" : e["collect"] is JsonValue cl && cl.TryGetValue<bool>(out var cv) && cv ? "Collect" : e["circle"] is JsonValue ci && ci.TryGetValue<bool>(out var civ) && civ ? "Circle" : e["weight"] is JsonValue wt && wt.TryGetValue<bool>(out var wv) && wv ? "Weight" : e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
         var kind = (string?)e["kind"] ?? "";
-        var key = kind switch { "added" => "nAdded", "ticked" => K == "Collect" ? "nCollectPaid" : "nTicked", "assigned" => "nAssigned", "due" => (string?)e["list"] == RemindersId ? "nDueReminder" : K == "Reminders" ? "nDueReminders" : "nDue", "reminderShared" => "nReminderShared", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
+        var key = kind switch { "added" => "nAdded", "payout" => "nCirclePayout", "left" => "nCircleLeft", "ticked" => K is "Collect" or "Circle" ? "nCollectPaid" : "nTicked", "assigned" => "nAssigned", "due" => (string?)e["list"] == RemindersId ? "nDueReminder" : K == "Reminders" ? "nDueReminders" : "nDue", "reminderShared" => "nReminderShared", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
         if (key == "") return "";
         var names = (e["names"] as JsonArray ?? []).Select(x => (string?)x).Where(x => !string.IsNullOrEmpty(x)).Take(3).ToList();
         int total = Math.Max((int?)e["n"] ?? 0, names.Count);
