@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=158";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=158";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=158";
-import { openHelp } from "./help-chat.js?v=158";
-import { makeXlsx } from "./xlsx.js?v=158";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=158";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=158";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=158";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=158";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=158";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=159";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=159";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=159";
+import { openHelp } from "./help-chat.js?v=159";
+import { makeXlsx } from "./xlsx.js?v=159";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=159";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=159";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=159";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=159";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=159";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=158";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=159";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -588,7 +588,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=158'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=159'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -4064,6 +4064,7 @@ function renderListSheet(){
   let wrap=$('listSheet');
   if (wrap){ const i=$('lName'); if(i) S.name=i.value; const d=$('lDesc'); if(d) S.desc=d.value; const lm=$('lLimit'); if(lm) S.limit=lm.value; const cu=$('lCurrency'); if(cu) S.currency=cu.value; const ws=$('lStart'); if(ws) S.start=ws.value; const wg=$('lGoal'); if(wg) S.goal=wg.value; if(S.circle){ S.each=($('lEach')||{}).value||''; S.startDay=($('lStartDay')||{}).value||''; } }
   else { wrap=el('div','sheet list-sheet'); wrap.id='listSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeListSheet(); }; document.body.appendChild(wrap); }
+  const kept=wrap.firstChild ? wrap.firstChild.scrollTop : 0;   // choosing a chip or an icon draws the form again: stay at the same place
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
   const K = S.reminders ? 'Reminders' : S.collect ? 'Collect' : S.circle ? 'Circle' : S.weight ? 'Weight' : S.split ? 'Split' : S.budget ? 'Budget' : S.notes ? 'Notebook' : 'List';   // which words: newBudgetTitle, editNotebookTitle, …
@@ -4133,13 +4134,13 @@ function renderListSheet(){
       f.append(l2, i2); two.appendChild(f);
     }
     box.appendChild(two);
-    if (begun) box.appendChild(el('p','sub',t('ciAmountFixed')));
+    if (begun) box.appendChild(el('p','sub bf-note',t('ciAmountFixed')));
     box.appendChild(el('label',null,t('ciEveryLabel')));
     const ev=el('div','chips every-pick');
     for (const v of CIRCLE_EVERY){ const b=el('button','chip'+(S.every===v?' on':''),t('ciEvery_'+v)); b.type='button'; b.dataset.every=v; b.setAttribute('aria-pressed',String(S.every===v)); b.onclick=()=>{ S.every=v; renderListSheet(); }; ev.appendChild(b); }
     box.appendChild(ev);
     const sl=el('label',null,t('ciStartLabel')); sl.htmlFor='lStartDay'; box.appendChild(sl);
-    const sd=document.createElement('input'); sd.id='lStartDay'; sd.type='date'; sd.value=S.startDay; box.appendChild(sd);
+    const sd=document.createElement('input'); sd.id='lStartDay'; sd.type='date'; sd.value=S.startDay; const db=el('div','date-box'); db.appendChild(sd); box.appendChild(db);
   }
   // a weight tracker: kg or lb, where it starts and (optionally) the goal
   if (S.weight){
@@ -4188,7 +4189,7 @@ function renderListSheet(){
     const ok=el('button','primary',S.edit?t('save'):t('create')); ok.type='button'; ok.id='lSave'; ok.onclick=saveList;
     row.append(c,ok); box.appendChild(row);
   }
-  wrap.appendChild(box);
+  wrap.appendChild(box); if (kept) box.scrollTop=kept;
 }
 function saveList(){
   const S=listSheet; if(!S) return;
@@ -4362,7 +4363,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=158'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=159'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
