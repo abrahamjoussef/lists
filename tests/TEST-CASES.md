@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-111 cases in 41 areas.
+112 cases in 41 areas.
 
 ## Welcome screen
 
@@ -221,7 +221,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | BUD-08 | new categories, show only one category, and amounts left out of the totals for everyone |
 | BUD-01 | a budget adds up amounts, shows what is left of the limit and turns red when over |
 | BUD-04 | a note compares spending with the month: on track in green, faster than planned in orange, over the limit in red, with the normal spend by today |
-| BUD-10 | scrolling a budget with a long name: no empty gap under the title on the way down or back up, and spent, left and the bar stay in sight |
+| BUD-11 | scrolling a budget with a long name: no empty gap under the title on the way down or back up, and spent, left and the bar stay in sight |
 | BUD-02 | starting a new month keeps the amounts in History with their total |
 | BUD-07 | categories with a pie chart, a category picked while adding, and export to Excel; no "who paid" in a budget |
 | BUD-03 | a shared budget: an editor adds an amount, the owner sees the new total and is told; a viewer cannot add |
@@ -320,3 +320,4 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | ADM-06 | an admin changes a text in the Texts tab, visitors see it, and it goes back to the original |
 | ADM-07 | a super admin adds an admin who can then open the page, and removes them again |
 | ADM-08 | a super admin resets a password (typed, or made and shown once); the person is signed out; other admins don’t see it |
+| ADM-09 | the side menu and Overview say who you are and what you can do; “See who” opens the right people; it fits a phone |

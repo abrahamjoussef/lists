@@ -181,6 +181,7 @@ public static class Admin
                     total = s.Accounts.Count, new7 = Joined(7), new30 = Joined(30),
                     banned = s.Accounts.Count(a => a.Banned), admins = s.Accounts.Count(a => admins.Is(a.Email)),
                     active1 = SeenWithin(TimeSpan.FromDays(1)), active7 = SeenWithin(TimeSpan.FromDays(7)), active30 = SeenWithin(TimeSpan.FromDays(30)),
+                    away = s.Accounts.Count(a => s.IsAway(a, now)),
                 },
                 content = new
                 {
@@ -219,6 +220,7 @@ public static class Admin
         });
 
         // q: name, email or uid; filter: all | active (used the app in the last 7 days) | new (joined in the last 30 days)
+        // | away (joined over 30 days ago and hasn't opened the app since then)
         // | banned | admins; sort: joined | seen | name | changes (in the last 7 days) | content (lists, notebooks and budgets)
         g.MapGet("/users", async (string? q, string? filter, string? sort, ClaimsPrincipal u, IAccountStore accounts, IDocumentStore store, Admins admins) =>
         {
@@ -234,15 +236,17 @@ public static class Admin
                 .Where(a => q == "" || a.Email.Contains(q) || a.DisplayName.ToLowerInvariant().Contains(q) || a.Uid == q).ToList();
             bool Active(Account a) => Seen(a.Uid) > now.AddDays(-7);
             bool New(Account a) => a.CreatedAt > now.AddDays(-30);
+            bool Away(Account a) => s.IsAway(a, now);
             var counts = new
             {
-                all = found.Count, active = found.Count(Active), @new = found.Count(New),
+                all = found.Count, active = found.Count(Active), @new = found.Count(New), away = found.Count(Away),
                 banned = found.Count(a => a.Banned), admins = found.Count(a => admins.Is(a.Email)),
             };
             IEnumerable<Account> match = (filter ?? "all") switch
             {
                 "active" => found.Where(Active),
                 "new" => found.Where(New),
+                "away" => found.Where(Away),
                 "banned" => found.Where(a => a.Banned),
                 "admins" => found.Where(a => admins.Is(a.Email)),
                 _ => found,
@@ -503,6 +507,10 @@ public static class Admin
     sealed record Snapshot(IReadOnlyList<Account> Accounts, IReadOnlyDictionary<string, DateTime> LastSeen,
         Dictionary<string, Owner> Owners, IReadOnlyDictionary<string, Day> Activity, string? TrackedSince, IReadOnlySet<string> InvitedEmails)
     {
+        /// <summary>Has an account for over 30 days, isn't banned, and hasn't used the app in the last 30.</summary>
+        public bool IsAway(Account a, DateTime now) =>
+            !a.Banned && a.CreatedAt <= now.AddDays(-30) && !(LastSeen.TryGetValue(a.Uid, out var t) && t > now.AddDays(-30));
+
         /// <summary>The activity records of the last n UTC days, today included.</summary>
         public List<Day> LastDays(int n, DateTime today) =>
             Enumerable.Range(0, n).Select(i => Activity.GetValueOrDefault(SharedLists.Activity.Day(today.AddDays(-i)))).OfType<Day>().ToList();

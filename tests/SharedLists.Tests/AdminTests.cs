@@ -212,6 +212,28 @@ public class AdminTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task People_who_stopped_opening_the_app_are_counted_and_listed()
+    {
+        var boss = await Register(Boss, "Boss");
+        var fresh = await Register(name: "Fay New");
+        var before = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        var accounts = f.Services.GetRequiredService<IAccountStore>();
+        var old = DateTime.UtcNow.AddDays(-40);
+        Account Old(string hash) => new("old" + Guid.NewGuid().ToString("N"), NewEmail(), "Old", hash, old);
+        Account gone = Old("x"), banned = Old(Account.BannedPrefix + "x"), young = Old("x") with { CreatedAt = DateTime.UtcNow.AddDays(-5) };
+        foreach (var a in new[] { gone, banned, young }) Assert.True(await accounts.CreateAsync(a));
+
+        // only the one who joined over 30 days ago, isn't banned and never came back
+        var after = await Ok(boss.Http.GetAsync("/api/admin/stats"));
+        Assert.Equal((int)before["people"]!["away"]! + 1, (int)after["people"]!["away"]!);
+        var r = await Ok(boss.Http.GetAsync("/api/admin/users?filter=away"));
+        var uids = ((JsonArray)r["users"]!).Select(u => (string)u!["uid"]!).ToList();
+        Assert.Contains(gone.Uid, uids);
+        foreach (var uid in new[] { banned.Uid, young.Uid, fresh.Uid }) Assert.DoesNotContain(uid, uids);
+        Assert.Equal((int)after["people"]!["away"]!, (int)r["counts"]!["away"]!);
+    }
+
+    [Fact]
     public async Task People_can_be_filtered_and_sorted()
     {
         var boss = await Register(Boss, "Boss");
