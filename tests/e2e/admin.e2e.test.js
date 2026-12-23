@@ -77,12 +77,15 @@ test('ADM-01 the Admin item shows in the user menu only for admins; others are t
   await a.click('#userBtn'); await a.click('#uAdmin');
   await a.waitForURL(/\/admin\/$/);
   await a.locator('#tiles .tile').first().waitFor();
-  // 4 about people, changes, 7 about content (lists, notebooks, budgets, split costs, weight trackers, money collections, reminders), 2 about sharing; each says what it counts
-  assert.equal(await a.locator('#tiles .tile').count(), 14);
-  assert.equal(await a.locator('#tiles .tile .x').count(), 14);
+  // people active, new accounts, changes and sharing: each says what it counts
+  assert.equal(await a.locator('#tiles .tile').count(), 4);
+  assert.equal(await a.locator('#tiles .tile .x:not(:empty)').count(), 4);
+  // lists, notebooks, budgets, split costs, weight trackers, money collections, reminders: how many, what is in them, what it is
+  assert.equal(await a.locator('#content tbody tr').count(), 7);
+  assert.equal(await a.locator('#content tbody td:empty').count(), 0);
   // the newer features: archived, photos, due dates, assigned, repeating, units, templates, phone notifications
-  assert.equal(await a.locator('#tiles .feats li').count(), 8);
-  assert.match(await a.locator('#tiles').innerText(), /Split costs[\s\S]*Features in use[\s\S]*Phone notifications on/i);
+  assert.equal(await a.locator('#features tbody tr').count(), 8);
+  assert.match(await a.locator('#tiles').innerText(), /Split costs[\s\S]*Features in use[\s\S]*phone notifications on/i);
   assert.equal(await a.locator('#chart .bars i').count(), 30);
   await a.click('#chart .seg button[data-m=changes]');
   assert.equal(await a.locator('#chart .bars i').count(), 30);
@@ -110,8 +113,8 @@ test('ADM-02 numbers and the people list show a new person with their lists and 
   await dr.locator('.x-btn').click();
   await a.click('#tab-overview');
   const tiles = await a.locator('#tiles').innerText();
-  assert.match(tiles, /Accounts/); assert.match(tiles, /Budgets\s*\d+\s*\d+ amounts?/);
-  assert.match(tiles, /Changes, last 7 days/);
+  assert.match(tiles, /People active this week\s*\d+ of \d+/); assert.match(tiles, /Budgets\s*\d+\s*\d+ amounts?/);
+  assert.match(tiles, /Changes saved this week/);
   await close(p, a);
 });
 
@@ -166,7 +169,7 @@ test('ADM-04 delete asks for the email, then the account and its lists are gone'
 test('ADM-05 admins can’t ban or delete themselves; the page works in Arabic', async () => {
   const a = await adminPhone({ lang: 'ar' }); await a.goto(BASE + '/admin/');
   assert.equal(await a.getAttribute('html', 'dir'), 'rtl');
-  await a.locator('h1', { hasText: 'لوحة الإدارة' }).waitFor();
+  await a.locator('h1', { hasText: 'نظرة عامة' }).waitFor();
   const dr = await openPerson(a, ADMIN);
   await dr.locator('.note').waitFor();
   assert.equal(await dr.locator('.act-row').count(), 0);
@@ -311,6 +314,53 @@ test('ADM-08 a super admin resets a password (typed, or made and shown once); th
   dr = await openPerson(helper, p.email);
   await dr.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
   assert.equal(await dr.getByRole('button', { name: 'Reset', exact: true }).count(), 0);
+  await adminRow(a, helper.email).locator('[data-rm]').click();
+  await a.fill('#shIn', helper.email); await a.click('#shGo');
+  await adminRow(a, helper.email).waitFor({ state: 'detached' });
+  await close(p, a, helper);
+});
+
+test('ADM-09 the side menu and Overview say who you are and what you can do; “See who” opens the right people; it fits a phone', async () => {
+  const wide = { viewport: { width: 1280, height: 900 } };
+  const p = await person('Nour Banned');
+  const a = await adminPhone(wide); await a.goto(BASE + '/admin/');
+  await a.locator('#me .role.super', { hasText: 'Super admin' }).waitFor();
+  assert.match(await a.locator('#me').innerText(), /reset passwords and add or remove admins/);
+  // the menu is beside the page, not above it
+  const side = await a.locator('.side').boundingBox(), main = await a.locator('main').boundingBox();
+  assert.ok(side.x + side.width <= main.x + 1 && side.width < 300, 'the menu is at the side');
+
+  // a banned account shows under "Worth a look", and See who lists it
+  const dr = await openPerson(a, p.email);
+  await dr.getByRole('button', { name: 'Ban', exact: true }).click(); await a.click('#shGo');
+  await a.locator('#toast', { hasText: 'is banned' }).waitFor(); await a.locator('.sheet').waitFor({ state: 'detached' });
+  await a.keyboard.press('Escape'); await dr.waitFor({ state: 'hidden' });
+  await a.click('#tab-overview');
+  assert.match(await a.locator('#recent').innerText(), /Banned Nour Banned[\s\S]*by Admin Person \(Super admin\)/);
+  await a.locator('#look [data-see=banned]').click();
+  await a.locator('.chip[data-f=banned][aria-pressed=true]').waitFor();
+  assert.equal(await a.locator('#q').inputValue(), '');
+  await row(a, p.email).waitFor();
+  assert.equal(await a.locator('#h1').innerText(), 'People');
+
+  // Add an admin on the Overview goes to the form; the new admin sees what they can't do
+  const helper = await person('Dana Helper');
+  await a.click('#tab-overview'); await a.click('#goAddAdmin');
+  assert.equal(await a.evaluate(() => document.activeElement.id), 'addAdminIn');
+  await a.fill('#addAdminIn', helper.email); await a.click('#addAdminGo');
+  await adminRow(a, helper.email).waitFor();
+  await helper.goto(BASE + '/admin/');
+  await helper.locator('#roleTop .role:not(.super)', { hasText: 'Admin' }).waitFor();
+  assert.equal(await helper.locator('#goAddAdmin').count(), 0);
+  assert.equal(await helper.locator('#adminsCard [data-rm]').count(), 0);
+  // on a phone nothing is wider than the screen, on any page of the menu
+  for (const tab of ['overview', 'people', 'admins', 'texts', 'log']){
+    await helper.click('#tab-' + tab);
+    assert.ok(await helper.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tab + ' is wider than the phone');
+  }
+  await helper.click('#tab-admins');
+  assert.equal(await helper.locator('#access .yn.no').count(), 2);
+
   await adminRow(a, helper.email).locator('[data-rm]').click();
   await a.fill('#shIn', helper.email); await a.click('#shGo');
   await adminRow(a, helper.email).waitFor({ state: 'detached' });

@@ -12,18 +12,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <!--
-  Admin dashboard: numbers about how the app is used (Overview), looking after accounts (People: search, filter, sort,
-  and a panel with sign out everywhere, ban and delete), and what admins did (Admin log).
+  Admin dashboard, with a menu at the side (a row at the top on a phone): numbers about how the app is used (Overview),
+  what admins did (Admin log), looking after accounts (People: search, filter, sort, and a panel with sign out
+  everywhere, ban and delete), who the admins are (Admins) and every word people read (Texts).
   Only accounts whose email is in the Admin:Emails setting can use it (server/Admin.cs); everyone else gets "not an admin".
   It uses the sign-in of the app on the same phone or computer (the token in localStorage), so sign in to the app first.
-  Every number is worked out by GET /api/admin/stats; what each one counts is written under it on the page
-  (the T.*X strings below), and activity comes from server/Activity.cs.
+  Every number is worked out by GET /api/admin/stats; what each one counts is written next to it on the page
+  (the texts ending in X or D), and activity comes from server/Activity.cs.
   Everything but ../scripts/loading-feedback.js is in this one file.
 -->
 <style>
-:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--soft:#f1eee6;--green:#0284c7;--green-l:#e0f2fe;--red:#d9534f;--red-l:#fbeceb;--red-line:#f1c9c7;--red-ink:#c0392b;--amber:#9a6a12;--amber-l:#fbf0d9;--blue:#2f6fb3;--blue-l:#e5eef8;--shadow:0 1px 2px rgba(20,30,25,.05)}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:var(--accent-dark,#38bdf8);--green-l:#0f3047;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none} }
-:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:var(--accent-dark,#38bdf8);--green-l:#0f3047;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none}
+:root{--bg:#f6f4ee;--card:#ffffff;--ink:#1f2a24;--muted:#6c7a71;--line:#e6e2d8;--soft:#f1eee6;--green:#0284c7;--green-l:#e0f2fe;--link:#0369a1;--deep:#075985;--red:#d9534f;--red-l:#fbeceb;--red-line:#f1c9c7;--red-ink:#c0392b;--amber:#9a6a12;--amber-l:#fbf0d9;--blue:#2f6fb3;--blue-l:#e5eef8;--shadow:0 1px 2px rgba(20,30,25,.05)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:var(--accent-dark,#38bdf8);--green-l:#0f3047;--link:var(--green);--deep:#075985;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none} }
+:root[data-theme="dark"]{--bg:#121714;--card:#1c231f;--ink:#eef3ef;--muted:#97a69c;--line:#2b352f;--soft:#222a25;--green:var(--accent-dark,#38bdf8);--green-l:#0f3047;--link:var(--green);--deep:#075985;--red-l:#3a1f1e;--red-line:#5c2e2c;--red-ink:#ff8a85;--amber:#f2c46b;--amber-l:#3a2f17;--blue:#7fb2ea;--blue-l:#1d2b3b;--shadow:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 html[lang=ar] body,html[lang=ar] button,html[lang=ar] input,html[lang=ar] select{font-family:Tajawal,Nunito,system-ui,sans-serif}
@@ -32,90 +33,133 @@ button,input,select{font:inherit;color:inherit}
 .bdi{unicode-bidi:isolate}
 .ltr{direction:ltr;unicode-bidi:plaintext}
 
-/* top bar and tabs */
-header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 0}
-header .in{max-width:1120px;margin:0 auto}
-.bar{display:flex;align-items:center;gap:10px}
-.logo{font-weight:800;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
-.logo img{width:28px;height:28px;border-radius:7px;flex:none}
-.badge{font-size:12px;font-weight:800;color:var(--green);background:var(--green-l);border-radius:6px;padding:2px 7px}
-.grow{flex:1}
-.asof{color:var(--muted);font-size:13px;white-space:nowrap}
-@media (max-width:560px){ .asof{display:none} }
-.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 13px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
-.pill svg{width:15px;height:15px}
-.tabs{display:flex;gap:4px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{border:0;background:none;padding:10px 12px 11px;font-weight:800;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:7px}
-.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--green)}
-.tab .n{font-size:12px;background:var(--soft);color:var(--muted);border-radius:999px;padding:1px 7px}
-main{max-width:1120px;margin:0 auto;padding:18px 16px calc(56px + env(safe-area-inset-bottom))}
-h1{font-size:24px;margin:2px 0 4px;letter-spacing:-.3px}
-.lead{color:var(--muted);font-size:14.5px;margin:0 0 6px;line-height:1.5}
+/* the menu: at the side on a wide screen, a bar at the top on a phone */
+.shell{display:flex;min-height:100vh;min-height:100dvh}
+.side{flex:0 0 236px;box-sizing:border-box;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;background:var(--card);border-inline-end:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column}
+.page{flex:1;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px 8px}
+.logo{font-weight:800;font-size:18px;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
+.logo img{width:34px;height:34px;border-radius:8px;flex:none}
+.role{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:4px 10px;font-size:13px;font-weight:800;white-space:nowrap;background:var(--green-l);color:var(--link)}
+.role.super{background:var(--deep);color:#fff}
+.role svg{width:14px;height:14px;flex:none}
+.brand .role{display:none}
+.tabs{display:flex;flex-direction:column;gap:2px}
+.nav-h{font-size:13px;font-weight:700;color:var(--muted);padding:14px 12px 4px}
+.tab{border:0;background:none;min-height:44px;padding:0 12px;border-radius:8px;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:11px;text-align:start}
+.tab>svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.tab>span:not(.n){flex:1}
+.tab:hover{background:var(--soft)}
+.tab[aria-selected=true]{background:var(--green-l);color:var(--link)}
+.tab[aria-selected=true]>svg{color:inherit}
+.tab .n{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tab:focus-visible,.pill:focus-visible,.btn:focus-visible,.link:focus-visible,.seg button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.me{margin-top:28px;border-top:1px solid var(--line);padding:18px 10px 0;display:flex;flex-direction:column;gap:9px;align-items:flex-start}
+.me b{font-size:15px;overflow-wrap:anywhere}
+.me p{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
+.top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.top .ttl{flex:1 1 280px;min-width:0}
+.top .tools{display:flex;gap:8px;margin-inline-start:auto}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 16px;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.pill svg{width:16px;height:16px}
+@media (max-width:899px){
+  .shell{display:block}
+  .side{position:sticky;z-index:5;height:auto;overflow:visible;border-inline-end:0;border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 6px}
+  .brand{padding:0 0 6px;justify-content:space-between}
+  .brand .role{display:inline-flex}
+  .tabs{flex-direction:row;overflow-x:auto;scrollbar-width:none;margin:0 -8px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{gap:8px;flex:none}
+  #tab-log{order:9}
+  .nav-h,.me{display:none}
+}
+main{max-width:1200px;margin:0 auto;padding:28px 32px calc(56px + env(safe-area-inset-bottom))}
+@media (max-width:899px){ main{padding:18px 16px calc(48px + env(safe-area-inset-bottom))} }
+h1{font-size:28px;line-height:1.2;margin:0 0 4px;letter-spacing:-.3px}
+@media (max-width:899px){ h1{font-size:25px} }
+.lead{color:var(--muted);font-size:15px;margin:0;line-height:1.5;max-width:75ch}
 .sub{color:var(--muted);font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
 .notice{padding:20px;text-align:center;line-height:1.5}
 .notice a{color:var(--green);font-weight:800}
 
 /* overview */
-.sec{margin-top:24px}
-.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
-.sec-h h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
-html[lang=ar] .sec-h h2{letter-spacing:0;font-size:15px}
-.sec-h span{color:var(--muted);font-size:13px}
+#tiles{display:flex;flex-direction:column;gap:16px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media (min-width:900px){ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))} .tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))} }
-@media (max-width:899px){ .tiles .tile:last-child:nth-child(odd){grid-column:1/-1} }
-.tile{padding:14px 15px 13px;min-width:0;display:flex;flex-direction:column}
-.tile .k{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13.5px;font-weight:800}
-.tile .k svg{width:16px;height:16px;flex:none;color:var(--green)}
-.tile.warn .k svg{color:var(--red-ink)}
-.tile .v{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
-.tile .d{font-size:13px;margin-top:2px;font-weight:700}
-.tile .d.up{color:var(--green)}
-.tile .x{color:var(--muted);font-size:12.5px;line-height:1.45;margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line)}
-.two{display:grid;gap:10px;grid-template-columns:1fr}
-@media (min-width:900px){ .two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)} }
-.panel{padding:14px 15px}
-.stack{display:flex;flex-direction:column;gap:10px;min-width:0}
-.stack .panel{flex:1}
-#chart{display:flex;flex-direction:column}
-#chart .plot{flex:1;display:flex;flex-direction:column;min-height:130px}
-#chart .bars{flex:1;height:auto;min-height:130px}
-.panel-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
-.panel-h b{font-size:15px}
-.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
-.seg button{border:0;background:none;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:800;color:var(--muted);cursor:pointer;white-space:nowrap}
+@media (min-width:1120px){ .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px} }
+.tile{padding:18px 18px 16px;min-width:0}
+.tile .k{color:var(--muted);font-size:14px;font-weight:700}
+.tile .v{font-size:30px;font-weight:800;letter-spacing:-.4px;line-height:1.2;margin-top:6px}
+.tile .d{font-size:14px;margin-top:2px;font-weight:700;line-height:1.4}
+.tile .x{color:var(--muted);font-size:14px;line-height:1.4;margin:10px 0 0}
+@media (max-width:560px){ .tile{padding:14px} .tile .v{font-size:26px} }
+.two{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1120px){ .two{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.panel{padding:20px 22px;min-width:0}
+@media (max-width:560px){ .panel{padding:18px 16px} }
+.card h2{font-size:18px;line-height:1.3;font-weight:800;margin:0}
+.card h2+p{margin:3px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
+.panel-h{display:flex;align-items:flex-start;gap:12px 20px;flex-wrap:wrap;justify-content:space-between}
+.panel-h>div:first-child{flex:1 1 260px;min-width:0}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:8px;min-height:38px;padding:0 12px;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.chart-sum{font-size:13px;color:var(--muted);margin-top:8px}
-.chart-sum b{color:var(--ink);font-size:20px;margin-inline-end:6px}
-.plot{position:relative;margin-top:10px;padding-inline-start:28px}
-.ymax,.yzero{position:absolute;inset-inline-start:0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-.ymax{top:-2px}.yzero{bottom:-6px}
-.bars{display:flex;align-items:flex-end;gap:3px;height:130px;border-bottom:1px solid var(--line);background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat}
-.bars i{flex:1;min-width:0;background:var(--green);border-radius:3px 3px 0 0;min-height:2px;position:relative;cursor:default}
-.bars i.zero{background:var(--line)}
-.bars i.none{background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px);height:100%!important;opacity:.6;border-radius:0}
-.bars i:hover,.bars i:focus{outline:2px solid var(--ink);outline-offset:1px}
-.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px;padding-inline-start:28px}
-.tip{min-height:18px;font-size:12.5px;color:var(--muted);margin-top:6px}
-.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:4px}
+.plot{position:relative;margin-top:18px;padding-inline-start:30px}
+.ymax,.yzero{position:absolute;inset-inline-start:0;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.ymax{top:-2px}.yzero{bottom:-4px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--muted);background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat}
+.bars i{flex:1;min-width:0;height:100%;position:relative;cursor:default;display:flex;align-items:flex-end}
+.bars i::after{content:"";width:100%;height:var(--h);min-height:2px;background:var(--green);border-radius:4px 4px 0 0}
+.bars i.zero::after{background:var(--line);border-radius:0}
+.bars i.none::after{background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px);height:100%;opacity:.6;border-radius:0}
+.bars i:hover::after,.bars i:focus::after{background-color:var(--link)}
+.bars i:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:6px;padding-inline-start:30px}
+.tip{min-height:20px;font-size:14px;font-weight:700;margin-top:10px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:4px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
-.brk{list-style:none;margin:10px 0 0;padding:0}
-.brk li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
-.brk li:first-child{border-top:0}
-.brk .meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
-.brk .meter i{display:block;height:100%;background:var(--green);border-radius:3px}
+.brk{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.brk li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;font-size:15px}
+.brk .meter{grid-column:1/-1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.brk .meter i{display:block;height:100%;background:var(--green);border-radius:4px}
 .brk b{font-variant-numeric:tabular-nums}
-.feats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr}
-@media (min-width:700px){ .feats{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px} .feats li:nth-child(2){border-top:0} }
-.feats li:first-child{border-top:0}
-.feats li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
-.feats b{font-variant-numeric:tabular-nums;font-size:16px}
-.feats small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
-.feats-note{color:var(--muted);font-size:12.5px;margin:10px 0 0}
-.foot{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:18px}
-.info{display:flex;gap:10px;align-items:flex-start;background:var(--blue-l);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin-top:14px}
+.rows{list-style:none;margin:12px 0 0;padding:0}
+.rows li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
+.rows .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.rows .tx small{display:block;font-size:13.5px;color:var(--muted)}
+.rows .ri{width:36px;height:36px;border-radius:8px;background:var(--amber-l);color:var(--amber);display:grid;place-items:center;flex:none}
+.rows .ri.plain{background:var(--soft);color:var(--muted)}
+.rows .ri svg{width:18px;height:18px}
+.link{border:0;background:none;padding:0;min-height:44px;font-weight:700;font-size:14px;color:var(--link);text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
+.link.bad{color:var(--red-ink);text-decoration:none}
+.panel>.btn{margin-top:12px}
+.tbl-h{padding:20px 22px 10px}
+.feats-note{color:var(--muted);font-size:13.5px;line-height:1.45;margin:0;padding:12px 22px 16px;border-top:1px solid var(--line)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}
+.tbl th,.tbl td{padding:12px 14px;text-align:start;border-top:1px solid var(--line);vertical-align:top}
+.tbl th:first-child,.tbl td:first-child{padding-inline-start:22px}
+.tbl th:last-child,.tbl td:last-child{padding-inline-end:22px}
+.tbl thead th{font-size:13px;font-weight:700;color:var(--muted);border-top:0;padding-block:8px}
+.tbl .num{text-align:end;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl thead .num{font-weight:700}
+.tbl .dim{color:var(--muted)}
+.tbl .yn{white-space:nowrap}
+@media (min-width:761px){ .tbl.stackable th[scope=row]{white-space:nowrap} }
+.tbl .yn svg{width:18px;height:18px;vertical-align:-4px;color:var(--link)}
+.tbl .yn.no svg{color:var(--muted)}
+@media (max-width:760px){   /* one block per row: the name and the number, then what is said about them */
+  .tbl.stackable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tbl.stackable,.tbl.stackable tbody{display:block}
+  .tbl.stackable tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 16px;border-top:1px solid var(--line)}
+  .tbl.stackable th,.tbl.stackable td{padding:0!important;border:0}
+  .tbl.stackable td:not(.num){grid-column:1/-1;font-size:14px;color:var(--muted)}
+  .tbl-h{padding:18px 16px 12px}
+  .feats-note{padding-inline:16px}
+}
+@media (max-width:560px){ .tbl:not(.stackable) th,.tbl:not(.stackable) td{padding-inline:8px} .tbl:not(.stackable) th:first-child,.tbl:not(.stackable) td:first-child{padding-inline-start:16px} }
+.access{margin-top:20px;overflow:hidden}
+.foot{color:var(--muted);font-size:13.5px;line-height:1.5;margin-top:18px}
+.info{display:flex;gap:10px;align-items:flex-start;background:var(--blue-l);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin-bottom:16px}
 .info svg{width:18px;height:18px;flex:none;color:var(--blue);margin-top:1px}
 
 /* people */
@@ -149,6 +193,7 @@ html[lang=ar] .thead{letter-spacing:0;font-size:13px}
 .who{min-width:0}
 .who b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px}
 .who .em{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start;unicode-bidi:plaintext}
+html[dir=rtl] .who .em{text-align:right}
 .who .meta{display:none;color:var(--muted);font-size:12.5px;margin-top:2px}
 .cell{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell small{display:block;color:var(--muted);font-size:12px}
@@ -201,12 +246,12 @@ html[lang=ar] .dr-b h3{letter-spacing:0;font-size:14px}
 @media (max-width:380px){ .act-row{flex-wrap:wrap} .act-row .btn{width:100%} }
 .note{color:var(--muted);font-size:13px;margin-top:14px;line-height:1.45}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;font-weight:800;font-size:14px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;font-weight:800;font-size:14px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap}
 .btn:disabled{opacity:.6;cursor:default}
 .btn:active:not(:disabled){transform:scale(.98)}
 .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
 .btn.warn{background:var(--amber-l);border-color:transparent;color:var(--amber)}
-/* destructive: the app's soft-red pill with a bin icon */
+/* destructive: soft red with a bin icon, like the app's */
 .btn.danger{background:var(--red-l);border-color:var(--red-line);color:var(--red-ink)}
 .btn.danger.solid{background:var(--red);border-color:var(--red);color:#fff}
 .btn .ic{width:1.05em;height:1.05em;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
@@ -310,37 +355,41 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
 <script src="../scripts/scroll-lock.js?v=156"></script>
 </head>
 <body>
-<header><div class="in">
-  <div class="bar">
-    <a class="logo" href="../"><img data-theme-icon src="../icons/icon.svg" alt="" width="28" height="28"><span data-t="app"></span><span class="badge" data-t="badge"></span></a>
-    <span class="grow"></span>
-    <span class="asof" id="asof"></span>
-    <button class="pill" id="refresh" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-t="refresh"></span></button>
-    <button class="pill" id="lang" type="button" data-t="langBtn"></button>
-  </div>
-  <nav class="tabs" id="tabs" role="tablist" hidden>
-    <button class="tab" role="tab" id="tab-overview" data-tab="overview" aria-controls="overview"><span data-t="tOverview"></span></button>
-    <button class="tab" role="tab" id="tab-people" data-tab="people" aria-controls="peopleTab"><span data-t="tPeople"></span><span class="n" id="peopleN"></span></button>
-    <button class="tab" role="tab" id="tab-texts" data-tab="texts" aria-controls="textsTab"><span data-t="tTexts"></span></button>
-    <button class="tab" role="tab" id="tab-admins" data-tab="admins" aria-controls="adminsTab"><span data-t="tAdmins"></span></button>
-    <button class="tab" role="tab" id="tab-log" data-tab="log" aria-controls="logTab"><span data-t="tLog"></span></button>
+<div class="shell">
+<div class="side">
+  <div class="brand"><a class="logo" href="../"><img data-theme-icon src="../icons/icon.svg" alt="" width="34" height="34"><span data-t="app"></span></a><span id="roleTop"></span></div>
+  <nav id="nav" data-al="tNav" hidden>
+    <div class="tabs" id="tabs" role="tablist">
+      <div class="nav-h" role="presentation" data-t="navWatch"></div>
+      <button class="tab" role="tab" id="tab-overview" data-tab="overview" aria-controls="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6M3 20h18"/></svg><span data-t="tOverview"></span></button>
+      <button class="tab" role="tab" id="tab-log" data-tab="log" aria-controls="logTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span data-t="tLog"></span></button>
+      <div class="nav-h" role="presentation" data-t="navCare"></div>
+      <button class="tab" role="tab" id="tab-people" data-tab="people" aria-controls="peopleTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-6 6.5-6s5.9 2.4 6.5 6"/><path d="M16 4.600a3.5 3.5 0 0 1 0 6.800M18 14.300c1.9.8 3.2 2.9 3.5 5.7"/></svg><span data-t="tPeople"></span><span class="n" id="peopleN"></span></button>
+      <button class="tab" role="tab" id="tab-admins" data-tab="admins" aria-controls="adminsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/></svg><span data-t="tAdmins"></span><span class="n" id="adminsN"></span></button>
+      <button class="tab" role="tab" id="tab-texts" data-tab="texts" aria-controls="textsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-t="tTexts"></span></button>
+    </div>
   </nav>
-</div></header>
+  <div class="me" id="me" hidden></div>
+</div>
+<div class="page">
 <main>
+  <div class="top">
+    <div class="ttl" id="ttl" hidden><h1 id="h1"></h1><p class="lead"><span id="lead"></span> <span id="asof"></span></p></div>
+    <div class="tools">
+      <button class="pill" id="lang" type="button" data-t="langBtn"></button>
+      <button class="pill" id="refresh" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-t="refresh"></span></button>
+    </div>
+  </div>
   <div class="card notice" id="gate"><p class="loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading"></span></p></div>
 
   <div id="body" hidden>
     <section id="overview" role="tabpanel" aria-labelledby="tab-overview">
-      <h1 data-t="title"></h1>
-      <p class="lead" data-t="lead"></p>
       <div id="trackInfo"></div>
       <div id="tiles"></div>
       <div class="foot" data-t="foot"></div>
     </section>
 
     <section id="peopleTab" role="tabpanel" aria-labelledby="tab-people" hidden>
-      <h1 data-t="pTitle"></h1>
-      <p class="lead" data-t="pLead"></p>
       <div class="toolbar">
         <form class="search" id="searchForm" role="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -361,8 +410,6 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
     </section>
 
     <section id="textsTab" role="tabpanel" aria-labelledby="tab-texts" hidden>
-      <h1 data-t="xTitle"></h1>
-      <p class="lead" data-t="xLead"></p>
       <div class="toolbar">
         <form class="search" id="xSearchForm" role="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -374,19 +421,18 @@ html[dir=rtl] .ic.out{transform:scaleX(-1)}
     </section>
 
     <section id="adminsTab" role="tabpanel" aria-labelledby="tab-admins" hidden>
-      <h1 data-t="aTitle"></h1>
-      <p class="lead" data-t="aLead"></p>
       <div class="card admins" id="admins"><div class="skeleton loading-state"><span class="spin" aria-hidden="true"></span><span data-t="loading"></span></div></div>
       <div id="adminAdd"></div>
+      <div class="card access" id="access"></div>
     </section>
 
     <section id="logTab" role="tabpanel" aria-labelledby="tab-log" hidden>
-      <h1 data-t="lTitle"></h1>
-      <p class="lead" data-t="lLead"></p>
       <div class="card log" id="log"></div>
     </section>
   </div>
 </main>
+</div>
+</div>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drName" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -444,6 +490,7 @@ const P = {
   bin: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
   ok: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L20 3M16 7l3 3M14 9l2 2"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   chev: '<path d="M9 6l6 6-6 6"/>',
@@ -466,10 +513,11 @@ async function send(path, body) {
 
 // gate: what shows instead of the admin parts. It starts as 'loading', so nothing admin-related is drawn
 // until the server has said this account is an admin (null).
-const TABS = ['overview', 'people', 'texts', 'admins', 'log'];
+const TABS = ['overview', 'log', 'people', 'admins', 'texts'];   // in the order of the menu
+const HEADS = { overview: ['title', 'lead'], people: ['pTitle', 'pLead'], texts: ['xTitle', 'xLead'], admins: ['aTitle', 'aLead'], log: ['lTitle', 'lLead'] };
 const S = {
   me: null, stats: null, users: null, texts: null, xPage: 'all', xPageNo: 1, xq: '', admins: null, total: 0, counts: null, log: [], sel: null, q: '', filter: 'all', sort: 'joined', gate: 'loading',
-  tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', metric: 'signups',
+  tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', metric: 'active',
 };
 
 function toast(msg, bad) {
@@ -490,9 +538,9 @@ function renderStatic() {
 
 function renderGate() {
   const g = $('gate');
-  g.hidden = !S.gate; $('body').hidden = !!S.gate; $('tabs').hidden = !!S.gate;
+  g.hidden = !S.gate; $('body').hidden = !!S.gate; $('nav').hidden = !!S.gate; $('ttl').hidden = !!S.gate; $('me').hidden = !!S.gate;
   $('refresh').hidden = !!S.gate && S.gate !== 'offline';
-  $('asof').hidden = !!S.gate;
+  if (S.gate) $('roleTop').innerHTML = '';
   if (S.gate === 'loading') g.innerHTML = `<p class="loading-state"><span class="spin" aria-hidden="true"></span>${esc(t('loading'))}</p>`;
   else if (S.gate === 'signin') g.innerHTML = `<p>${esc(t('signIn'))}</p><a href="../">${esc(t('openApp'))}</a>`;
   else if (S.gate === 'admin') g.innerHTML = `<p>${esc(t('notAdmin', { email: S.me?.email || '' }))}</p><a href="../">${esc(t('openApp'))}</a>`;
@@ -504,70 +552,125 @@ function renderTabs() {
   $('overview').hidden = S.tab !== 'overview'; $('peopleTab').hidden = S.tab !== 'people'; $('logTab').hidden = S.tab !== 'log';
   $('textsTab').hidden = S.tab !== 'texts'; $('adminsTab').hidden = S.tab !== 'admins';
   $('peopleN').textContent = S.stats ? num(S.stats.people.total) : '';
+  $('adminsN').textContent = S.admins ? num(S.admins.admins.length) : '';
+  const [h, l] = HEADS[S.tab];
+  $('h1').textContent = t(h); $('lead').textContent = t(l);
+  $('asof').textContent = S.tab === 'overview' && S.stats ? t('asof', { time: dateTime(S.stats.at) }) : '';
+}
+
+// who is signed in, and what they can do: an admin, or a super admin who also resets passwords and picks the admins
+const roleChip = sup => `<span class="role${sup ? ' super' : ''}">${svg('shield')}${esc(t(sup ? 'aSuper' : 'admin'))}</span>`;
+function renderMe() {
+  if (!S.admins || !S.me) return;
+  const sup = S.admins.canManage;
+  $('roleTop').innerHTML = roleChip(sup);
+  $('me').innerHTML = `<b class="bdi">${esc(S.me.displayName || S.me.email)}</b>${roleChip(sup)}<p>${esc(t(sup ? 'meSuper' : 'meAdmin'))}</p>`;
 }
 
 // ---- overview ----
-function tile(icon, k, v, d, x, cls = '') {
-  return `<div class="card tile ${cls}" data-k="${k}"><div class="k">${svg(icon)}<span>${esc(t(k))}</span></div>
-    <div class="v">${num(v)}</div><div class="d ${d.up ? 'up' : ''}">${esc(d.text ?? d)}</div><p class="x">${esc(t(k + 'X'))}</p></div>`;
+const tile = (k, v, d, x) => `<div class="card tile" data-k="${k}"><div class="k">${esc(t(k))}</div>
+    <div class="v">${esc(v)}</div><div class="d">${esc(d)}</div><p class="x">${esc(x)}</p></div>`;
+const head = (title, sub) => `<h2>${esc(title)}</h2><p>${esc(sub)}</p>`;
+
+// this week's changes against the 7 days before; nothing to compare with until those days were counted too
+function changesTrend(s) {
+  const before = s.daily.slice(-14, -7).map(d => d.changes);
+  if (before.some(v => v === null)) return t('kToday', { d: num(s.changes.today) });
+  const was = before.reduce((a, v) => a + v, 0), now = s.changes.week;
+  if (!was) return t('kNoneBefore');
+  if (now === was) return t('kSame');
+  const p = Math.max(1, Math.round(Math.abs(now - was) / was * 100));
+  return t(now > was ? 'kUp' : 'kDown', { p: num(p), n: num(was) });
 }
-const sec = (k, body) => `<section class="sec"><div class="sec-h"><h2>${esc(t(k))}</h2><span>${esc(t(k + 'S'))}</span></div>${body}</section>`;
 
 function renderStats() {
   const s = S.stats; if (!s) return;
-  $('asof').textContent = t('asof', { time: dateTime(s.at) });
   const p = s.people, c = s.content, sh = s.sharing, ch = s.changes;
   const tracked = s.trackedSince;
   const firstDay = s.daily[0].day;
   $('trackInfo').innerHTML = !tracked || tracked > firstDay
     ? `<div class="info">${svg('info')}<span>${esc(tracked ? t('trackNew', { date: utcDay(tracked, { day: 'numeric', month: 'long', year: 'numeric' }) }) : t('trackNone'))}</span></div>` : '';
 
-  const people = `<div class="tiles">${[
-    tile('users', 'tAccounts', p.total, { text: t('tAccountsD', { n: num(p.new7) }), up: p.new7 > 0 }),
-    tile('pulse', 'tActive', p.active7, t('tActiveD', { d: num(p.active1), m: num(p.active30) })),
-    tile('plus', 'tNew', p.new30, t('tNewD', { n: num(p.new7) })),
-    tile('ban', 'tBanned', p.banned, tn('tBannedD', p.admins, { n: num(p.admins) }), p.banned ? 'warn' : ''),
+  const tiles = `<div class="tiles">${[
+    tile('kActive', t('kActiveV', { n: num(p.active7), m: num(p.total) }), t('kActiveD', { p: num(p.total ? Math.round(p.active7 / p.total * 100) : 0), d: num(p.active1) }), t('tActiveX')),
+    tile('kNew', num(p.new7), t('kNewD', { n: num(p.new30) }), t('kNewX', { n: num(p.total) })),
+    tile('kChanges', num(ch.week), changesTrend(s), t('kChangesX')),
+    tile('kShared', num(sh.shared), tn('tSharedD', sh.sharers, { n: num(sh.links), p: num(sh.sharers) }), t('tSharedX')),
   ].join('')}</div>`;
+
+  const look = [
+    ['mail', sh.invited, 'lookInv', t('lookInvS'), ''],
+    ['users', p.away, 'lookAway', t('lookAwayS'), 'away'],
+    ['ban', p.banned, 'lookBan', t('lookBanS'), 'banned'],
+  ].filter(x => x[1] > 0).map(([ic, n, k, sub, f]) => `<li data-k="${k}"><span class="ri">${svg(ic)}</span><span class="tx"><b>${esc(tn(k, n, { n: num(n) }))}</b><small>${esc(sub)}</small></span>${
+    f ? `<button type="button" class="link" data-see="${f}">${esc(t('seeWho'))}</button>` : ''}</li>`).join('');
+  const lookCard = `<section class="card panel" id="look">${head(t('lookT'), t('lookS'))}${look ? `<ul class="rows">${look}</ul>` : `<p class="sub">${esc(t('lookNone'))}</p>`}</section>`;
 
   const groups = Object.entries(ch.groups || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   const gmax = Math.max(1, ...groups.map(g => g[1]));
-  const brk = `<div class="card panel"><div class="panel-h"><b>${esc(t('brk'))}</b></div>${groups.length
-    ? `<ul class="brk">${groups.map(([g, n]) => `<li><span>${esc(t('groups.' + g))}</span><b>${num(n)}</b><span class="meter"><i style="width:${Math.max(2, n / gmax * 100)}%"></i></span></li>`).join('')}</ul>`
-    : `<p class="sub">${esc(t('brkNone'))}</p>`}</div>`;
-  // the chart on the left; the total and what it is made of on the right (under each other on a phone)
-  const activity = `<div class="two"><div class="card panel" id="chart">${chart()}</div>
-    <div class="stack">${tile('edit', 'tChanges', ch.week, tn('tChangesD', ch.people, { d: num(ch.today), p: num(ch.people) }))}${brk}</div></div>`;
+  const brk = `<section class="card panel">${head(t('brk'), groups.length ? `${tn('brkS', ch.week, { n: num(ch.week) })} · ${tn('tChangesD', ch.people, { d: num(ch.today), p: num(ch.people) })}` : t('brkNone'))}${groups.length
+    ? `<ul class="brk">${groups.map(([g, n]) => `<li><span>${esc(t('groups.' + g))}</span><b>${num(n)}</b><span class="meter"><i style="width:${Math.max(2, n / gmax * 100)}%"></i></span></li>`).join('')}</ul>` : ''}</section>`;
 
-  const content = `<div class="tiles">${[
-    tile('list', 'tLists', c.lists, t('tListsD', { n: num(c.items), d: num(c.itemsDone) })),
-    tile('book', 'tNotebooks', c.notebooks, tn('tNotebooksD', c.notes, { n: num(c.notes) })),
-    tile('wallet', 'tBudgets', c.budgets, tn('tBudgetsD', c.amounts, { n: num(c.amounts) })),
-    tile('split', 'tSplits', c.splits ?? 0, tn('tSplitsD', c.splitAmounts ?? 0, { n: num(c.splitAmounts ?? 0) })),
-    tile('weight', 'tWeights', c.weights ?? 0, tn('tWeightsD', c.weighIns ?? 0, { n: num(c.weighIns ?? 0) })),
-    tile('collect', 'tCollects', c.collects ?? 0, tn('tCollectsD', c.givers ?? 0, { n: num(c.givers ?? 0) })),
-    tile('bell', 'tReminders', c.reminderLists ?? 0, tn('tRemindersD', c.reminders ?? 0, { n: num(c.reminders ?? 0) })),
-  ].join('')}</div>`;
+  // each row: its name, how many, what is inside, what it is
+  const cr = (k, n, one, d) => `<tr data-k="${k}"><th scope="row">${esc(t(k))}</th><td class="num">${num(n)}</td><td>${esc(tn(k + 'D', one, d))}</td><td class="dim">${esc(t(k + 'X'))}</td></tr>`;
+  const n1 = v => [v ?? 0, { n: num(v ?? 0) }];
+  const content = `<section class="card" id="content"><div class="tbl-h">${head(t('cT'), t('secContentS'))}</div>
+    <table class="tbl stackable"><thead><tr><th scope="col">${esc(t('colType'))}</th><th scope="col" class="num">${esc(t('colCount'))}</th><th scope="col">${esc(t('colInside'))}</th><th scope="col">${esc(t('colWhat'))}</th></tr></thead><tbody>${[
+    cr('tLists', c.lists, 0, { n: num(c.items), d: num(c.itemsDone) }),
+    cr('tNotebooks', c.notebooks, ...n1(c.notes)),
+    cr('tBudgets', c.budgets, ...n1(c.amounts)),
+    cr('tSplits', c.splits ?? 0, ...n1(c.splitAmounts)),
+    cr('tWeights', c.weights ?? 0, ...n1(c.weighIns)),
+    cr('tCollects', c.collects ?? 0, ...n1(c.givers)),
+    cr('tReminders', c.reminderLists ?? 0, ...n1(c.reminders)),
+  ].join('')}</tbody></table></section>`;
   // the newer features: how many things use each one, and by how many people
   const f = s.features || {};
-  const feat = (k, v, d) => `<li data-k="${k}"><span>${esc(t(k))}</span><b>${num(v ?? 0)}</b><small>${esc(d)}</small></li>`;
-  const features = `<div class="card panel"><ul class="feats">${[
-    feat('fArchived', f.archived, t('fArchivedD', { l: num(f.archivedLists ?? 0), n: num(f.archivedNotebooks ?? 0), b: num(f.archivedBudgets ?? 0) })),
-    feat('fPhotos', f.photos, tn('fByPeople', f.photoPeople ?? 0, { p: num(f.photoPeople ?? 0) })),
-    feat('fDue', f.due, t('fDueD', { o: num(f.overdue ?? 0), p: num(f.duePeople ?? 0) })),
-    feat('fAssigned', f.assigned, t('fAssignedD')),
-    feat('fRepeat', f.repeating, t('fRepeatD')),
-    feat('fUnits', f.withUnit, t('fUnitsD')),
-    feat('fTemplates', f.templates, tn('fByPeople', f.templatePeople ?? 0, { p: num(f.templatePeople ?? 0) })),
+  const feat = (k, v, d) => `<tr data-k="${k}"><th scope="row">${esc(t(k))}</th><td class="num">${num(v ?? 0)}</td><td class="dim">${esc(d)}</td></tr>`;
+  const features = `<section class="card" id="features"><div class="tbl-h">${head(t('secFeatures'), t('secFeaturesS'))}</div>
+    <table class="tbl stackable"><thead><tr><th scope="col">${esc(t('colFeature'))}</th><th scope="col" class="num">${esc(t('colUse'))}</th><th scope="col">${esc(t('colMore'))}</th></tr></thead><tbody>${[
     feat('fPush', f.pushPeople, tn('fPushD', f.pushDevices ?? 0, { n: num(f.pushDevices ?? 0) })),
-  ].join('')}</ul><p class="feats-note">${esc(t('fDeviceNote'))}</p></div>`;
-  const sharing = `<div class="tiles">${[
-    tile('share', 'tShared', sh.shared, tn('tSharedD', sh.sharers, { n: num(sh.links), p: num(sh.sharers) })),
-    tile('mail', 'tInvites', sh.invited, t('tInvitesD', { n: num(sh.invites) })),
-  ].join('')}</div>`;
+    feat('fDue', f.due, t('fDueD', { o: num(f.overdue ?? 0), p: num(f.duePeople ?? 0) })),
+    feat('fPhotos', f.photos, tn('fByPeople', f.photoPeople ?? 0, { p: num(f.photoPeople ?? 0) })),
+    feat('fRepeat', f.repeating, t('fRepeatD')),
+    feat('fAssigned', f.assigned, t('fAssignedD')),
+    feat('fTemplates', f.templates, tn('fByPeople', f.templatePeople ?? 0, { p: num(f.templatePeople ?? 0) })),
+    feat('fUnits', f.withUnit, t('fUnitsD')),
+    feat('fArchived', f.archived, t('fArchivedD', { l: num(f.archivedLists ?? 0), n: num(f.archivedNotebooks ?? 0), b: num(f.archivedBudgets ?? 0) })),
+  ].join('')}</tbody></table><p class="feats-note">${esc(t('fDeviceNote'))}</p></section>`;
 
-  // on a wide screen the content and sharing groups sit side by side
-  $('tiles').innerHTML = sec('secPeople', people) + sec('secActivity', activity) + sec('secContent', content) + sec('secFeatures', features) + sec('secSharing', sharing);
-  wireChart();
+  $('tiles').innerHTML = tiles + `<section class="card panel" id="chart">${chart()}</section>
+    <div class="two">${lookCard}${brk}</div>
+    <div class="two"><section class="card panel" id="recent"></section><section class="card panel" id="adminsCard"></section></div>` + content + features;
+  wireChart(); renderSide();
+  for (const b of $('look').querySelectorAll('[data-see]')) b.onclick = () => { S.filter = b.dataset.see; S.q = ''; $('q').value = ''; renderChips(); setTab('people'); scrollTo(0, 0); reloadPeople(); };
+}
+
+// on the Overview: the latest admin actions, and who the admins are
+const RECENT = 4, ADMINS_SHOWN = 5;
+const adminBy = email => S.admins?.admins.find(a => a.email === email);
+// "Lina (admin)" when we know who it is, else the email
+function byWho(email) {
+  const a = adminBy(email);
+  return `<bdi>${esc(a?.name || email)}</bdi>${a ? ` (${esc(t(a.super ? 'aSuper' : 'admin'))})` : ''}`;
+}
+function renderSide() {
+  const box = $('recent'), ad = $('adminsCard'); if (!box) return;
+  box.innerHTML = head(t('recT'), t('recS')) + (S.log.length
+    ? `<ul class="rows">${S.log.slice(0, RECENT).map(e => `<li><span class="ri plain">${svg(LOG_IC[e.action] || 'edit')}</span><span class="tx">${logWhat(e)}<small>${esc(ago(e.at))} · ${esc(t('logBy', { by: '\u0001' })).replace('\u0001', () => byWho(e.by))}</small></span></li>`).join('')}</ul>
+      <button type="button" class="link" id="seeLog">${esc(t('recAll'))}</button>`
+    : `<p class="sub">${esc(t('noLog'))}</p>`);
+  if ($('seeLog')) $('seeLog').onclick = () => { setTab('log'); scrollTo(0, 0); };
+  if (!S.admins) { ad.innerHTML = head(t('aTitle'), t('admS')); return; }
+  const all = S.admins.admins, sup = S.admins.canManage;
+  ad.innerHTML = head(t('aTitle'), t('admS')) + `<ul class="rows">${all.slice(0, ADMINS_SHOWN).map(a => `<li><span class="av" aria-hidden="true">${esc(initials(a.name, a.email))}</span>
+      <span class="tx"><b><bdi>${esc(a.name || a.email)}</bdi></b><small>${esc(t(a.super ? 'aSuper' : 'admin'))}${a.at ? ' · ' + esc(t('admSince', { when: ago(a.at) })) : ''}${a.hasAccount ? '' : ' · ' + esc(t('aNoAccount'))}</small></span>
+      ${sup && !a.super ? `<button type="button" class="link bad" data-rm="${esc(a.email)}" aria-label="${esc(t('aRemove') + ' ' + (a.name || a.email))}">${esc(t('aRemove'))}</button>` : ''}</li>`).join('')}</ul>
+    ${all.length > ADMINS_SHOWN ? `<button type="button" class="link" id="seeAdmins">${esc(t('admAll', { n: num(all.length) }))}</button><br>` : ''}
+    ${sup ? `<button type="button" class="btn primary" id="goAddAdmin">${esc(t('aAddBtn'))}</button>` : `<p class="note">${esc(t('aOnlySuper'))}</p>`}`;
+  for (const b of ad.querySelectorAll('[data-rm]')) b.onclick = () => removeAdmin(b.dataset.rm);
+  if ($('seeAdmins')) $('seeAdmins').onclick = () => { setTab('admins'); scrollTo(0, 0); };
+  if ($('goAddAdmin')) $('goAddAdmin').onclick = () => { setTab('admins'); $('addAdminIn')?.focus(); };
 }
 
 function chart() {
@@ -576,19 +679,19 @@ function chart() {
   const counted = vals.filter(v => v !== null);
   const max = Math.max(1, ...counted);
   const sum = counted.reduce((a, v) => a + v, 0);
-  const big = m === 'active' ? (counted.length ? Math.round(sum / counted.length * 10) / 10 : 0) : sum;
-  const sumKey = { signups: 'chSumSignups', active: 'chSumActive', changes: 'chSumChanges' }[m];
-  const seg = ['signups', 'active', 'changes'].map(k =>
+  // what the bars say, in one sentence
+  const avg = counted.length ? Math.round(sum / counted.length) : 0;
+  const title = !counted.length ? t('chNone') : m === 'active' ? (avg ? tn('chHeadActive', avg, { n: num(avg) }) : t('chHeadFew')) : tn(m === 'signups' ? 'chHeadSignups' : 'chHeadChanges', sum, { n: num(sum) });
+  const seg = ['active', 'signups', 'changes'].map(k =>
     `<button type="button" data-m="${k}" aria-pressed="${k === m}">${esc(t({ signups: 'chSignups', active: 'chActive', changes: 'chChanges' }[k]))}</button>`).join('');
   const label = d => d.v === null ? t('chTipNone', { day: utcDay(d.day) }) : t('chTip', { day: utcDay(d.day), n: num(d.v) });
   const bars = s.daily.map(d => ({ day: d.day, v: d[m] })).map(d =>
-    `<i tabindex="0" class="${d.v === null ? 'none' : d.v ? '' : 'zero'}" style="height:${d.v ? Math.max(4, d.v / max * 100) : 2}%" data-tip="${esc(label(d))}" aria-label="${esc(label(d))}"></i>`).join('');
+    `<i tabindex="0" role="img" class="${d.v === null ? 'none' : d.v ? '' : 'zero'}" style="--h:${d.v ? Math.max(4, d.v / max * 100) : 2}%" data-tip="${esc(label(d))}" aria-label="${esc(label(d))}"></i>`).join('');
   const hasNone = vals.some(v => v === null);
-  return `<div class="panel-h"><b>${esc(t('ch'))}</b><span class="seg" role="group">${seg}</span></div>
-    <div class="chart-sum"><b>${num(big)}</b>${esc(t(sumKey))}</div>
+  return `<div class="panel-h"><div>${head(title, t('chX.' + m))}</div><span class="seg" role="group">${seg}</span></div>
     <div class="plot"><span class="ymax">${num(max)}</span><span class="yzero">0</span><div class="bars">${bars}</div></div>
     <div class="axis"><span>${esc(utcDay(s.daily[0].day))}</span><span>${esc(utcDay(s.daily[14].day))}</span><span>${esc(t('today'))}</span></div>
-    <div class="tip" id="tip">${esc(t('chX.' + m))} ${esc(t('chHint'))}</div>
+    <div class="tip" id="tip">${esc(t('chHint'))}</div>
     ${hasNone ? `<div class="legend"><span><i style="background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 4px)"></i>${esc(t('chNone'))}</span></div>` : ''}`;
 }
 function wireChart() {
@@ -602,7 +705,7 @@ function wireChart() {
 }
 
 // ---- people ----
-const FILTERS = [['all', 'fAll'], ['active', 'fActive'], ['new', 'fNew'], ['banned', 'fBanned'], ['admins', 'fAdmins']];
+const FILTERS = [['all', 'fAll'], ['active', 'fActive'], ['new', 'fNew'], ['away', 'fAway'], ['banned', 'fBanned'], ['admins', 'fAdmins']];
 function renderChips() {
   const c = S.counts || {};
   $('chips').innerHTML = FILTERS.map(([k, l]) =>
@@ -805,15 +908,16 @@ function resetPassword(u) {
 }
 
 // ---- admin log ----
-const LOG_IC = { ban: 'ban', unban: 'ok', signout: 'out', password: 'key', delete: 'bin', 'admin.add': 'ok', 'admin.remove': 'out' };
+const LOG_IC = { text: 'edit', ban: 'ban', unban: 'ok', signout: 'out', password: 'key', delete: 'bin', 'admin.add': 'ok', 'admin.remove': 'out' };
+const logWhat = e => `${esc(t('acts.' + e.action) || e.action)} <b class="bdi">${esc(e.action === 'text' ? e.detail : e.name || e.email)}</b>`
+  + (e.detail && e.action === 'ban' ? ` <span class="sub">(${esc(e.detail)})</span>` : '');
 function renderLog() {
+  renderSide();
   const box = $('log');
   if (!S.log.length) { box.innerHTML = `<div class="empty">${esc(t('noLog'))}</div>`; return; }
   box.innerHTML = S.log.map(e => {
-    const what = `${esc(t('acts.' + e.action) || e.action)} <b class="bdi">${esc(e.action === 'text' ? e.detail : e.name || e.email)}</b>`
-      + (e.detail && e.action === 'ban' ? ` <span class="sub">(${esc(e.detail)})</span>` : '');
     return `<div class="entry"><span class="lic ${esc(e.action)}">${svg(LOG_IC[e.action] || 'info')}</span>
-      <div class="body"><div>${what}</div><div class="by">${esc(t('logBy', { by: '\u0001' })).replace('\u0001', `<span class="ltr">${esc(e.by)}</span>`)}</div></div>
+      <div class="body"><div>${logWhat(e)}</div><div class="by">${esc(t('logBy', { by: '\u0001' })).replace('\u0001', () => byWho(e.by))}</div></div>
       <div class="when">${esc(dateTime(e.at))}</div></div>`;
   }).join('');
 }
@@ -822,12 +926,11 @@ function renderLog() {
 // ---- texts: every English and Arabic word of the app, website, terms, help chat and this page ----
 const X_PAGES = ['app', 'site', 'terms', 'help', 'admin'];
 const X_PER_PAGE = 50;
-// the texts and admins tabs load when first opened (and again after Refresh)
+// the texts load when their tab is first opened (and again after Refresh)
 async function loadTab() {
   try {
     if (S.gate) return;
     if (S.tab === 'texts' && !S.texts) { S.texts = (await api('admin/texts')).pages; renderTexts(); }
-    if (S.tab === 'admins' && !S.admins) { S.admins = await api('admin/admins'); renderAdmins(); }
   } catch (e) { toast(t('failed'), true); }
 }
 const xNorm = v => String(v).toLowerCase();
@@ -925,6 +1028,7 @@ $('xSearchForm').onsubmit = ev => { ev.preventDefault(); S.xq = $('xq').value.tr
 function renderAdmins() {
   const box = $('admins'), add = $('adminAdd');
   if (!S.admins) return;
+  renderMe(); renderTabs(); renderSide(); renderAccess();
   box.innerHTML = S.admins.admins.map(a => `<div class="arow">
       <span class="av" aria-hidden="true">${esc(initials(a.name, a.email))}</span>
       <span class="who"><b><span class="bdi">${esc(a.name || a.email)}</span>${a.super ? `<span class="tag">${esc(t('aSuper'))}</span>` : `<span class="tag">${esc(t('admin'))}</span>`}${a.email === S.me?.email ? `<span class="tag">${esc(t('you'))}</span>` : ''}</b>
@@ -956,6 +1060,13 @@ function renderAdmins() {
       $('addAdminErr').textContent = err.code === 'already-admin' ? t('aErrAlready') : err.code === 'invalid-email' ? t('aErrEmail') : t('failed');
     }
   };
+}
+// what an admin and a super admin can do, side by side
+function renderAccess() {
+  const yn = (ok) => `<td class="yn${ok ? '' : ' no'}">${svg(ok ? 'ok' : 'x')} ${esc(t(ok ? 'accYes' : 'accNo'))}</td>`;
+  $('access').innerHTML = `<div class="tbl-h">${head(t('accT'), t(S.admins.canManage ? 'accSuper' : 'accAdmin'))}</div>
+    <table class="tbl"><thead><tr><th scope="col">${esc(t('accWhat'))}</th><th scope="col">${esc(t('admin'))}</th><th scope="col">${esc(t('aSuper'))}</th></tr></thead><tbody>${
+    [['accSee', 1], ['accPeople', 1], ['accTexts', 1], ['accPw', 0], ['accAdmins', 0]].map(([k, a]) => `<tr><th scope="row">${esc(t(k))}</th>${yn(a)}${yn(1)}</tr>`).join('')}</tbody></table>`;
 }
 function removeAdmin(email) {
   sheet({ title: t('aRemoveTitle', { email }), text: t('aRemoveText'), label: t('delLbl'), placeholder: email, ltr: true,
@@ -991,12 +1102,13 @@ async function load() {
   try {
     S.me = S.me || await api('auth/me');
     if (!S.me.admin) { S.gate = 'admin'; return render(); }
-    const [stats, log] = await Promise.all([api('admin/stats'), api('admin/log')]);
-    S.stats = stats; S.log = log.entries; S.gate = null;
+    const [stats, log, admins] = await Promise.all([api('admin/stats'), api('admin/log'), api('admin/admins')]);
+    const first = !!S.gate;
+    S.stats = stats; S.log = log.entries; S.admins = admins; S.gate = null;
     render();
+    if (first) { showTab(); scrollTo(0, 0); }   // opened at #people: the menu says where you are, so start at the top
     await loadPeople();
     if (S.texts) S.texts = null;
-    if (S.admins) S.admins = null;
     await loadTab();
   } catch (e) {
     if (!e.status) console.warn('admin page:', e);
@@ -1005,18 +1117,22 @@ async function load() {
   }
 }
 
+// on a phone the menu is a row that scrolls: keep the chosen one in view
+const showTab = () => $('tab-' + S.tab).scrollIntoView({ block: 'nearest', inline: 'nearest' });
 function setTab(tab, push = true) {
-  S.tab = tab; renderTabs(); loadTab();
+  S.tab = tab; renderTabs(); showTab(); loadTab();
   if (push) history.replaceState(null, '', tab === 'overview' ? location.pathname + location.search : '#' + tab);
 }
 for (const b of document.querySelectorAll('.tab')) b.onclick = () => setTab(b.dataset.tab);
 $('tabs').onkeydown = e => {
-  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-  const step = (e.key === 'ArrowRight') === (lang !== 'ar') ? 1 : -1;
+  const fwd = lang === 'ar' ? 'ArrowLeft' : 'ArrowRight';
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const step = e.key === fwd || e.key === 'ArrowDown' ? 1 : -1;
   const next = TABS[(TABS.indexOf(S.tab) + step + TABS.length) % TABS.length];
   setTab(next); document.getElementById('tab-' + next).focus();
 };
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h)) setTab(h, false); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h)) { setTab(h, false); scrollTo(0, 0); } });
 $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('listsLang', lang); } catch (e) {} render(); };
 $('refresh').onclick = async e => { const idle = busyButton(e.currentTarget, t('refreshing')); await load(); idle(); };
 $('scrim').onclick = closePerson;
