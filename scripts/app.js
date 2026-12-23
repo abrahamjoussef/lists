@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=155";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=155";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=155";
-import { openHelp } from "./help-chat.js?v=155";
-import { makeXlsx } from "./xlsx.js?v=155";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=155";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=155";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=155";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=155";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=155";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=156";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=156";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=156";
+import { openHelp } from "./help-chat.js?v=156";
+import { makeXlsx } from "./xlsx.js?v=156";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=156";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=156";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=156";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=156";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=156";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=155";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=156";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -584,7 +584,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=155'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=156'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -676,7 +676,8 @@ function catColor(c){
 // where the pinned top bar + list title end, once the title has stuck
 function pinnedBottom(){
   const bar=document.querySelector('.toolbar.topbar'), h=document.querySelector('header');
-  return (bar ? bar.getBoundingClientRect().bottom : 0) + (h ? h.offsetHeight : 0);
+  const top=bar ? bar.getBoundingClientRect().bottom : 0;
+  return h ? Math.max(top, h.getBoundingClientRect().bottom) : top;
 }
 // the rail button of the section now at the top of the screen is lit, and kept in view in the rail
 let railPick=null, railPickSeen=false;
@@ -699,9 +700,11 @@ function markRail(){
 // tapping a rail button brings that section to just under the pinned title
 function jumpToGroup(g){
   railPick=g.dataset.cat; railPickSeen=false;
-  const slim=document.body.classList.contains('slim');
-  if (!slim && window.scrollY+g.getBoundingClientRect().top>200) setSlim(true);
-  const top=Math.max(0, window.scrollY + g.getBoundingClientRect().top - pinnedBottom() - 2);
+  // measured with the slim title, which is the one showing once it gets there
+  const slim=document.body.classList.contains('slim'), bar=document.querySelector('.toolbar.topbar'), h=document.querySelector('header');
+  setSlim(true);
+  const top=Math.max(0, window.scrollY + g.getBoundingClientRect().top - (bar ? bar.getBoundingClientRect().bottom : 0) - h.offsetHeight - 2);
+  setSlim(slim);
   const smooth=!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   window.scrollTo({top, behavior: smooth?'smooth':'auto'});
   markRail();   // already at the end of the page: nothing scrolls, so light it now
@@ -711,6 +714,17 @@ function jumpToGroup(g){
 // v90: the space the title gives up stays under it as a margin (it scrolls away with the page), so nothing
 // below moves and the page keeps its length. Before, a short list got shorter when the title shrank, the
 // browser pulled the page back to the top, the full title came back, and it flickered over and over (iPhone).
+// v156: the full title scrolls away with the page, and the slim one takes over just when only its height is left on
+// screen. Before, they swapped at fixed distances from the top, so scrolling back up showed that margin as a big
+// empty gap (as tall as the full title) between the slim title and a budget's totals.
+const SLIM_GUESS=44;
+let slimH=0;   // the slim title's height (the lowest seen; 0 until it has shown once)
+function setHdh(){
+  const h=document.querySelector('header'), st=document.documentElement.style, slim=document.body.classList.contains('slim');
+  if (slim && h.offsetHeight) slimH=Math.min(slimH||Infinity, h.offsetHeight);
+  st.setProperty('--hdh', h.offsetHeight+'px');
+  st.setProperty('--hdp', (slim ? h.offsetHeight : slimH||SLIM_GUESS)+'px');   // where pinned headings and the rail stop: under the slim title
+}
 function setSlim(want){
   const h=document.querySelector('header'), b=document.body; if (!h) return;
   if (want===b.classList.contains('slim')) return;
@@ -718,15 +732,23 @@ function setSlim(want){
     const before=h.offsetHeight; b.classList.add('slim');
     h.style.marginBottom=Math.max(0, before-h.offsetHeight)+'px';
   } else { b.classList.remove('slim'); h.style.marginBottom=''; }
-  document.documentElement.style.setProperty('--hdh', h.offsetHeight+'px');   // pinned headings and the rail follow now, not a frame later
+  setHdh();   // pinned headings and the rail follow now, not a frame later
 }
 function slimHeader(){
-  if (!document.querySelector('header')) return;
-  const slim=document.body.classList.contains('slim'), h=document.querySelector('header');
-  // how far the page could scroll with the full title: when it could hardly scroll at all (a list was
-  // emptied, a new month started), the full title comes back, as scrolling could never bring it back otherwise
-  const room=document.documentElement.scrollHeight-(parseFloat(h.style.marginBottom)||0)-window.innerHeight;
-  setSlim(slim ? window.scrollY>8 && room>8 : window.scrollY>140);   // two limits so it doesn't flicker
+  const h=document.querySelector('header'), at=$('headerTop'), bar=document.querySelector('.toolbar.topbar'); if (!h || !at || !bar) return;
+  if (h.classList.contains('hidden')){ setSlim(false); pinBudget(); return; }
+  const slim=document.body.classList.contains('slim');
+  // how much of the full title (or of the space it left) is still below the top bar
+  const left=at.getBoundingClientRect().top + h.offsetHeight + (parseFloat(h.style.marginBottom)||0) - bar.getBoundingClientRect().bottom;
+  setSlim(slim ? left<=h.offsetHeight+4 : left<=(slimH||SLIM_GUESS));   // two limits so it doesn't flicker
+  pinBudget();
+}
+// v156: once a budget's totals have scrolled up out of sight, a short copy (spent, left and the bar) stays under the
+// slim title. It hangs below the title, so nothing on the page moves when it comes and goes.
+function pinBudget(){
+  const pin=$('budgetPin'); if (!pin) return;
+  const last=document.querySelector('#main .budget-main .bc-limit') || document.querySelector('#main .budget-main .bc-top');
+  pin.classList.toggle('hidden', !(last && document.body.classList.contains('slim') && last.getBoundingClientRect().bottom<=document.querySelector('header').getBoundingClientRect().bottom));
 }
 // in the slim title, tapping the name goes back to the top (where the List/Shop/History tabs are)
 $('title').addEventListener('click', ()=>{ if (document.body.classList.contains('slim')) window.scrollTo({top:0, behavior:'smooth'}); });
@@ -737,7 +759,7 @@ if (window.ResizeObserver) new ResizeObserver(()=>{ if (!scrollRaf) scrollRaf=re
 // the rail fits between the pinned title and the add bar (--hdh, --abh)
 if (window.ResizeObserver){
   const hdr=document.querySelector('header'), ab=$('addbar');
-  new ResizeObserver(()=>document.documentElement.style.setProperty('--hdh', hdr.offsetHeight+'px')).observe(hdr);
+  new ResizeObserver(setHdh).observe(hdr);
   new ResizeObserver(()=>document.documentElement.style.setProperty('--abh', ab.offsetHeight+'px')).observe(ab);
 }
 
@@ -1299,7 +1321,7 @@ function renderBudget(){
   if (sp_) return renderSplit(main, every, shown, S);
 
   // the totals: spent, and with a limit also what's left (or how much over) with a bar
-  const card=el('section','budget-card'+(S.over?' over':'')+(B?' lvl-'+B.level:'')); card.setAttribute('aria-label', $('summary').textContent);
+  const card=el('section','budget-card budget-main'+(S.over?' over':'')+(B?' lvl-'+B.level:'')); card.setAttribute('aria-label', $('summary').textContent);
   const top=el('div','bc-top');
   const sp=el('div','bc-spent'); sp.append(el('span',null,t(S.limit===null?'bTotal':'bSpent')), el('b',null,money(S.total))); sp.lastChild.dir='ltr';
   top.appendChild(sp);
@@ -1337,6 +1359,14 @@ function renderBudget(){
   leftOutLine(card, every, ro);
   const dl=el('div','bc-days', '🗓️ '+daysLeftText(daysLeftInMonth(), new Date().toLocaleDateString(dateLocale,{month:'long'}))); dl.id='budgetDays'; card.appendChild(dl);
   main.appendChild(card);
+  // the short copy that stays under the slim title (see pinBudget)
+  const pin=$('budgetPin'); pin.className='budget-pin hidden'+(B?' lvl-'+B.level:''); pin.innerHTML='';
+  const pr=el('div','bp-row'), part=(label, v, cls)=>{ const s=el('span',cls,label+' '), b=el('b',null,money(v)); b.dir='ltr'; s.appendChild(b); pr.appendChild(s); };
+  part(t(S.limit===null?'bTotal':'bSpent'), S.total);
+  if (S.limit!==null) part(t(S.over?'bOver':'bLeft'), Math.abs(S.left), 'bp-left');
+  pin.appendChild(pr);
+  if (S.limit!==null){ const pb=el('div','bp-bar'), pf=el('i'); pf.style.width=(S.ratio*100)+'%'; pb.appendChild(pf); pin.appendChild(pb); }
+  pinBudget();
 
   if (itemQuery){
     main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
@@ -3929,13 +3959,16 @@ function addToolbar(){
   if (window.ResizeObserver) new ResizeObserver(setTbh).observe(bar);
   // the people row and the list tabs come first; the open list's title, description and tabs follow under them
   hdr.before(nav); hdr.querySelector('.top').after(ld);
+  // where the title starts on the page, also while it's pinned (see slimHeader), and a budget's totals hanging under it
+  const ht=el('div'); ht.id='headerTop'; hdr.before(ht);
+  const bp=el('div','budget-pin hidden'); bp.id='budgetPin'; bp.setAttribute('aria-hidden','true'); hdr.append(bp);
   // search belongs to the open list, notebook or budget: it sits beside its tabs, not in the top bar
   const md=hdr.querySelector('.mode'), acts=el('div','top-acts'); md.before(acts); acts.append(md);
   // the search box is always open, under the tabs and the list's progress bar (v143: the bar sat under the search box
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=155'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=156'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';

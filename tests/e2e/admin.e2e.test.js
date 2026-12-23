@@ -158,7 +158,8 @@ test('ADM-04 delete asks for the email, then the account and its lists are gone'
   await a.locator('#people', { hasText: 'Nobody matches' }).waitFor();
   assert.equal(await a.locator('#drawer').isVisible(), false);
   assert.match(await a.locator('#log').textContent(), /Deleted the account of/);
-  await p.reload(); await p.locator('#auth:not(.hidden)').waitFor();
+  // signed out: the app may notice first and reload by itself, which cancels this reload; either way it ends on the sign-in screen
+  await p.reload().catch(() => {}); await p.locator('#auth:not(.hidden)').waitFor();
   await close(p, a);
 });
 
