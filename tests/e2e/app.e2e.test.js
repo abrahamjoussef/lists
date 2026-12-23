@@ -264,7 +264,9 @@ test('AUTH-08 "Change password" in the account menu: current password, then the 
   await p.fill('#pwNow', 'secret123'); await p.click('#pwSave');
   await p.locator('#userSheet .umsg', { hasText: 'Your password is changed' }).waitFor();
   await p.reload(); await p.locator('.home-row', { hasText: 'Groceries' }).waitFor();   // still signed in
-  await other.reload(); await other.locator('#auth:not(.hidden)').waitFor();
+  // signed out: the app may notice first and reload by itself, which cancels this reload; either way it ends on the sign-in screen
+  await other.reload().catch(() => {}); await other.locator('#auth:not(.hidden)').waitFor();
+  await other.waitForLoadState();
   await other.goto(BASE + '/?signin');
   await other.fill('#aEmail', p.email); await other.fill('#aPass', 'secret123'); await other.click('#aGo');
   await other.locator('#aErr', { hasText: 'incorrect' }).waitFor();
