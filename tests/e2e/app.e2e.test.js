@@ -1740,7 +1740,7 @@ test('BUD-04 a note compares spending with the month: on track in green, faster 
   await close(p);
 });
 
-test('BUD-05 scrolling a budget with a long name: no empty gap under the title on the way down or back up, and spent, left and the bar stay in sight', async () => {
+test('BUD-10 scrolling a budget with a long name: no empty gap under the title on the way down or back up, and spent, left and the bar stay in sight', async () => {
   const p = await person('Samir Haddad');
   await p.clock.setFixedTime(new Date(2026, 11, 23, 9));   // 23 December: 74% is normal
   await p.reload(); await p.locator('#main').waitFor();
