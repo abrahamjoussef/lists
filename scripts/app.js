@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=159";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=159";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=159";
-import { openHelp } from "./help-chat.js?v=159";
-import { makeXlsx } from "./xlsx.js?v=159";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=159";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=159";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=159";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=159";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=159";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=161";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=161";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=161";
+import { openHelp } from "./help-chat.js?v=161";
+import { makeXlsx } from "./xlsx.js?v=161";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=161";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=161";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=161";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=161";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=161";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=159";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=161";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -53,6 +53,7 @@ function handleWriteError(err){
   else if (code==='circle-started') setStatus(t('ciFixed'), true);
   else if (code==='circle-paid-ahead') setStatus(t('ciAheadErr'), true);
   else if (code==='circle-someone-left') setStatus(t('ciLeftErr'), true);
+  else if (code==='circle-not-all-paid') setStatus(t('ciGiveErr'), true);
   else if (code==='archived') setStatus(t('archivedMsg'), true);
   else setStatus(t('errSave'), true);
 }
@@ -588,7 +589,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=159'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=161'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -2048,7 +2049,8 @@ function circleRound(main, C, ro, hit){
     card.appendChild(g);
   } else if (!ro && i===C.now){
     const b=el('button','btn btn-primary ci-go',t('ciGive',{name:R.who.name})); b.type='button'; b.id='circleGive'; b.onclick=()=>givePot(R.who, true); card.appendChild(b);
-    if (R.waiting.length) card.appendChild(el('p','ci-hint',t('ciGiveEarly',{n:peopleCount(R.waiting.length)})));
+    // only once everybody has paid; until then it says who hasn't
+    if (R.waiting.length){ b.disabled=true; const h=el('p','ci-hint','🔒 '+t('ciGiveWait',{names:circleNames(R.waiting)})); h.id='circleWait'; b.setAttribute('aria-describedby',h.id); card.appendChild(h); }
   }
   main.appendChild(card);
   // payments missing from rounds that are over: a tap goes to the first of them
@@ -2063,6 +2065,8 @@ function circleRound(main, C, ro, hit){
     main.appendChild(g);
   }
 }
+// up to three names, then how many more
+const circleNames = ms => { const names=ms.slice(0, ms.length>3 ? 2 : 3).map(m=>m.name).join(t('sComma')); return ms.length>3 ? t('ciMore',{names, n:ms.length-2}) : names; };
 function circlePayRow(C, m, round, ro){
   const at=m.pays && +m.pays[round], row=el('div','sx-row col-row ci-pay'+(at?'':' waiting')); row.dataset.id=m.id;
   const av=el('span','sw-av',colInitials(m.name)); av.style.background=avatarColor(m.name);
@@ -2155,7 +2159,9 @@ function payCircle(m, round, paid){
 function givePot(m, given){
   if (!canEdit()) return viewOnly();
   if (!given && circleNow().left.some(x=>x.out && x.who.owed && x.who.owed[m.id])) return setStatus(t('ciLeftErr'), true);
-  const now=Date.now(), pot=money((circleNow().rounds.find(r=>r.who.id===m.id)||{}).pot||0);
+  const R=circleNow().rounds.find(r=>r.who.id===m.id)||{waiting:[]};
+  if (given && R.waiting.length) return setStatus(t('ciGiveWait',{names:circleNames(R.waiting)}), true);
+  const now=Date.now(), pot=money(R.pot||0);
   circleView.round=0; items.set(m.id, {...m, gotAt:given ? now : 0}); render(); window.scrollTo(0,0);
   setStatus(given ? t('ciGiven',{name:m.name, amount:pot}) : t('ciTaken',{name:m.name}));
   change('circle.payout', {...here(), id:m.id, given}, [{path:P('items/'+m.id), op:'merge', data:{gotAt:given ? now : removeField()}}]);
@@ -4364,7 +4370,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=159'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=161'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';

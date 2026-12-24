@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=159$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=161$/);
   await close(p);
 });
 
@@ -2755,6 +2755,8 @@ async function addMember(p, name){
 }
 const turnsOf = p => p.locator('#circleTurns .ci-turn .sx-body > b').allInnerTexts();
 const payRow = (p, name) => p.locator('#main .ci-pay').filter({ hasText: name }).first();
+// the pot can be handed over only when everybody has paid the round
+async function payAll(p){ for (let n = await p.locator('#circleWaiting .col-mark').count(); n > 0; n--){ await p.locator('#circleWaiting .col-mark').first().click(); await p.waitForFunction(k => document.querySelectorAll('#circleWaiting .col-mark').length === k, n - 1); } }
 
 test('CIRCLE-01 savings circle: add people, move turns, start, tick payments, hand over the pot round by round', async () => {
   const p = await person('Maha Fahad');
@@ -2782,15 +2784,20 @@ test('CIRCLE-01 savings circle: add people, move turns, start, tick payments, ha
   await p.locator('.ci-turn', { hasText: 'Huda' }).click();
   assert.equal(await p.locator('#cirDel:visible').count(), 0); await p.click('#cirReopen');
   await p.locator('#addMemberBtn').waitFor(); await p.click('#circleStart');
-  // round 1: two of three pay, one by mistake; the pot is handed over anyway
+  // round 1: until everybody has paid, the button is off and says who is missing
+  assert.equal(await p.locator('#circleGive').isDisabled(), true);
+  assert.match(await text(p, '#circleWait'), /once everyone has paid\. Still to pay: Omar, Amr, Huda\./);
   await payRow(p, 'Omar').locator('.col-mark').click(); await payRow(p, 'Amr').locator('.col-mark').click(); await payRow(p, 'Huda').locator('.col-mark').click();
   await p.locator('#circleCard .cc-goal', { hasText: '3,000 SAR in · 3 of 3 paid' }).waitFor();
   await payRow(p, 'Huda').locator('.ci-unpay').click();
   await p.locator('#circleCard .cc-goal', { hasText: '2,000 SAR in · 2 of 3 paid' }).waitFor();
   assert.match(await text(p, '#circleWaiting'), /Still to pay · 1[\s\S]*Huda/);
+  assert.equal(await p.locator('#circleGive').isDisabled(), true); assert.match(await text(p, '#circleWait'), /Still to pay: Huda\./);
+  await payRow(p, 'Huda').locator('.col-mark').click(); assert.equal(await p.locator('#circleWait').count(), 0);
   await p.click('#circleGive');
   await p.locator('#circleCard[data-round="2"]', { hasText: 'Amr receives' }).waitFor();
-  // Huda still owes round 1: the line leads there
+  // a payment ticked by mistake is taken back after the hand-over: the line leads there
+  await p.click('#circlePrev'); await payRow(p, 'Huda').locator('.ci-unpay').click(); await p.click('#circleNext');
   await p.locator('#circleLate', { hasText: 'Huda (1)' }).click();
   await p.locator('#circleCard[data-round="1"]', { hasText: 'Received on' }).waitFor();
   await payRow(p, 'Huda').locator('.col-mark').click();
@@ -2803,7 +2810,7 @@ test('CIRCLE-01 savings circle: add people, move turns, start, tick payments, ha
   await p.click('#homeBtn');
   await p.locator('.home-row', { hasText: 'Family circle' }).filter({ hasText: 'Round 2 of 3 · Amr receives' }).first().waitFor();
   await switchList(p, 'Family circle');
-  await p.click('#circleGive'); await p.locator('#circleCard[data-round="3"]').waitFor(); await p.click('#circleGive');
+  await payAll(p); await p.click('#circleGive'); await p.locator('#circleCard[data-round="3"]').waitFor(); await payAll(p); await p.click('#circleGive');
   await p.locator('.ci-done', { hasText: 'All 3 rounds are done' }).waitFor();
   await close(p);
 });
@@ -2817,12 +2824,12 @@ test('CIRCLE-02 savings circle shared: an editor marks payments, the owner is to
   await ed.click('#addMemberBtn'); await ed.locator('#cirPeople .chip', { hasText: 'You' }).click();
   assert.equal(await ed.inputValue('#cirName'), 'Faisal Khaled'); await ed.click('#cirSave');
   await ed.locator('.ci-turn', { hasText: 'Faisal Khaled (You)' }).waitFor();
-  await ed.click('#circleStart'); await payRow(ed, 'Lina').locator('.col-mark').click(); await ed.click('#circleGive');
+  await ed.click('#circleStart'); await payRow(ed, 'Lina').locator('.col-mark').click(); await payAll(ed); await ed.click('#circleGive');
   await owner.reload(); await switchList(owner, 'Office circle');
   await owner.locator('#circleCard[data-round="2"]').waitFor();
   await owner.click('#bellBtn');
   await owner.locator('#inboxSheet', { hasText: /Faisal Khaled marked that Rana received the pot in 🪙 Office circle/ }).waitFor();
-  assert.match(await text(owner, '#inboxSheet'), /marked Lina \(500\) as paid/);
+  assert.match(await text(owner, '#inboxSheet'), /marked Lina \(500\), .*as paid/);
   await viewer.reload(); await openShared(viewer, 'Rana', 'Office circle');
   await viewer.locator('#circleCard[data-round="2"]').waitFor();
   assert.equal(await viewer.locator('.col-mark, .ci-unpay, #circleGive, #circleUndo, #addMemberBtn').count(), 0);
@@ -2864,7 +2871,7 @@ test('CIRCLE-05 savings circle: someone leaves before their turn, gets their pay
   assert.equal(await p.locator('#circleLeft .ci-return').count(), 0);
   await p.reload(); await switchList(p, 'Family circle');
   await p.locator('#circleLeft', { hasText: 'Got back all 2,000 SAR' }).waitFor();
-  await p.click('#circleGive'); await p.locator('#circleCard[data-round="3"]').waitFor(); await p.click('#circleGive');
+  await payAll(p); await p.click('#circleGive'); await p.locator('#circleCard[data-round="3"]').waitFor(); await payAll(p); await p.click('#circleGive');
   await p.locator('.ci-done', { hasText: 'All 3 rounds are done' }).waitFor();
   await close(p);
 });
@@ -2921,7 +2928,7 @@ test('CIRCLE-08 savings circle: someone joins after the start, takes an open tur
   await p.locator('#circleJoined', { hasText: 'Still to pay 1,000 SAR' }).waitFor();
   await p.locator('.ci-back[data-round="2"] .sw-settle').click(); await p.locator('#circleJoined').waitFor({ state: 'detached' });
   assert.equal(await p.locator('#circleLate').count(), 0);
-  await p.click('#circleGive'); await p.locator('#circleCard[data-round="4"]', { hasText: 'Lina receives' }).waitFor(); await p.click('#circleGive');
+  await payAll(p); await p.click('#circleGive'); await p.locator('#circleCard[data-round="4"]', { hasText: 'Lina receives' }).waitFor(); await payAll(p); await p.click('#circleGive');
   await p.locator('.ci-done', { hasText: 'All 4 rounds are done' }).waitFor(); assert.equal(await p.locator('#addLateBtn').count(), 0);
   await close(p);
 });
