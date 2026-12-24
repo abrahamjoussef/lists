@@ -606,12 +606,13 @@ let homeView=true, homeQuery='', openedOnce=false;
 function itemMatches(i){ return !itemQuery || matches(i.name+' '+(i.note||''), itemQuery); }
 function renderSearchBar(){
   // v142: every open list, notebook and page has its search box always open, with no 🔍 button; ✕ only clears it
+  // v160: not while there is nothing to search; it stays while it has words in it, so they can be cleared
   const rp=!homeView && isReminders();
   if (!searchOpen() && itemQuery){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
   const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : hasList() && curType()==='collect' ? 'cSearchPh' : isCircle() ? 'ciSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
   if (!hasList() && itemSearchOn){ itemSearchOn=false; itemQuery=''; const i=$('itemSearch'); if(i) i.value=''; }
   const bar=$('itemSearchBar'); if(!bar) return;
-  bar.classList.toggle('hidden', !hasList() || !searchOpen());
+  bar.classList.toggle('hidden', !searchOpen() || !(itemQuery || anythingToSearch()));
 }
 // ---- the item search also looks in the other lists you can open ----
 let otherHits=null, otherSeq=0, otherCache=null, otherTimer=0;
@@ -657,6 +658,13 @@ function openListWithSearch(id){
   renderSearchBar(); render(); updateOtherHits();
 }
 const searchOpen = () => !homeView && hasList();
+// does the open tab have anything in it? History (lists, notebooks and budgets only) has its own entries
+function anythingToSearch(){
+  const history = mode==='trips' && !(isWeight() || isReminders() || isCollect() || isCircle());
+  if (isNotes()) return history ? activity.length>0 : notes.size>0;
+  if (history) return trips.some(x=>isBudget() ? x.period : x.items.length);
+  return items.size>0;
+}
 let itemSearchOn=false;
 function toggleItemSearch(on){
   itemSearchOn = on===undefined ? !itemSearchOn : on;
@@ -3837,7 +3845,9 @@ function renderHome(){
   const vb=el('button','home-view-btn'); vb.type='button'; vb.id='homeViewBtn'; vb.dataset.layout=V.layout; vb.setAttribute('aria-haspopup','dialog');
   vb.setAttribute('aria-label',t('viewBtnAria',{layout:t(LAYOUT_TEXT[V.layout])})); vb.title=t('viewTitle');
   vb.innerHTML=layoutIcon(V.layout); vb.onclick=openViewSheet;
-  srow.append(sw, vb); main.appendChild(srow);
+  srow.append(sw, vb);
+  // nothing in the pocket yet (only the Reminders card): nothing to search or to lay out
+  if (homeQuery || all.length || arch.length || (ed && sharedHome && sharedHome.rows.length)) main.appendChild(srow);
   const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
   const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders'], ['grpCollects', l=>l.type==='collect', 'collect'], ['grpCircles', l=>l.type==='circle', 'circle']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
