@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=159$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=162$/);
   await close(p);
 });
 
@@ -1045,6 +1045,42 @@ test('FLICK-02 a short page can be scrolled to its end: the page is never shorte
   // at the end, the last person is above the + Add person button
   const [last, add] = await p.evaluate(() => [[...document.querySelectorAll('#main .col-row')].pop().getBoundingClientRect().bottom, document.getElementById('addPayerBtn').getBoundingClientRect().top]);
   assert.ok(last <= add, `the last person ends at ${last}, under the button at ${add}`);
+  await close(p);
+});
+
+// Chromium has no on-screen keyboard, so this plays an iPhone's: the screen stays 844 high with fixed bars at its bottom,
+// 300 of it is under the keyboard, and innerHeight counts only what still has page in it (so it's short at the end of a page)
+test('FLICK-03 iPhone keyboard up, scrolling back up from the end of the page: the tabs stay away, the add bar stays on the keyboard, and the page keeps its length', async () => {
+  const p = await person('Salem Adel');
+  await newWeight(p, 'My weight', { start: '101.1', goal: '87' });
+  for (const w of ['101', '100', '99.2']) await weighIn(p, w);
+  const full = await p.evaluate(() => { document.activeElement.blur(); return document.documentElement.scrollHeight; });
+  await p.evaluate(() => {
+    const vv = window.visualViewport; window.__kb = { covered: 0, top: 0, inner: 844 };
+    Object.defineProperty(vv, 'height', { get: () => 844 - window.__kb.covered });
+    Object.defineProperty(vv, 'offsetTop', { get: () => window.__kb.top });
+    Object.defineProperty(window, 'innerHeight', { get: () => window.__kb.inner });
+    window.__at = async (covered, top, scroll) => {
+      window.__kb = { covered, top, inner: 844 - top };   // top 300 = the end of the page, just above the keyboard
+      vv.dispatchEvent(new Event(scroll ? 'scroll' : 'resize')); if (scroll) window.dispatchEvent(new Event('scroll'));
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const bar = document.getElementById('addbar');
+      return { typing: document.body.classList.contains('typing'), tabs: document.getElementById('tabBar').offsetHeight, gap: Math.round(bar.getBoundingClientRect().bottom - (top + 844 - covered)),
+        faded: getComputedStyle(bar).opacity === '0', page: document.documentElement.scrollHeight };
+    };
+  });
+  await p.focus('#addInput');
+  const seen = [await p.evaluate(() => window.__at(300, 300, false))];
+  for (let top = 270; top >= 0; top -= 30) seen.push(await p.evaluate(t => window.__at(300, t, true), top));
+  seen.push(await p.evaluate(() => window.__at(300, 0, false)));
+  for (const s of seen){ assert.ok(s.typing && !s.tabs, `the tabs came back: ${JSON.stringify(s)}`); assert.equal(s.gap, 0, 'the add bar is right on the keyboard'); assert.equal(s.page, full, 'the page keeps its length'); }
+  // while it has to catch up with the moving page the bar is out of sight; it's back once the page is still, still in use
+  assert.ok(seen.slice(1, -1).every(s => s.faded));
+  await p.waitForFunction(() => getComputedStyle(document.getElementById('addbar')).opacity === '1');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'addInput');
+  // the keyboard closes: the tabs are back under the add bar
+  await p.evaluate(() => document.activeElement.blur()); await p.evaluate(() => window.__at(0, 0, false));
+  assert.equal(await p.locator('body.typing').count(), 0); assert.equal(await p.locator('#tabBar').isVisible(), true);
   await close(p);
 });
 

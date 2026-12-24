@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=159";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=159";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=159";
-import { openHelp } from "./help-chat.js?v=159";
-import { makeXlsx } from "./xlsx.js?v=159";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=159";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=159";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=159";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=159";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=159";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=162";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=162";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=162";
+import { openHelp } from "./help-chat.js?v=162";
+import { makeXlsx } from "./xlsx.js?v=162";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=162";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=162";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=162";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=162";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=162";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=159";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=162";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -588,7 +588,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=159'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=162'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -3033,10 +3033,18 @@ function deleteNote(){
   render();
   if (!E.isNew) setStatus(t('noteDeleted'));
 }
+// Where things fixed to the bottom of the screen end. Not window.innerHeight: with the keyboard up, iPhone counts only the
+// part of the screen that still has page in it, so near the end of a page innerHeight drops by the keyboard's height and
+// grows back while scrolling up. That made the keyboard look closed: the tabs came back and the add bar jumped (v162).
+let screenEdge=null;
+function screenBottom(){
+  if (!screenEdge){ screenEdge=el('div','screen-edge'); screenEdge.setAttribute('aria-hidden','true'); document.body.appendChild(screenEdge); }
+  return screenEdge.getBoundingClientRect().bottom;
+}
 // With the phone keyboard up the note fills only what can be seen, so the formatting bar sits on the keyboard
 function fitNoteSheet(){
   const sh=$('noteSheet'), v=window.visualViewport; if (!sh || !v) return;
-  const kb = innerHeight - v.height > 120;
+  const kb = screenBottom() - v.height > 120;
   sh.classList.toggle('kb', kb);
   sh.style.top = kb ? v.offsetTop+'px' : ''; sh.style.height = kb ? v.height+'px' : ''; sh.style.bottom = kb ? 'auto' : '';
 }
@@ -4314,7 +4322,8 @@ function addToolbar(){
   rb.onclick=()=>{ if (inboxOpen()) closeInbox(); if (shareOpen) closeSharing(); openRemindersPage(); };
   share.className='tab tab-share';
   tabs.append(th, rb, share); document.body.appendChild(tabs); document.body.classList.add('tabs');
-  const setTabh=()=>document.documentElement.style.setProperty('--tabh', tabs.offsetHeight+'px'); setTabh();
+  // v162: while they step aside for the keyboard their height stays as it was, so the page doesn't get shorter and longer
+  const setTabh=()=>{ if (tabs.offsetHeight) document.documentElement.style.setProperty('--tabh', tabs.offsetHeight+'px'); }; setTabh();
   // iPhone: while the keyboard is up the safe area at the bottom is 0, so the tabs are shorter for a moment; watch the
   // whole box (padding too) and measure again once the screen settles, so buttons above the tabs never end up on them
   if (window.ResizeObserver) new ResizeObserver(setTabh).observe(tabs, {box:'border-box'});
@@ -4326,16 +4335,22 @@ function addToolbar(){
   // v148: iPhone leaves fixed bars at the bottom of the whole screen, under the keyboard, and scrolls the page to
   // make room, which made the list jump and the add bar slip behind the keyboard. While typing, the add bar is moved
   // up to sit right on top of the keyboard (the visible part of the screen ends there), once per frame.
-  let pinRaf=0;
+  // v162: on the way back up from the end of the page the whole keyboard's height has to be made up while the page is
+  // moving, and the bar is always a frame behind, so it shook. It fades out for that stretch and is back once it's still.
+  let pinRaf=0, lifted=0, stillT=0, scrolling=false;
+  const still=()=>{ stillT=0; ab.classList.remove('moving'); };
   const pin=()=>{ pinRaf=0; if (!ab) return;
     const on=document.body.classList.contains('typing') && !!vv;
-    const lift = on ? Math.max(0, window.innerHeight - (vv.offsetTop + vv.height)) : 0;
+    const lift = on ? Math.max(0, screenBottom() - (vv.offsetTop + vv.height)) : 0;
+    if (!on){ clearTimeout(stillT); still(); }
+    else if (scrolling && Math.abs(lift-lifted)>1){ ab.classList.add('moving'); clearTimeout(stillT); stillT=setTimeout(still, 140); }
+    lifted=lift; scrolling=false;
     ab.style.transform = lift>1 ? `translate3d(0,${-Math.round(lift)}px,0)` : ''; };
   const schedulePin=()=>{ if (!pinRaf) pinRaf=requestAnimationFrame(pin); };
-  const kb=()=>{ document.body.classList.toggle('typing', !!ab && ab.contains(document.activeElement) && !!vv && vv.height < window.innerHeight-120); schedulePin(); };
+  const kb=()=>{ document.body.classList.toggle('typing', !!ab && ab.contains(document.activeElement) && !!vv && vv.height < screenBottom()-120); schedulePin(); };
   if (ab){ ab.addEventListener('focusin', ()=>{ setTimeout(kb, 50); setTimeout(kb, 300); }); ab.addEventListener('focusout', ()=>setTimeout(kb, 0)); }
   if (vv){ vv.addEventListener('resize', kb); vv.addEventListener('scroll', schedulePin); }
-  window.addEventListener('scroll', schedulePin, {passive:true});
+  window.addEventListener('scroll', ()=>{ scrolling=true; schedulePin(); }, {passive:true});
   const sr=el('div','searchbar hidden'); sr.id='itemSearchBar';
   const si=document.createElement('input'); si.id='itemSearch'; si.type='text'; si.enterKeyHint='search'; si.placeholder=t('searchItemsPh'); si.setAttribute('aria-label',t('searchItems')); si.autocomplete='off';
   si.oninput=()=>{ itemQuery=si.value.trim(); render(); updateOtherHits(); };
@@ -4364,7 +4379,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=159'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=162'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
