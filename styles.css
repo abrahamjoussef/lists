@@ -1835,6 +1835,7 @@ body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
 .ci-less{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
 .ci-hint{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--muted);text-align:center}
 .ci-go{width:100%;margin-top:12px;min-height:46px}
+.ci-go:disabled{opacity:1;background:var(--line);border-color:var(--line);color:var(--muted)}
 .ci-nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .ci-mid{flex:1;display:flex;flex-direction:column;text-align:center;line-height:1.3}
 .ci-mid span{font-size:13px;font-weight:700;color:var(--muted)}
