@@ -53,6 +53,7 @@ function handleWriteError(err){
   else if (code==='circle-started') setStatus(t('ciFixed'), true);
   else if (code==='circle-paid-ahead') setStatus(t('ciAheadErr'), true);
   else if (code==='circle-someone-left') setStatus(t('ciLeftErr'), true);
+  else if (code==='circle-not-all-paid') setStatus(t('ciGiveErr'), true);
   else if (code==='archived') setStatus(t('archivedMsg'), true);
   else setStatus(t('errSave'), true);
 }
@@ -605,12 +606,13 @@ let homeView=true, homeQuery='', openedOnce=false;
 function itemMatches(i){ return !itemQuery || matches(i.name+' '+(i.note||''), itemQuery); }
 function renderSearchBar(){
   // v142: every open list, notebook and page has its search box always open, with no 🔍 button; ✕ only clears it
+  // v160: not while there is nothing to search; it stays while it has words in it, so they can be cleared
   const rp=!homeView && isReminders();
   if (!searchOpen() && itemQuery){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
   const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : hasList() && curType()==='collect' ? 'cSearchPh' : isCircle() ? 'ciSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
   if (!hasList() && itemSearchOn){ itemSearchOn=false; itemQuery=''; const i=$('itemSearch'); if(i) i.value=''; }
   const bar=$('itemSearchBar'); if(!bar) return;
-  bar.classList.toggle('hidden', !hasList() || !searchOpen());
+  bar.classList.toggle('hidden', !searchOpen() || !(itemQuery || anythingToSearch()));
 }
 // ---- the item search also looks in the other lists you can open ----
 let otherHits=null, otherSeq=0, otherCache=null, otherTimer=0;
@@ -656,6 +658,13 @@ function openListWithSearch(id){
   renderSearchBar(); render(); updateOtherHits();
 }
 const searchOpen = () => !homeView && hasList();
+// does the open tab have anything in it? History (lists, notebooks and budgets only) has its own entries
+function anythingToSearch(){
+  const history = mode==='trips' && !(isWeight() || isReminders() || isCollect() || isCircle());
+  if (isNotes()) return history ? activity.length>0 : notes.size>0;
+  if (history) return trips.some(x=>isBudget() ? x.period : x.items.length);
+  return items.size>0;
+}
 let itemSearchOn=false;
 function toggleItemSearch(on){
   itemSearchOn = on===undefined ? !itemSearchOn : on;
@@ -2048,7 +2057,8 @@ function circleRound(main, C, ro, hit){
     card.appendChild(g);
   } else if (!ro && i===C.now){
     const b=el('button','btn btn-primary ci-go',t('ciGive',{name:R.who.name})); b.type='button'; b.id='circleGive'; b.onclick=()=>givePot(R.who, true); card.appendChild(b);
-    if (R.waiting.length) card.appendChild(el('p','ci-hint',t('ciGiveEarly',{n:peopleCount(R.waiting.length)})));
+    // only once everybody has paid; until then it says who hasn't
+    if (R.waiting.length){ b.disabled=true; const h=el('p','ci-hint','🔒 '+t('ciGiveWait',{names:circleNames(R.waiting)})); h.id='circleWait'; b.setAttribute('aria-describedby',h.id); card.appendChild(h); }
   }
   main.appendChild(card);
   // payments missing from rounds that are over: a tap goes to the first of them
@@ -2063,6 +2073,8 @@ function circleRound(main, C, ro, hit){
     main.appendChild(g);
   }
 }
+// up to three names, then how many more
+const circleNames = ms => { const names=ms.slice(0, ms.length>3 ? 2 : 3).map(m=>m.name).join(t('sComma')); return ms.length>3 ? t('ciMore',{names, n:ms.length-2}) : names; };
 function circlePayRow(C, m, round, ro){
   const at=m.pays && +m.pays[round], row=el('div','sx-row col-row ci-pay'+(at?'':' waiting')); row.dataset.id=m.id;
   const av=el('span','sw-av',colInitials(m.name)); av.style.background=avatarColor(m.name);
@@ -2155,7 +2167,9 @@ function payCircle(m, round, paid){
 function givePot(m, given){
   if (!canEdit()) return viewOnly();
   if (!given && circleNow().left.some(x=>x.out && x.who.owed && x.who.owed[m.id])) return setStatus(t('ciLeftErr'), true);
-  const now=Date.now(), pot=money((circleNow().rounds.find(r=>r.who.id===m.id)||{}).pot||0);
+  const R=circleNow().rounds.find(r=>r.who.id===m.id)||{waiting:[]};
+  if (given && R.waiting.length) return setStatus(t('ciGiveWait',{names:circleNames(R.waiting)}), true);
+  const now=Date.now(), pot=money(R.pot||0);
   circleView.round=0; items.set(m.id, {...m, gotAt:given ? now : 0}); render(); window.scrollTo(0,0);
   setStatus(given ? t('ciGiven',{name:m.name, amount:pot}) : t('ciTaken',{name:m.name}));
   change('circle.payout', {...here(), id:m.id, given}, [{path:P('items/'+m.id), op:'merge', data:{gotAt:given ? now : removeField()}}]);
@@ -3839,7 +3853,9 @@ function renderHome(){
   const vb=el('button','home-view-btn'); vb.type='button'; vb.id='homeViewBtn'; vb.dataset.layout=V.layout; vb.setAttribute('aria-haspopup','dialog');
   vb.setAttribute('aria-label',t('viewBtnAria',{layout:t(LAYOUT_TEXT[V.layout])})); vb.title=t('viewTitle');
   vb.innerHTML=layoutIcon(V.layout); vb.onclick=openViewSheet;
-  srow.append(sw, vb); main.appendChild(srow);
+  srow.append(sw, vb);
+  // nothing in the pocket yet (only the Reminders card): nothing to search or to lay out
+  if (homeQuery || all.length || arch.length || (ed && sharedHome && sharedHome.rows.length)) main.appendChild(srow);
   const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
   const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders'], ['grpCollects', l=>l.type==='collect', 'collect'], ['grpCircles', l=>l.type==='circle', 'circle']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page

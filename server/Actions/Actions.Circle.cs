@@ -143,7 +143,7 @@ public static partial class Actions
         return null;
     }
 
-    /// <summary>The pot is handed over one turn after the other; only the latest one can be taken back.</summary>
+    /// <summary>The pot is handed over one turn after the other, once everybody has paid that round; only the latest one can be taken back.</summary>
     static async Task<object?> CirclePayout(Act a)
     {
         var (b, _, all) = await CircleAll(a, started: true);
@@ -153,6 +153,7 @@ public static partial class Actions
         if (m.Got == given) return null;
         var next = given ? members.First(x => !x.Got) : members.Last(x => x.Got);
         if (next.Id != m.Id) throw new ActionError("invalid-argument");
+        if (given && !members.All(x => x.Paid((members.IndexOf(m) + 1).ToString()))) throw new ActionError("circle-not-all-paid", 409);
         if (!given && all.Any(x => x.Out && x.Owed(m.Id))) throw new ActionError("circle-someone-left", 409);
         await a.Merge(b + "items/" + m.Id, new JsonObject { ["gotAt"] = given ? Now() : Del() });
         if (given) await TellItem(a, "payout", m.Id, (string?)m.Data["name"] ?? "");

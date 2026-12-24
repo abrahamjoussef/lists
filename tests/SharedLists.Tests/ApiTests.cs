@@ -886,7 +886,12 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
 
         // the pot goes round in turn, and only the latest one can be taken back
         Assert.Equal("invalid-argument", await Code(await Do(a, "payout", new { id = "m1", given = true })));
-        await Ok(Do(b, "payout", new { id = "m3", given = true })); await Ok(Do(b, "payout", new { id = "m1", given = true }));
+        // and only once everybody has paid that round
+        Assert.Equal("circle-not-all-paid", await Code(await Do(b, "payout", new { id = "m3", given = true }))); Assert.Null((await Member("m3"))["gotAt"]);
+        foreach (var id in new[] { "m2", "m3" }) await Ok(Do(b, "pay", new { id, round = 1, paid = true }));
+        await Ok(Do(b, "payout", new { id = "m3", given = true }));
+        foreach (var id in new[] { "m1", "m2", "m3" }) await Ok(Do(b, "pay", new { id, round = 2, paid = true }));
+        await Ok(Do(b, "payout", new { id = "m1", given = true }));
         Assert.NotNull((await Member("m3"))["gotAt"]);
         Assert.Equal("invalid-argument", await Code(await Do(a, "payout", new { id = "m3", given = false })));
         await Ok(Do(a, "payout", new { id = "m1", given = false })); Assert.Null((await Member("m1"))["gotAt"]);
@@ -919,7 +924,7 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal("circle-not-started", await Code(await Do(a, "leave", new { id = "m3", on = true })));
         await Ok(Do(a, "start", new { on = true }));
         await Pay(1, "m1", "m2", "m3", "m4", "m5"); await Ok(Do(a, "payout", new { id = "m1", given = true }));
-        await Pay(2, "m1", "m2", "m3"); await Ok(Do(a, "payout", new { id = "m2", given = true })); await Pay(3, "m3");
+        await Pay(2, "m1", "m2", "m3", "m4", "m5"); await Ok(Do(a, "payout", new { id = "m2", given = true })); await Pay(3, "m3");
         Assert.Equal("permission-denied", await Code(await Do(b, "leave", new { id = "m3", on = true })));
 
         // before their turn: the two who received give back a payment each, one is in hand, and the others close up
