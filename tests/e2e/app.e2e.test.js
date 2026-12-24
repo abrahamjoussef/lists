@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=159$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=160$/);
   await close(p);
 });
 
@@ -1226,6 +1226,39 @@ test('SRCH-01 search finds items in the open list and lists by name', async () =
   await close(p);
 });
 
+test('SRCH-02 the search box shows only when there is something to search', async () => {
+  const p = await person('Lama Nasser');
+  const box = p.locator('#itemSearch'), shown = () => box.waitFor(), gone = () => box.waitFor({ state: 'hidden' });
+  // My pocket with only the Reminders page: nothing to search either
+  await newReminder(p, 'Call Mum'); await gone(); await p.click('#eSave'); await shown();
+  await p.click('#tabHome'); await p.locator('body.home').waitFor(); assert.equal(await p.locator('#homeSearch').count(), 0);
+  // a list: none while it's empty, there with the first item, none again once the last item is deleted
+  await newList(p, 'Groceries'); await gone();
+  await addItems(p, ['milk']); await shown();
+  // a search that finds nothing keeps the box, so the words can be cleared
+  await p.fill('#itemSearch', 'zzz'); await p.locator('#main', { hasText: /0 found/ }).waitFor(); assert.ok(await box.isVisible());
+  await p.click('#itemSearchBar .sb-x'); await item(p, 'milk').waitFor(); assert.ok(await box.isVisible());
+  // History is empty, so nothing to search there
+  await p.click('#mHist'); await gone(); await p.click('#mPlan'); await shown();
+  // every other kind starts without it
+  await newNotebook(p, 'Ideas'); await gone();
+  await writeNote(p, 'Trip', 'pack a bag'); await shown();
+  await p.click('#mHist'); await shown(); await p.click('#mPlan');
+  await newBudget(p, 'December'); await gone();
+  await spend(p, 'Taxi', '20'); await shown();
+  await newSplit(p, 'Dinner'); await gone();
+  await newWeight(p, 'My weight'); await gone();
+  await weighIn(p, '80'); await shown();
+  await newCollect(p, 'Gift'); await gone();
+  await newCircle(p, 'Company circle', '1000'); await gone();
+  await addMember(p, 'Omar'); await shown();
+  // back in a list that has things
+  await switchList(p, 'Groceries'); await shown();
+  await item(p, 'milk').locator('.body').click(); await p.click('#eDel'); await gone();
+  await p.click('#tabHome'); await p.locator('#homeSearch').waitFor();
+  await close(p);
+});
+
 test('LANG-01 the app works in Arabic: right to left, Arabic digits, + New menu', async () => {
   const p = await person('سارة علي', { lang: 'ar', list: 'بقالة' });
   assert.equal(await p.evaluate(() => document.documentElement.dir), 'rtl');
@@ -2278,8 +2311,8 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   const p = await person('Huda Saleh');
   await newReminder(p);
   assert.equal(await p.textContent('#eTitle'), 'New reminder');
-  // the search box is always open on the Reminders page (no 🔍 button)
-  assert.ok(await p.locator('#itemSearch').isVisible()); assert.equal(await p.locator('#searchBtn').count(), 0);
+  // nothing to search yet, so no search box (and no 🔍 button)
+  assert.equal(await p.locator('#itemSearch').isVisible(), false); assert.equal(await p.locator('#searchBtn').count(), 0);
   assert.equal(await p.getAttribute('#itemSearch', 'placeholder'), 'Search your reminders…');
   await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'eName');
   assert.equal(await p.locator('#eCatsBox:visible, #eQtyBox:visible, #ePhotoBox:visible, #eDel:visible').count(), 0);

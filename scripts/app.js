@@ -1,19 +1,19 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=159";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=159";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=159";
-import { openHelp } from "./help-chat.js?v=159";
-import { makeXlsx } from "./xlsx.js?v=159";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=159";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=159";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=159";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=159";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=159";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=160";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=160";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=160";
+import { openHelp } from "./help-chat.js?v=160";
+import { makeXlsx } from "./xlsx.js?v=160";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=160";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=160";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=160";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=160";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=160";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=159";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=160";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -588,7 +588,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=159'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=160'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -605,12 +605,13 @@ let homeView=true, homeQuery='', openedOnce=false;
 function itemMatches(i){ return !itemQuery || matches(i.name+' '+(i.note||''), itemQuery); }
 function renderSearchBar(){
   // v142: every open list, notebook and page has its search box always open, with no 🔍 button; ✕ only clears it
+  // v160: not while there is nothing to search; it stays while it has words in it, so they can be cleared
   const rp=!homeView && isReminders();
   if (!searchOpen() && itemQuery){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
   const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : hasList() && curType()==='collect' ? 'cSearchPh' : isCircle() ? 'ciSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
   if (!hasList() && itemSearchOn){ itemSearchOn=false; itemQuery=''; const i=$('itemSearch'); if(i) i.value=''; }
   const bar=$('itemSearchBar'); if(!bar) return;
-  bar.classList.toggle('hidden', !hasList() || !searchOpen());
+  bar.classList.toggle('hidden', !searchOpen() || !(itemQuery || anythingToSearch()));
 }
 // ---- the item search also looks in the other lists you can open ----
 let otherHits=null, otherSeq=0, otherCache=null, otherTimer=0;
@@ -656,6 +657,13 @@ function openListWithSearch(id){
   renderSearchBar(); render(); updateOtherHits();
 }
 const searchOpen = () => !homeView && hasList();
+// does the open tab have anything in it? History (lists, notebooks and budgets only) has its own entries
+function anythingToSearch(){
+  const history = mode==='trips' && !(isWeight() || isReminders() || isCollect() || isCircle());
+  if (isNotes()) return history ? activity.length>0 : notes.size>0;
+  if (history) return trips.some(x=>isBudget() ? x.period : x.items.length);
+  return items.size>0;
+}
 let itemSearchOn=false;
 function toggleItemSearch(on){
   itemSearchOn = on===undefined ? !itemSearchOn : on;
@@ -3831,7 +3839,9 @@ function renderHome(){
   const vb=el('button','home-view-btn'); vb.type='button'; vb.id='homeViewBtn'; vb.dataset.layout=V.layout; vb.setAttribute('aria-haspopup','dialog');
   vb.setAttribute('aria-label',t('viewBtnAria',{layout:t(LAYOUT_TEXT[V.layout])})); vb.title=t('viewTitle');
   vb.innerHTML=layoutIcon(V.layout); vb.onclick=openViewSheet;
-  srow.append(sw, vb); main.appendChild(srow);
+  srow.append(sw, vb);
+  // nothing in the pocket yet (only the Reminders card): nothing to search or to lay out
+  if (homeQuery || all.length || arch.length || (ed && sharedHome && sharedHome.rows.length)) main.appendChild(srow);
   const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
   const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders'], ['grpCollects', l=>l.type==='collect', 'collect'], ['grpCircles', l=>l.type==='circle', 'circle']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
@@ -4364,7 +4374,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=159'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=160'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';

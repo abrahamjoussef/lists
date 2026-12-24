@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-120 cases in 42 areas.
+121 cases in 42 areas.
 
 ## Welcome screen
 
@@ -169,6 +169,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | Id | What is checked |
 |---|---|
 | SRCH-01 | search finds items in the open list and lists by name |
+| SRCH-02 | the search box shows only when there is something to search |
 
 ## Language
 
