@@ -61,11 +61,20 @@ export function photoSrc(path) {
   return full.get(path);
 }
 
-/** Opens a picker for one picture (the camera is one of the choices on phones); camera: straight to it; accept: other files. */
+/**
+ * Opens a picker for one picture (the camera is one of the choices on phones); camera: straight to it; accept: other files.
+ * The input stays on the page until the person has chosen: Safari may throw away one that is not on it while they are still
+ * looking through their files, and then the file they pick never arrives.
+ */
+let picking = null;
 export function pickPhoto({ camera = false, accept = 'image/*' } = {}) {
+  if (picking) picking.remove();
   return new Promise(resolve => {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (camera) i.setAttribute('capture', 'environment');
-    i.onchange = () => resolve(i.files && i.files[0] || null);
+    const i = picking = document.createElement('input'); i.type = 'file'; i.hidden = true; i.accept = accept; if (camera) i.setAttribute('capture', 'environment');
+    const done = file => { i.remove(); if (picking === i) picking = null; resolve(file); };
+    i.onchange = () => done(i.files && i.files[0] || null);
+    i.oncancel = () => done(null);
+    document.body.appendChild(i);
     i.click();
   });
 }
