@@ -98,6 +98,8 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     [InlineData("How do I add a photo of the cheese?", "en", "photos")]
     [InlineData("كيف أضيف صورة", "ar", "photos")]
     [InlineData("can I add a picture of the cheese", "en", "photos")]
+    [InlineData("How do I attach a PDF to my list?", "en", "attachments")]
+    [InlineData("كيف أرفق ملف بالقائمة", "ar", "attachments")]
     [InlineData("Can I see spending by category?", "en", "budget-extras")]
     [InlineData("Can I export the budget to Excel?", "en", "budget-extras")]
     [InlineData("How do I show only groceries in my budget?", "en", "budget-extras")]

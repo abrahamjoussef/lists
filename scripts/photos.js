@@ -1,7 +1,7 @@
 // Photos on items and notes. A picture from the camera or gallery is made small here (longest side 1280 px,
 // JPEG, about 150 KB) with a 160 px thumbnail, then sent with the photo.add action (server/Actions/Actions.cs).
 // Lists show the thumbnail kept on the item or note; the full photo comes from GET /api/photo when it is opened.
-import { token } from './account.js?v=162';
+import { token } from './account.js?v=163';
 
 const BIG = 1280, SMALL = 160, BIG_MAX = 300_000, SMALL_MAX = 16_000;
 
@@ -33,6 +33,22 @@ export async function shrinkPhoto(file) {
   try { return { data: jpeg(img, BIG, BIG_MAX), thumb: jpeg(img, SMALL, SMALL_MAX) }; }
   finally { if (img.close) img.close(); }
 }
+/**
+ * A picture attached to a list (attachments.js): kept larger than an item's photo so a photographed page can still be read.
+ * JPEGs are always drawn again, which also leaves out where the photo was taken; small PNG, GIF and WebP files stay as they are.
+ * -> { file, name, thumb }; a picture this browser can't read (HEIC outside Apple's) goes as it is, without a thumbnail.
+ */
+const PAGE = 2400, PAGE_MAX = 2_500_000;
+export async function shrinkForFile(file) {
+  let img;
+  try { img = await loadImage(file); } catch (e) { return { file, name: file.name, thumb: '' }; }
+  try {
+    const thumb = jpeg(img, SMALL, SMALL_MAX);
+    if (/\.(png|gif|webp)$/i.test(file.name) && file.size <= PAGE_MAX) return { file, name: file.name, thumb };
+    const bytes = Uint8Array.from(atob(jpeg(img, PAGE, PAGE_MAX)), c => c.charCodeAt(0));
+    return { file: new Blob([bytes], { type: 'image/jpeg' }), name: file.name.replace(/\.[^.]*$/, '') + '.jpg', thumb };
+  } finally { if (img.close) img.close(); }
+}
 export const thumbSrc = b64 => b64 ? 'data:image/jpeg;base64,' + b64 : '';
 
 // the full photo, fetched once with the sign-in token and kept for this visit
@@ -45,10 +61,10 @@ export function photoSrc(path) {
   return full.get(path);
 }
 
-/** Opens a picker for one picture (the camera is one of the choices on phones). */
-export function pickPhoto() {
+/** Opens a picker for one picture (the camera is one of the choices on phones); camera: straight to it; accept: other files. */
+export function pickPhoto({ camera = false, accept = 'image/*' } = {}) {
   return new Promise(resolve => {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+    const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (camera) i.setAttribute('capture', 'environment');
     i.onchange = () => resolve(i.files && i.files[0] || null);
     i.click();
   });

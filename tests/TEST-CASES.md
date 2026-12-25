@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-122 cases in 42 areas.
+126 cases in 43 areas.
 
 ## Welcome screen
 
@@ -295,6 +295,15 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 |---|---|
 | PHOTO-01 | a photo on an item shows as a thumbnail; it opens full size for people on the list, and can be removed |
 | PHOTO-02 | a note can have photos: they show in the note and on its card |
+
+## Attachments
+
+| Id | What is checked |
+|---|---|
+| FILE-01 | a list holds up to three attachments: a PDF, a photo and a Word file; the strip says how many and Add goes when it is full |
+| FILE-02 | someone the list is shared with sees a new attachment at once and opens it; view only cannot add or delete; an editor can |
+| FILE-03 | a file that is too big, empty or of another kind is refused with the reason, and the list stays as it was |
+| FILE-04 | Arabic: the attachments strip and its pop-ups read right to left and fit a small phone |
 
 ## Weight tracker
 

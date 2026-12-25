@@ -183,11 +183,13 @@ await hold(said);
 
 // 5 history
 said = await step('history');
+await scrollApp(0); await sleep(500);   // the tabs are under the full title
 await tap(app.locator('#mHist'), { wait: 1200 });
 await hold(said);
 
 // 6 the + New menu
 said = await step('new');
+await scrollApp(0); await sleep(500);
 await tap(app.locator('#mPlan'), { wait: 600 });
 await tap(app.locator('#newBtn'), { wait: 2400 });
 await hold(said, -1200);

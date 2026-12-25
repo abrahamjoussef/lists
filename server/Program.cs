@@ -194,6 +194,7 @@ Api.Map(app);
 Admin.Map(app);
 PushApi.Map(app);
 PhotoApi.Map(app);
+Actions.MapFiles(app);   // attachments on lists (Actions/Actions.Files.cs)
 app.MapHub<ChangesHub>("/hub");
 
 app.Run();
