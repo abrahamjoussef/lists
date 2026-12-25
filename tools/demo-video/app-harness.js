@@ -37,8 +37,8 @@ export async function offlineAssets(ctx){
   }
 }
 
-export async function phone(browser, { lang = 'en', scale = 1, viewport = { width: 390, height: 844 } } = {}){
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, serviceWorkers: 'block', locale: lang === 'ar' ? 'ar-SA' : 'en-GB' });
+export async function phone(browser, { lang = 'en', scale = 1, viewport = { width: 390, height: 844 }, userAgent } = {}){
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, serviceWorkers: 'block', userAgent, locale: lang === 'ar' ? 'ar-SA' : 'en-GB' });
   await offlineAssets(ctx);
   await ctx.addInitScript(l => { try { if (!localStorage.getItem('listsLang')) localStorage.setItem('listsLang', l); } catch (e) {} }, lang);
   const page = await ctx.newPage();

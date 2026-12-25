@@ -2,15 +2,20 @@
 // above its items. What the strip shows comes from {list}/meta/files; the files themselves are sent to POST /api/file
 // and opened through an address from GET /api/file/link (server/Actions/Actions.Files.cs).
 // app.js says which list is open and what this person may do there (startAttachments), and calls drawFiles on every change.
-import { token } from './account.js?v=163';
-import { t, lang } from './translations.js?v=163';
-import { pickPhoto, shrinkForFile, thumbSrc } from './photos.js?v=163';
+import { token } from './account.js?v=164';
+import { t, lang } from './translations.js?v=164';
+import { pickPhoto, shrinkForFile, thumbSrc } from './photos.js?v=164';
 
 export const FILES_MAX = 3, FILE_MAX = 10 * 1024 * 1024;   // the server has the same limits
 const PICTURES = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'];
 const KINDS = { pdf: ['PDF', 'pdf'], doc: ['Word', 'doc'], docx: ['Word', 'doc'], xls: ['Excel', 'xls'], xlsx: ['Excel', 'xls'], csv: ['CSV', 'xls'], ppt: ['PowerPoint', 'ppt'], pptx: ['PowerPoint', 'ppt'], txt: ['TXT', 'txt'] };
 const BADGE = { doc: 'DOC', xls: 'XLS', ppt: 'PPT', pdf: 'PDF', txt: 'TXT' };
-const ACCEPT = [...Object.keys(KINDS), ...PICTURES].map(e => '.' + e).join(',');
+const dots = kinds => kinds.map(e => '.' + e).join(',');
+const DOCS = dots(Object.keys(KINDS)), ACCEPT = DOCS + ',' + dots(PICTURES);
+// An iPhone or iPad puts its own menu (Photo Library, Take Photo, Choose File) in front of any picker that takes pictures, and
+// greys out the files that picker doesn't take. So there "Choose a file" asks for documents only, which opens Files at once,
+// and "Choose a photo" takes documents too, for the Choose File in that menu.
+const APPLE_PHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const extOf = name => { const m = /\.([^.]+)$/.exec(name || ''); return m ? m[1].toLowerCase() : ''; };
 const isPicture = f => PICTURES.includes(f.ext);
 // On an iPhone's Home Screen the app has no Back button, so opening a file there would leave the person stuck on it:
@@ -101,8 +106,8 @@ function openAdd() {
   };
   // a computer would only open its file window for "Take a photo"
   if (matchMedia('(pointer:coarse)').matches) choice('fileCamera', '📷', t('fileCamera'), t('fileCameraSub'), () => pickPhoto({ camera: true }));
-  choice('filePhoto', '🖼️', t('filePhoto'), t('filePhotoSub'), () => pickPhoto());
-  choice('fileDoc', '📄', t('fileDoc'), t('fileDocSub'), () => pickPhoto({ accept: ACCEPT }));
+  choice('filePhoto', '🖼️', t('filePhoto'), t('filePhotoSub'), () => pickPhoto(APPLE_PHONE ? { accept: 'image/*,' + DOCS } : {}));
+  choice('fileDoc', '📄', t('fileDoc'), t('fileDocSub'), () => pickPhoto({ accept: APPLE_PHONE ? DOCS : ACCEPT }));
   box.appendChild(el('p', 'at-limit', t('fileLimit', { n: FILES_MAX })));
   const row = el('div', 'row'); row.appendChild(button(null, t('cancel'), closeSheet)); box.appendChild(row);
 }

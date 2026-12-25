@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-126 cases in 43 areas.
+127 cases in 43 areas.
 
 ## Welcome screen
 
@@ -304,6 +304,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | FILE-02 | someone the list is shared with sees a new attachment at once and opens it; view only cannot add or delete; an editor can |
 | FILE-03 | a file that is too big, empty or of another kind is refused with the reason, and the list stays as it was |
 | FILE-04 | Arabic: the attachments strip and its pop-ups read right to left and fit a small phone |
+| FILE-06 | on an iPhone, Choose a file opens Files at once and Choose a photo takes documents too; the picker stays on the page until a file is chosen |
 
 ## Weight tracker
 
