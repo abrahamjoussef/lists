@@ -173,6 +173,12 @@ await app.locator('#ePhotoThumb img').waitFor({ timeout: 15000 }); await sleep(9
 await tap(app.locator('#eSave'), { wait: 1000 });
 await tap(row(C.photo).locator('.item-photo'), { wait: 2200 });
 await tap(app.locator('#photoClose'), { wait: 500 });
+// a file on the whole list (v163): + Add beside Attachments
+await scrollApp(0); await sleep(400);
+await tap(app.locator('#fileAdd'), { wait: 700 });
+const [docChooser] = await Promise.all([page.waitForEvent('filechooser'), tap(app.locator('#fileDoc'), { wait: 100 })]);
+await docChooser.setFiles({ name: C.file, mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(240_000, 65)]) });
+await app.locator('#files .at-tile[data-file]').first().waitFor({ timeout: 15000 }); await sleep(1800);
 await hold(said);
 
 said = await step('tick');

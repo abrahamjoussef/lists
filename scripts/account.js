@@ -1,5 +1,5 @@
 // Sign-in against the app's own server (accounts live in Firebase's Firestore).
-import { track } from './loading-feedback.js?v=163';
+import { track } from './loading-feedback.js?v=165';
 const TOKEN = 'sl.token', USER = 'sl.user';
 const state = { user: null };
 const listeners = new Set();
@@ -62,7 +62,7 @@ export function onUserChanged(cb) {
 })();
 
 /** The version of the terms (terms/index.html) shown at sign-up; the server's Terms.Version must match. */
-export const TERMS_VERSION = '2026-11-30';
+export const TERMS_VERSION = '2026-12-26';
 
 /** Makes an account; only after the person ticked "I agree" to the terms of version TERMS_VERSION. */
 export async function register(email, password) {

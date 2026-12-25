@@ -8,7 +8,7 @@ namespace SharedLists.Auth;
 /// </summary>
 public static class Terms
 {
-    public const string Version = "2026-11-30";
+    public const string Version = "2026-12-26";
 
     public static string DocPath(string uid) => "terms/" + uid;
 }

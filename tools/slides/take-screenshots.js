@@ -352,6 +352,20 @@ await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'template');
 await sara.keyboard.press('Escape'); await sleep(300);
 await sara.locator('#listSheet').evaluate(e => e.remove()).catch(() => {});
+// a packing list with two attachments (v163): a PDF and a photo
+const F = lang === 'ar'
+  ? { list: 'شنطة السفر', items: ['جوازات السفر', 'واقي الشمس', 'شاحن الجوال', 'قمصان ٤'], pdf: 'تذاكر الطيران.pdf' }
+  : { list: 'Trip to the coast', items: ['passports', 'sun cream', 'phone charger', '4 t-shirts'], pdf: 'Flight tickets.pdf' };
+await sara.click('#newBtn'); await sara.click('#newListBtn'); await sara.click('.type-pick .chip[data-type="packing"]');
+await sara.fill('#lName', F.list); await sara.click('#lSave'); await sara.locator('#listSearchBtn.on', { hasText: F.list }).waitFor();
+for (const it of F.items){ await sara.fill('#addInput', it); await sara.press('#addInput', 'Enter'); await sleep(250); }
+await sara.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); }); await sleep(400);
+await sara.click('#fileAdd'); await pick(sara, () => sara.click('#fileDoc'), { name: F.pdf, mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(700_000, 65)]) });
+await sara.locator('#files .at-tile[data-file]').first().waitFor({ timeout: 15000 });
+await sara.click('#fileAdd'); await pick(sara, () => sara.click('#filePhoto'), await makePhoto(browser, 'beach'));
+await sara.locator('#files .at-tile[data-file] img').waitFor({ timeout: 15000 }); await sleep(4800);   // the short message fades first
+await sara.evaluate(() => window.scrollTo(0, 0));
+await shot(sara, 'files');
 // archive the to-do list from My pocket, then the Archived view
 await sara.click('#homeBtn'); await sara.locator('body.home .home-row').first().waitFor(); await sleep(500);
 await sara.locator('.home-row', { hasText: X.todo }).first().locator('.home-edit').click();

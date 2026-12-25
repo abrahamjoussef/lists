@@ -27,7 +27,7 @@ const openNew = p => p.locator('#newBtn:visible, #createFirstList:visible').firs
 async function adminSession(){
   const post = (path, body) => fetch(`${BASE}/api/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   let r = await post('signin', { email: ADMIN, password: 'secret123' });
-  if (!r.ok) r = await post('register', { email: ADMIN, password: 'secret123', name: 'Admin Person', termsVersion: '2026-11-30' });
+  if (!r.ok) r = await post('register', { email: ADMIN, password: 'secret123', name: 'Admin Person', termsVersion: '2026-12-26' });
   assert.ok(r.ok, 'could not sign in as ' + ADMIN);
   return r.json();
 }
