@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=164$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=165$/);
   await close(p);
 });
 
@@ -1731,7 +1731,7 @@ test('SITE-01 the website: menu, the eight tools, feature rows with app screens,
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 36);
+  assert.equal(await p.locator('#faq details').count(), 37);
   assert.match(await text(p, '#faq'), /Can a reminder keep coming until I’ve done it\?/);
   assert.match(await text(p, '#faq'), /How do I collect money from a group, like for a gift\?/);
   // v124: formatted notes and split-costs payments are on the site too
@@ -1742,8 +1742,12 @@ test('SITE-01 the website: menu, the eight tools, feature rows with app screens,
   assert.match(await text(p, '#faq'), /Can I change how My pocket looks\?/);
   assert.match(await text(p, '.show'), /Six layouts/);
   assert.match(await text(p, '.show .more'), /Sixteen colours, light or dark/);
+  // v165: files on a list, joining a savings circle midway and a forgotten password are on the site too
+  assert.match(await text(p, '#features'), /up to 3 files on a list/);
+  assert.match(await text(p, '.show'), /Someone can join or leave midway/);
+  assert.match(await text(p, '#faq'), /Can I add photos or files\?[\s\S]*What if I forget my password, or want to change it\?/);
   // v107: the site speaks plain language, naming no hosting or database brands; every row's phone screen is there
-  assert.match(await text(p, '.trust-sec'), /secure data centres in the European Union/);
+  assert.match(await text(p, '.trust-sec'), /kept on Tickwise’s own equipment/);
   assert.doesNotMatch(await text(p, 'body'), /Azure|Firebase|Firestore|server/i);
   for (const src of await p.locator('.show img[data-shot]').evaluateAll(is => is.map(i => i.getAttribute('src')))) assert.equal((await p.request.get(BASE + '/about/' + src)).status(), 200, src);
   assert.match(await text(p, 'footer'), /Product[\s\S]*Help[\s\S]*Terms of use/i);

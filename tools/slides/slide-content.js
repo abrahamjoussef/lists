@@ -43,7 +43,7 @@ export const SLIDES = [
   { kind: 'features',
     en: { kicker: 'Features at a glance', h: 'Ten things the app does for you', cards: [
       ['bell', 'Live sync & alerts', 'Changes reach every phone in seconds; the bell shows what others did.'],
-      ['list', 'Lists of every kind', 'Shopping, to-do, packing, events; “2 kg rice”, repeats, templates, recipes.'],
+      ['list', 'Lists of every kind', 'Shopping, to-do, packing, events; “2 kg rice”, repeats, photos, attached files, templates, recipes.'],
       ['book', 'Shared notebooks', 'Notes you write together, with headings, checklists, colours, photos and every version kept.'],
       ['clock', 'Reminders', 'One Reminders page with a calendar that reminds you again and again, and reminders you can share.'],
       ['wallet', 'Budgets, split costs & collections', '% of your limit and a pie chart by category; who owes whom; who paid into a collection, and whose turn it is in a savings circle.'],
@@ -54,7 +54,7 @@ export const SLIDES = [
       ['cloud', 'Opens instantly', 'Opens at once from your phone, works with no signal, syncs later.'] ] },
     ar: { kicker: 'الميزات باختصار', h: 'عشرة أشياء يقوم بها التطبيق لك', cards: [
       ['bell', 'مزامنة فورية وتنبيهات', 'التغييرات تصل كل الجوالات خلال ثوانٍ، والجرس يعرض ما فعله الآخرون.'],
-      ['list', 'قوائم لكل شيء', 'تسوق، مهام، سفر، مناسبات؛ «٢ كيلو رز»، أغراض تتكرر، قوالب ووصفات.'],
+      ['list', 'قوائم لكل شيء', 'تسوق، مهام، سفر، مناسبات؛ «٢ كيلو رز»، أغراض تتكرر، صور وملفات، قوالب ووصفات.'],
       ['book', 'دفاتر ملاحظات مشتركة', 'ملاحظات تكتبونها معًا، بعناوين وقوائم مهام وألوان وصور، وكل نسخة محفوظة.'],
       ['clock', 'التذكيرات', 'صفحة تذكيرات واحدة بتقويم، تذكّرك مرة بعد مرة في الجرس وعلى جوالك.'],
       ['wallet', 'الميزانيات والتقسيم وجمع المبالغ', 'نسبة الصرف من حدّك ورسم دائري للفئات؛ ومن يدين لمن؛ ومن دفع في جمع المبلغ، ودور من في الجمعية.'],
@@ -68,34 +68,34 @@ export const SLIDES = [
     en: { kicker: 'How it works', h: 'Private, fast and low-cost by design', boxes: [
       ['people', 'Everyone’s phones', 'Any browser on iPhone or Android, added to the home screen.'],
       ['globe', 'One secure service', 'Delivers the app, checks every change and passes it to everyone’s phone in a second.'],
-      ['db', 'Safe storage in the EU', 'Accounts, lists, notes, budgets, photos and every note version, in data centres in Sweden and Finland.'] ],
+      ['db', 'One safe place', 'Accounts, lists, notes, budgets, photos, files and every note version, on Tickwise’s own equipment.'] ],
       notes: [
       ['lock', 'Private by design.', 'Every read and every change is checked: only the owner and the people it is shared with can open a list or notebook.'],
       ['cloud', 'Opens instantly, works offline.', 'The app and each list stay on the phone, so it opens at once; changes wait and sync when back online.'],
-      ['star', 'Low running cost.', 'Built on free and pay-as-you-go cloud services, so everyday use costs next to nothing and there is nothing to buy.'] ] },
+      ['star', 'Low running cost.', 'It runs on its own equipment, so everyday use costs next to nothing and there is nothing to buy.'] ] },
     ar: { kicker: 'كيف يعمل', h: 'خاص وسريع وقليل التكلفة من الأساس', boxes: [
       ['people', 'جوالات الجميع', 'أي متصفح على آيفون أو أندرويد، مضاف إلى الشاشة الرئيسية.'],
       ['globe', 'خدمة واحدة آمنة', 'تقدّم التطبيق وتتحقق من كل تغيير وتوصله إلى جوالات الجميع خلال ثانية.'],
-      ['db', 'حفظ آمن في أوروبا', 'الحسابات والقوائم والملاحظات والميزانيات والصور وكل نسخة من الملاحظات، في مراكز بيانات في السويد وفنلندا.'] ],
+      ['db', 'مكان واحد آمن', 'الحسابات والقوائم والملاحظات والميزانيات والصور والملفات وكل نسخة من الملاحظات، على أجهزة تيك وايز الخاصة.'] ],
       notes: [
       ['lock', 'الخصوصية من الأساس.', 'كل قراءة وكل تغيير يُتحقق منه: لا يفتح القائمة أو الدفتر إلا صاحبه ومن شاركه معهم.'],
       ['cloud', 'يفتح فورًا ويعمل بدون إنترنت.', 'التطبيق وكل قائمة يبقيان على الجوال، فيفتح فورًا، والتغييرات تنتظر وتتزامن عند عودة الاتصال.'],
-      ['star', 'تكلفة تشغيل منخفضة.', 'مبني على خدمات سحابية مجانية أو تُدفع حسب الاستخدام، فتكلفة الاستخدام اليومي شبه معدومة ولا شيء للشراء.'] ] } },
+      ['star', 'تكلفة تشغيل منخفضة.', 'يعمل على أجهزته الخاصة، فتكلفة الاستخدام اليومي شبه معدومة ولا شيء للشراء.'] ] } },
 
   { kind: 'quality',
     en: { kicker: 'Quality', h: 'Tested on every change', labels: ['automated checks', 'passed in the latest run', 'failed'],
-      p: 'Before any change goes live, automated checks use the real app the way people do: signing up and agreeing to the terms, adding and ticking items, the + New menu, notebooks, budgets with categories, split costs and who owes whom, a weight tracker with its goal and chart, money collections paid in cash or by bank, savings circles and their turns, My pocket and its six layouts, archiving, units, due dates, reminders that come again, repeating items, templates, recipes, photos, attachments, working offline, sharing, a note edited from two phones, notifications, restoring versions, all sixteen colours in light and dark, and Arabic. Installing on a real phone is checked by hand.' },
+      p: 'Before any change goes live, automated checks use the real app the way people do: signing up and agreeing to the terms, changing a password, adding and ticking items, the + New menu, notebooks, budgets with categories, split costs and who owes whom, a weight tracker with its goal and chart, money collections paid in cash or by bank, savings circles and their turns, My pocket and its six layouts, archiving, units, due dates, reminders that come again, repeating items, templates, recipes, photos, attachments, working offline, sharing, a note edited from two phones, notifications, restoring versions, all sixteen colours in light and dark, and Arabic. Installing on a real phone is checked by hand.' },
     ar: { kicker: 'الجودة', h: 'يُختبر مع كل تغيير', labels: ['فحص تلقائي', 'نجح في آخر تشغيل', 'فشل'],
-      p: 'قبل أن يصل أي تغيير إلى المستخدمين، تستخدم فحوص تلقائية التطبيق الحقيقي كما يستخدمه الناس: التسجيل والموافقة على الشروط، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، الميزانيات بفئاتها، تقسيم المصاريف ومن يدين لمن، متابعة الوزن بهدفها ورسمها، جمع المبالغ نقدًا أو عبر البنك، الجمعيات وأدوارها، «جيبي» وأشكالها الستة، الأرشفة، الوحدات، المواعيد، التذكيرات المتكررة، الأغراض المتكررة، القوالب، الوصفات، الصور، المرفقات، العمل بلا شبكة، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، الألوان الستة عشر فاتحةً وداكنة، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
+      p: 'قبل أن يصل أي تغيير إلى المستخدمين، تستخدم فحوص تلقائية التطبيق الحقيقي كما يستخدمه الناس: التسجيل والموافقة على الشروط، تغيير كلمة المرور، إضافة الأغراض والتعليم عليها، قائمة «+ جديد»، الدفاتر، الميزانيات بفئاتها، تقسيم المصاريف ومن يدين لمن، متابعة الوزن بهدفها ورسمها، جمع المبالغ نقدًا أو عبر البنك، الجمعيات وأدوارها، «جيبي» وأشكالها الستة، الأرشفة، الوحدات، المواعيد، التذكيرات المتكررة، الأغراض المتكررة، القوالب، الوصفات، الصور، المرفقات، العمل بلا شبكة، المشاركة، ملاحظة تُعدّل من جوالين، الإشعارات، استرجاع النسخ، الألوان الستة عشر فاتحةً وداكنة، والعربية. أما التثبيت على جوال حقيقي فيُفحص يدويًا.' } },
 
   { kind: 'part',
     en: { kicker: 'Part 2', h: 'User guide', p: 'Twenty-seven steps, from signing up to due dates, reminders that come again, photos, formatted notebooks with full history, budgets, split costs and paying back, a weight tracker, collecting money, savings circles, your own view of My pocket, archiving and notifications.' },
     ar: { kicker: 'الجزء الثاني', h: 'دليل الاستخدام', p: 'سبع وعشرون خطوة، من التسجيل إلى المواعيد والتذكيرات المتكررة والصور ودفاتر الملاحظات المنسّقة بسجلها الكامل والميزانيات وتقسيم المصاريف والسداد ومتابعة الوزن وجمع المبالغ والجمعيات وعرض «جيبي» على ذوقك والأرشفة والإشعارات.' } },
 
   { kind: 'step', shots: ['welcome', 'signup'],
-    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **tickwise.azurewebsites.net** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The short welcome screen sums it up — tap **Get started** (or **I already have an account**).', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
+    en: { kicker: 'Step 1 · Get started', h: 'Open the app and sign up', ol: ['Open **tickwise.incodiya.com** on your phone.', 'Tap Share › **Add to Home Screen** (or **Install app** in your menu) so it opens like an app.', 'The short welcome screen sums it up — tap **Get started** (or **I already have an account**).', 'Enter your name, email and a password (6+ characters) twice, tick **I agree** to the Terms of use and Privacy note, then tap **Register**.'],
       note: 'The links open the short terms in a new tab, so the form stays filled in. If something is missing, a red box above the button says what and marks the field. Already registered? Tap **Sign in**.' },
-    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **tickwise.azurewebsites.net** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب القصيرة تلخّص التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
+    ar: { kicker: 'الخطوة ١ · البداية', h: 'افتح التطبيق وسجّل', ol: ['افتح **tickwise.incodiya.com** على جوالك.', 'اضغط مشاركة › **إضافة إلى الشاشة الرئيسية** (أو **تثبيت التطبيق** من قائمتك) ليفتح كتطبيق.', 'شاشة الترحيب القصيرة تلخّص التطبيق — اضغط **ابدأ الآن — مجانًا**.', 'اكتب اسمك وبريدك وكلمة مرور (٦ أحرف أو أكثر) مرتين، وعلّم **أوافق** على شروط الاستخدام وملاحظة الخصوصية، ثم اضغط **تسجيل**.'],
       note: 'الرابطان يفتحان الشروط القصيرة في تبويب جديد، فيبقى النموذج كما هو. وإذا نقص شيء، يوضح مربع أحمر فوق الزر ما المطلوب ويحدد الحقل. مسجّل من قبل؟ اضغط **تسجيل الدخول**.' } },
 
   { kind: 'step', shots: ['empty', 'items'],
@@ -128,7 +128,7 @@ export const SLIDES = [
     ar: { kicker: 'الخطوة ٦ · التذكيرات', h: 'تذكيرات تتكرر', ol: ['اضغط **+ جديد** ثم **تذكير**. اكتب ما تريد تذكّره، مثل «أخذ الدواء»، واختر اليوم والوقت — لا حاجة لإنشاء شيء أولًا: كل التذكيرات في صفحة **التذكيرات** الواحدة.', 'تحت **كرّر التذكير** اختر كل كم — كل ١٥ دقيقة أو ساعة أو يوم أو أسبوع — أو **مدة أخرى…** لأي مدة. وحدّد **حتى** ليتوقف عند وقت، مثل **حتى ٨ مساءً**.', 'من **شارك هذا التذكير مع** اختر أشخاصًا: يصلهم في صفحة التذكيرات لديهم ويذكّرهم جوالهم أيضًا. وتظهر نقطة تحت كل يوم فيه تذكير: اضغط اليوم لترى تذكيراته بالترتيب، أو اسم الشهر لترى الشهر كاملًا. والتذكيرات **الفائتة** تبقى في الأعلى.'],
       note: 'ومن **تكرار التذكير كله** يعود كله كل أسبوع أو في أيام تختارها.' } },
 
-  { kind: 'step', shots: ['photo', 'note-photos'],
+  { kind: 'step', shots: ['photo', 'files'],
     en: { kicker: 'Step 7 · Photos and files', h: 'Show exactly which one', ol: ['Tap an item, then **Add photo** under Photo — take a picture or pick one — and tap **Save**.', 'A small picture shows on the item; tap it to see it full size, or to **Remove** it.', 'In a note, tap **Add photo**: a note can have up to 6, shown on its card too.', 'On a list, tap **+ Add** beside **Attachments** for up to 3 files, such as a PDF of your tickets.'],
       note: 'Everyone the list or notebook is shared with sees them. Adding one needs a connection.' },
     ar: { kicker: 'الخطوة ٧ · الصور والملفات', h: 'أرِهم بالضبط أيّها', ol: ['اضغط على الغرض، ثم **إضافة صورة** تحت الصورة — التقط صورة أو اختر واحدة — واضغط **حفظ**.', 'تظهر صورة صغيرة على الغرض، اضغط عليها لتراها كاملة أو **لإزالتها**.', 'في الملاحظة اضغط **إضافة صورة**: للملاحظة حتى ٦ صور، تظهر على بطاقتها أيضًا.', 'في القائمة اضغط **+ إضافة** بجانب **المرفقات** لإرفاق حتى ٣ ملفات، مثل تذاكرك بصيغة PDF.'],
@@ -209,7 +209,7 @@ export const SLIDES = [
   { kind: 'step', shots: ['home', 'home-search'],
     en: { kicker: 'Step 20 · My pocket', h: 'Everything you have, on one page', ol: ['The app opens on **My pocket**: every list, notebook, budget, split costs, weight tracker, money collection and savings circle, with its progress and who it’s shared with.', 'Each row shows the day it was created — so do items, amounts and notes.', 'Tap **Lists**, **Notebooks**, **Budgets**, **Split costs**, **Weight trackers**, **Money collections**, **Savings circles** or **Shared with you** to see one kind.', 'Type in the search box to find a name or anything inside — an item or a note.'],
       note: 'Tap a row to open it, or **⋯** to edit it. From an open list, tap **‹** at the top to come back — it stays beside the name as you scroll. With more than 20, Previous and Next page through them.' },
-    ar: { kicker: 'الخطوة ٢٠ · جيبي', h: 'كل ما لديك في صفحة واحدة', ol: ['يفتح التطبيق على **«جيبي»**: كل قائمة ودفتر وميزانية وتقسيم مصاريف ومتابعة وزن وجمع مبلغ، مع تقدّمها ومن تشاركها معهم.', 'كل صف يعرض تاريخ إنشائه — وكذلك الأغراض والمبالغ والملاحظات.', 'اضغط **القوائم** أو **الدفاتر** أو **الميزانيات** أو **تقسيم المصاريف** أو **متابعة الوزن** أو **جمع المبالغ** أو **مشتركة معك** لترى نوعًا واحدًا.', 'اكتب في مربع البحث لتجد اسمًا أو أي شيء بداخلها — غرضًا أو ملاحظة.'],
+    ar: { kicker: 'الخطوة ٢٠ · جيبي', h: 'كل ما لديك في صفحة واحدة', ol: ['يفتح التطبيق على **«جيبي»**: كل قائمة ودفتر وميزانية وتقسيم مصاريف ومتابعة وزن وجمع مبلغ وجمعية، مع تقدّمها ومن تشاركها معهم.', 'كل صف يعرض تاريخ إنشائه — وكذلك الأغراض والمبالغ والملاحظات.', 'اضغط **القوائم** أو **الدفاتر** أو **الميزانيات** أو **تقسيم المصاريف** أو **متابعة الوزن** أو **جمع المبالغ** أو **الجمعيات** أو **مشتركة معك** لترى نوعًا واحدًا.', 'اكتب في مربع البحث لتجد اسمًا أو أي شيء بداخلها — غرضًا أو ملاحظة.'],
       note: 'اضغط على الصف لفتحه، أو **⋯** لتعديله. ومن القائمة المفتوحة اضغط **‹** في الأعلى للعودة — ويبقى بجانب الاسم وأنت تمرّر. وإذا زادت عن ٢٠ تتنقل بينها بالسابق والتالي.' } },
 
   { kind: 'step', shots: ['view-menu', 'home-cards'],
@@ -260,17 +260,17 @@ export const SLIDES = [
       ['Slow, or no signal?', 'It opens at once from your phone. After a quiet spell a small **Loading…** pill may show for up to 30 seconds. Changes sync when you’re back online.'],
       ['Changed a note by mistake?', 'Open it, tap History and restore the version you want.'],
       ['What do I agree to?', 'A short **Terms of use** and **Privacy note**: your lists stay yours, no ads, no selling data. Read them at **/terms**.'],
-      ['Forgot your password?', 'Reset by email isn’t switched on yet — ask the person who runs Tickwise.'],
+      ['Forgot your password?', 'Tap **Forgot password?** when you sign in: a link comes by email. To change it, tap your name › **Change password**.'],
       ['Can’t add items?', 'You have view-only access; ask its owner for Edit.'] ] },
     ar: { kicker: 'نصائح وأسئلة', h: 'إجابات سريعة', cards: [
       ['عندك سؤال؟', 'اضغط **💬** في الأعلى، أو **المساعدة** من قائمتك، واسأل محادثة المساعدة — بالعربي أو بالإنجليزي.'],
       ['بطيء أو بلا شبكة؟', 'يفتح فورًا من جوالك. بعد فترة هدوء قد تظهر علامة **جارٍ التحميل…** الصغيرة حتى ٣٠ ثانية. والتغييرات تتزامن عند عودة الاتصال.'],
       ['عدّلت ملاحظة بالخطأ؟', 'افتحها، واضغط السجل، واسترجع النسخة التي تريدها.'],
       ['على ماذا أوافق؟', '**شروط استخدام** و**ملاحظة خصوصية** قصيرتان: قوائمك ملكك، بلا إعلانات ولا بيع للبيانات. اقرأهما على **‎/terms**.'],
-      ['نسيت كلمة المرور؟', 'الاستعادة بالبريد غير مفعّلة بعد — اسأل المسؤول عن تيك وايز.'],
+      ['نسيت كلمة المرور؟', 'اضغط **نسيت كلمة المرور؟** عند تسجيل الدخول: يصلك رابط بالبريد. ولتغييرها اضغط اسمك › **تغيير كلمة المرور**.'],
       ['لا تستطيع الإضافة؟', 'لديك صلاحية عرض فقط؛ اطلب من صاحب القائمة صلاحية التعديل.'] ] } },
 
   { kind: 'end',
-    en: { kicker: 'Start today', h: 'Make your first shared list', url: 'tickwise.azurewebsites.net', p: 'Open it on your phone, sign up, and add it to your home screen.' },
-    ar: { kicker: 'ابدأ اليوم', h: 'أنشئ أول قائمة مشتركة', url: 'tickwise.azurewebsites.net', p: 'افتحه على جوالك، وسجّل، وأضفه إلى الشاشة الرئيسية.' } },
+    en: { kicker: 'Start today', h: 'Make your first shared list', url: 'tickwise.incodiya.com', p: 'Open it on your phone, sign up, and add it to your home screen.' },
+    ar: { kicker: 'ابدأ اليوم', h: 'أنشئ أول قائمة مشتركة', url: 'tickwise.incodiya.com', p: 'افتحه على جوالك، وسجّل، وأضفه إلى الشاشة الرئيسية.' } },
 ];
