@@ -328,12 +328,12 @@ await shot(sara, 'home-cards');
 await sara.click('#homeViewBtn'); await sara.click('#viewReset'); await sara.click('#viewDone'); await sleep(400);
 // Omar's My pocket: what Sara shared with him, in "Shared with you"
 await omar.locator('.person[data-uid]').first().click(); await sleep(800);
-await omar.locator('#homeBtn').click().catch(() => {});
+await omar.locator('#homeBtn').click({ timeout: 2000 }).catch(() => {});
 await omar.locator('body.home .home-row.shared').first().waitFor(); await sleep(900);
 await shot(omar, 'omar-home');
 
 // a recipe pasted into a new shopping list
-await sara.click('#homeBtn').catch(() => {}); await sara.locator('#homeNewBtn').waitFor();
+await sara.click('#homeBtn', { timeout: 2000 }).catch(() => {}); await sara.locator('#homeNewBtn').waitFor();
 await sara.click('#homeNewBtn'); await sara.click('#newListBtn'); await sara.fill('#lName', X.recipeList); await sara.click('#lSave');
 await sara.locator('#listSearchBtn.on', { hasText: X.recipeList }).waitFor(); await sleep(4800);   // the short message fades first
 await sara.click('#recipeBtn'); await sara.fill('#recipeText', X.recipe);

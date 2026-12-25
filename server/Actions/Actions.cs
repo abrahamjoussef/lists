@@ -605,6 +605,7 @@ public static partial class Actions
                     if (coll == "notes") await DeleteVersions(a, $"{b}notes/{docId}");
                     await a.Delete($"{b}{coll}/{docId}");
                 }
+            await DropFiles(a, b);
             await TellListDeleted(a, id, told, info);
             return null;
         },
@@ -728,6 +729,9 @@ public static partial class Actions
             }
             return null;
         },
+        // ---- attachments (v163): files on the whole list, added through POST /api/file (Actions.Files.cs). { owner, list, id }
+        ["file.remove"] = RemoveFile,
+
         ["photo.remove"] = async a =>
         {
             var b = await a.ListBase(edit: true);

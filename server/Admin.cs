@@ -489,7 +489,7 @@ public static class Admin
         "photo" => "photos",
         "template" => "templates",
         "note" => "notes",
-        "list" => "lists",
+        "list" or "file" => "lists",
         "share" or "invite" or "member" => "sharing",
         _ => "other",
     };

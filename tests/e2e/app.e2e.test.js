@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=162$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=163$/);
   await close(p);
 });
 
@@ -1701,7 +1701,7 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   await p.click('.help-area-h[data-area="dates"]');
   assert.deepEqual(await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic)), ['due', 'reminders', 'repeat']);
   await p.click('.help-area-h[data-area="dates"]');
-  for (const [area, topics] of [['start', ['templates', 'archive']], ['lists', ['units', 'assign', 'recipe', 'photos']], ['budget', ['budget-extras', 'budget-leave-out']], ['notif', ['push']]]){
+  for (const [area, topics] of [['start', ['templates', 'archive']], ['lists', ['units', 'assign', 'recipe', 'photos', 'attachments']], ['budget', ['budget-extras', 'budget-leave-out']], ['notif', ['push']]]){
     await p.click(`.help-area-h[data-area="${area}"]`);
     const ids = await p.locator('.help-area.open .help-q').evaluateAll(b => b.map(x => x.dataset.topic));
     for (const t of topics) assert.ok(ids.includes(t), area + ' has ' + t);
@@ -2584,6 +2584,94 @@ test('PHOTO-02 a note can have photos: they show in the note and on its card', a
   await p.waitForFunction(() => document.querySelectorAll('#nPhotos .photo-thumb').length === 2, null, { timeout: 15000 });
   await p.click('#nBack');
   await p.locator('.note-card', { hasText: 'Roses' }).locator('.nc-photos img').nth(1).waitFor();
+  await close(p);
+});
+
+// ---- attachments on a list (v163) ----
+const PDF = { name: 'Flight tickets.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(700_000, 65)]) };
+// from the strip's Add button: which = 'fileDoc' (a file) or 'filePhoto' (a picture)
+async function attach(p, file, which = 'fileDoc'){
+  await p.click('#fileAdd');
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#' + which)]);
+  await fc.setFiles(file);
+}
+const tile = (p, name) => p.locator('#files .at-tile[data-file]', { hasText: name });
+
+test('FILE-01 a list holds up to three attachments: a PDF, a photo and a Word file; the strip says how many and Add goes when it is full', async () => {
+  const p = await person('Nora Saleh');
+  await newList(p, 'Trip', 'packing');
+  assert.equal(await p.locator('#files .at-row').count(), 0);   // nothing yet: one line with + Add
+  await attach(p, PDF);
+  await tile(p, 'Flight tickets.pdf').waitFor();
+  await p.locator('#status', { hasText: 'File added' }).waitFor();
+  assert.match(await text(p, '#files .at-n'), /1 of 3/);
+  await attach(p, PHOTO, 'filePhoto');
+  await tile(p, 'icon-512').locator('img').waitFor();
+  await attach(p, { name: 'Plan.docx', mimeType: 'application/octet-stream', buffer: Buffer.from('hello') });
+  await tile(p, 'Plan.docx').waitFor();
+  assert.match(await text(p, '#files .at-n'), /3 of 3/);
+  assert.equal(await p.locator('#fileAdd').count(), 0);
+  // still there after opening the app again; not on the home page or in History, and never on a notebook
+  await p.reload(); await p.locator('body.home').waitFor(); assert.equal(await p.locator('#files').isVisible(), false);
+  await switchList(p, 'Trip'); await tile(p, 'Plan.docx').waitFor();
+  await p.click('#mHist'); await p.locator('#files').waitFor({ state: 'hidden' }); await p.click('#mPlan'); await p.locator('#files').waitFor();
+  await p.click('#tabHome'); await p.locator('body.home').waitFor();
+  await newNotebook(p, 'Ideas'); assert.equal(await p.locator('#files').isVisible(), false);
+  await close(p);
+});
+
+test('FILE-02 someone the list is shared with sees a new attachment at once and opens it; view only cannot add or delete; an editor can', async () => {
+  const p = await person('Huda Karim'), q = await person('Omar Fares', { list: 'Mine' }), r = await person('Lama Odeh', { list: 'Mine' });
+  await newList(p, 'Trip', 'packing');
+  await share(p, q.email, { role: 'view' }); await closeShare(p); await share(p, r.email, { role: 'edit' }); await closeShare(p);
+  for (const x of [q, r]){ await x.reload(); await x.locator('body.home').waitFor(); await x.locator('.home-row.shared', { hasText: 'Trip' }).locator('.home-open').click(); await x.locator('#listSearchBtn.on', { hasText: 'Trip' }).waitFor(); }
+  assert.equal(await q.locator('#files').isVisible(), false);   // nothing to see and nothing to add
+  await attach(p, PDF);
+  await tile(q, 'Flight tickets.pdf').click();   // arrives by itself
+  assert.match(await text(q, '#fileSheet'), /PDF · 684 KB[\s\S]*Added by Huda Karim/);
+  assert.equal(await q.locator('#fileDelete, #fileAdd').count(), 0);
+  await q.locator('#fileSave[href]').waitFor();
+  const [dl] = await Promise.all([q.waitForEvent('download'), q.click('#fileSave')]);
+  assert.equal(dl.suggestedFilename(), 'Flight tickets.pdf');
+  const got = await q.evaluate(async u => { const x = await fetch(u); return [x.headers.get('content-type'), (await x.arrayBuffer()).byteLength]; }, await q.getAttribute('#fileOpen', 'href'));
+  assert.deepEqual(got, ['application/pdf', PDF.buffer.length]);
+  // the editor deletes it (asked once more), and it goes from everyone's screen, open sheet included
+  await tile(r, 'Flight tickets.pdf').click(); await r.click('#fileDelete');
+  await r.locator('#fileDelete', { hasText: 'Tap again' }).click();
+  await r.locator('#status', { hasText: 'File deleted' }).waitFor();
+  await q.locator('#fileSheet').waitFor({ state: 'detached' }); await q.locator('#files').waitFor({ state: 'hidden' });
+  await close(p, q, r);
+});
+
+test('FILE-03 a file that is too big, empty or of another kind is refused with the reason, and the list stays as it was', async () => {
+  const p = await person('Rami Adel', { list: 'Groceries' });
+  for (const [f, why] of [[{ name: 'page.html', mimeType: 'text/html', buffer: Buffer.from('<b>x</b>') }, /kind of file/],
+    [{ name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 65) }, /too big/], [{ name: 'none.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) }, /empty/]]){
+    await attach(p, f);
+    await p.locator('#status', { hasText: why }).waitFor();
+    assert.equal(await p.locator('#files .at-tile[data-file]').count(), 0);
+  }
+  await p.context().setOffline(true); await p.click('#fileAdd');
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#fileDoc')]); await fc.setFiles(PDF);
+  await p.locator('#status', { hasText: /need a connection/ }).waitFor();
+  await close(p);
+});
+
+test('FILE-04 Arabic: the attachments strip and its pop-ups read right to left and fit a small phone', async () => {
+  const p = await person('سارة', { lang: 'ar' });
+  await p.setViewportSize({ width: 320, height: 640 });
+  await newList(p, 'رحلة', 'packing');
+  await attach(p, { ...PDF, name: 'تذاكر الطيران والفندق لشهر يناير القادم.pdf' }); await attach(p, PHOTO, 'filePhoto');
+  await p.locator('#files .at-tile[data-file]').nth(1).waitFor();
+  const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  assert.ok(await fits());
+  const [a, b] = await p.locator('#files .at-tile[data-file]').evaluateAll(x => x.map(e => e.getBoundingClientRect().left));
+  assert.ok(a > b, 'the first file is on the right');
+  await p.locator('#files .at-tile[data-file]').first().click();
+  assert.match(await text(p, '#fileSheet'), /فتح/);
+  const box = await p.locator('#fileSheet .box').evaluate(e => ({ over: e.scrollWidth - e.clientWidth, bottom: e.getBoundingClientRect().bottom - innerHeight }));
+  assert.ok(box.over <= 0 && box.bottom <= 0, JSON.stringify(box));
+  await p.keyboard.press('Escape'); await p.locator('#fileSheet').waitFor({ state: 'detached' });
   await close(p);
 });
 

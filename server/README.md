@@ -37,6 +37,10 @@ the PNG icons from those colours. The home-screen icon always uses the default t
   negative means money back) and `note`; deleting uses `items.remove`. `budget.close` ("Start a new month") files the
   amounts in `.../trips/p-{id}` as `{kind:'period', from, at, total, limit, items}` and empties the budget. A list can't
   change between checklist, notebook and budget.
+- **Attachments** (`Actions/Actions.Files.cs`, `scripts/attachments.js`): a checklist holds up to 3 files of 10 MB. `.../meta/files`
+  lists them and `.../files/{id}-{n}` holds each one in parts. Sent to `POST /api/file`, removed with `file.remove`, and opened
+  through an address from `GET /api/file/link` that works for an hour, because a browser can't send the sign-in token itself.
+  Only the kinds in `FileTypes` are taken; web pages and SVG are left out because they could run as the person opening them.
 - **Names are unique**: one person's lists and notebooks can't share a name, and notes in one notebook can't share a
   title (ignoring case and extra spaces; an unnamed main list counts as "Main list"). Refused with `duplicate-name`.
 - **Reading and sharing rules** (`Data/Rules.cs`): the sharing rules, checked on every read and watch.
