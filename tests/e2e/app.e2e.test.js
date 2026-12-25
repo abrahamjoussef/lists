@@ -94,7 +94,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=163$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=164$/);
   await close(p);
 });
 
@@ -2672,6 +2672,30 @@ test('FILE-04 Arabic: the attachments strip and its pop-ups read right to left a
   const box = await p.locator('#fileSheet .box').evaluate(e => ({ over: e.scrollWidth - e.clientWidth, bottom: e.getBoundingClientRect().bottom - innerHeight }));
   assert.ok(box.over <= 0 && box.bottom <= 0, JSON.stringify(box));
   await p.keyboard.press('Escape'); await p.locator('#fileSheet').waitFor({ state: 'detached' });
+  await close(p);
+});
+
+test('FILE-06 on an iPhone, Choose a file opens Files at once and Choose a photo takes documents too; the picker stays on the page until a file is chosen', async () => {
+  const p = await phone(browser, { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });
+  await p.goto(BASE + '/'); await register(p, 'Sami Noor', email('sami'));
+  await newList(p, 'Trip', 'packing');
+  const inputs = p.locator('input[type=file]');
+  const pick = async which => {
+    await p.click('#fileAdd');
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#' + which)]);
+    assert.equal(await inputs.count(), 1, 'on the page while the person is choosing');
+    return [fc, await inputs.getAttribute('accept')];
+  };
+  // any picture kind here would bring up the iPhone's own Photo Library / Take Photo / Choose File menu first
+  let [fc, accept] = await pick('fileDoc');
+  assert.match(accept, /\.pdf/); assert.doesNotMatch(accept, /image|jpg|png|heic/);
+  await fc.setFiles(PDF); await tile(p, 'Flight tickets.pdf').waitFor(); assert.equal(await inputs.count(), 0);
+  [fc, accept] = await pick('filePhoto');
+  assert.match(accept, /^image\/\*,.*\.pdf/);
+  await fc.setFiles({ ...PDF, name: 'Hotel.pdf' }); await tile(p, 'Hotel.pdf').waitFor(); assert.equal(await inputs.count(), 0);
+  // closing the picker without choosing leaves nothing behind
+  await pick('fileDoc'); await inputs.evaluate(i => i.dispatchEvent(new Event('cancel')));
+  assert.equal(await inputs.count(), 0);
   await close(p);
 });
 

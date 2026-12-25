@@ -1,7 +1,7 @@
 // Photos on items and notes. A picture from the camera or gallery is made small here (longest side 1280 px,
 // JPEG, about 150 KB) with a 160 px thumbnail, then sent with the photo.add action (server/Actions/Actions.cs).
 // Lists show the thumbnail kept on the item or note; the full photo comes from GET /api/photo when it is opened.
-import { token } from './account.js?v=163';
+import { token } from './account.js?v=164';
 
 const BIG = 1280, SMALL = 160, BIG_MAX = 300_000, SMALL_MAX = 16_000;
 
@@ -61,11 +61,20 @@ export function photoSrc(path) {
   return full.get(path);
 }
 
-/** Opens a picker for one picture (the camera is one of the choices on phones); camera: straight to it; accept: other files. */
+/**
+ * Opens a picker for one picture (the camera is one of the choices on phones); camera: straight to it; accept: other files.
+ * The input stays on the page until the person has chosen: Safari may throw away one that is not on it while they are still
+ * looking through their files, and then the file they pick never arrives.
+ */
+let picking = null;
 export function pickPhoto({ camera = false, accept = 'image/*' } = {}) {
+  if (picking) picking.remove();
   return new Promise(resolve => {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (camera) i.setAttribute('capture', 'environment');
-    i.onchange = () => resolve(i.files && i.files[0] || null);
+    const i = picking = document.createElement('input'); i.type = 'file'; i.hidden = true; i.accept = accept; if (camera) i.setAttribute('capture', 'environment');
+    const done = file => { i.remove(); if (picking === i) picking = null; resolve(file); };
+    i.onchange = () => done(i.files && i.files[0] || null);
+    i.oncancel = () => done(null);
+    document.body.appendChild(i);
     i.click();
   });
 }
