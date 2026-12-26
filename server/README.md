@@ -35,7 +35,8 @@ the PNG icons from those colours. The home-screen icon always uses the default t
 - **Budgets** (list type `budget`): the list record may have a `limit` (a number above 0) and a `currency` (up to 6
   characters). Each amount is `.../items/{id}` with `name`, `amount` (kept to 2 decimals, up to a billion either way;
   negative means money back) and `note`; deleting uses `items.remove`. `budget.close` ("Start a new month") files the
-  amounts in `.../trips/p-{id}` as `{kind:'period', from, at, total, limit, items}` and empties the budget. A list can't
+  amounts in `.../trips/p-{id}` as `{kind:'period', from, at, total, limit, items}` and empties the budget; `month` ("2027-01", this month or the next) says which month
+  starts, kept on the list with `monthFrom` (the day it started). A list can't
   change between checklist, notebook and budget.
 - **Attachments** (`Actions/Actions.Files.cs`, `scripts/attachments.js`): a checklist holds up to 3 files of 10 MB. `.../meta/files`
   lists them and `.../files/{id}-{n}` holds each one in parts. Sent to `POST /api/file`, removed with `file.remove`, and opened

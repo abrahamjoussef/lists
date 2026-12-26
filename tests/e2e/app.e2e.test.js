@@ -95,7 +95,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=167$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=168$/);
   await close(p);
 });
 
@@ -1891,6 +1891,39 @@ test('BUD-02 starting a new month keeps the amounts in History with their total'
   assert.match(await text(p, '#main details.period summary'), /2 amounts/);
   await p.reload(); await switchList(p, 'December'); await p.click('#mHist');
   await p.locator('#main details.period').first().waitFor();
+  await close(p);
+});
+
+test('BUD-12 starting a new month before this one ends moves the budget to the next month', async () => {
+  const p = await person('Yasser Omar');
+  await p.clock.setFixedTime(new Date(2026, 11, 26, 21));
+  await p.reload(); await p.locator('#main').waitFor();
+  await newBudget(p, 'Courses', { limit: '3600', currency: 'SAR' });
+  await spend(p, 'Swimming', '900');
+  assert.equal(await text(p, '#budgetDays'), '🗓️ 6 days left in December');
+  await p.click('#newMonthBtn');
+  // December and January to choose from, with January picked
+  assert.deepEqual(await p.locator('.nm-months .seg-b').allInnerTexts(), ['December', 'January']);
+  assert.equal(await text(p, '.nm-months .seg-b.on'), 'January');
+  await p.click('#newMonthYes');
+  await p.locator('#summary', { hasText: '3,600 SAR left' }).waitFor();
+  const early = async () => {
+    assert.equal(await text(p, '#budgetDays'), '🗓️ 37 days left until the end of January');
+    const note = await text(p, '#budgetPace');
+    assert.match(note, /spent 0% of your budget\. 37 days left until the end of January\./);
+    assert.match(note, /Normal spending by today: 97\.30 SAR \(3%\)/);
+    assert.doesNotMatch(note, /December/);
+  };
+  await early();
+  await sleep(800); await p.reload(); await switchList(p, 'Courses'); await p.locator('#budgetDays').waitFor(); await early();
+  // once January begins its days are counted as usual
+  await p.clock.setFixedTime(new Date(2027, 0, 2, 9)); await p.reload(); await switchList(p, 'Courses');
+  await p.locator('#budgetDays', { hasText: '30 days left in January' }).waitFor();
+  // starting this month again instead of the next
+  await spend(p, 'Quran', '100');
+  await p.click('#newMonthBtn'); assert.equal(await text(p, '.nm-months .seg-b.on'), 'February');
+  await p.click('.nm-months .seg-b[data-month="2027-01"]'); await p.click('#newMonthYes');
+  await p.locator('#budgetPace', { hasText: '30 of the 31 days of January' }).waitFor();
   await close(p);
 });
 

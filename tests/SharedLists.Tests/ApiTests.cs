@@ -728,13 +728,23 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         Assert.Equal("Cinema (45)", (string)ev["names"]![0]!);
         Assert.True((bool)ev["budget"]!);
 
-        var r = await Ok(Act(b, "budget.close", new { owner = a.Uid, list = "bud", day = "2026-12-31" }));
+        // a new month is this one or the next
+        foreach (var bad in new[] { "2026-11", "2027-02", "January", "" })
+            Assert.Equal("invalid-argument", await Code(await Act(b, "budget.close", new { owner = a.Uid, list = "bud", day = "2026-12-31", month = bad })));
+        var r = await Ok(Act(b, "budget.close", new { owner = a.Uid, list = "bud", day = "2026-12-31", month = "2027-01" }));
+        var bud = await Read(a, $"ulists/{a.Uid}/lists/bud");
+        Assert.Equal("2027-01", (string)bud!["month"]!);
+        Assert.Equal("2026-12-31", (string)bud["monthFrom"]!);
         Assert.Equal(2, (int)r["result"]!["closed"]!);
         Assert.Equal(52.35, (double)r["result"]!["total"]!);
         Assert.Null(await Read(a, $"ulists/{a.Uid}/lists/bud/items/e1"));
         var hist = await a.Http.GetFromJsonAsync<JsonObject>("/api/docs?collection=" + Uri.EscapeDataString($"ulists/{a.Uid}/lists/bud/trips"));
         Assert.Contains("\"kind\":\"period\"", hist!.ToJsonString());
         Assert.Contains("Coffee", hist.ToJsonString());
+        // an older copy of the app doesn't say the month: the last one saved doesn't stay behind
+        await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "bud", id = "e9", name = "Tea", amount = 5 }));
+        await Ok(Act(a, "budget.close", new { owner = a.Uid, list = "bud", day = "2027-01-31" }));
+        Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/bud"))!["month"]);
     }
 
     [Fact]

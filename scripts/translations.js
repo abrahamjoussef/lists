@@ -84,6 +84,8 @@ export const expensesCount = n => plural('expenses', n);
 export const peopleCount = n => plural('people', n);
 // "27 days left in December" (today counts), "Last day of December" on the last day
 export const daysLeftText = (n, month) => n <= 1 ? t('bLastDay', { month }) : plural('daysLeft', n).replace('{month}', month);
+// a month started early: "37 days left until the end of January"
+export const daysToEndText = (n, month) => plural('daysToEnd', n).replace('{month}', month);
 
 // how often a reminder comes again: "Every hour", "Every 2 days" (minutes, see everyParts in list-logic.js)
 export function everyText(min){

@@ -7,7 +7,7 @@ import {
   roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, CATS,
   noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey,
   inboxEvents, inboxUnread, inboxWhat, inboxFresh,
-  parseAmount, splitEntryText, budgetSummary, entryCat, counted, BUDGET_COLORS, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn,
+  parseAmount, splitEntryText, budgetSummary, entryCat, counted, BUDGET_COLORS, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn,
 } from '../scripts/list-logic.js';
 import { TYPES } from '../scripts/list-types.js';
 
@@ -601,12 +601,48 @@ describe('budgets: amounts, totals and what is left', () => {
     // 75% spent on 23 December is normal for the day (74%): green, like its "on track" note
     assert.equal(budgetLevel(budgetSummary([{ amount: 2700 }], 3600), new Date(2026, 11, 23, 9)).level, 'ok');
   });
-  test('daysLeftInMonth counts the days left in the calendar month, today included', () => {
-    assert.equal(daysLeftInMonth(new Date(2026, 11, 5, 17)), 27);
-    assert.equal(daysLeftInMonth(new Date(2026, 11, 31, 23)), 1);
-    assert.equal(daysLeftInMonth(new Date(2027, 1, 1)), 28);
-    assert.equal(daysLeftInMonth(new Date(2028, 1, 1)), 29);
-    assert.equal(daysLeftInMonth(new Date(2026, 3, 30)), 1);
+  test('budgetPeriod: the calendar month, with the days left counting today', () => {
+    assert.equal(budgetPeriod({}, [], new Date(2026, 11, 5, 17)).left, 27);
+    assert.equal(budgetPeriod({}, [], new Date(2026, 11, 31, 23)).left, 1);
+    assert.equal(budgetPeriod({}, [], new Date(2027, 1, 1)).left, 28);
+    assert.equal(budgetPeriod({}, [], new Date(2028, 1, 1)).left, 29);
+    assert.equal(budgetPeriod({}, [], new Date(2026, 3, 30)).left, 1);
+  });
+  test('budgetPeriod: a month started early runs from that day to the end of the new month', () => {
+    const l = { month: '2027-01', monthFrom: '2026-12-26' };
+    const P = d => { const { month, days, gone, left, early } = budgetPeriod(l, [], d); return { month, days, gone, left, early }; };
+    assert.deepEqual(P(new Date(2026, 11, 26, 22)), { month: '2027-01', days: 37, gone: 1, left: 37, early: true });
+    assert.deepEqual(P(new Date(2027, 0, 1, 8)), { month: '2027-01', days: 37, gone: 7, left: 31, early: true });
+    assert.equal(P(new Date(2027, 0, 31)).left, 1);
+    // nobody started February: the calendar's month again
+    assert.deepEqual(P(new Date(2027, 1, 1)), { month: '2027-02', days: 28, gone: 1, left: 28, early: false });
+    // started on time, or a few days late: the whole month
+    assert.deepEqual(budgetPeriod({ month: '2027-01', monthFrom: '2027-01-03' }, [], new Date(2027, 0, 5)).days, 31);
+    assert.deepEqual(budgetPace(budgetSummary([], 3600), new Date(2026, 11, 26, 22), budgetPeriod(l, [], new Date(2026, 11, 26, 22))),
+      { days: 37, left: 37, normal: 97.3, normalPct: 3, spentPct: 0, daily: 97.29, ahead: false });
+  });
+  test('budgetPeriod: budgets closed before the month was saved work it out from their past months', () => {
+    const p = (from, at) => ({ period: true, from: +from, at: +at });
+    const M = (ps, now) => budgetPeriod({}, ps, now).month;
+    const dec26 = p(new Date(2026, 11, 5), new Date(2026, 11, 26, 21));
+    assert.equal(M([dec26], new Date(2026, 11, 26, 22)), '2027-01');
+    // the month before was closed early too (newest first, as History keeps them)
+    assert.equal(M([p(new Date(2026, 10, 27), new Date(2026, 11, 26)), p(new Date(2026, 10, 2), new Date(2026, 10, 26))], new Date(2026, 11, 27)), '2027-01');
+    // November closed at the start of December, or late in it; a fresh start early in the month
+    assert.equal(M([p(new Date(2026, 10, 3), new Date(2026, 11, 2))], new Date(2026, 11, 3)), '2026-12');
+    assert.equal(M([p(new Date(2026, 10, 3), new Date(2026, 11, 26))], new Date(2026, 11, 27)), '2026-12');
+    assert.equal(M([p(new Date(2026, 11, 3), new Date(2026, 11, 8))], new Date(2026, 11, 9)), '2026-12');
+  });
+  test('newMonthChoices suggests the month after the one the budget is on', () => {
+    const C = (l, first, now) => newMonthChoices(l, [], [{ createdAt: +first }], now);
+    assert.deepEqual(C({}, new Date(2026, 11, 5), new Date(2026, 11, 26)), { months: ['2026-12', '2027-01'], suggested: '2027-01' });
+    assert.equal(C({}, new Date(2026, 11, 5), new Date(2027, 0, 2)).suggested, '2027-01');
+    // January started on 26 December, closed on 26 January and on 2 February
+    const jan = { month: '2027-01', monthFrom: '2026-12-26' };
+    assert.equal(C(jan, new Date(2026, 11, 27), new Date(2027, 0, 26)).suggested, '2027-02');
+    assert.equal(C(jan, new Date(2026, 11, 27), new Date(2027, 1, 2)).suggested, '2027-02');
+    // never further than the next month
+    assert.equal(C(jan, new Date(2026, 11, 27), new Date(2026, 11, 28)).suggested, '2027-01');
   });
   test('budgetPace compares spending with how far the month has gone', () => {
     const P = (spent, lim, when) => budgetPace(budgetSummary([{ amount: spent }], lim), when);
