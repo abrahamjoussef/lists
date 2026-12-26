@@ -630,7 +630,7 @@
  "archivedTextSharedNotebook": {"en": "Its owner archived this notebook. You can read it, but not change it.", "ar": "أرشف صاحبُه دفتر الملاحظات هذا. يمكنك قراءته، لكن لا يمكنك تعديله."},
  "archivedTextSharedBudget": {"en": "Its owner archived this budget. You can look through it, but not change it.", "ar": "أرشف صاحبُها هذه الميزانية. يمكنك تصفحها، لكن لا يمكنك تعديلها."},
  "archivedMsg": {"en": "This is archived, so it can't be changed. Its owner can restore it.", "ar": "هذا العنصر مؤرشف، لذا لا يمكن تعديله. يمكن لصاحبه استعادته."},
- "archivedHint": {"en": "Archived lists, notebooks, budgets and split costs keep everything in them. Open one to look through it, or restore it to use it again.", "ar": "القوائم والدفاتر والميزانيات وتقسيم المصاريف المؤرشفة تحتفظ بكل ما فيها. افتح أيًّا منها لتصفحه، أو استعِده لاستخدامه مجددًا."},
+ "archivedHint": {"en": "Kept safe. Open one to look through it, or restore it to use it again.", "ar": "كل شيء محفوظ. افتح أيًّا منها لتصفحه، أو استعِده لاستخدامه مجددًا."},
  "archivedHintShared": {"en": "Their owners archived these. You can still open them to look through them.", "ar": "أرشفها أصحابها. ما زال بإمكانك فتحها لتصفحها."},
  "archivedNone": {"en": "Nothing is archived.", "ar": "لا يوجد شيء في الأرشيف."},
  "allArchived": {"en": "Everything is archived. Tap Archived to see it, or + New to start something.", "ar": "كل شيء في الأرشيف. اضغط الأرشيف لرؤيته، أو + جديد لبدء شيء جديد."},

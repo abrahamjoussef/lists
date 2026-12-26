@@ -2,9 +2,9 @@
 // above its items. What the strip shows comes from {list}/meta/files; the files themselves are sent to POST /api/file
 // and opened through an address from GET /api/file/link (server/Actions/Actions.Files.cs).
 // app.js says which list is open and what this person may do there (startAttachments), and calls drawFiles on every change.
-import { token } from './account.js?v=166';
-import { t, lang } from './translations.js?v=166';
-import { pickPhoto, shrinkForFile, thumbSrc } from './photos.js?v=166';
+import { token } from './account.js?v=167';
+import { t, lang } from './translations.js?v=167';
+import { pickPhoto, shrinkForFile, thumbSrc } from './photos.js?v=167';
 
 export const FILES_MAX = 3, FILE_MAX = 10 * 1024 * 1024;   // the server has the same limits
 const PICTURES = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'];
