@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=167";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=167";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=167";
-import { openHelp } from "./help-chat.js?v=167";
-import { makeXlsx } from "./xlsx.js?v=167";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=167";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=167";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=167";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=167";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=167";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=167";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=168";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=168";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=168";
+import { openHelp } from "./help-chat.js?v=168";
+import { makeXlsx } from "./xlsx.js?v=168";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=168";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=168";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=168";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=168";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=168";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=168";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=167";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=168";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -603,7 +603,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=167'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=168'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1203,7 +1203,8 @@ $('mHist').onclick=()=>{mode='trips'; render();};
 
 // ---- budgets: lists of type "budget" hold amounts with a name, added up against an optional limit ----
 // Entries are items with an amount (entry.add / entry.update; deleting uses items.remove like any item).
-// "Start a new month" (budget.close) files the entries in History as one period with its total and starts again at 0.
+// "Start a new month" (budget.close) files the entries in History as one period with its total and starts again at 0,
+// for the month picked there (saved on the list as month and monthFrom; see budgetPeriod).
 // Split costs (type "split") use the same entries, without a limit or months: each entry has who paid,
 // the total is shared equally and "Settle up" (budget.close) files them in History once everyone is even.
 const isBudget = () => hasList() && !!TYPES[curType()].budget;
@@ -1228,7 +1229,9 @@ function amountBox(inp, skip){
 }
 for (const id of ['addAmount','colAmount','expAmount','payAmount']) amountBox($(id));
 amountBox($('eAmount'), ()=>isWeight());   // the same box holds a weight on weight trackers: no commas there
-let budgetConfirm=false;
+let budgetConfirm=false, newMonthPick=null;   // newMonthPick: the month chosen in "Start a new month" (null = the suggested one)
+const monthName = d => d.toLocaleDateString(dateLocale,{month:'long'});
+const monthDate = key => new Date(+key.slice(0,4), +key.slice(5)-1, 1);
 function addEntry(name, amount, split){
   if (!hasList()) return;
   if (!canEdit()) return viewOnly();
@@ -1287,11 +1290,15 @@ function startNewMonth(){
   const l=curList()||{}, S=budgetSummary(all, l.limit), now=Date.now(), pid=String(now), key='p-'+pid;
   const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||null, ...(i.excluded ? {excluded:true} : {}), ...splitExtra(i)};
   const data={kind:'period', day:dayKey(now), at:now, from:Math.min(...all.map(i=>i.createdAt||now)), total:S.total, limit:S.limit, closedBy:me||null, items:kept};
+  // the month it starts (split costs have no months)
+  const month=isSplit() ? null : newMonthPick || newMonthChoices(l, trips, all).suggested;
+  if (month) lists=lists.map(x=>x.id===listId ? {...x, month, monthFrom:dayKey(now)} : x);
   trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||'', ...(i.excluded ? {excluded:true} : {}), ...splitExtra(i)}))}, ...trips];
   for (const i of all) items.delete(i.id);
-  budgetConfirm=false; render(); window.scrollTo(0,0); setStatus(t(isSplit() ? 'sSettleDone' : 'newMonthDone'));
+  budgetConfirm=false; newMonthPick=null; render(); window.scrollTo(0,0); setStatus(isSplit() ? t('sSettleDone') : t('newMonthDone',{month:monthName(monthDate(month))}));
   if (localOnly()) return;
-  change('budget.close', {...here(), id:pid, day:dayKey(now)}, [...all.map(i=>({path:P('items/'+i.id), op:'delete'})), {path:P('trips/'+key), op:'set', data}]);
+  change('budget.close', {...here(), id:pid, day:dayKey(now), ...(month ? {month} : {})}, [...all.map(i=>({path:P('items/'+i.id), op:'delete'})), {path:P('trips/'+key), op:'set', data},
+    ...(month ? [{path:'ulists/'+owner+'/lists/'+listId, op:'merge', data:{month, monthFrom:dayKey(now)}}] : [])]);
 }
 function fmtShortDate(ts){ const d=new Date(ts); return d.toLocaleDateString(dateLocale,{day:'numeric', month:'short', year: d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}); }
 function entryRow(it){
@@ -1336,7 +1343,7 @@ function renderBudget(){
     : S.over ? t('bSummaryOver',{over:money(-S.left), limit:money(S.limit)})
     : t('bSummaryLeft',{left:money(S.left), limit:money(S.limit)});
   // v143: the budget card has its own bar, so the header's bar stays hidden (it showed the same thing twice)
-  $('bar').parentElement.classList.add('hidden'); const B=budgetLevel(S);
+  $('bar').parentElement.classList.add('hidden'); const per=budgetPeriod(l, trips), B=budgetLevel(S, new Date(), per);
   $('mPlan').classList.toggle('on', mode!=='trips'); $('mHist').classList.toggle('on', mode==='trips');
   $('addInput').placeholder=t('addEntryPh'); $('addAmount').placeholder=t('addAmountPh');
   // the category chips (and for split costs who paid) show under the add box while adding, like a list's sections
@@ -1370,24 +1377,24 @@ function renderBudget(){
     const b=el('button','bc-set',t('bSetLimit')); b.type='button'; b.id='setLimitBtn'; b.onclick=()=>{ openListSheet(curList()); setTimeout(()=>{ const i=$('lLimit'); if(i) i.focus(); },160); };
     card.appendChild(b);
   }
-  // how long this month still runs: "26 days left in December" (budgets start again each month)
   // spending faster than the month is going: say so, with what normal spending would be by today and a daily amount to stay within the limit
-  const pace=budgetPace(S);
+  const pace=budgetPace(S, new Date(), per), month=monthName(per.first);
+  // how long the month still runs: "26 days left in December"; before a month started early has begun, "37 days left until the end of January"
+  const daysLeft=new Date()<per.first ? daysToEndText(per.left, month) : daysLeftText(per.left, month);
   // the note: green when on track, orange when spending faster than planned, red once over the limit
   if (pace){
     const kind = S.over ? 'over' : pace.ahead ? 'ahead' : 'ok';
     const w=el('div','bc-pace'+(kind==='ahead'?'':' '+kind)); w.id='budgetPace'; w.setAttribute('role','status');
     w.appendChild(el('b',null,t({over:'bPaceOverTitle', ahead:'bPaceTitle', ok:'bPaceOkTitle'}[kind])));
     if (kind==='over'){ const ov=el('p',null); ov.append(t('bPaceOverBy')+' '); const ob=el('b',null,money(-S.left)); ob.dir='ltr'; ov.appendChild(ob); w.appendChild(ov); }
-    const month=new Date().toLocaleDateString(dateLocale,{month:'long'});
-    w.appendChild(el('p',null,t('bPaceText',{pct:pace.spentPct, left:pace.left, days:pace.days, month})));
+    w.appendChild(el('p',null, per.early ? t('bPaceTextEarly',{pct:pace.spentPct, days:daysLeft}) : t('bPaceText',{pct:pace.spentPct, left:pace.left, days:pace.days, month})));
     const n=el('p',null); n.append(t('bPaceNormal')+' '); const nb=el('b',null,money(pace.normal)+' ('+pace.normalPct+'%)'); nb.dir='ltr'; n.appendChild(nb); w.appendChild(n);
     if (kind==='over') w.appendChild(el('p',null,t('bPaceOverTip')));
     else { const dd=el('p',null); dd.append(t(kind==='ahead'?'bPaceDaily':'bPaceOkDaily')+' '); const db=el('b',null,money(pace.daily)); db.dir='ltr'; dd.append(db, ' '+t('bPaceDailyEnd')); w.appendChild(dd); }
     card.appendChild(w);
   }
   leftOutLine(card, every, ro);
-  const dl=el('div','bc-days', '🗓️ '+daysLeftText(daysLeftInMonth(), new Date().toLocaleDateString(dateLocale,{month:'long'}))); dl.id='budgetDays'; card.appendChild(dl);
+  const dl=el('div','bc-days', '🗓️ '+daysLeft); dl.id='budgetDays'; card.appendChild(dl);
   main.appendChild(card);
   // the short copy that stays under the slim title (see pinBudget)
   const pin=$('budgetPin'); pin.className='budget-pin hidden'+(B?' lvl-'+B.level:''); pin.innerHTML='';
@@ -1412,12 +1419,18 @@ function renderBudget(){
   if (ro || itemQuery) return;
   if (budgetConfirm){
     const c=el('div','confirm budget-confirm'); c.appendChild(el('div',null,t('newMonthConfirm',{n:entriesCount(every.length), total:money(S.total)})));
+    // which month starts: this one or the next (the one after the month the budget is on is picked already)
+    const ch=newMonthChoices(l, trips, every), picked=newMonthPick||ch.suggested;
+    c.appendChild(el('div','nm-label',t('newMonthWhich')));
+    const seg=el('div','u-seg nm-months'); seg.setAttribute('role','group'); seg.setAttribute('aria-label',t('newMonthWhich'));
+    for (const m of ch.months){ const b=el('button','seg-b'+(m===picked?' on':''),monthName(monthDate(m))); b.type='button'; b.dataset.month=m; b.setAttribute('aria-pressed',String(m===picked)); b.onclick=()=>{ newMonthPick=m; render(); }; seg.appendChild(b); }
+    c.appendChild(seg);
     const r=el('div','row2');
     const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ budgetConfirm=false; render(); };
     const yes=el('button','btn btn-primary',t('newMonthYes')); yes.type='button'; yes.id='newMonthYes'; yes.onclick=startNewMonth;
     r.append(no,yes); c.appendChild(r); main.appendChild(c);
   } else {
-    const b=el('button','clear new-month','🗓️ '+t('newMonth')); b.type='button'; b.id='newMonthBtn'; b.onclick=()=>{ budgetConfirm=true; render(); const y=$('newMonthYes'); if(y) y.focus(); };
+    const b=el('button','clear new-month','🗓️ '+t('newMonth')); b.type='button'; b.id='newMonthBtn'; b.onclick=()=>{ budgetConfirm=true; newMonthPick=null; render(); const y=$('newMonthYes'); if(y) y.focus(); };
     main.appendChild(b);
   }
 }
@@ -3568,7 +3581,7 @@ function homeStatus(l, docs){
     if (!docs.length) return {text:t('homeEmptyBudget'), ratio:S.limit===null?null:0};
     return {text: S.limit===null ? t('bSummary',{n:entriesCount(docs.length), total:m(S.total)})
       : S.over ? t('bSummaryOver',{over:m(-S.left), limit:m(S.limit)}) : t('bSummaryLeft',{left:m(S.left), limit:m(S.limit)}),
-      ratio: S.limit===null ? null : S.ratio, over:S.over, level:(budgetLevel(S)||{}).level};
+      ratio: S.limit===null ? null : S.ratio, over:S.over, level:(budgetLevel(S, new Date(), budgetPeriod(l, []))||{}).level};
   }
   const todo=docs.filter(i=>!i.done).length, done=docs.length-todo;
   if (!docs.length) return {text:t('homeEmptyList'), ratio:null};
@@ -4415,7 +4428,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=167'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=168'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -4675,7 +4688,7 @@ async function saveProfile(){
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:'', archived:!!mv.archived, archivedAt:+mv.archivedAt||0});
 // v126: ulists/{me}/lists/reminders is the built-in Reminders page (made by the server); its name follows the language
-const parseList = (id,v) => ({id, name:id==='reminders' && v.type==='reminders' ? t('remindersPage') : String(v.name||t('list')).slice(0,40), builtIn:id==='reminders' && v.type==='reminders', emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, each:+v.each>0?+v.each:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':'', ...(v.type==='circle' ? {every:CIRCLE_EVERY.includes(v.every)?v.every:'month', startDay:String(v.startDay||''), startedAt:+v.startedAt||0} : {})});
+const parseList = (id,v) => ({id, name:id==='reminders' && v.type==='reminders' ? t('remindersPage') : String(v.name||t('list')).slice(0,40), builtIn:id==='reminders' && v.type==='reminders', emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), month:String(v.month||''), monthFrom:String(v.monthFrom||''), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, each:+v.each>0?+v.each:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':'', ...(v.type==='circle' ? {every:CIRCLE_EVERY.includes(v.every)?v.every:'month', startDay:String(v.startDay||''), startedAt:+v.startedAt||0} : {})});
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
   if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }
@@ -4781,7 +4794,7 @@ function openList(o, lid){
       if (v.kind==='period') return {id:d.id, at:+v.at||0, period:true, from:+v.from||0, total:+v.total||0, limit:+v.limit>0?+v.limit:null, closedBy:v.closedBy?String(v.closedBy):'', items:list};
       const last = list.reduce((m,i)=>Math.max(m,i.at), 0) || +v.at || 0;
       return {id:d.id, at:last, items:list}; }));
-    if (!editing && mode==='trips') render();
+    if (!editing && (mode==='trips' || isBudget())) render();   // a budget's past months say which month it is on
   }, ()=>{}));
   unsubs.push(db.doc('meta/files').listen(snap=>{
     if (o!==owner || myList!==listId) return;

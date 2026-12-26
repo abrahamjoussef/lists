@@ -641,6 +641,7 @@ body.slim header:has(.budget-pin:not(.hidden)){box-shadow:none}
 .trip.period .hrow .amt{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .trip.period.over .count{background:var(--red-l);color:var(--red-ink)}
 .budget-confirm{margin:6px 0 16px;background:var(--green-l);border-color:var(--green)}
+.nm-label{margin:12px 0 6px;font-weight:700}
 .list-sheet .budget-fields{display:flex;gap:10px}
 .list-sheet .budget-fields .bf{flex:1;min-width:0}
 .list-sheet .budget-fields .bf:last-child{flex:0 0 38%}

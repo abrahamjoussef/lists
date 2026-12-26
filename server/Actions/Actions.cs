@@ -358,6 +358,14 @@ public static partial class Actions
             var b = await a.BudgetBase();
             var day = a.Day();
             var list = await a.Get(a.ListDocPath());
+            // the month a budget starts: this one or the next (split costs have none, and copies of the app older than v168 don't say)
+            string? month = a.Has("month") ? a.Text("month", 7, required: true) : null;
+            if (month is not null)
+            {
+                var first = DateOnly.TryParseExact(day, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : throw new ActionError("invalid-argument");
+                string Key(DateOnly x) => x.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+                if ((string?)list?["type"] != "budget" || (month != Key(first) && month != Key(first.AddMonths(1)))) throw new ActionError("invalid-argument");
+            }
             var entries = await a.Store.ListAsync(b + "items");
             if (entries.Count == 0) return new { closed = 0 };
             long now = Now();
@@ -386,6 +394,9 @@ public static partial class Actions
                 ["limit"] = list?["limit"]?.DeepClone(), ["closedBy"] = a.MyName, ["items"] = kept,
             });
             foreach (var (id, _) in entries) await a.Delete(b + "items/" + id);
+            // without a month the app works it out from History, so an older one must not stay behind
+            if (month is not null) await a.Merge(a.ListDocPath(), new JsonObject { ["month"] = month, ["monthFrom"] = day });
+            else if (list?["month"] is not null) await a.Merge(a.ListDocPath(), new JsonObject { ["month"] = Del(), ["monthFrom"] = Del() });
             return new { closed = entries.Count, total = Math.Round(total, 2) };
         },
 
