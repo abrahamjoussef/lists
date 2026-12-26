@@ -110,11 +110,21 @@ cd server && dotnet run           # http://localhost:5xxx, in-memory data (no co
 
 The web app connects with its managed identity (connection string `Sql`, `Authentication=Active Directory Managed Identity`).
 
-Deploy:
+Deploy: the live web app is now `tickwise` (https://tickwise.azurewebsites.net; `SharedLists` only forwards there).
+Every merge to `main` goes live by itself through `.github/workflows/deploy.yml` (quick tests, build, upload, then it
+waits until `/sw.js` shows the new VERSION). To put `main` live again by hand, e.g. from the GitHub app on a phone:
+Actions > "Deploy to the live site" > Run workflow.
+
+One-time setup for that workflow: run `bash tools/setup-github-deploy.sh` where `az` is signed in (the Mac, or Azure
+Cloud Shell in a phone browser). It makes an app registration that may only deploy to `tickwise`, trusts GitHub's
+sign-in token for this repo's `production` environment (no stored password), and saves the repository secrets
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
+
+By hand, if ever needed:
 
 ```bash
 dotnet publish server -c Release -o publish && (cd publish && zip -qr ../app.zip .)
-az webapp deploy -g rg-sharedlists -n SharedLists --src-path app.zip --type zip
+az webapp deploy -g rg-sharedlists -n tickwise --src-path app.zip --type zip
 ```
 
 Database jobs (`az login` first; your IP must be allowed in the SQL server firewall):
