@@ -157,6 +157,8 @@
  "filesFull": {"en": "A list can have up to {n} files. Delete one to add another.", "ar": "يمكن أن تحتوي القائمة على {n} ملفات كحد أقصى. احذف ملفًا لإضافة غيره."},
  "fileTooBig": {"en": "That file is too big. The most is 10 MB.", "ar": "هذا الملف كبير جدًا. الحد الأقصى 10 ميجابايت."},
  "fileType": {"en": "That kind of file can't be added. Use a photo, PDF, Word, Excel, PowerPoint or text file.", "ar": "لا يمكن إضافة هذا النوع من الملفات. استخدم صورة أو ملف PDF أو Word أو Excel أو PowerPoint أو ملفًا نصيًا."},
+ "fileContent": {"en": "That file can't be added: what's inside doesn't match its name. Save it again from the app that made it, then try once more.", "ar": "لا يمكن إضافة هذا الملف: محتواه لا يطابق اسمه. احفظه مجددًا من التطبيق الذي أنشأه ثم حاول مرة أخرى."},
+ "filesTooMany": {"en": "You've added a lot of files for now. Please try again later.", "ar": "أضفت ملفات كثيرة في وقت قصير. حاول مجددًا لاحقًا."},
  "fileEmpty": {"en": "That file is empty.", "ar": "هذا الملف فارغ."},
  "nDue": {"en": "{what} is due in {list}", "ar": "حان موعد {what} في {list}"},
  "nDueReminders": {"en": "Reminder: {what} ({list})", "ar": "تذكير: {what} ({list})"},

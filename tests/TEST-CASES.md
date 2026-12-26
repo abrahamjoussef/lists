@@ -302,7 +302,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 |---|---|
 | FILE-01 | a list holds up to three attachments: a PDF, a photo and a Word file; the strip says how many and Add goes when it is full |
 | FILE-02 | someone the list is shared with sees a new attachment at once and opens it; view only cannot add or delete; an editor can |
-| FILE-03 | a file that is too big, empty or of another kind is refused with the reason, and the list stays as it was |
+| FILE-03 | a file that is too big, empty, of another kind or not what its name says is refused with the reason, and the list stays as it was |
 | FILE-04 | Arabic: the attachments strip and its pop-ups read right to left and fit a small phone |
 | FILE-06 | on an iPhone, Choose a file opens Files at once and Choose a photo takes documents too; the picker stays on the page until a file is chosen |
 
