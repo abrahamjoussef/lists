@@ -78,6 +78,7 @@ services.AddSingleton(sp => new AuthService(sp.GetRequiredService<IAccountStore>
 var email = config.GetSection("Email").Get<EmailSettings>() ?? new EmailSettings();
 services.AddSingleton<IEmailSender>(email.Ready ? new SmtpEmailSender(email) : new NoEmailSender());
 services.AddSingleton<ResetEmailLimit>();
+services.AddSingleton<UploadLimit>();   // how many attachments one account can add (Actions/FileContent.cs)
 services.AddAuthentication(SessionAuthHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>(SessionAuthHandler.SchemeName, null);
 services.AddAuthorization();

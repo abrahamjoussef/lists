@@ -20,6 +20,8 @@ namespace SharedLists;
 ///   GET  /api/file/link?path=  { url }: an address for one file that works for an hour, for people who may read the list
 ///   GET  /api/file/open?t=     that address. The browser opens it itself (an iPhone shows PDFs only that way), so it
 ///                              can't send the sign-in token; what t stands for is known only to this server.
+/// The server checks each file itself: who adds it, its size, its kind by name and by what is inside (FileContent.cs), and how
+/// many the person added lately (UploadLimit).
 /// Removed with the file.remove action, and with the list (list.delete).
 /// </summary>
 public static partial class Actions
@@ -58,7 +60,7 @@ public static partial class Actions
     static JsonArray FilesOf(JsonObject? meta) => meta?["files"] as JsonArray ?? [];
     static int Parts(long size) => (int)((size + FilePart - 1) / FilePart);
 
-    static async Task AddFile(Act a, string name, byte[] bytes)
+    static async Task AddFile(Act a, string name, byte[] bytes, UploadLimit limit)
     {
         var b = await a.ListBase(edit: true);
         var id = a.Id("id");
@@ -69,12 +71,14 @@ public static partial class Actions
         if (name == "" || !FileTypes.ContainsKey(ext)) throw new ActionError("file-type");
         if (bytes.Length == 0) throw new ActionError("file-empty");
         if (bytes.Length > FileMax) throw new ActionError("file-too-big", 413);
+        if (!FileContent.Matches(ext, bytes)) throw new ActionError("file-content");
         var info = new JsonObject { ["id"] = id, ["name"] = name, ["ext"] = ext, ["size"] = bytes.Length, ["by"] = a.MyName, ["at"] = Now() };
         if (a.Has("thumb")) info["thumb"] = a.Jpeg("thumb", ThumbMax);
 
         var cur = FilesOf(await a.Get(b + "meta/files"));
         if (cur.Count >= FilesMax) throw new ActionError("files-full", 409);
         if (await a.Store.GetAsync(PartPath(b, id, 0)) is not null) throw new ActionError("already-exists", 409);
+        if (!limit.Allow(a.Me.Uid)) throw new ActionError("files-too-many", 429);
         // the parts first, so a file the list shows is always complete; the list's record then has the last word on how many
         int parts = Parts(bytes.Length);
         try
@@ -128,7 +132,7 @@ public static partial class Actions
     public static void MapFiles(WebApplication app)
     {
         app.MapPost("/api/file", async (HttpContext http, ClaimsPrincipal u, Rules rules, IDocumentStore store, IAccountStore accounts,
-            IHubContext<ChangesHub> hub, Activity activity) =>
+            IHubContext<ChangesHub> hub, Activity activity, UploadLimit uploads) =>
         {
             const int Room = 200_000;   // the thumbnail and the form around the file
             if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit) limit.MaxRequestBodySize = FileMax + Room;
@@ -149,7 +153,7 @@ public static partial class Actions
                 if (file.Length > FileMax) throw new ActionError("file-too-big", 413);
                 using var mem = new MemoryStream((int)file.Length);
                 await file.CopyToAsync(mem, http.RequestAborted);
-                await AddFile(a, file.FileName, mem.ToArray());
+                await AddFile(a, file.FileName, mem.ToArray(), uploads);
                 await activity.ChangedAsync(acct.Uid, "file.add");
                 return Results.Ok(new { });
             }

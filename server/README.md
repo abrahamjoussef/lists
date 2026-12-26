@@ -40,6 +40,8 @@ the PNG icons from those colours. The home-screen icon always uses the default t
 - **Attachments** (`Actions/Actions.Files.cs`, `scripts/attachments.js`): a checklist holds up to 3 files of 10 MB. `.../meta/files`
   lists them and `.../files/{id}-{n}` holds each one in parts. Sent to `POST /api/file`, removed with `file.remove`, and opened
   through an address from `GET /api/file/link` that works for an hour, because a browser can't send the sign-in token itself.
+  The server checks each file's size, its kind by name and what is really inside it (`Actions/FileContent.cs`), and lets one
+  account add at most `Files:PerHour` (20) an hour and `Files:PerDay` (50) a day. It doesn't scan for viruses.
   Only the kinds in `FileTypes` are taken; web pages and SVG are left out because they could run as the person opening them.
 - **Names are unique**: one person's lists and notebooks can't share a name, and notes in one notebook can't share a
   title (ignoring case and extra spaces; an unnamed main list counts as "Main list"). Refused with `duplicate-name`.

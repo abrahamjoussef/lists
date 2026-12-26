@@ -7,6 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, BASE, phone, register, openShared, switchList, sleep } from '../../tools/demo-video/app-harness.js';
 import { mailCatcher } from './mail-catcher.js';
+import { zip } from '../../scripts/xlsx.js';
 
 let browser, mail;
 before(async () => {
@@ -94,7 +95,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=165$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=166$/);
   await close(p);
 });
 
@@ -2601,6 +2602,9 @@ async function attach(p, file, which = 'fileDoc'){
 }
 const tile = (p, name) => p.locator('#files .at-tile[data-file]', { hasText: name });
 
+// the parts every Word file has: the server looks for them
+const DOCX = { name: 'Plan.docx', mimeType: 'application/octet-stream', buffer: Buffer.from(zip([['[Content_Types].xml', Buffer.from('<Types/>')], ['word/document.xml', Buffer.from('<w:document/>')]])) };
+
 test('FILE-01 a list holds up to three attachments: a PDF, a photo and a Word file; the strip says how many and Add goes when it is full', async () => {
   const p = await person('Nora Saleh');
   await newList(p, 'Trip', 'packing');
@@ -2611,7 +2615,7 @@ test('FILE-01 a list holds up to three attachments: a PDF, a photo and a Word fi
   assert.match(await text(p, '#files .at-n'), /1 of 3/);
   await attach(p, PHOTO, 'filePhoto');
   await tile(p, 'icon-512').locator('img').waitFor();
-  await attach(p, { name: 'Plan.docx', mimeType: 'application/octet-stream', buffer: Buffer.from('hello') });
+  await attach(p, DOCX);
   await tile(p, 'Plan.docx').waitFor();
   assert.match(await text(p, '#files .at-n'), /3 of 3/);
   assert.equal(await p.locator('#fileAdd').count(), 0);
@@ -2647,10 +2651,10 @@ test('FILE-02 someone the list is shared with sees a new attachment at once and 
   await close(p, q, r);
 });
 
-test('FILE-03 a file that is too big, empty or of another kind is refused with the reason, and the list stays as it was', async () => {
+test('FILE-03 a file that is too big, empty, of another kind or not what its name says is refused with the reason, and the list stays as it was', async () => {
   const p = await person('Rami Adel', { list: 'Groceries' });
   for (const [f, why] of [[{ name: 'page.html', mimeType: 'text/html', buffer: Buffer.from('<b>x</b>') }, /kind of file/],
-    [{ name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 65) }, /too big/], [{ name: 'none.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) }, /empty/]]){
+    [{ name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 65) }, /too big/], [{ name: 'bill.pdf', mimeType: 'application/pdf', buffer: Buffer.from('MZ not a PDF at all') }, /doesn't match its name/], [{ name: 'none.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) }, /empty/]]){
     await attach(p, f);
     await p.locator('#status', { hasText: why }).waitFor();
     assert.equal(await p.locator('#files .at-tile[data-file]').count(), 0);

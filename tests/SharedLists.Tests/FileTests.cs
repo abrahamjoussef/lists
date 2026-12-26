@@ -1,7 +1,10 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SharedLists.Auth;
 using SharedLists.Data;
@@ -45,7 +48,20 @@ public class FileTests(AppFactory f) : IClassFixture<AppFactory>
         p.Http.GetAsync("/api/file/link?path=" + Uri.EscapeDataString($"ulists/{owner}/lists/{list}/files/{id}"));
     static async Task<string> Url(Person p, string owner, string list, string id) =>
         "/" + (string)(await (await Link(p, owner, list, id)).Content.ReadFromJsonAsync<JsonObject>())!["url"]!;
-    static byte[] Bytes(int size) { var b = new byte[size]; new Random(size).NextBytes(b); return b; }
+    /// <summary>Made-up content that starts the way a PDF does.</summary>
+    static byte[] Bytes(int size) { var b = new byte[size]; new Random(size).NextBytes(b); "%PDF-1.7\n"u8.CopyTo(b); return b; }
+    static byte[] Zip(params string[] names)
+    {
+        using var mem = new MemoryStream();
+        using (var zip = new ZipArchive(mem, ZipArchiveMode.Create, leaveOpen: true)) foreach (var n in names) { using var w = new StreamWriter(zip.CreateEntry(n).Open()); w.Write("x"); }
+        return mem.ToArray();
+    }
+    /// <summary>An older Office file with one named stream (its record sits in the second block of 512 bytes).</summary>
+    static byte[] Ole(string stream)
+    {
+        var b = new byte[1536]; new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 }.CopyTo(b, 0);
+        var n = Encoding.Unicode.GetBytes(stream + "\0"); n.CopyTo(b, 640); b[640 + 64] = (byte)n.Length; return b;
+    }
     async Task<int> Kept(string owner, string list) => (await f.Services.GetRequiredService<IDocumentStore>().ScanAsync($"ulists/{owner}/lists/{list}/files/")).Count;
 
     [Fact]
@@ -110,14 +126,76 @@ public class FileTests(AppFactory f) : IClassFixture<AppFactory>
         foreach (var name in new[] { "page.html", "pic.svg", "run.exe", "noending", ".pdf", "a.pdf.html" })
             Assert.Equal("file-type", await Add(ann, ann.Uid, "l1", "f1", name, Bytes(100)));
         Assert.Equal("file-empty", await Add(ann, ann.Uid, "l1", "f1", "a.pdf", []));
-        Assert.Equal("invalid-argument", await Add(ann, ann.Uid, "l1", "f1", "a.jpg", Bytes(100), thumb: "not a picture"));
+        Assert.Equal("invalid-argument", await Add(ann, ann.Uid, "l1", "f1", "a.pdf", Bytes(100), thumb: "not a picture"));
         Assert.Equal("invalid-argument", await Add(ann, ann.Uid, "nb", "f1", "a.pdf", Bytes(100)));
         Assert.Equal(0, await Kept(ann.Uid, "l1"));
-        Assert.Null(await Add(ann, ann.Uid, "l1", "f1", "a.docx", Bytes(Actions.FileMax)));   // exactly the limit
+        Assert.Null(await Add(ann, ann.Uid, "l1", "f0", "a.pdf", Bytes(Actions.FileMax)));   // exactly the limit
+        Assert.Null(await Add(ann, ann.Uid, "l1", "f1", "a.docx", Zip("[Content_Types].xml", "word/document.xml")));
         // Word files are saved, never shown inside the app's address
         Assert.Equal("attachment", (await f.CreateClient().GetAsync(await Url(ann, ann.Uid, "l1", "f1"))).Content.Headers.ContentDisposition!.DispositionType);
         await Ok(ann, "list.archive", new { id = "l1", archived = true });
         Assert.Equal("archived", await Add(ann, ann.Uid, "l1", "f2", "b.pdf", Bytes(100)));
+    }
+
+    [Fact]
+    public void A_file_must_be_what_its_name_says()
+    {
+        static bool Is(string ext, params byte[] b) => FileContent.Matches(ext, b);
+        byte[] program = [0x4D, 0x5A, 0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0xFF, 0xFF, 0, 0], page = "<html><script>alert(1)</script>"u8.ToArray(),
+            jpg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 16], png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0], zip = Zip("run.exe"),
+            docx = Zip("[Content_Types].xml", "word/document.xml"), xlsx = Zip("[Content_Types].xml", "xl/workbook.xml"), pptx = Zip("[Content_Types].xml", "ppt/presentation.xml");
+        foreach (var ext in Actions.FileTypes.Keys)
+        {
+            Assert.False(Is(ext, program), ext); Assert.False(Is(ext, zip), ext);
+            if (ext is not ("txt" or "csv")) Assert.False(Is(ext, page), ext);
+        }
+        Assert.True(Is("pdf", "\r\n%PDF-1.4"u8.ToArray()));
+        // a picture saved under another picture's ending still shows, so it is let in
+        foreach (var ext in new[] { "jpg", "jpeg", "png", "gif", "webp", "heic" }) { Assert.True(Is(ext, jpg)); Assert.True(Is(ext, png)); Assert.False(Is(ext, docx)); }
+        Assert.True(Is("gif", "GIF89a...."u8.ToArray())); Assert.True(Is("webp", "RIFF\0\0\0\0WEBPVP8 "u8.ToArray()));
+        Assert.True(Is("heic", "\0\0\0\u0018ftypheic\0\0\0\0mif1heic"u8.ToArray()));
+        Assert.True(Is("heic", "\0\0\0\u0018ftypmsf2\0\0\0\0mif1heic"u8.ToArray()));
+        Assert.False(Is("heic", "\0\0\0\u0018ftypmp42\0\0\0\0mp42isom"u8.ToArray()));   // a video
+        Assert.True(Is("docx", docx)); Assert.True(Is("xlsx", xlsx)); Assert.True(Is("pptx", pptx)); Assert.False(Is("docx", xlsx)); Assert.False(Is("xlsx", pptx));
+        Assert.False(Is("docx", docx[..^30]));   // cut short
+        Assert.True(Is("doc", Ole("WordDocument"))); Assert.True(Is("xls", Ole("Workbook"))); Assert.True(Is("xls", Ole("Book"))); Assert.True(Is("ppt", Ole("PowerPoint Document")));
+        Assert.True(Is("docx", Ole("EncryptedPackage")));   // with a password
+        Assert.False(Is("doc", Ole("Workbook"))); Assert.False(Is("doc", Ole("Property")));   // an installer is kept the same way
+        Assert.True(Is("txt", Encoding.UTF8.GetBytes("حليب، خبز"))); Assert.True(Is("csv", 0xC8, 0xED, 0xD6, 0x2C, 0x31)); Assert.True(Is("txt", [0xFF, 0xFE, .. Encoding.Unicode.GetBytes("Milk حليب")]));
+        Assert.False(Is("txt", [0xFF, 0xFE, .. program]));
+    }
+
+    [Fact]
+    public async Task A_renamed_program_is_refused_and_leaves_nothing_behind()
+    {
+        var ann = await Register("Ann");
+        await Ok(ann, "list.create", new { id = "l1", name = "Trip", emoji = "🧳", type = "packing" });
+        Assert.Equal("file-content", await Add(ann, ann.Uid, "l1", "f1", "bill.pdf", [0x4D, 0x5A, 0x90, 0, 3, 0, 0, 0]));
+        Assert.Empty(await Files(ann, ann.Uid, "l1")); Assert.Equal(0, await Kept(ann.Uid, "l1"));
+    }
+
+    [Fact]
+    public async Task One_person_can_add_twenty_files_an_hour()
+    {
+        var ann = await Register("Ann"); var bob = await Register("Bob");
+        foreach (var p in new[] { ann, bob }) await Ok(p, "list.create", new { id = "l1", name = "Trip", emoji = "🧳", type = "packing" });
+        for (int i = 1; i <= 20; i++)
+        {
+            Assert.Equal("file-content", await Add(ann, ann.Uid, "l1", "bad", "a.pdf", new byte[10]));   // a refused file isn't counted
+            Assert.Null(await Add(ann, ann.Uid, "l1", "f" + i, "a.pdf", Bytes(100)));
+            await Ok(ann, "file.remove", new { owner = ann.Uid, list = "l1", id = "f" + i });   // deleting doesn't give it back
+        }
+        Assert.Equal("files-too-many", await Add(ann, ann.Uid, "l1", "f21", "a.pdf", Bytes(100)));
+        Assert.Equal(0, await Kept(ann.Uid, "l1"));
+        Assert.Null(await Add(bob, bob.Uid, "l1", "f1", "a.pdf", Bytes(100)));   // each person has their own count
+    }
+
+    [Fact]
+    public void And_fifty_a_day()
+    {
+        using var limit = new UploadLimit(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Files:PerHour"] = "1000" }).Build());
+        for (int i = 0; i < 50; i++) Assert.True(limit.Allow("ann"));
+        Assert.False(limit.Allow("ann")); Assert.True(limit.Allow("bob"));
     }
 
     [Theory]
