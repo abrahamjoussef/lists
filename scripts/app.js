@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=166";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=166";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=166";
-import { openHelp } from "./help-chat.js?v=166";
-import { makeXlsx } from "./xlsx.js?v=166";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=166";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=166";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=166";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=166";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=166";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=166";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=167";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=167";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=167";
+import { openHelp } from "./help-chat.js?v=167";
+import { makeXlsx } from "./xlsx.js?v=167";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=167";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=167";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=167";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=167";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=167";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=167";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=166";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, daysLeftInMonth, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=167";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -603,7 +603,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=166'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=167'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -3781,7 +3781,14 @@ function homeEntry(l, ed, sh, layout){
   const desc = l.description && v.desc && !(homeQuery && I.hits.length) ? el('small','home-desc',l.description) : null;
   if (desc) desc.dir='auto';
   const em=listIcon('span','home-em',l.emoji);
-  if (layout==='compact'){
+  if (l.archived && (layout==='rows' || layout==='compact' || layout==='recent')){
+    // v167: an archived one says what it is and when it was put away, the same in every layout with rows
+    row.classList.add('arch-row');
+    const tx=el('span','home-t'), on=l.archivedAt ? t('archivedOn',{date:fmtShortDate(l.archivedAt)}) : t('archivedTag');
+    tx.append(nm, el('small','home-meta home-archived', homeQuery && I.hits.length ? I.meta : [sh?sh.name:'', I.kind, on].filter(Boolean).join(' · ')));
+    if (desc) tx.appendChild(desc);
+    open.append(em, tx); if (sh || !ed) open.append(homeSide(I), el('span','home-chev','›'));
+  } else if (layout==='compact'){
     open.append(em, nm, el('span','home-st',I.short));
     const ring=homeRing(I.st); if (ring) open.appendChild(ring);
     if (sh || !ed) open.appendChild(homeSide(I));
@@ -3815,7 +3822,8 @@ function homeEntry(l, ed, sh, layout){
   row.appendChild(open);
   if (l.archived) row.classList.add('archived');
   if (ed && l.archived){
-    const r=el('button','btn home-restore',t('restore')); r.type='button'; r.setAttribute('aria-label',t('restoreAria',{name:l.name}));
+    const r=el('button','home-restore'); r.type='button'; r.setAttribute('aria-label',t('restoreAria',{name:l.name})); r.title=t('restore');
+    r.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
     r.onclick=()=>archiveList(l, false); row.appendChild(r);
   }
   // the Reminders page is always there: nothing to rename, archive or delete
@@ -3883,9 +3891,8 @@ function renderHome(){
   if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery) homeFilter='all';
   for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['split','grpSplits'], ['weight','grpWeights'], ['collect','grpCollects'], ['circle','grpCircles'], ['reminders','grpReminders'], ['shared','grpShared'], ['archived','grpArchived']]){
     if (k!=='all' && !counts[k] && homeFilter!==k) continue;
-    const b=el('button','chip'+(homeFilter===k?' on':'')+(k==='archived'?' chip-archived':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
-    if (k==='archived') b.append(filterIcon(k), document.createTextNode(t(key)+' '), el('span','n',String(counts[k])));
-    else { b.classList.add('tile','k-'+k); b.append(filterIcon(k), el('span','lb',t(key)), document.createTextNode(' '), el('span','n',String(counts[k]))); }
+    const b=el('button','chip tile k-'+k+(homeFilter===k?' on':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
+    b.append(filterIcon(k), el('span','lb',t(key)), document.createTextNode(' '), el('span','n',String(counts[k])));
     b.onclick=()=>{ homeFilter=k; homePage=0; renderHome(); }; f.appendChild(b);
   }
   main.appendChild(f);
@@ -3905,7 +3912,6 @@ function renderHome(){
     if (grouped){ const rank=new Map(); ordered.forEach(o=>{ if (!rank.has(o.k)) rank.set(o.k, rank.size); }); ordered.sort((a,b)=>rank.get(a.k)-rank.get(b.k) || sorter(a,b)); }
     else ordered.sort(sorter);
   }
-  if (homeFilter==='archived') main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared')));
   if (layout==='shelves'){
     // one sideways row per kind, "See all" picks that kind's chip
     let k0=null, shelf=null;
@@ -3941,7 +3947,7 @@ function renderHome(){
       cur=sec;
       if (layout==='recent'){ main.appendChild(el('div','home-day',t(sec))); }
       else if (sec!=='-' && k!=='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); }
-      else if (k==='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); }
+      else if (k==='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared'))); }
       card=el('div',boxCls); if (!grouped && layout!=='recent') card.classList.add('flat'); main.appendChild(card);
     }
     card.appendChild(homeEntry(l, ed, sh, layout));
@@ -4409,7 +4415,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=166'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=167'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';

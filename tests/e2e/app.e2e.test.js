@@ -95,7 +95,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=166$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=167$/);
   await close(p);
 });
 
@@ -2250,10 +2250,14 @@ test('ARCH-01 the owner archives a list: it leaves My pocket, waits under Archiv
   assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Groceries']);
   const chip = p.locator('.home-filter .chip[data-filter="archived"]');
   assert.match(await chip.innerText(), /Archived\s*1/);
+  // Archived is a tile like the others, the last one, with a dimmed background
+  assert.equal(await p.locator('.home-filter .chip.tile').last().getAttribute('data-filter'), 'archived');
+  const tileBg = f => p.locator(`.home-filter .chip[data-filter="${f}"]`).evaluate(e => getComputedStyle(e).backgroundColor);
+  assert.notEqual(await tileBg('archived'), await tileBg('list'));
   await chip.click();
   await p.locator('.home-arch-hint').waitFor();
   assert.deepEqual(await p.locator('.home-row b').allTextContents(), ['Summer trip']);
-  assert.match(await text(p, '.home-row.archived'), /Archived \d+ \w+/);
+  assert.match(await text(p, '.home-row.archived'), /Packing · Archived \d+ \w+/);
   // it opens read-only: archived note with Restore, no add box, items still there
   await p.locator('.home-row.archived .home-open').click();
   await p.locator('#archivedNote').waitFor();
