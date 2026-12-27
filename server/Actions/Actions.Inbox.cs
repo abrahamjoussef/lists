@@ -40,7 +40,7 @@ public static partial class Actions
         {
             ["owner"] = owner, ["list"] = lid, ["listName"] = (string?)l?["name"] ?? "",
             ["emoji"] = (string?)l?["emoji"] ?? (lid == "main" ? "🛒" : "📋"), ["notebook"] = (string?)l?["type"] == "notes",
-            ["budget"] = Actions.IsMoneyType((string?)l?["type"]), ["split"] = (string?)l?["type"] == "split", ["weight"] = (string?)l?["type"] == "weight", ["collect"] = (string?)l?["type"] == "collect", ["circle"] = (string?)l?["type"] == "circle", ["reminders"] = (string?)l?["type"] == "reminders",
+            ["budget"] = Actions.IsMoneyType((string?)l?["type"]), ["split"] = (string?)l?["type"] == "split", ["weight"] = (string?)l?["type"] == "weight", ["collect"] = (string?)l?["type"] == "collect", ["circle"] = (string?)l?["type"] == "circle", ["contacts"] = (string?)l?["type"] == "contacts", ["reminders"] = (string?)l?["type"] == "reminders",
         };
     }
 
@@ -99,7 +99,7 @@ public static partial class Actions
     public static string PushText(JsonObject e, bool ar)
     {
         string T(string k) => TextStore.Shared.Text("app", k, ar);
-        string K = e["reminders"] is JsonValue rm && rm.TryGetValue<bool>(out var rv) && rv ? "Reminders" : e["collect"] is JsonValue cl && cl.TryGetValue<bool>(out var cv) && cv ? "Collect" : e["circle"] is JsonValue ci && ci.TryGetValue<bool>(out var civ) && civ ? "Circle" : e["weight"] is JsonValue wt && wt.TryGetValue<bool>(out var wv) && wv ? "Weight" : e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
+        string K = e["reminders"] is JsonValue rm && rm.TryGetValue<bool>(out var rv) && rv ? "Reminders" : e["collect"] is JsonValue cl && cl.TryGetValue<bool>(out var cv) && cv ? "Collect" : e["circle"] is JsonValue ci && ci.TryGetValue<bool>(out var civ) && civ ? "Circle" : e["contacts"] is JsonValue ct && ct.TryGetValue<bool>(out var ctv) && ctv ? "Contacts" : e["weight"] is JsonValue wt && wt.TryGetValue<bool>(out var wv) && wv ? "Weight" : e["split"] is JsonValue sp && sp.TryGetValue<bool>(out var sv) && sv ? "Split" : e["budget"] is JsonValue b && b.TryGetValue<bool>(out var bb) && bb ? "Budget" : e["notebook"] is JsonValue n && n.TryGetValue<bool>(out var nb) && nb ? "Notebook" : "List";
         var kind = (string?)e["kind"] ?? "";
         var key = kind switch { "added" => "nAdded", "payout" => "nCirclePayout", "left" => "nCircleLeft", "ticked" => K is "Collect" or "Circle" ? "nCollectPaid" : "nTicked", "assigned" => "nAssigned", "due" => (string?)e["list"] == RemindersId ? "nDueReminder" : K == "Reminders" ? "nDueReminders" : "nDue", "reminderShared" => "nReminderShared", "noteCreated" => "nNoteCreated", "shared" => "nShared" + K, _ => "" };
         if (key == "") return "";

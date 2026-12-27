@@ -23,13 +23,13 @@ public sealed class ActionError(string code, int status = 400) : Exception(code)
 /// </summary>
 public static partial class Actions
 {
-    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight", "collect", "circle", "reminders"];
-    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale", "⏰", "💵", "🪙"];
+    static readonly string[] ListTypes = ["shopping", "todo", "packing", "event", "general", "notes", "budget", "split", "weight", "collect", "circle", "contacts", "reminders"];
+    static readonly string[] ListIcons = ["🛒", "✅", "🧳", "📝", "🎉", "💊", "🏠", "🍖", "🧺", "🎁", "🌙", "🏖️", "👶", "🧹", "📦", "💰", "💳", "🤝", "scale", "⏰", "💵", "🪙", "📇"];
 
     // budgets: entries of a name and an amount, added up against an optional limit (pocket money, monthly spending)
     public const double AmountMax = 1_000_000_000;
     // checklists, notebooks and budgets keep different records, so a list never changes from one kind to another
-    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" or "collect" or "circle" or "reminders" ? type : "list";
+    static string KindOf(string? type) => type is "notes" or "budget" or "split" or "weight" or "collect" or "circle" or "contacts" or "reminders" ? type : "list";
     /// <summary>Lists whose entries are amounts: budgets, and split costs (what each person paid, shared equally).</summary>
     public static bool IsMoneyType(string? type) => type is "budget" or "split";
     /// <summary>A weight tracker's weights: kg or lb, from 1 to 1500, kept to 1 decimal place.</summary>
@@ -264,7 +264,8 @@ public static partial class Actions
                 await a.Delete(b + "items/" + id);
                 if (it["due"] is not null) await SetReminder(a, id, null);
                 await ReminderRemoved(a, a.Id("owner"), a.Id("list"), it, id);
-                if ((string?)it["photo"]?["id"] is string ph) await a.Delete(b + "photos/" + ph);
+                foreach (var side in new[] { "photo", "photoBack" })
+                    if ((string?)it[side]?["id"] is string ph) await a.Delete(b + "photos/" + ph);
             }
             if (removed.Count > 0)
             {
@@ -495,6 +496,10 @@ public static partial class Actions
             return null;
         },
 
+        // ---- contacts (Actions.Contacts.cs) ----
+        ["contact.add"] = ContactAdd,
+        ["contact.update"] = ContactUpdate,
+
         // ---- savings circle (Actions.Circle.cs) ----
         ["circle.add"] = CircleAdd,
         ["circle.update"] = CircleUpdate,
@@ -549,7 +554,7 @@ public static partial class Actions
             var name = a.Text("name", 40, required: true);
             var l = await a.Get(a.ListDocPath());
             var type = (string?)l?["type"] ?? "shopping";
-            if (type is "notes" or "budget" or "split" or "weight" or "collect" or "circle" or "reminders") throw new ActionError("invalid-argument");
+            if (type is "notes" or "budget" or "split" or "weight" or "collect" or "circle" or "contacts" or "reminders") throw new ActionError("invalid-argument");
             var items = new JsonArray();
             foreach (var (_, d) in (await a.Store.ListAsync(b + "items")).OrderBy(x => (double?)x.Data["createdAt"] ?? 0).Take(TemplateItemsMax))
             {
@@ -713,7 +718,8 @@ public static partial class Actions
         // ---- photos (v97): a JPEG made small on the phone (scripts/photos.js), kept at {list}/photos/{id} and shown through
         // GET /api/photo (Photos/PhotoApi.cs). The item or note keeps a tiny thumbnail so lists show it without loading the photo.
         // An item has one photo (a new one replaces it); a note has up to NotePhotosMax.
-        // { owner, list, id, item | note, data, thumb } with data and thumb in base64
+        // A contact has two, the front and the back of the business card (side: "back").
+        // { owner, list, id, item | note, side?, data, thumb } with data and thumb in base64
         ["photo.add"] = async a =>
         {
             var b = await a.ListBase(edit: true);
@@ -722,6 +728,12 @@ public static partial class Actions
             bool forItem = a.Has("item");
             var target = b + (forItem ? "items/" + a.Id("item") : "notes/" + a.Id("note"));
             var cur = await a.Get(target) ?? throw new ActionError("not-found", 404);
+            var field = "photo";
+            if (a.Has("side"))
+            {
+                if (!forItem || (string?)(await a.Get(a.ListDocPath()))?["type"] != "contacts") throw new ActionError("invalid-argument");
+                field = a.Text("side", 10) switch { "front" => "photo", "back" => "photoBack", _ => throw new ActionError("invalid-argument") };
+            }
             if (await a.Get(b + "photos/" + pid) is not null) throw new ActionError("already-exists", 409);
             var notePhotos = forItem ? null : cur["photos"] as JsonArray ?? [];
             if (notePhotos is { Count: >= NotePhotosMax }) throw new ActionError("resource-exhausted", 429);
@@ -730,8 +742,8 @@ public static partial class Actions
             var info = new JsonObject { ["id"] = pid, ["thumb"] = thumb, ["by"] = a.MyName, ["at"] = now };
             if (forItem)
             {
-                if ((string?)cur["photo"]?["id"] is string old) await a.Delete(b + "photos/" + old);
-                await a.Merge(target, new JsonObject { ["photo"] = info });
+                if ((string?)cur[field]?["id"] is string old) await a.Delete(b + "photos/" + old);
+                await a.Merge(target, new JsonObject { [field] = info });
             }
             else
             {
@@ -752,7 +764,11 @@ public static partial class Actions
             var cur = await a.Get(target);
             await a.Delete(b + "photos/" + pid);
             if (cur is null) return null;
-            if (forItem) { if ((string?)cur["photo"]?["id"] == pid) await a.Merge(target, new JsonObject { ["photo"] = Del() }); }
+            if (forItem)
+            {
+                foreach (var side in new[] { "photo", "photoBack" })
+                    if ((string?)cur[side]?["id"] == pid) await a.Merge(target, new JsonObject { [side] = Del() });
+            }
             else if (cur["photos"] is JsonArray ps)
                 await a.Merge(target, new JsonObject { ["photos"] = new JsonArray(ps.Where(x => (string?)x?["id"] != pid).Select(x => x!.DeepClone()).ToArray()) });
             return null;

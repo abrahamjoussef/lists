@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=170";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=170";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=170";
-import { openHelp } from "./help-chat.js?v=170";
-import { makeXlsx } from "./xlsx.js?v=170";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=170";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=170";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=170";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=170";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=170";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=170";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=171";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=171";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=171";
+import { openHelp } from "./help-chat.js?v=171";
+import { makeXlsx } from "./xlsx.js?v=171";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=171";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=171";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=171";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=171";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=171";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=171";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=170";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=171";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -28,8 +28,8 @@ const curType = () => { const l=allLists().find(x=>x.id===listId); return l && T
 const curCats = () => curType()==='shopping' ? CATS : TYPES[curType()].cats;
 const catOf = id => curCats().find(c=>c.id===id) || curCats().find(c=>c.id==='other');
 // which words a kind of list uses (newBudgetTitle, archivedSplit, …) and whether it is a checklist
-const kindK = ty => ty==='notes' ? 'Notebook' : ty==='budget' ? 'Budget' : ty==='split' ? 'Split' : ty==='weight' ? 'Weight' : ty==='collect' ? 'Collect' : ty==='circle' ? 'Circle' : ty==='reminders' ? 'Reminders' : 'List';
-const isChecklist = l => l.type!=='notes' && l.type!=='budget' && l.type!=='split' && l.type!=='weight' && l.type!=='collect' && l.type!=='circle' && l.type!=='reminders';
+const kindK = ty => ty==='notes' ? 'Notebook' : ty==='budget' ? 'Budget' : ty==='split' ? 'Split' : ty==='weight' ? 'Weight' : ty==='collect' ? 'Collect' : ty==='circle' ? 'Circle' : ty==='contacts' ? 'Contacts' : ty==='reminders' ? 'Reminders' : 'List';
+const isChecklist = l => l.type!=='notes' && l.type!=='budget' && l.type!=='split' && l.type!=='weight' && l.type!=='collect' && l.type!=='circle' && l.type!=='contacts' && l.type!=='reminders';
 const catLabel = c => curType()==='shopping' ? t('cat_'+c.id) : (curType()==='general' ? tl('cat_general_other') : (c.id==='other' ? t('cat_other') : tl('cat_'+c.id)));
 const typeSuggestions = () => { const ty=curType(); const src = ty==='shopping' ? SHOP_SUG : (TYPES[ty].sug||{}); return src[lang] || src.en || []; };
 const guessCat = name => guessCatFor(name, curType());
@@ -248,6 +248,7 @@ function openEdit(id, draft){
   if (isWeight()) return openWeighInEdit(it);
   if (isCollect()) return openCollect(it);
   if (isCircle()) return openCircle(it);
+  if (isContacts()) return openContactForm(it);
   if (isPayment(it)) return openPay({edit:it});
   if (isSplit()) return openExpense(it);
   for (const x of ['eName','eNameLabel']) $(x).classList.remove('hidden');
@@ -603,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=170'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=171'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -623,7 +624,7 @@ function renderSearchBar(){
   // v160: not while there is nothing to search; it stays while it has words in it, so they can be cleared
   const rp=!homeView && isReminders();
   if (!searchOpen() && itemQuery){ itemQuery=''; otherHits=null; const i=$('itemSearch'); if(i) i.value=''; }
-  const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : hasList() && curType()==='collect' ? 'cSearchPh' : isCircle() ? 'ciSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
+  const si=$('itemSearch'); if (si){ const ph=t(rp ? 'rSearchPh' : hasList() && curType()==='collect' ? 'cSearchPh' : isCircle() ? 'ciSearchPh' : isContacts() ? 'ctSearchPh' : 'searchItemsPh'); if (si.placeholder!==ph) si.placeholder=ph; }
   if (!hasList() && itemSearchOn){ itemSearchOn=false; itemQuery=''; const i=$('itemSearch'); if(i) i.value=''; }
   const bar=$('itemSearchBar'); if(!bar) return;
   bar.classList.toggle('hidden', !searchOpen() || !(itemQuery || anythingToSearch()));
@@ -648,7 +649,7 @@ function updateOtherHits(){
     const hits=[];
     for (const l of allLists()){
       if (l.id===listId) continue;
-      const n=(data.get(l.id)||[]).filter(i=>matches(String(i.name||'')+' '+String(i.note||''), q)).length;
+      const n=(data.get(l.id)||[]).filter(i=>l.type==='contacts' ? contactMatches(i, q) : matches(String(i.name||'')+' '+String(i.note||''), q)).length;
       const byName=matches(l.name+' '+(l.description||''), q);
       if (n || byName) hits.push({l, n});
     }
@@ -674,7 +675,7 @@ function openListWithSearch(id){
 const searchOpen = () => !homeView && hasList();
 // does the open tab have anything in it? History (lists, notebooks and budgets only) has its own entries
 function anythingToSearch(){
-  const history = mode==='trips' && !(isWeight() || isReminders() || isCollect() || isCircle());
+  const history = mode==='trips' && !(isWeight() || isReminders() || isCollect() || isCircle() || isContacts());
   if (isNotes()) return history ? activity.length>0 : notes.size>0;
   if (history) return trips.some(x=>isBudget() ? x.period : x.items.length);
   return items.size>0;
@@ -807,6 +808,8 @@ function render(){
   setShareTab();
   setTimeout(updateRemTab);
   document.querySelector('header').classList.toggle('hidden', !hasList() || home || waitLists);
+  const cp=!home && !waitLists && contactOpen();
+  document.body.classList.toggle('cpage', !!cp);
   renderSearchBar(); renderFiles();
   if (home) return renderHome();
   if (waitLists){ $('mPlan').parentElement.classList.add('hidden'); return renderNoLists(); }
@@ -814,12 +817,12 @@ function render(){
   $('mPlan').parentElement.classList.toggle('hidden', !hasList());
   if (!hasList()){ $('mTick').classList.remove('hidden'); $('bar').parentElement.classList.add('hidden'); return renderNoLists(); }
   // a notes list has Notes and History instead of the checklist tabs
-  const nl = isNotes(), bl = isBudget(), wl = isWeight(), rl = isReminders(), cl = isCollect(), ci = isCircle();
-  $('mPlan').textContent = t(nl ? 'tabNotes' : isSplit() ? 'sExpenses' : bl ? 'tabEntries' : wl ? 'wTab' : rl ? 'rTab' : cl ? 'cTab' : ci ? 'cTab' : 'tabList');
-  $('mTick').classList.toggle('hidden', nl || bl || wl || rl || cl || ci);
-  $('mHist').classList.toggle('hidden', wl || rl || cl || ci);
-  // one tab alone (a weight tracker, a money collection, a savings circle) looks like a button: no tab row then
-  $('mPlan').parentElement.classList.toggle('hidden', wl || cl || ci);
+  const nl = isNotes(), bl = isBudget(), wl = isWeight(), rl = isReminders(), cl = isCollect(), ci = isCircle(), ct = isContacts();
+  $('mPlan').textContent = t(nl ? 'tabNotes' : isSplit() ? 'sExpenses' : bl ? 'tabEntries' : wl ? 'wTab' : rl ? 'rTab' : cl || ci || ct ? 'cTab' : 'tabList');
+  $('mTick').classList.toggle('hidden', nl || bl || wl || rl || cl || ci || ct);
+  $('mHist').classList.toggle('hidden', wl || rl || cl || ci || ct);
+  // one tab alone (a weight tracker, a money collection, a savings circle, contacts) looks like a button: no tab row then
+  $('mPlan').parentElement.classList.toggle('hidden', wl || cl || ci || ct);
   $('bar').parentElement.classList.toggle('hidden', nl);
   $('addAmount').classList.toggle('hidden', !bl);
   // a budget has Spending and History: amounts with a name, added up (see "budgets" below)
@@ -829,6 +832,7 @@ function render(){
   if (wl) return renderWeight();
   if (cl) return renderCollect();
   if (ci) return renderCircle();
+  if (ct) return cp ? renderContact(cp) : renderContacts();
   if (rl) return renderReminders();
   if (nl){
     if (mode==='tick') mode='plan';
@@ -2004,6 +2008,219 @@ $('colSave').onclick=saveCollect;
 $('colSheet').onclick=e=>{ if(e.target.id==='colSheet') closeCollect(); };
 $('colDel').onclick=()=>{ const id=colDraft&&colDraft.id; closeCollect(); if (id) removeItem(id); };
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && colDraft) closeCollect(); });
+// ---- contacts: lists of type "contacts" hold one entry per person (v171) ----
+// Each entry: the name, and optionally a job title, company, two numbers, email, website, address and note (CONTACT_FIELDS
+// in list-logic.js), and a photo of the front (photo) and back (photoBack) of their business card. The list is an address
+// book; a tap opens the contact's own page (contactId), where everyone can call, write or save it, and editors change it.
+const isContacts = () => hasList() && curType()==='contacts';
+let contactId=null, contactScroll=0;
+const contactOpen = () => isContacts() && contactId ? items.get(contactId) || null : null;
+function parseContact(v){
+  const c={}; for (const k in CONTACT_FIELDS) if (k!=='note' && v[k]) c[k]=String(v[k]);
+  const back=parsePhoto(v.photoBack); if (back) c.photoBack=back;
+  return c;
+}
+const contactLine = c => [c.job, c.company].filter(Boolean).join(' · ');
+// a card photo just picked shows at once, while it is still being sent: contact id -> { front, back }
+const cardsOnTheWay = new Map();
+const CARD_SIDES = { front:'photo', back:'photoBack' };
+const cardOf = (c, side) => (cardsOnTheWay.get(c.id)||{})[side] || c[CARD_SIDES[side]] || null;
+const CT_SVG = {
+  call:'<path d="M5 4h4l2 5-2.5 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  wa:'<path d="M4 20l1.3-4A8 8 0 1 1 8.4 19z"/><path d="M9 9.500c.5 2.5 2.5 4.5 5 5"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+  map:'<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
+};
+// links people tap: tel: and mailto: open the phone's own apps, the others a new tab
+function contactLink(kind, cls, href, label){
+  const a=el('a', cls); a.href=href; a.dataset.act=kind; if (label) a.setAttribute('aria-label', label);
+  if (/^https?:/.test(href)){ a.target='_blank'; a.rel='noopener noreferrer'; }
+  if (CT_SVG[kind]) a.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CT_SVG[kind]+'</svg>';
+  return a;
+}
+const telLink = n => dialNumber(n) ? 'tel:'+dialNumber(n) : '';
+const mailLink = e => isEmail(String(e||'').trim().toLowerCase()) ? 'mailto:'+encodeURIComponent(e.trim()).replace(/%40/g,'@') : '';
+const mapLink = a => a ? 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a) : '';
+function contactAvatar(c, cls){ const av=el('span',cls,colInitials(c.name)); av.style.background=avatarColor(c.name); av.setAttribute('aria-hidden','true'); return av; }
+function renderContacts(){
+  const ro=!canEdit(), every=[...items.values()], waiting=!itemsSeen && !every.length;
+  if (mode!=='plan') mode='plan';
+  $('summary').textContent = waiting ? t('loading') : every.length ? contactsCount(every.length) : t('homeEmptyContacts');
+  $('bar').parentElement.classList.add('hidden');
+  $('mPlan').classList.add('on'); $('mHist').classList.remove('on');
+  $('catPick').classList.add('hidden'); $('catPick').dataset.type='';
+  $('addbar').classList.add('hidden');
+  document.body.style.paddingBottom = ro ? 'calc(env(safe-area-inset-bottom) + 24px)' : 'calc(env(safe-area-inset-bottom) + 96px)';
+  const main=$('main'); main.innerHTML=''; main.className='budget contacts';
+  if (ro) roNote(main);
+  if (waiting){ main.appendChild(loadingBlock(t('loadingList'))); return; }
+  const shown = sortContacts(itemQuery ? every.filter(c=>contactMatches(c, itemQuery)) : every, lang);
+  if (itemQuery){
+    main.appendChild(el('div','label search-count', t('searchCount',{n:shown.length, q:itemQuery})));
+    const oh=otherHitsEl(); if(oh) main.appendChild(oh);
+  }
+  if (!shown.length){
+    const e=el('div','empty'); e.innerHTML='<b>'+(every.length ? '🔍' : '📇')+'</b>'; e.appendChild(document.createTextNode(t(every.length ? 'noMatches' : ro ? 'ctEmptyRo' : 'ctEmpty'))); main.appendChild(e);
+  } else {
+    const g=el('section','ct-list'); g.id='contactList';
+    for (const c of shown) g.appendChild(contactRow(c));
+    main.appendChild(g);
+  }
+  if (!ro){ const f=el('button','split-fab','+ '+t('ctAdd')); f.type='button'; f.id='addContactBtn'; f.onclick=()=>openContactForm(null); main.appendChild(f); }
+}
+// a row: who, what they do, a small picture of the card, and a call button
+function contactRow(c){
+  const row=el('div','ct-row'); row.dataset.id=c.id;
+  const open=el('button','ct-open'); open.type='button';
+  const tx=el('span','ct-tx'); tx.appendChild(el('b',null,c.name)); const line=contactLine(c) || c.phone || c.email; if (line){ const s=el('small',null,line); s.dir='auto'; tx.appendChild(s); }
+  open.append(contactAvatar(c,'ct-av'), tx);
+  const card=cardOf(c,'front') || cardOf(c,'back');
+  if (card){ const im=document.createElement('img'); im.className='ct-thumb'; im.src=thumbSrc(card.thumb); im.alt=t('ctCard'); open.appendChild(im); }
+  open.onclick=()=>openContact(c.id); row.appendChild(open);
+  const tel=telLink(c.phone || c.phone2);
+  if (tel) row.appendChild(contactLink('call','ct-call',tel,t('ctCallName',{name:c.name})));
+  return row;
+}
+function openContact(id){ contactScroll=window.scrollY; contactId=id; render(); window.scrollTo(0,0); const b=$('contactBack'); if (b) b.focus({preventScroll:true}); }
+function closeContact(){ contactId=null; render(); window.scrollTo(0,contactScroll); }
+// the contact's own page
+function renderContact(c){
+  const ro=!canEdit(), main=$('main'); main.innerHTML=''; main.className='budget contacts';
+  $('addbar').classList.add('hidden');
+  document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
+  const top=el('div','ct-top');
+  const back=el('button','ct-back'); back.type='button'; back.id='contactBack'; back.append(el('span','ct-chev','‹'), el('span','ct-back-t',(curList()||{}).name||'')); back.setAttribute('aria-label',t('ctBack',{list:(curList()||{}).name||''})); back.onclick=closeContact; top.appendChild(back);
+  if (!ro){ const e=el('button','ct-edit',t('ctEditBtn')); e.type='button'; e.id='contactEdit'; e.onclick=()=>openContactForm(c); top.appendChild(e); }
+  main.appendChild(top);
+  const hd=el('div','ct-head'); hd.appendChild(contactAvatar(c,'ct-av big')); hd.appendChild(el('h2',null,c.name)); if (contactLine(c)) hd.appendChild(el('p',null,contactLine(c))); main.appendChild(hd);
+  const wa=[c.phone, c.phone2].map(whatsappNumber).find(Boolean);
+  const acts=[['call','ctCall',telLink(c.phone || c.phone2)], ['wa','ctWhatsApp',wa ? 'https://wa.me/'+wa : ''], ['mail','ctMail',mailLink(c.email)], ['map','ctMap',mapLink(c.address)]].filter(x=>x[2]);
+  if (acts.length){ const box=el('div','ct-acts'); box.id='contactActs'; for (const [k,label,href] of acts){ const a=contactLink(k,'ct-act',href); a.appendChild(el('span',null,t(label))); box.appendChild(a); } main.appendChild(box); }
+  // the business card: a tap shows it full screen
+  const sides=Object.keys(CARD_SIDES).filter(s=>cardOf(c,s));
+  if (sides.length){
+    const g=el('section','ct-card'); g.id='contactCard'; g.appendChild(el('h4',null,t('ctCard')));
+    const two=el('div','ct-sides'+(sides.length===1 ? ' one' : ''));
+    for (const s of sides){
+      const p=cardOf(c,s), f=el('div','ct-side'), b=el('button','ct-pic'); b.type='button'; b.dataset.side=s; b.setAttribute('aria-label',t(s==='front' ? 'ctFrontOf' : 'ctBackOf',{name:c.name}));
+      const im=document.createElement('img'); im.alt=''; im.src=p.data ? thumbSrc(p.data) : thumbSrc(p.thumb); b.appendChild(im);
+      if (!p.data){ photoSrc(photoPath(p.id)).then(src=>{ im.src=src; }).catch(()=>{}); b.onclick=()=>showPhoto({path:photoPath(p.id), thumb:p.thumb, alt:t(s==='front' ? 'ctFrontOf' : 'ctBackOf',{name:c.name}), closeLabel:t('close')}); }
+      f.append(b, el('small',null,p.data ? t('photoAdding') : t(s==='front' ? 'ctFront' : 'ctBackSide'))); two.appendChild(f);
+    }
+    g.appendChild(two); main.appendChild(g);
+  }
+  const rows=[['ctPhone',c.phone,telLink(c.phone),'ltr'], ['ctPhone2',c.phone2,telLink(c.phone2),'ltr'], ['ctEmail',c.email,mailLink(c.email),'ltr'], ['ctWeb',c.web,webLink(c.web),'ltr'], ['ctAddress',c.address,mapLink(c.address),'auto'], ['ctNote',c.note,'','auto']].filter(r=>r[1]);
+  if (rows.length){
+    const dl=el('dl','ct-info'); dl.id='contactInfo';
+    for (const [k,v,href,dir] of rows){ const r=el('div','ct-field'), dd=el('dd'); r.appendChild(el('dt',null,t(k))); const x=href ? contactLink(k,'',href) : el('span'); x.textContent=v; x.dir=dir; dd.appendChild(x); r.appendChild(dd); dl.appendChild(r); }
+    main.appendChild(dl);
+  }
+  const sv=el('button','btn btn-primary ct-save',t('ctSave')); sv.type='button'; sv.id='contactSave'; sv.onclick=()=>saveToPhone(c); main.appendChild(sv);
+}
+// "Save to phone contacts": a vCard. Phones that can hand a file to another app offer Contacts there; others download it.
+async function saveToPhone(c){
+  const name=(String(c.name).replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').trim().slice(0,60)||'contact')+'.vcf', file=new File([vCard(c)], name, {type:'text/vcard'});
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file]}); return; }catch(e){ if (e && e.name==='AbortError') return; }
+  }
+  const a=document.createElement('a'), url=URL.createObjectURL(file); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  setStatus(t('ctSaved'));
+}
+// ---- the "Add contact" form ----
+// front / back: the photo kept so far ({id, thumb}), a new one ({data, thumb}) or null
+let conDraft=null;
+const CON_INPUTS={name:'conName', job:'conJob', company:'conCompany', phone:'conPhone', phone2:'conPhone2', email:'conEmail', web:'conWeb', address:'conAddress', note:'conNote'};
+function openContactForm(c){
+  if (!canEdit()) return viewOnly();
+  conDraft={id:c?c.id:null, front:c?cardOf(c,'front'):null, back:c?cardOf(c,'back'):null, busy:false, sure:false};
+  $('conTitle').textContent=t(c?'ctEditTitle':'ctAdd'); $('conSave').textContent=t('save');
+  for (const k in CON_INPUTS) $(CON_INPUTS[k]).value = c && c[k] ? c[k] : '';
+  showMoreFields(!!c && !!(c.phone2 || c.web || c.address));
+  $('conDel').classList.toggle('hidden', !c); $('conDel').textContent=t('delete');
+  $('conSheet').querySelector('.box').scrollTop=0;
+  renderCardPick(); $('conSheet').classList.remove('hidden');
+}
+function showMoreFields(on){ $('conMoreBox').classList.toggle('hidden', !on); $('conMore').classList.toggle('hidden', on); }
+function closeContactForm(){ conDraft=null; const s=$('conSheet'); if (s) s.classList.add('hidden'); }
+function renderCardPick(){
+  const box=$('conCard'), d=conDraft; box.innerHTML=''; if (!d) return;
+  const big=(id, ic, label, side, camera)=>{ const b=el('button','ct-pick'); b.type='button'; b.id=id; b.disabled=d.busy; const i=el('i',null,ic); i.setAttribute('aria-hidden','true'); b.append(i, el('span',null,label)); b.onclick=()=>pickCard(side, camera); return b; };
+  if (d.busy) box.appendChild(el('p','sub ct-busy',t('photoAdding')));
+  if (!d.front && !d.back){ box.append(big('conCam','📷',t('ctTake'),'front',true), big('conGal','🖼️',t('ctChoose'),'front',false)); return; }
+  for (const side of ['front','back']){
+    const p=d[side], name=t(side==='front' ? 'ctFront' : 'ctBackSide');
+    if (!p){ box.appendChild(big(side==='front'?'conAddFront':'conAddBack','📷',t(side==='front' ? 'ctAddFront' : 'ctAddBack'),side,false)); continue; }
+    const w=el('div','ct-picked'); w.dataset.side=side;
+    const b=el('button','ct-pic'); b.type='button'; b.disabled=d.busy; b.setAttribute('aria-label',t('photoChange')+': '+name); const im=document.createElement('img'); im.alt=''; im.src=thumbSrc(p.data||p.thumb); b.appendChild(im); b.onclick=()=>pickCard(side,false);
+    if (p.id) photoSrc(photoPath(p.id)).then(src=>{ im.src=src; }).catch(()=>{});
+    const x=el('button','ct-x','✕'); x.type='button'; x.disabled=d.busy; x.setAttribute('aria-label',t('photoRemove')+': '+name); x.onclick=()=>{ d[side]=null; renderCardPick(); };
+    w.append(b, x, el('small',null,name)); box.appendChild(w);
+  }
+}
+async function pickCard(side, camera){
+  const d=conDraft; if (!d || d.busy) return;
+  if (navigator.onLine===false) return setStatus(t('photoOffline'), true);
+  const file=await pickPhoto({camera}); if (!file || conDraft!==d) return;
+  d.busy=true; renderCardPick();
+  try{ d[side]=await shrinkPhoto(file); }catch(e){ setStatus(t('photoNotPicture'), true); }
+  d.busy=false; if (conDraft===d) renderCardPick();
+}
+function saveContact(){
+  const d=conDraft; if (!d) return closeContactForm();
+  if (d.busy) return setStatus(t('photoAdding'));
+  const v={}; for (const k in CON_INPUTS) v[k]=$(CON_INPUTS[k]).value.trim().slice(0, k==='name' ? 80 : CONTACT_FIELDS[k]);
+  if (!v.name){ $('conName').focus(); return setStatus(t('ctNeedName'), true); }
+  if (v.email && !mailLink(v.email)){ $('conEmail').focus(); return setStatus(t('ctBadEmail'), true); }
+  const old=d.id ? items.get(d.id) : null; if (d.id && !old) return closeContactForm();
+  const shots=['front','back'].filter(s=>d[s] && d[s].data && !(old && d[s]===cardOf(old,s))), gone=old ? ['front','back'].filter(s=>!d[s] && old[CARD_SIDES[s]]) : [];
+  // the photos aren't kept for later on this phone (too big): keep the form, so nothing is lost
+  if ((shots.length || gone.length) && navigator.onLine===false) return setStatus(t('photoOffline'), true);
+  closeContactForm();
+  const at=here(), base=curBase; let id=d.id, sent=Promise.resolve(true);
+  const act=(name, args, ops)=>serverAct(name, args, ops).then(()=>true, e=>{ handleWriteError(e); return false; });
+  if (!old){
+    const data={qty:1, cat:'other', done:false, addedBy:me||null, doneBy:null, createdAt:Date.now()}, args={}; for (const k in v) if (v[k]) data[k]=args[k]=v[k];
+    id=db.collection('items').doc().id; items.set(id, {id, ...data});
+    sent=act('contact.add', {...at, id, ...args}, [{path:base+'items/'+id, op:'set', data}]);
+    setStatus(t('ctAdded',{name:v.name}));
+  } else {
+    const args={}, data={}, nx={...old};
+    for (const k in v) if (v[k]!==(old[k]||'')){ args[k]=v[k]; data[k]=v[k]||removeField(); if (v[k]) nx[k]=v[k]; else delete nx[k]; }
+    if (Object.keys(args).length) sent=act('contact.update', {...at, id, ...args}, [{path:base+'items/'+id, op:'update', data}]);
+    for (const s of gone) nx[CARD_SIDES[s]]=null;
+    items.set(id, nx);
+  }
+  if (shots.length) cardsOnTheWay.set(id, Object.fromEntries(shots.map(s=>[s,d[s]])));
+  render();
+  if (shots.length || gone.length) sendCards(sent, at, base, id, shots.map(s=>[s,d[s]]), gone.map(s=>old[CARD_SIDES[s]].id));
+}
+// after the contact itself is saved: its card's photos, one after the other
+async function sendCards(sent, at, base, id, shots, gone){
+  try{
+    if (!await sent) return;
+    for (const p of gone) await sendNow('photo.remove', {...at, id:p, item:id});
+    const added=[];
+    for (const [side, shot] of shots){ const p=doc(collection(base+'photos')).id; await sendNow('photo.add', {...at, id:p, item:id, side, data:shot.data, thumb:shot.thumb}); added.push([CARD_SIDES[side], p]); }
+    if (added.length && curBase===base) await cardsArrived(id, added);
+  }catch(e){ setStatus(t('ctCardFailed'), true); }
+  finally{ cardsOnTheWay.delete(id); if (curBase===base && !homeView) render(); }
+}
+// keep showing the picked photo until the saved one has reached this phone (or for 5 seconds)
+async function cardsArrived(id, added){
+  const before=Date.now();
+  while (Date.now()-before<5000 && items.has(id) && !added.every(([k,p])=>(items.get(id)[k]||{}).id===p)) await new Promise(r=>setTimeout(r,100));
+}
+$('conCancel').onclick=closeContactForm;
+$('conSave').onclick=saveContact;
+$('conMore').onclick=()=>{ showMoreFields(true); $('conPhone2').focus(); };
+$('conSheet').onclick=e=>{ if(e.target.id==='conSheet') closeContactForm(); };
+// deleting takes a second tap: the details and the card's photos can't be brought back
+$('conDel').onclick=()=>{
+  const d=conDraft; if (!d || !d.id) return;
+  if (!d.sure){ d.sure=true; $('conDel').textContent=t('ctDelSure'); return; }
+  const c=items.get(d.id); closeContactForm(); contactId=null; removeItem(d.id); if (c) setStatus(t('ctDeleted',{name:c.name}));
+};
+document.addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (conDraft) closeContactForm(); else if (contactOpen() && !homeView && !document.querySelector('.sheet:not(.hidden), .photo-view')) closeContact(); });
 // ---- savings circle (ROSCA, جمعية): lists of type "circle" hold one entry per member ----
 // Everyone pays the list's amount every round and one member receives the whole pot, until each has had a turn (see
 // circleSummary in list-logic.js). First the members are added and put in order; "Start" fixes them and the amount.
@@ -3472,7 +3689,7 @@ function renderListPicker(first){
   const fill=()=>{
     body.innerHTML=''; let n=0;
     const all=allLists().filter(l=>!l.builtIn && (!pickQuery || matches(l.name+' '+(l.description||''), pickQuery)));
-    const groups=[['grpLists', l=>!l.archived && isChecklist(l)], ['grpNotebooks', l=>!l.archived && l.type==='notes'], ['grpBudgets', l=>!l.archived && l.type==='budget'], ['grpSplits', l=>!l.archived && l.type==='split'], ['grpWeights', l=>!l.archived && l.type==='weight'], ['grpCollects', l=>!l.archived && l.type==='collect'], ['grpCircles', l=>!l.archived && l.type==='circle'], ['grpReminders', l=>!l.archived && l.type==='reminders'], ['grpArchived', l=>l.archived]];
+    const groups=[['grpLists', l=>!l.archived && isChecklist(l)], ['grpNotebooks', l=>!l.archived && l.type==='notes'], ['grpBudgets', l=>!l.archived && l.type==='budget'], ['grpSplits', l=>!l.archived && l.type==='split'], ['grpWeights', l=>!l.archived && l.type==='weight'], ['grpCollects', l=>!l.archived && l.type==='collect'], ['grpCircles', l=>!l.archived && l.type==='circle'], ['grpContacts', l=>!l.archived && l.type==='contacts'], ['grpReminders', l=>!l.archived && l.type==='reminders'], ['grpArchived', l=>l.archived]];
     for (const [key,test] of groups){
       const ls=all.filter(test); if(!ls.length) continue;
       const g=el('div','lp-group'); g.appendChild(el('div','u-label',t(key)+' · '+ls.length));
@@ -3510,6 +3727,7 @@ function updateSwitchSub(){
 // ---- v81: the home page: every list, notebook and budget, grouped, with a search box, + New and ✎ to manage each ----
 $('pageBack').onclick=()=>goHome();
 function goHome(){
+  contactId=null;
   if (noteEd) closeNote(true);
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
   homeView=true; if (homeStats) homeStats.at=0; if (sharedHome) sharedHome.at=0; setSlim(false); renderLists(); render(); window.scrollTo(0,0);
@@ -3543,7 +3761,7 @@ function homeDocs(l){
   if (l.id===listId && db && (l.type==='notes' ? notesSeen : itemsSeen)) return l.type==='notes' ? [...notes.values()] : [...items.values()];
   return homeStats && homeStats.key===homeStatsKey() ? homeStats.data.get(l.id) || null : null;
 }
-const KIND_TINT = { notes:'#e0912b', budget:'#16a34a', split:'#0d9488', weight:'#7c3aed', collect:'#b45309', circle:'#0369a1', reminders:'#e11d48' };
+const KIND_TINT = { notes:'#e0912b', budget:'#16a34a', split:'#0d9488', weight:'#7c3aed', collect:'#b45309', circle:'#0369a1', contacts:'#4f46e5', reminders:'#e11d48' };
 // one line that says where a list stands: "4 to get · 2 in cart", "3 notes", "120 SAR left of 500 SAR"
 function homeStatus(l, docs){
   if (!docs) return {text:'', ratio:null};
@@ -3565,6 +3783,7 @@ function homeStatus(l, docs){
     return {text: C.goal!==null ? t('cSummaryGoal',{amount:m(C.collected), goal:m(C.goal)}) : t('cSummary',{amount:m(C.collected), n:peopleCount(C.paidCount)}),
       ratio: C.pct===null ? null : C.pct/100, level:'ok'};
   }
+  if (l.type==='contacts') return {text:docs.length ? contactsCount(docs.length) : t('homeEmptyContacts'), ratio:null};
   if (l.type==='circle'){
     if (!docs.length) return {text:t('homeEmptyCollect'), ratio:null};
     const C=circleSummary(docs, l);
@@ -3592,7 +3811,7 @@ function homeStatus(l, docs){
 // things inside a list that match the search: item names and notes, note titles and text
 function homeHits(l, docs, q){
   if (!q || !docs) return [];
-  return docs.filter(d=> l.type==='notes' ? noteMatches(parseNote('', d), q) : matches(String(d.name||'')+' '+String(d.note||''), q))
+  return docs.filter(d=> l.type==='notes' ? noteMatches(parseNote('', d), q) : l.type==='contacts' ? contactMatches(d, q) : matches(String(d.name||'')+' '+String(d.note||''), q))
     .map(d=> l.type==='notes' ? noteTitle(parseNote('', d)) : String(d.name||''));
 }
 // who else has this list: the people I share it with (my lists) shown as small avatars
@@ -3737,7 +3956,7 @@ function homeInfo(l, ed, sh){
   if (homeQuery && hits.length) short=t('recipeFound',{n:hits.length});
   else if (l.type==='budget' && st.ratio!==null && st.ratio!==undefined) short=Math.round(st.ratio*100)+'%';
   else if (l.type==='collect' && st.ratio!==null && st.ratio!==undefined) short=Math.round(st.ratio*100)+'%';
-  else if (l.type==='weight' || l.type==='reminders' || l.type==='circle') short=st.text.split(' · ')[0];
+  else if (l.type==='weight' || l.type==='reminders' || l.type==='circle' || l.type==='contacts') short=st.text.split(' · ')[0];
   else if (st.ratio!==null && isChecklist(l) && st.ratio<1) short=st.text.split(' · ')[0];
   else short=st.text;
   return {l, ed, sh, ty, docs, st, hits, meta, short, kind};
@@ -3780,7 +3999,7 @@ function homeDateEl(l){
   if (v.dates && l.createdAt){ const cd=el('small','home-date',t('createdShort',{date:fmtShortDate(l.createdAt)})); cd.title=fmtCreated(l.createdAt); return cd; }
   return null;
 }
-const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : l.type==='collect' ? 'grpCollects' : l.type==='circle' ? 'grpCircles' : l.type==='reminders' ? 'grpReminders' : 'grpLists';
+const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : l.type==='collect' ? 'grpCollects' : l.type==='circle' ? 'grpCircles' : l.type==='contacts' ? 'grpContacts' : l.type==='reminders' ? 'grpReminders' : 'grpLists';
 // one entry in My pocket in the chosen layout; the button that opens it is always .home-open and the name its only <b>
 function homeEntry(l, ed, sh, layout){
   const I=homeInfo(l, ed, sh), v=getHomePrefs(); ed=I.ed;
@@ -3892,7 +4111,7 @@ function renderHome(){
   // nothing in the pocket yet (only the Reminders card): nothing to search or to lay out
   if (homeQuery || all.length || arch.length || (ed && sharedHome && sharedHome.rows.length)) main.appendChild(srow);
   const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
-  const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders'], ['grpCollects', l=>l.type==='collect', 'collect'], ['grpCircles', l=>l.type==='circle', 'circle']];
+  const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders'], ['grpCollects', l=>l.type==='collect', 'collect'], ['grpCircles', l=>l.type==='circle', 'circle'], ['grpContacts', l=>l.type==='contacts', 'contacts']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
   const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
   // in My pocket, what other people share with me comes last, in its own section
@@ -3900,9 +4119,9 @@ function renderHome(){
   const shAll = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
   const shRows = shAll.filter(r=>!r.l.archived), shArch = shAll.filter(r=>r.l.archived);
   const archShown = arch.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
-  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, split:shown.filter(groups[3][1]).length, weight:shown.filter(groups[4][1]).length, reminders:shown.filter(groups[5][1]).length, collect:shown.filter(groups[6][1]).length, circle:shown.filter(groups[7][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
+  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, split:shown.filter(groups[3][1]).length, weight:shown.filter(groups[4][1]).length, reminders:shown.filter(groups[5][1]).length, collect:shown.filter(groups[6][1]).length, circle:shown.filter(groups[7][1]).length, contacts:shown.filter(groups[8][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
   if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery) homeFilter='all';
-  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['split','grpSplits'], ['weight','grpWeights'], ['collect','grpCollects'], ['circle','grpCircles'], ['reminders','grpReminders'], ['shared','grpShared'], ['archived','grpArchived']]){
+  for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['split','grpSplits'], ['weight','grpWeights'], ['collect','grpCollects'], ['circle','grpCircles'], ['contacts','grpContacts'], ['reminders','grpReminders'], ['shared','grpShared'], ['archived','grpArchived']]){
     if (k!=='all' && !counts[k] && homeFilter!==k) continue;
     const b=el('button','chip tile k-'+k+(homeFilter===k?' on':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
     b.append(filterIcon(k), el('span','lb',t(key)), document.createTextNode(' '), el('span','n',String(counts[k])));
@@ -3995,6 +4214,7 @@ const FILTER_ICONS={
   weight:'<path d="M5 20h14l-2-11H7zM9 9a3 3 0 0 1 6 0"/>',
   collect:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
   circle:'<path d="M19.5 9A8 8 0 0 0 5 8M4.5 15A8 8 0 0 0 19 16M5 4v4h4M19 20v-4h-4"/><circle cx="12" cy="12" r="2.5"/>',
+  contacts:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10.5" r="1.8"/><path d="M5.5 15.5a3 3 0 0 1 6 0M14.5 10h3.5M14.5 14h3.5"/>',
   reminders:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
   shared:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4.5a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',
   archived:'<path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4"/>'
@@ -4013,7 +4233,7 @@ function homeShelfNew(k){
   return b;
 }
 // the heading of the chosen kind: its name, how many, and + to make one more without going through + New
-const KIND_NEW={list:'newListTitle', notes:'newNotebookTitle', budget:'newBudgetTitle', split:'newSplitTitle', weight:'newWeightTitle', collect:'newCollectTitle', circle:'newCircleTitle'};
+const KIND_NEW={list:'newListTitle', notes:'newNotebookTitle', budget:'newBudgetTitle', split:'newSplitTitle', weight:'newWeightTitle', collect:'newCollectTitle', circle:'newCircleTitle', contacts:'newContactsTitle'};
 function homeKindHead(k, key, n){
   const lab=el('div','home-label has-add k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(n)));
   const b=el('button','home-kind-add'); b.type='button'; b.id='homeKindAdd'; b.dataset.kind=k; b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-label',t(KIND_NEW[k])); b.title=t(KIND_NEW[k]);
@@ -4074,7 +4294,7 @@ function renderLists(){
 }
 
 // ---- create / rename / delete a list ----
-const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','scale','⏰','💵','🪙'];
+const LIST_ICONS = ['🛒','✅','🧳','📝','🎉','💊','🏠','🍖','🧺','🎁','🌙','🏖️','👶','🧹','📦','💰','💳','🤝','scale','⏰','💵','🪙','📇'];
 let listSheet=null;
 let templates=[];   // my saved list templates [{id, name, emoji, type, n}]
 // keep a list's items as a template (same name: the template is replaced)
@@ -4105,7 +4325,7 @@ function openNewMenu(){
   const wrap=el('div','sheet new-sheet'); wrap.id='newSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeNewMenu(); };
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','newSheetTitle');
   const h=el('h3',null,t('newWhat')); h.id='newSheetTitle'; box.appendChild(h);
-  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc'], ['newCollectBtn', 'collect', '💵', 'newKindCollect', 'newKindCollectDesc'], ['newCircleBtn', 'circle', '🪙', 'newKindCircle', 'newKindCircleDesc'], ['newReminderBtn', 'reminder', '⏰', 'newKindReminder', 'newKindReminderDesc']]){
+  for (const [id, kind, icon, title, desc] of [['newListBtn', null, '📋', 'newKindList', 'newKindListDesc'], ['newNotebookBtn', 'notes', '🗒️', 'newKindNotebook', 'newKindNotebookDesc'], ['newBudgetBtn', 'budget', '💰', 'newKindBudget', 'newKindBudgetDesc'], ['newSplitBtn', 'split', '🤝', 'newKindSplit', 'newKindSplitDesc'], ['newWeightBtn', 'weight', 'scale', 'newKindWeight', 'newKindWeightDesc'], ['newCollectBtn', 'collect', '💵', 'newKindCollect', 'newKindCollectDesc'], ['newCircleBtn', 'circle', '🪙', 'newKindCircle', 'newKindCircleDesc'], ['newContactsBtn', 'contacts', '📇', 'newKindContacts', 'newKindContactsDesc'], ['newReminderBtn', 'reminder', '⏰', 'newKindReminder', 'newKindReminderDesc']]){
     const b=el('button','new-opt'); b.type='button'; b.id=id;
     const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
     b.append(listIcon('span','no-ic',icon), tx, el('span','chev','›'));
@@ -4121,9 +4341,9 @@ function openNewMenu(){
 // lists and notebooks (lists of notes) are made from separate buttons; kind 'notes' opens the notebook version
 function openListSheet(l, kind){
   if(owner!==uid) return viewOnly();
-  const k = l ? (l.type==='notes' || l.type==='budget' || l.type==='split' || l.type==='weight' || l.type==='collect' || l.type==='circle' || l.type==='reminders' ? l.type : null) : kind;
-  const nb = k==='notes', bud = k==='budget', spl = k==='split', wgt = k==='weight', col = k==='collect', cir = k==='circle', rem = k==='reminders';
-  listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, collect:col, circle:cir, every:l&&CIRCLE_EVERY.includes(l.every)?l.every:'month', startDay:l&&l.startDay?l.startDay:dayKey(Date.now()), reminders:rem, goalAmt:l&&col&&l.goal?String(l.goal):'', each:l&&l.each?String(l.each):'', aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:col?TYPES.collect.icon:cir?TYPES.circle.icon:rem?TYPES.reminders.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
+  const k = l ? (l.type==='notes' || l.type==='budget' || l.type==='split' || l.type==='weight' || l.type==='collect' || l.type==='circle' || l.type==='contacts' || l.type==='reminders' ? l.type : null) : kind;
+  const nb = k==='notes', bud = k==='budget', spl = k==='split', wgt = k==='weight', col = k==='collect', cir = k==='circle', con = k==='contacts', rem = k==='reminders';
+  listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, collect:col, circle:cir, contacts:con, every:l&&CIRCLE_EVERY.includes(l.every)?l.every:'month', startDay:l&&l.startDay?l.startDay:dayKey(Date.now()), reminders:rem, goalAmt:l&&col&&l.goal?String(l.goal):'', each:l&&l.each?String(l.each):'', aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:col?TYPES.collect.icon:cir?TYPES.circle.icon:con?TYPES.contacts.icon:rem?TYPES.reminders.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
     limit:l&&l.limit?String(l.limit):'', currency:l?(l.currency||''):''};
   renderListSheet();
   setTimeout(()=>{ const i=$('lName'); if(i && !l) i.focus(); },150);
@@ -4137,12 +4357,12 @@ function renderListSheet(){
   const kept=wrap.firstChild ? wrap.firstChild.scrollTop : 0;   // choosing a chip or an icon draws the form again: stay at the same place
   wrap.innerHTML='';
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
-  const K = S.reminders ? 'Reminders' : S.collect ? 'Collect' : S.circle ? 'Circle' : S.weight ? 'Weight' : S.split ? 'Split' : S.budget ? 'Budget' : S.notes ? 'Notebook' : 'List';   // which words: newBudgetTitle, editNotebookTitle, …
+  const K = S.reminders ? 'Reminders' : S.collect ? 'Collect' : S.circle ? 'Circle' : S.contacts ? 'Contacts' : S.weight ? 'Weight' : S.split ? 'Split' : S.budget ? 'Budget' : S.notes ? 'Notebook' : 'List';   // which words: newBudgetTitle, editNotebookTitle, …
   box.appendChild(el('h3',null,t((S.edit?'edit':'new')+K+'Title')));
   if(!S.edit) box.appendChild(el('p','sub',t('new'+K+'Sub')));
   if(S.edit && S.edit.createdAt) box.appendChild(el('p','sub created-on','📅 '+fmtCreated(S.edit.createdAt)));
   // a new list can start from one of my templates
-  if (!S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.reminders && templates.length){
+  if (!S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.contacts && !S.reminders && templates.length){
     box.appendChild(el('label',null,t('tplStart')));
     const tp=el('div','chips tpl-pick');
     const none=el('button','chip'+(!S.template?' on':''),t('tplNone')); none.type='button'; none.onclick=()=>{ S.template=null; renderListSheet(); }; tp.appendChild(none);
@@ -4155,14 +4375,14 @@ function renderListSheet(){
     if (S.template){ const d=el('button','link-btn tpl-del',t('tplDelete')); d.type='button'; d.onclick=()=>deleteTemplate(S.template); box.appendChild(d); }
   }
   // a notebook has no list type: notes are their own kind, never one of the checklist types
-  if (!S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.reminders){
+  if (!S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.contacts && !S.reminders){
     box.appendChild(el('label',null,tl('listType')));
     const types=el('div','chips type-pick');
     for (const ty of CHECKLIST_TYPES){ const b=el('button','chip'+(ty===S.type?' on':''),TYPES[ty].e+' '+tl('type_'+ty)); b.type='button'; b.dataset.type=ty;
       b.onclick=()=>{ S.type=ty; if(!S.iconTouched) S.emoji=TYPES[ty].icon; renderListSheet(); }; types.appendChild(b); }
     box.appendChild(types);
   }
-  const nk = S.reminders ? 'remindersName' : S.collect ? 'collectName' : S.circle ? 'circleName' : S.weight ? 'weightName' : S.split ? 'splitName' : S.budget ? 'budgetName' : S.notes ? 'notebookName' : 'listName';
+  const nk = S.reminders ? 'remindersName' : S.collect ? 'collectName' : S.circle ? 'circleName' : S.contacts ? 'contactsName' : S.weight ? 'weightName' : S.split ? 'splitName' : S.budget ? 'budgetName' : S.notes ? 'notebookName' : 'listName';
   const lb=el('label',null,t(nk)); lb.htmlFor='lName'; box.appendChild(lb);
   const inp=document.createElement('input'); inp.id='lName'; inp.maxLength=40; inp.value=S.name; inp.placeholder=t(nk+'Ph'); inp.autocomplete='off'; inp.enterKeyHint='done';
   inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); saveList(); } };
@@ -4232,7 +4452,7 @@ function renderListSheet(){
     box.appendChild(two);
   }
   const dl=el('label',null,t('listDesc')); dl.htmlFor='lDesc'; box.appendChild(dl);
-  const ta=document.createElement('textarea'); ta.id='lDesc'; ta.maxLength=120; ta.rows=2; ta.value=S.desc||''; ta.placeholder=t(S.weight ? 'wDescPh' : S.collect ? 'cDescPh' : S.circle ? 'ciDescPh' : 'listDescPh');
+  const ta=document.createElement('textarea'); ta.id='lDesc'; ta.maxLength=120; ta.rows=2; ta.value=S.desc||''; ta.placeholder=t(S.weight ? 'wDescPh' : S.collect ? 'cDescPh' : S.circle ? 'ciDescPh' : S.contacts ? 'ctDescPh' : 'listDescPh');
   box.appendChild(ta);
   box.appendChild(el('label',null,t('listIcon')));
   const icons=el('div','chips icon-pick');
@@ -4246,7 +4466,7 @@ function renderListSheet(){
     const yes=el('button','btn btn-danger-solid',t('delete'+K)); yes.type='button'; yes.id='lDelYes'; yes.onclick=()=>deleteList(S.edit);
     r.append(no,yes); c.appendChild(r); box.appendChild(c);
   } else {
-    if (S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.reminders){ const tb=el('button','btn tpl-save','📑 '+t('tplSave')); tb.type='button'; tb.id='lTplSave'; tb.onclick=saveTemplate; box.appendChild(tb); }
+    if (S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.contacts && !S.reminders){ const tb=el('button','btn tpl-save','📑 '+t('tplSave')); tb.type='button'; tb.id='lTplSave'; tb.onclick=saveTemplate; box.appendChild(tb); }
     const row=el('div','row');
     if (S.edit && myRoleOn(owner)==='owner'){ const d=el('button','danger',t('delete')); d.type='button'; d.id='lDel'; d.onclick=()=>{ S.name=$('lName').value; S.confirm=true; renderListSheet(); }; row.appendChild(d); }
     // v94: put it away without deleting anything (or bring it back)
@@ -4314,7 +4534,7 @@ function saveList(){
   const ref=doc(collection('ulists/'+o+'/lists'));
   const data={name, emoji:S.emoji, description, type:S.type, ...extra, createdAt:Date.now(), createdBy:me||null};
   pendingLists.add(ref.id);
-  const tplArg = S.template && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.reminders ? {template:S.template} : {};
+  const tplArg = S.template && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.contacts && !S.reminders ? {template:S.template} : {};
   serverAct('list.create', {id:ref.id, name, emoji:S.emoji, description, type:S.type, ...extra, ...tplArg}, [{path:ref.path, op:'set', data}]).catch(err=>{ pendingLists.delete(ref.id); handleWriteError(err); });
   // the list's own listener may have shown it already (the change shows at once): don't add it twice
   lists=[...lists.filter(l=>l.id!==ref.id),{id:ref.id,...data}];
@@ -4322,7 +4542,7 @@ function saveList(){
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   homeView=false;   // a new list opens straight away, wherever it was made from
   openList(o, ref.id);
-  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : S.type==='collect' ? 'collectCreated' : S.type==='circle' ? 'circleCreated' : S.type==='reminders' ? 'remindersCreated' : 'listCreated',{name})); readyHint=true;
+  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : S.type==='collect' ? 'collectCreated' : S.type==='circle' ? 'circleCreated' : S.type==='contacts' ? 'contactsCreated' : S.type==='reminders' ? 'remindersCreated' : 'listCreated',{name})); readyHint=true;
 }
 // v94: archive (on=true) or restore a list, notebook or budget. Nothing in it is deleted; while archived it
 // waits under "Archived" in My pocket, for the people it is shared with too, and nobody can change it.
@@ -4349,7 +4569,7 @@ function deleteList(l){
   closeListSheet();
   if (isMain) mainInfo={...mainInfo, deleted:true}; else lists=lists.filter(x=>x.id!==l.id);
   openList(o, firstListId()); goHome();
-  setStatus(t(l.type==='notes' ? 'notebookDeleted' : l.type==='budget' ? 'budgetDeleted' : l.type==='split' ? 'splitDeleted' : l.type==='weight' ? 'weightDeleted' : l.type==='collect' ? 'collectDeleted' : l.type==='circle' ? 'circleDeleted' : l.type==='reminders' ? 'remindersDeleted' : 'listDeleted'));
+  setStatus(t(l.type==='notes' ? 'notebookDeleted' : l.type==='budget' ? 'budgetDeleted' : l.type==='split' ? 'splitDeleted' : l.type==='weight' ? 'weightDeleted' : l.type==='collect' ? 'collectDeleted' : l.type==='circle' ? 'circleDeleted' : l.type==='contacts' ? 'contactsDeleted' : l.type==='reminders' ? 'remindersDeleted' : 'listDeleted'));
   // the server removes its items, history and suggestions, and takes it out of everyone's access;
   // changes still on their way are sent first. The main list's record is kept, marked deleted.
   const ref='ulists/'+o+'/lists/'+l.id;
@@ -4440,7 +4660,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=170'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=171'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -4707,6 +4927,7 @@ function openList(o, lid){
   notePocketUse(o);
   if (lid===undefined){ if (o!==owner || !openedOnce) homeView=true; } else if (lid!==listId || o!==owner) homeView=false;
   openedOnce=true;
+  contactId=null; closeContactForm();
   if (noteEd) closeNote(true);   // sends what was typed to the list it belongs to
   unsubs.forEach(f=>{ try{f()}catch(e){} }); unsubs=[];
   clearTimeout(reachTimer);   // the "can't reach" warning was for the list we're leaving
@@ -4734,7 +4955,7 @@ function openList(o, lid){
       if (gone && shownType==='reminders' && lists.some(l=>l.id==='reminders')){ closeListSheet(); openList(o, 'reminders'); return; }
       if (gone){
         const wasReal = listId!=='none' && listId!=='main';
-        const wasHome=homeView; closeListSheet(); openList(o, firstListId()); if (wasReal || wasHome) goHome(); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : shownType==='split' ? 'splitGone' : shownType==='weight' ? 'weightGone' : shownType==='collect' ? 'collectGone' : shownType==='circle' ? 'circleGone' : shownType==='reminders' ? 'remindersGone' : 'listGone'), true); return;
+        const wasHome=homeView; closeListSheet(); openList(o, firstListId()); if (wasReal || wasHome) goHome(); if (wasReal) setStatus(t(shownType==='notes' ? 'notebookGone' : shownType==='budget' ? 'budgetGone' : shownType==='split' ? 'splitGone' : shownType==='weight' ? 'weightGone' : shownType==='collect' ? 'collectGone' : shownType==='circle' ? 'circleGone' : shownType==='contacts' ? 'contactsGone' : shownType==='reminders' ? 'remindersGone' : 'listGone'), true); return;
       }
     }
     renderLists(); updateTitle(); if (!editing) render(); if (shareOpen) renderSharing();
@@ -4785,7 +5006,7 @@ function openList(o, lid){
     if (o!==owner || listId!==curListAt) return;
     if (!snap.metadata.fromCache){ clearTimeout(timer); if(reachWarn){ reachWarn=false; setStatus(''); } }
     itemsSeen=true;
-    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), amount:+v.amount||0, ...(v.method ? {method:['cash','bank','other'].includes(v.method)?v.method:'cash', bank:String(v.bank||''), toBank:String(v.toBank||''), paid:v.paid!==false, paidAt:+v.paidAt||0, ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.turn>0 ? {turn:+v.turn, pays:v.pays && typeof v.pays==='object' ? v.pays : {}, gotAt:+v.gotAt||0, ...(v.was ? {was:String(v.was)} : {}), ...(+v.joined>0 ? {joined:+v.joined} : {}), ...(+v.leftAt>0 ? {leftAt:+v.leftAt, leftTurn:+v.leftTurn||0, leftGot:+v.leftGot||0, owed:v.owed && typeof v.owed==='object' ? v.owed : {}, back:v.back && typeof v.back==='object' ? v.back : {}} : {}), ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
+    items = new Map(snap.docs.map(d=>{ const v=d.data()||{}; return [d.id, {id:d.id, name:String(v.name||(+v.weight>0?'':'Item')), qty:(+v.qty>0?+v.qty:1), unit:UNIT_IDS.includes(v.unit)?v.unit:'', repeat:okRepeat(v.repeat)?v.repeat:'', paidBy:v.paidBy?String(v.paidBy):'', paidByUid:v.paidByUid?String(v.paidByUid):null, ...(v.pay ? {pay:true, paidTo:String(v.paidTo||''), paidToUid:v.paidToUid?String(v.paidToUid):null} : {}), ...(Array.isArray(v.forUids) && v.forUids.length ? {forUids:v.forUids.map(String), forNames:(Array.isArray(v.forNames)?v.forNames:[]).map(String)} : {}), assignee:v.assignee?String(v.assignee):null, assigneeName:String(v.assigneeName||''), cat:String(v.cat||'other'), ...(v.catSet ? {catSet:true} : {}), ...(v.excluded ? {excluded:true} : {}), note:String(v.note||''), done:!!v.done, addedBy:v.addedBy?String(v.addedBy):null, doneBy:v.doneBy?String(v.doneBy):null, doneAt:+v.doneAt||null, createdAt:+v.createdAt||0, due:+v.due>0?+v.due:null, ...(+v.roundAt>0 ? {roundAt:+v.roundAt} : {}), ...(v.from && v.from.uid ? {from:{uid:String(v.from.uid), name:String(v.from.name||'')}, src:String(v.src||'')} : {}), ...(v.with && typeof v.with==='object' && Object.keys(v.with).length ? {with:Object.fromEntries(Object.entries(v.with).map(([k,x])=>[k,String(x||'')]))} : {}), ...(okEvery(+v.every) ? {every:+v.every, ...(+v.until>0 ? {until:+v.until} : {})} : {}), photo:parsePhoto(v.photo), ...parseContact(v), amount:+v.amount||0, ...(v.method ? {method:['cash','bank','other'].includes(v.method)?v.method:'cash', bank:String(v.bank||''), toBank:String(v.toBank||''), paid:v.paid!==false, paidAt:+v.paidAt||0, ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.turn>0 ? {turn:+v.turn, pays:v.pays && typeof v.pays==='object' ? v.pays : {}, gotAt:+v.gotAt||0, ...(v.was ? {was:String(v.was)} : {}), ...(+v.joined>0 ? {joined:+v.joined} : {}), ...(+v.leftAt>0 ? {leftAt:+v.leftAt, leftTurn:+v.leftTurn||0, leftGot:+v.leftGot||0, owed:v.owed && typeof v.owed==='object' ? v.owed : {}, back:v.back && typeof v.back==='object' ? v.back : {}} : {}), ...(v.uid ? {uid:String(v.uid)} : {})} : {}), ...(+v.weight>0 ? {weight:+v.weight, day:/^\d{4}-\d{2}-\d{2}$/.test(v.day||'') ? v.day : dayKey(+v.createdAt||Date.now())} : {})}]; }));
     if (!snap.metadata.fromCache) autoClearOld();
     for (const it of items.values()){ if(it.addedBy) names[it.addedBy]=it.addedBy; if(it.doneBy) names[it.doneBy]=it.doneBy; }
     if (!editing) render();
@@ -4895,7 +5116,7 @@ function openSharing(){ if (shareOpen && $('shareSheet')){ if (shareView!=='list
 // my lists and my notebooks, kept apart so each shows under its own heading
 function shareGroups(){
   const mine=myOwnLists();
-  return [['grpLists', mine.filter(isChecklist)], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')], ['grpSplits', mine.filter(l=>l.type==='split')], ['grpWeights', mine.filter(l=>l.type==='weight')], ['grpCollects', mine.filter(l=>l.type==='collect')], ['grpCircles', mine.filter(l=>l.type==='circle')]].filter(g=>g[1].length);
+  return [['grpLists', mine.filter(isChecklist)], ['grpNotebooks', mine.filter(l=>l.type==='notes')], ['grpBudgets', mine.filter(l=>l.type==='budget')], ['grpSplits', mine.filter(l=>l.type==='split')], ['grpWeights', mine.filter(l=>l.type==='weight')], ['grpCollects', mine.filter(l=>l.type==='collect')], ['grpCircles', mine.filter(l=>l.type==='circle')], ['grpContacts', mine.filter(l=>l.type==='contacts')]].filter(g=>g[1].length);
 }
 // “A”, “B” as one {list} value for the messages
 const joinNames = ls => ls.map(l=>l.name).join(t('listSep'));

@@ -3,13 +3,13 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-132 cases in 43 areas.
+138 cases in 44 areas.
 
 ## Welcome screen
 
 | Id | What is checked |
 |---|---|
-| WEL-01 | welcome screen: a short intro and fifteen short features, notebooks, budgets, split costs, the weight tracker, money collections, savings circles, reminders, photos and My pocket among them |
+| WEL-01 | welcome screen: a short intro and sixteen short features, notebooks, budgets, split costs, the weight tracker, money collections, savings circles, reminders, contacts, photos and My pocket among them |
 | WEL-02 | welcome screen switches to Arabic, right to left |
 | WEL-03 | "Get started" opens sign-up and "I already have an account" opens sign-in |
 
@@ -75,7 +75,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 
 | Id | What is checked |
 |---|---|
-| NEW-01 | one + New button offers a list, a notebook, a budget, split costs, a weight tracker, a money collection, a savings circle or reminders |
+| NEW-01 | one + New button offers a list, a notebook, a budget, split costs, a weight tracker, a money collection, a savings circle, contacts or reminders |
 | NEW-02 | a to-do list gets its own sections, tick tab name and suggestions |
 | NEW-04 | a new notebook stays open when a list read made before it arrives late |
 | NEW-03 | a second list or notebook with the same name is refused |
@@ -300,6 +300,17 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 |---|---|
 | PHOTO-01 | a photo on an item shows as a thumbnail; it opens full size for people on the list, and can be removed |
 | PHOTO-02 | a note can have photos: they show in the note and on its card |
+
+## Contacts
+
+| Id | What is checked |
+|---|---|
+| CONTACT-01 | contacts are an A to Z address book: add people, find them by name, company or number, and call from the row |
+| CONTACT-02 | a contact’s page shows every detail with call, WhatsApp, email and map links, and a file for the phone’s contacts |
+| CONTACT-03 | changing a contact saves it for good, and deleting one takes a second tap |
+| CONTACT-04 | the front and back of a business card: added with the contact, seen full screen, and removed one at a time |
+| CONTACT-05 | shared contacts show changes at once; someone who can only view can call and save, not change |
+| CONTACT-06 | in Arabic, in dark and on a small phone nothing runs off the side, and numbers read left to right |
 
 ## Attachments
 
