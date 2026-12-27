@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=168";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=168";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=168";
-import { openHelp } from "./help-chat.js?v=168";
-import { makeXlsx } from "./xlsx.js?v=168";
-import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=168";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=168";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=168";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=168";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=168";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=168";
+import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=169";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=169";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=169";
+import { openHelp } from "./help-chat.js?v=169";
+import { makeXlsx } from "./xlsx.js?v=169";
+import { shrinkPhoto, pickPhoto, showPhoto, thumbSrc } from "./photos.js?v=169";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=169";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=169";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=169";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=169";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=169";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=168";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays } from "./list-logic.js?v=169";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -603,7 +603,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=168'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=169'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -4428,7 +4428,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=168'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=169'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -4817,6 +4817,8 @@ let shareOpen=false, shareMsg='', shareOk=false, shareBusy=false, shareConfirm=n
 // my own lists, to choose which ones each person can open
 // my lists that can be shared (the Reminders page can't: one reminder at a time is shared from its edit sheet)
 function myOwnLists(){ return (owner===uid ? allLists() : (myListsCache||[])).filter(l=>!l.builtIn); }
+// false while my lists are still on their way, when an empty myOwnLists() doesn't mean there are none
+const myListsKnown = () => owner===uid ? listsLoaded : !!myListsCache;
 async function loadMyLists(){
   if (owner===uid) return;
   try{
@@ -4950,8 +4952,20 @@ function renderSharing(msg, ok){
 
   if (view==='add'){
     // ---- Share with someone: 1 who, 2 what, 3 what they can do, then one button ----
-    subHead(t('shareNew'), t('shareLead'));
+    subHead(t('shareNew'), groups.length ? t('shareLead') : '');
     alertEl();
+    if (!groups.length){
+      // v169: nothing to share yet: no form (it added a person who could open nothing), but why, and a way to make something
+      if (!myListsKnown()) body.appendChild(loadingBlock(t('loadingLists')));
+      else {
+        const e=el('section','share-card share-empty'); e.id='shareNothing';
+        const ic=el('div','ic'); ic.innerHTML=ICON.people;
+        const b=el('button','btn btn-primary share-go',t('createFirst')); b.type='button'; b.id='shareCreateFirst'; b.setAttribute('aria-haspopup','dialog');
+        b.onclick=()=>{ closeSharing(); if (owner!==uid) openList(uid); openNewMenu(); };
+        e.append(ic, el('b',null,t('nothingToShare')), el('p',null,t('nothingToShareHint')), b);
+        body.appendChild(e);
+      }
+    } else {
     const card=el('section','share-card share-add'); card.id='shareAdd';
     const form=document.createElement('form'); form.className='share-form'; form.noValidate=true;
     form.appendChild(el('div','share-q',t('shareStepWho')));
@@ -4976,7 +4990,6 @@ function renderSharing(msg, ok){
       sf.appendChild(q); form.appendChild(sf);
     }
     const pick=el('div','share-pick'); pick.id='sharePick';
-    if(!groups.length) pick.appendChild(el('div','acc-empty',t('noListsToShare')));
     for(const [gk, ls] of groups){
       const g=el('div','pick-group'); g.setAttribute('role','group'); g.setAttribute('aria-label',t(gk));
       g.appendChild(el('div','acc-h',t(gk)));
@@ -4991,7 +5004,7 @@ function renderSharing(msg, ok){
       }
       pick.appendChild(g);
     }
-    if(groups.length) pick.appendChild(el('div','acc-empty share-pick-none hidden',t('noListMatches')));
+    pick.appendChild(el('div','acc-empty share-pick-none hidden',t('noListMatches')));
     form.appendChild(pick);
     form.appendChild(el('div','share-q',t('shareStepRole')));
     const roles=el('div','role-pick'); roles.setAttribute('role','radiogroup'); roles.setAttribute('aria-label',t('pickRole'));
@@ -5003,13 +5016,14 @@ function renderSharing(msg, ok){
       roles.appendChild(opt);
     }
     form.appendChild(roles);
-    if(groups.length && !shareSel.size) form.appendChild(el('p','share-hint',t('pickNone')));
+    if(!shareSel.size) form.appendChild(el('p','share-hint',t('pickNone')));
     const add=document.createElement('button'); add.type='submit'; add.className='btn btn-primary share-go'; add.id='shareAddBtn'; add.disabled=shareBusy;
     if(shareBusy) busyLook(add, t('sharingNow')); else add.textContent=shareSel.size>1 ? t('shareBtnN',{n:shareSel.size}) : t('shareBtn');
     form.appendChild(add);
     form.onsubmit=e=>{ e.preventDefault(); if(!shareBusy) addMember(inp.value); };
     card.appendChild(form);
     body.appendChild(card);
+    }
   } else if (view==='person'){
     // ---- one person: what they can open of mine (change or take it away), and more ----
     const p=person;
@@ -5199,6 +5213,7 @@ async function addMember(email){
   email=(email||'').trim().toLowerCase();
   if(!email || !isEmail(email)) return renderSharing(t('errEmail'));
   if(email===myEmail) return renderSharing(t('fOwn'));
+  if(!shareGroups().length) return renderSharing('');   // the last one was deleted meanwhile
   const sel=myOwnLists().filter(l=>shareSel.has(l.id));
   const known=sharePeople().find(p=>p.canEditMine && !p.pending && p.email===email);
   const invited=!!myInvites[email];

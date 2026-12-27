@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-128 cases in 43 areas.
+130 cases in 43 areas.
 
 ## Welcome screen
 
@@ -101,6 +101,8 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | SHARE-04 | an invite for someone without an account turns into access when they sign up |
 | SHARE-05 | per-person None / View / Edit changes and Remove take effect |
 | SHARE-06 | Sharing has People and My things tabs: each thing shows who can open it, and someone can be added from there |
+| SHARE-07 | with nothing to share, Share with someone says so and offers to make something, instead of adding a person who can open nothing |
+| SHARE-08 | with nothing to share while looking at someone else’s lists, the button goes to my own pocket first |
 
 ## Version history
 

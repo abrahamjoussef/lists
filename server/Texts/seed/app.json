@@ -469,6 +469,8 @@
  "shareBtn": {"en": "Share", "ar": "مشاركة"},
  "listSep": {"en": "”, “", "ar": "»، «"},
  "pickNone": {"en": "Nothing chosen: they’re added and you can share later.", "ar": "لم تختر شيئًا: ستتم إضافته ويمكنك المشاركة لاحقًا."},
+ "nothingToShare": {"en": "Nothing to share yet", "ar": "لا يوجد ما تشاركه بعد"},
+ "nothingToShareHint": {"en": "First make a list, a notebook, a budget or anything else in My pocket, then share it here.", "ar": "أنشئ أولًا قائمة أو دفترًا أو ميزانية أو أي شيء آخر في جيبي، ثم شاركه من هنا."},
  "fPickFirst": {"en": "Choose at least one list or notebook to share with {name}.", "ar": "اختر قائمة أو دفترًا واحدًا على الأقل لمشاركته مع {name}."},
  "canOpenOne": {"en": "Can open 1 of yours", "ar": "يمكنه فتح شيء واحد مما لديك"},
  "canOpenN": {"en": "Can open {n} of yours", "ar": "يمكنه فتح {n} مما لديك"},
