@@ -159,6 +159,10 @@ export async function readCollection(ref) {
   catch (e) { if (e.code === 'unavailable' && colCache(ref.path)) return colSnap(viewCol(ref.path), true); throw e; }
 }
 
+/** What this phone kept of a document or collection, without asking the server; null if it has no copy. */
+export function keptDoc(ref) { start(); const v = viewDoc(ref.path); return v.known ? docSnap(ref.path, v, true) : null; }
+export function keptCollection(ref) { start(); const v = viewCol(ref.path); return v.known ? colSnap(v, true) : null; }
+
 const listeners = new Set();
 /** Calls next(snapshot) now (from the cache, if known) and on every change; returns a function that stops it. */
 export function listen(ref, next, error) {
