@@ -96,7 +96,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=172$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=173$/);
   await close(p);
 });
 
@@ -2585,6 +2585,15 @@ test('REMIND-01 one built-in Reminders page: + New > Reminder writes one straigh
   await item(p, 'rent').locator('.body').click(); await p.locator('#sheet:not(.hidden) #eName').waitFor();
   assert.equal(await p.locator('#eDueBox:visible, #eEveryBox:visible').count(), 0);
   await p.click('#eCancel');
+  // the count on the tab touches the corner of the ⏰, in both directions (v173: it floated well to the side)
+  await newReminder(p, 'Pay the driver'); await p.fill('#eDue', local(new Date(Date.now() - 120000))); await p.click('#eSave');
+  await item(p, 'driver').waitFor(); await p.locator('#remBtn .tab-n').waitFor();
+  for (const dir of ['ltr', 'rtl']){
+    const g = await p.evaluate(d => { document.documentElement.dir = d; const r = s => document.querySelector(s).getBoundingClientRect(); return { n: r('#remBtn .tab-n'), i: r('#remBtn .tab-em') }; }, dir);
+    const over = Math.min(g.n.right, g.i.right) - Math.max(g.n.left, g.i.left);
+    assert.ok(over > 3 && over < g.i.width / 2, `${dir}: the count covers ${over}px of a ${g.i.width}px icon`);
+    assert.ok(g.n.top < g.i.top + 4 && g.n.bottom > g.i.top, dir);
+  }
   await close(p);
 });
 

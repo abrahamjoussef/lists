@@ -1501,7 +1501,8 @@ body.slim:not(.home) .page-back{display:inline-flex;align-items:center;justify-c
 .tabbar .tab.on{color:var(--green)}
 .tabbar .tab-rem.on{color:#e11d48}
 
-.tabbar .tab-n,.tabbar .bell-n{position:absolute;top:-4px;inset-inline-start:calc(100% - 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e11d48;color:#fff;font-size:.68rem;font-weight:800;line-height:18px;text-align:center;inset-inline-end:auto;box-shadow:0 0 0 2px var(--card)}
+/* the count sits on the icon's corner: measured from the middle, because the box behind the icon is wider than the icon (v173) */
+.tabbar .tab-n,.tabbar .bell-n{position:absolute;top:-4px;inset-inline-start:calc(50% + 4px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e11d48;color:#fff;font-size:.68rem;font-weight:800;line-height:18px;text-align:center;inset-inline-end:auto;box-shadow:0 0 0 2px var(--card)}
 .tabbar .tab-bell.has-new{background:none}
 body.tabs .addbar{bottom:var(--tabh,0px);padding-bottom:10px}
 body.tabs main{margin-bottom:var(--tabh,0px)}
