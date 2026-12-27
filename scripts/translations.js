@@ -82,6 +82,7 @@ export const notesCount = n => plural('notes', n);
 export const entriesCount = n => plural('entries', n);
 export const expensesCount = n => plural('expenses', n);
 export const peopleCount = n => plural('people', n);
+export const contactsCount = n => plural('contacts', n);
 // "27 days left in December" (today counts), "Last day of December" on the last day
 export const daysLeftText = (n, month) => n <= 1 ? t('bLastDay', { month }) : plural('daysLeft', n).replace('{month}', month);
 // a month started early: "37 days left until the end of January"

@@ -886,3 +886,34 @@ describe('savings circle', () => {
     assert.deepEqual([...seen].sort(), ['abc', 'acb', 'bac', 'bca', 'cab', 'cba']);
   });
 });
+
+// ---- contacts (v171) ----
+import { sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from '../scripts/list-logic.js';
+describe('contacts', () => {
+  test('sortContacts goes A to Z without changing what it is given', () => {
+    const cs = [{ name: 'omar' }, { name: 'Adam' }, { name: 'Layla' }];
+    assert.deepEqual(sortContacts(cs, 'en').map(c => c.name), ['Adam', 'Layla', 'omar']); assert.equal(cs[0].name, 'omar');
+  });
+  test('dialNumber and whatsappNumber read numbers as people write them', () => {
+    assert.equal(dialNumber('+966 (55) 000-0101'), '+966550000101'); assert.equal(dialNumber('٠٥٥ ٠٠٠ ٠١٠١'), '0550000101'); assert.equal(dialNumber('none'), '');
+    assert.equal(whatsappNumber('+966 55 000 0101'), '966550000101'); assert.equal(whatsappNumber('00966550000101'), '966550000101');
+    assert.equal(whatsappNumber('055 000 0101'), '966550000101'); assert.equal(whatsappNumber('966550000101'), '966550000101');
+    assert.equal(whatsappNumber('011 000 0102'), ''); assert.equal(whatsappNumber('*123#'), ''); assert.equal(whatsappNumber(''), '');
+  });
+  test('webLink makes only web addresses into links', () => {
+    assert.equal(webLink('example.com'), 'https://example.com/'); assert.equal(webLink('http://example.com/a?b=1'), 'http://example.com/a?b=1'); assert.equal(webLink('example.com:8080/x'), 'https://example.com:8080/x');
+    for (const bad of ['javascript:alert(1)', 'JAVASCRIPT:alert(1)//a.b', 'data:text/html,x', 'ask reception', 'nothing', '']) assert.equal(webLink(bad), '', bad);
+  });
+  test('contactMatches finds any detail, and a number however it is spaced', () => {
+    const c = { name: 'Omar Haddad', company: 'Najd Trading', phone: '+966 55 000 0101', email: 'omar@example.com', note: 'expo' };
+    for (const q of ['haddad', 'najd', 'expo', 'omar@ex', '55000', '055 000 01', '٠٥٥٠٠٠']) assert.equal(contactMatches(c, q), true, q);
+    for (const q of ['layla', '777', '966551']) assert.equal(contactMatches(c, q), false, q);
+    assert.equal(contactMatches({ name: 'A' }, '123'), false);
+  });
+  test('vCard writes what phones read, with special characters escaped', () => {
+    const v = vCard({ name: 'Omar Ali Haddad', job: 'Sales; Manager', company: 'Najd, Trading', phone: '+966 55 000 0101', email: 'omar@example.com', web: 'example.com', address: 'King Road', note: 'a\nb' });
+    assert.ok(v.startsWith('BEGIN:VCARD\r\nVERSION:3.0\r\nN:Haddad;Omar Ali;;;\r\nFN:Omar Ali Haddad\r\n')); assert.ok(v.endsWith('END:VCARD\r\n'));
+    for (const l of ['TITLE:Sales\\; Manager', 'ORG:Najd\\, Trading', 'TEL;TYPE=CELL:+966550000101', 'EMAIL;TYPE=INTERNET:omar@example.com', 'URL:https://example.com/', 'ADR;TYPE=WORK:;;King Road;;;;', 'NOTE:a\\nb']) assert.ok(v.includes('\r\n' + l + '\r\n'), l);
+    assert.ok(vCard({ name: 'Omar' }).includes('N:;Omar;;;'));
+  });
+});

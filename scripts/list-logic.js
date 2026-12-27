@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=170";
-import { TYPES } from "./list-types.js?v=170";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=171";
+import { TYPES } from "./list-types.js?v=171";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -810,4 +810,55 @@ export function drawLots(ids, rnd = Math.random){
   const a = ids.slice();
   for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
+}
+
+// ---- contacts (lists of type "contacts", v171) ----
+// Each entry: a name, and optionally job, company, phone (mobile), phone2 (another number), email, web, address and note
+// (the server keeps the same lengths, Actions.Contacts.cs). The business card is the item's photo (front) and photoBack.
+export const CONTACT_FIELDS = { job: 80, company: 80, phone: 40, phone2: 40, email: 120, web: 200, address: 200, note: 300 };
+export const sortContacts = (cs, lang) => [...(cs || [])].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), lang) || (+a.createdAt || 0) - (+b.createdAt || 0));
+const westernDigits = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+// "+966 55 123 4567" and "٠٥٥ ١٢٣ ٤٥٦٧" as they are dialled: digits, with + only in front
+export const dialNumber = s => { const v = westernDigits(s).replace(/[^\d+*#]/g, ''); return (v[0] === '+' ? '+' : '') + v.replace(/\+/g, ''); };
+// WhatsApp needs the country code: +…, 00…, or a Saudi mobile written the local way (05…); '' when there is none
+export function whatsappNumber(s){
+  const d = dialNumber(s), n = d.replace(/\D/g, '');
+  if (n.length < 8 || /[*#]/.test(d)) return '';
+  if (d[0] === '+') return n;
+  if (n.startsWith('00')) return n.slice(2);
+  if (/^05\d{8}$/.test(n)) return '966' + n.slice(1);
+  return /^9665\d{8}$/.test(n) ? n : '';
+}
+// a website as typed ("example.com") as a link; only http and https addresses become one
+export function webLink(s){
+  const v = String(s || '').trim(); if (!v || /\s/.test(v)) return '';
+  try {
+    const u = new URL(/^[a-z][a-z\d+.-]*:/i.test(v) && !/^[^/:]+:\d+(\/|$)/.test(v) ? v : 'https://' + v);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : '';
+  } catch (e) { return ''; }
+}
+// does a contact match a search: any of its words, or part of a number however either is spaced
+export const contactText = c => [c.name, ...Object.keys(CONTACT_FIELDS).map(k => c[k])].filter(Boolean).join(' ');
+export function contactMatches(c, q){
+  if (matches(contactText(c), q)) return true;
+  const w = westernDigits(q);
+  if (!/^[\d\s+().-]+$/.test(w)) return false;
+  // 055… finds +966 55… too
+  const d = w.replace(/\D/g, '').replace(/^0+/, '');
+  return d.length >= 3 && [c.phone, c.phone2].some(p => westernDigits(p).replace(/\D/g, '').includes(d));
+}
+// a contact as a vCard, the file phones add to their own contacts
+export function vCard(c){
+  const x = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const words = String(c.name || '').trim().split(/\s+/), last = words.length > 1 ? words.pop() : '';
+  const l = ['BEGIN:VCARD', 'VERSION:3.0', `N:${x(last)};${x(words.join(' '))};;;`, 'FN:' + x(String(c.name || '').trim())];
+  if (c.company) l.push('ORG:' + x(c.company));
+  if (c.job) l.push('TITLE:' + x(c.job));
+  if (c.phone) l.push('TEL;TYPE=CELL:' + dialNumber(c.phone));
+  if (c.phone2) l.push('TEL;TYPE=WORK:' + dialNumber(c.phone2));
+  if (c.email) l.push('EMAIL;TYPE=INTERNET:' + x(c.email));
+  if (webLink(c.web)) l.push('URL:' + webLink(c.web));
+  if (c.address) l.push('ADR;TYPE=WORK:;;' + x(c.address) + ';;;;');
+  if (c.note) l.push('NOTE:' + x(c.note));
+  return l.concat('END:VCARD', '').join('\r\n');
 }

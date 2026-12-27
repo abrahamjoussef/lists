@@ -342,5 +342,9 @@
  "accAdmins": {"en": "Add or remove admins", "ar": "إضافة المديرين وإزالتهم"},
  "accYes": {"en": "Yes", "ar": "نعم"},
  "accNo": {"en": "No", "ar": "لا"},
- "kChangesX": {"en": "Items, notes, amounts, lists and sharing that people added, edited or removed. Opening the app isn’t a change.", "ar": "ما أضافه الناس أو عدّلوه أو حذفوه من عناصر وملاحظات ومبالغ وقوائم ومشاركات. فتح التطبيق ليس تغييرًا."}
+ "kChangesX": {"en": "Items, notes, amounts, lists and sharing that people added, edited or removed. Opening the app isn’t a change.", "ar": "ما أضافه الناس أو عدّلوه أو حذفوه من عناصر وملاحظات ومبالغ وقوائم ومشاركات. فتح التطبيق ليس تغييرًا."},
+ "tContacts": {"en": "Contacts", "ar": "جهات الاتصال"},
+ "tContactsX": {"en": "People’s details with a photo of their business card.", "ar": "بيانات الأشخاص مع صورة بطاقة العمل."},
+ "tContactsD": {"en": "{n} people saved", "ar": "الأشخاص المحفوظون: {n}"},
+ "tContactsD1": {"en": "1 person saved", "ar": "الأشخاص المحفوظون: {n}"}
 }
