@@ -972,6 +972,13 @@ main.home-page{--kind:var(--green)}
 .home-label.k-split::before{background:#0d9488}
 .home-label .n{color:var(--muted);font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;line-height:20px}
 .home-card{border-radius:18px}
+/* v170: the chosen kind's heading ends with a + in the kind's colour (the same colours as the tiles) */
+.home-label.has-add{--kc:var(--green);margin:12px 4px 6px}
+.home-label.has-add + .flat{margin-top:0}
+.home-label.has-add.k-list{--kc:#2563eb} .home-label.has-add.k-notes{--kc:#9a5a0c} .home-label.has-add.k-budget{--kc:#15803d}
+.home-label.has-add.k-split{--kc:#0f766e} .home-label.has-add.k-weight{--kc:#7c3aed} .home-label.has-add.k-collect{--kc:#be185d} .home-label.has-add.k-circle{--kc:#0369a1}
+.home-kind-add{margin-inline-start:auto;width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--kc);color:#fff;cursor:pointer;padding:0}
+.home-kind-add:active{transform:scale(.95)}
 .home-row + .home-row::before{inset-inline-start:76px}
 .home-open{align-items:center;gap:14px;padding:14px 6px 14px 14px}
 [dir=rtl] .home-open{padding:14px 14px 14px 6px}
