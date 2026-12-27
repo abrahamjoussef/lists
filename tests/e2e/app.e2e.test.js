@@ -96,7 +96,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=173$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=174$/);
   await close(p);
 });
 
@@ -1296,6 +1296,20 @@ test('HOME-05 choosing a kind in My pocket shows a + beside its name that makes 
   const pick = k => p.click(`.home-filter .chip[data-filter="${k}"]`);
   await home();
   assert.equal(await p.locator('#homeKindAdd').count(), 0);   // All
+  // the chosen tile has one colour, whatever its kind (v174)
+  const chosen = {};
+  for (const k of ['all', 'list', 'notes', 'budget']){
+    await pick(k);
+    chosen[k] = await p.locator('.home-filter .chip.on').evaluate(e => { e.style.transition = 'none'; return getComputedStyle(e).backgroundColor; });
+  }
+  assert.equal(new Set(Object.values(chosen)).size, 1, JSON.stringify(chosen));
+  // its + is small and has that colour too, with room around it for a finger
+  const add = await p.locator('#homeKindAdd').evaluate(e => {
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, hit = y => document.elementFromPoint(x, y) === e;
+    return { w: r.width, bg: getComputedStyle(e).backgroundColor, above: hit(r.top - 6), below: hit(r.bottom + 6) };
+  });
+  assert.deepEqual(add, { w: 30, bg: chosen.budget, above: true, below: true });
+  await pick('all');
   // each kind's + opens the form of that kind, with no question first
   for (const [kind, name, title] of [['list', 'New list', /New list/], ['notes', 'New notebook', /New notebook/], ['budget', 'New budget', /New budget/]]){
     await pick(kind);
@@ -1345,7 +1359,11 @@ test('HOME-06 Arabic: the + of a chosen kind sits at the left end of its heading
   assert.equal(await p.getAttribute('#homeKindAdd', 'aria-label'), 'قائمة جديدة');
   const add = await p.locator('#homeKindAdd').boundingBox(), name = await p.locator('.home-label > span').first().boundingBox();
   assert.ok(add.x < name.x && add.x >= 0 && add.x < 40, 'the + should be at the left end');
-  assert.ok(add.width >= 44 && add.height >= 44);
+  // the circle is small (v174), but a tap up to 21px from its middle, each way, still lands on it
+  assert.deepEqual(await p.locator('#homeKindAdd').evaluate(e => {
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return [[0, -21], [0, 21], [-21, 0], [21, 0]].map(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) === e);
+  }), [true, true, true, true]);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await close(p);
 });
