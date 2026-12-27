@@ -431,7 +431,7 @@ await hold(said, 800);
 // 15 the app colour: open the account menu and try a few colours, then back to the default
 said = await step('theme');
 await tap(app.locator('#userBtn'), { wait: 700 });
-await app.locator('#userSheet .theme-pick').scrollIntoViewIfNeeded();
+await tap(app.locator('#uColor'), { wait: 700 });
 for (const n of ['berry', 'navy', 'olive', 'wine']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
 await tap(app.locator('#userSheet .theme-swatch[data-theme="ocean"]'), { wait: 900 });
 // light or dark: Dark for a moment, then back to Auto

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ctx = { window: {}, document: { documentElement: { setAttribute(){} }, getElementById(){ return { }; }, createElement(){ return {}; },
+const ctx = { window: { addEventListener(){} }, document: { documentElement: { setAttribute(){}, removeAttribute(){}, style: {} }, styleSheets: [], addEventListener(){}, getElementById(){ return { }; }, createElement(){ return {}; },
   querySelector(){ return null; }, querySelectorAll(){ return []; }, readyState: 'complete', head: { appendChild(){} } }, localStorage: { getItem(){ return null; } } };
 vm.runInNewContext(fs.readFileSync(path.join(root, 'scripts/themes.js'), 'utf8'), ctx);
 const { THEMES, ORDER, DEFAULT } = ctx.window.TickwiseThemes;

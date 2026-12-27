@@ -187,8 +187,8 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 
 | Id | What is checked |
 |---|---|
-| THEME-01 | the account menu offers sixteen colours; the choice changes the app and stays after a reload |
-| THEME-04 | each colour is a small preview of the app; Light / Dark / Auto changes the page and stays after a reload |
+| THEME-01 | the App colour page offers thirty colours; the choice changes the app and its preview, and stays after a reload |
+| THEME-04 | the App colour page shows a small picture of the app; Light / Dark / Auto changes the page and stays after a reload |
 | THEME-02 | in Arabic the colours have Arabic names |
 | THEME-03 | in every colour, light and dark, the budget bar keeps its own green / orange / red and stays readable |
 
