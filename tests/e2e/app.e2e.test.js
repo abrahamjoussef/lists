@@ -95,7 +95,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=169$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=170$/);
   await close(p);
 });
 
@@ -1246,6 +1246,68 @@ test('HOME-04 the View menu changes how My pocket looks, sorts it, and is rememb
   await p.click('#homeViewBtn'); await p.click('#viewReset');
   assert.equal(await p.locator('.home-row.lay-rows').count(), 3);
   assert.equal(await p.locator('#viewReset').count(), 0);
+  await close(p);
+});
+
+test('HOME-05 choosing a kind in My pocket shows a + beside its name that makes one of that kind, in every layout; All, Shared with you and Archived have none', async () => {
+  const p = await person('Huda Nasser', { list: 'Groceries' });
+  await newNotebook(p, 'Recipes');
+  await newBudget(p, 'December');
+  const home = async () => { await p.click('#homeBtn'); await p.locator('body.home').waitFor(); };
+  const pick = k => p.click(`.home-filter .chip[data-filter="${k}"]`);
+  await home();
+  assert.equal(await p.locator('#homeKindAdd').count(), 0);   // All
+  // each kind's + opens the form of that kind, with no question first
+  for (const [kind, name, title] of [['list', 'New list', /New list/], ['notes', 'New notebook', /New notebook/], ['budget', 'New budget', /New budget/]]){
+    await pick(kind);
+    assert.equal(await p.getAttribute('#homeKindAdd', 'aria-label'), name);
+    assert.equal(await p.locator('.home-label').count(), 1);
+    await p.click('#homeKindAdd');
+    assert.match(await text(p, '#listSheet h3'), title);
+    assert.equal(await p.locator('#newSheet').count(), 0);
+    await p.keyboard.press('Escape'); await p.locator('#listSheet').waitFor({ state: 'detached' });
+  }
+  // it really makes one of that kind, and My pocket counts it
+  await pick('notes'); await p.click('#homeKindAdd');
+  await p.fill('#lName', 'Meetings'); await p.click('#lSave');
+  await p.locator('#newNoteBtn').waitFor();
+  await home(); await pick('notes');
+  assert.deepEqual((await p.locator('.home-row b').allTextContents()).sort(), ['Meetings', 'Recipes']);
+  assert.match(await text(p, '.home-label'), /Notebooks\s*2/);
+  // still there when a search finds nothing, and in every layout
+  await p.fill('#homeSearch', 'zzz');
+  assert.equal(await p.locator('.home-row').count(), 0);
+  assert.equal(await p.locator('#homeKindAdd').count(), 1);
+  await p.fill('#homeSearch', '');
+  for (const layout of ['compact', 'grid', 'cards', 'shelves', 'recent', 'rows']){
+    await p.click('#homeViewBtn'); await p.click(`.vw-lay[data-layout="${layout}"]`); await p.click('#viewDone');
+    await p.locator('#viewSheet').waitFor({ state: 'detached' });
+    assert.equal(await p.locator('#homeKindAdd').count(), 1, layout);
+    assert.equal(await p.locator('.home-row').count(), 2, layout);
+  }
+  // Archived and Shared with you are not kinds; someone else's pocket has no +
+  await p.locator('.home-row', { hasText: 'Meetings' }).locator('.home-edit').click(); await p.click('#lArchive');
+  await pick('archived'); await p.locator('.home-arch-hint').waitFor();
+  assert.equal(await p.locator('#homeKindAdd').count(), 0);
+  await pick('all');
+  const q = await person('Majed Salem', { list: 'Tools' });
+  await share(p, q.email, { role: 'edit', open: ['Groceries'] }); await closeShare(p);
+  await q.reload(); await q.locator('body.home').waitFor();
+  await q.locator('.home-filter .chip[data-filter="shared"]').click();
+  assert.equal(await q.locator('#homeKindAdd').count(), 0);
+  await close(p, q);
+});
+
+test('HOME-06 Arabic: the + of a chosen kind sits at the left end of its heading, is big enough to tap and fits a small phone', async () => {
+  const p = await person('هدى', { lang: 'ar', list: 'مشتريات' });
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  await p.click('.home-filter .chip[data-filter="list"]');
+  assert.equal(await p.getAttribute('#homeKindAdd', 'aria-label'), 'قائمة جديدة');
+  const add = await p.locator('#homeKindAdd').boundingBox(), name = await p.locator('.home-label > span').first().boundingBox();
+  assert.ok(add.x < name.x && add.x >= 0 && add.x < 40, 'the + should be at the left end');
+  assert.ok(add.width >= 44 && add.height >= 44);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await close(p);
 });
 
