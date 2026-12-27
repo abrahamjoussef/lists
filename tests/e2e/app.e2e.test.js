@@ -96,7 +96,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=171$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=172$/);
   await close(p);
 });
 
@@ -1200,6 +1200,44 @@ test('HOME-03 lists other people share with me show in My pocket under Shared wi
   await me.locator('.home-row.shared', { hasText: 'Eid party' }).locator('.home-open').click();
   await me.locator('#listSearchBtn.on', { hasText: 'Eid party' }).waitFor();
   await me.locator('#ownerStrip', { hasText: 'Shared with you by Amira Saleh' }).waitFor();
+  await close(amira, me);
+});
+
+test('HOME-07 lists shared with me show at once from the copy on this phone, and one slow list never holds back the others', async () => {
+  const amira = await person('Amira Saleh', { list: 'Weekly groceries' }), me = await person('Hadi Omar', { list: 'Mine' });
+  await addItems(amira, ['rice']);
+  await newList(amira, 'Eid party', 'event');
+  await share(amira, me.email, { role: 'edit', open: ['Weekly groceries', 'Eid party'] }); await closeShare(amira);
+  await me.reload(); await me.locator('.home-row.shared').nth(1).waitFor();
+  await me.locator('.home-row.shared', { hasText: 'Weekly groceries' }).filter({ hasText: '1 to get' }).waitFor();
+  const slow = await me.evaluate(() => Object.keys(localStorage).filter(k => /^sl\.c:[^:]+:ulists\/[^/]+\/lists\/[^/]+$/.test(k))
+    .find(k => (JSON.parse(localStorage.getItem(k)).data || {}).name === 'Weekly groceries').split(':')[2]);
+  const isSlow = r => decodeURIComponent(r.request().url()).includes(slow);
+  let open; const held = new Promise(ok => { open = ok; });
+
+  // nothing answers: what this phone kept is there anyway
+  await me.route(/\/api\/docs?\?/, async r => { await held; await r.continue().catch(() => {}); });
+  await me.reload();
+  await me.locator('.home-row.shared', { hasText: 'Weekly groceries' }).filter({ hasText: '1 to get' }).waitFor({ timeout: 5000 });
+  assert.equal(await me.locator('.home-row.shared').count(), 2);
+  // the same on her own page, with how much is in each list
+  await me.locator('.person[data-uid]', { hasText: 'Amira' }).click();
+  await me.locator('.home-row:not(.shared)', { hasText: 'Weekly groceries' }).filter({ hasText: '1 to get' }).waitFor({ timeout: 5000 });
+  await me.locator('.person[data-uid]').first().click(); await me.locator('.home-row.shared').nth(1).waitFor();
+  // then the server's answer brings what changed meanwhile
+  await switchList(amira, 'Weekly groceries'); await addItems(amira, ['tea']); await sleep(500); open();
+  await me.locator('.home-row.shared', { hasText: 'Weekly groceries' }).filter({ hasText: '2 to get' }).waitFor({ timeout: 5000 });
+  await me.unroute(/\/api\/docs?\?/);
+
+  // nothing kept, and one list's answer is stuck: the other shows without it
+  let release; const stuck = new Promise(ok => { release = ok; });
+  await me.route(/\/api\/docs?\?/, async r => { if (isSlow(r)) await stuck; await r.continue().catch(() => {}); });
+  await me.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('sl.c:')) localStorage.removeItem(k); });
+  await me.reload();
+  await me.locator('.home-row.shared', { hasText: 'Eid party' }).waitFor({ timeout: 5000 });
+  assert.equal(await me.locator('.home-row.shared').count(), 1);
+  release();
+  await me.locator('.home-row.shared', { hasText: 'Weekly groceries' }).waitFor({ timeout: 5000 });
   await close(amira, me);
 });
 
