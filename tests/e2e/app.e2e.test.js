@@ -1914,7 +1914,7 @@ test('SITE-01 the website: menu, the eight tools, feature rows with app screens,
   // v101-v102: My pocket's six layouts and the colour previews with light or dark
   assert.match(await text(p, '#faq'), /Can I change how My pocket looks\?/);
   assert.match(await text(p, '.show'), /Six layouts/);
-  assert.match(await text(p, '.show .more'), /Sixteen colours, light or dark/);
+  assert.match(await text(p, '.show .more'), /Thirty colours, light or dark/);
   // v165: files on a list, joining a savings circle midway and a forgotten password are on the site too
   assert.match(await text(p, '#features'), /up to 3 files on a list/);
   assert.match(await text(p, '.show'), /Someone can join or leave midway/);
@@ -2420,16 +2420,18 @@ test('SCROLL-01 with a pop-up open the page behind it does not scroll; the pop-u
     assert.equal(await scrollY(), y, sheet + ': the page behind moved');
     assert.equal(await drag(195, 30, 200), true, sheet + ': a drag on the backdrop should be cancelled');
     if (sheet === '#userSheet'){
-      // the menu is taller than the phone: it scrolls under the wheel and the finger, and the page stays put
+      // on a small phone the menu is taller than the screen: it scrolls under the wheel and the finger, and the page stays put
+      const size = p.viewportSize(); await p.setViewportSize({ width: size.width, height: 600 });
       const box = p.locator('#userSheet .box');
       assert.ok(await box.evaluate(b => b.scrollHeight > b.clientHeight + 1));
-      await wheel(195, 600, 300);
+      await wheel(195, 400, 300);
       assert.ok(await box.evaluate(b => b.scrollTop) > 0, 'the menu itself should scroll');
       assert.equal(await scrollY(), y, 'scrolling the menu moved the page');
-      assert.equal(await drag(195, 600, 150), false, 'a drag on the menu back up should scroll it');
+      assert.equal(await drag(195, 400, 150), false, 'a drag on the menu back up should scroll it');
       await sleep(800);   // let the drag's own scrolling settle first
       await box.evaluate(b => { b.scrollTop = 0; });
-      assert.equal(await drag(195, 600, 150), true, 'at its top, pulling the menu down should not move the page');
+      assert.equal(await drag(195, 400, 150), true, 'at its top, pulling the menu down should not move the page');
+      await p.setViewportSize(size);
     }
     if (shut) await p.click(shut); else await p.keyboard.press('Escape');
     await p.locator(sheet).waitFor({ state: 'hidden' });
