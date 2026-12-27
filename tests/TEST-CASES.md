@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-138 cases in 44 areas.
+139 cases in 44 areas.
 
 ## Welcome screen
 
@@ -158,6 +158,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 |---|---|
 | HOME-01 | the home page (My pocket) lists every list, notebook and budget with filter chips and search inside; a tap opens one, ‹ comes back, ⋯ manages it |
 | HOME-03 | lists other people share with me show in My pocket under Shared with you, and open in their space |
+| HOME-07 | lists shared with me show at once from the copy on this phone, and one slow list never holds back the others |
 | HOME-04 | the View menu changes how My pocket looks, sorts it, and is remembered |
 | HOME-05 | choosing a kind in My pocket shows a + beside its name that makes one of that kind, in every layout; All, Shared with you and Archived have none |
 | HOME-06 | Arabic: the + of a chosen kind sits at the left end of its heading, is big enough to tap and fits a small phone |

@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=171";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=171";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=171";
-import { openHelp } from "./help-chat.js?v=171";
-import { makeXlsx } from "./xlsx.js?v=171";
-import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=171";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=171";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=171";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=171";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=171";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=171";
+import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=172";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=172";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=172";
+import { openHelp } from "./help-chat.js?v=172";
+import { makeXlsx } from "./xlsx.js?v=172";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=172";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=172";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=172";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=172";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=172";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=172";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=171";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=172";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -604,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=171'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=172'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -3738,22 +3738,26 @@ function openFromHome(l){
   window.scrollTo(0,0);
 }
 // v82: what's in each list, notebook and budget, for the home page (counts, progress, search inside them).
-// The open list uses what is already on screen; the others are read once and kept for 30 seconds.
-let homeStats=null, homeStatsBusy=false, homeFilter='all', homePage=0;
+// The open list uses what is already on screen; the others show the copy kept on this phone at once, are read
+// again, and are then good for 30 seconds.
+let homeStats=null, homeStatsBusy=null, homeFilter='all', homePage=0;
 const HOME_PAGE_SIZE=20;
 function homeStatsKey(){ return owner+'|'+allLists().map(l=>l.id).join(','); }
 async function loadHomeStats(){
   const key=homeStatsKey();
-  if (homeStatsBusy || (homeStats && homeStats.key===key && Date.now()-homeStats.at<30000)) return;
-  homeStatsBusy=true; const o=owner, data=new Map();
+  if (homeStatsBusy===key || (homeStats && homeStats.key===key && Date.now()-homeStats.at<30000)) return;
+  homeStatsBusy=key; const o=owner, data=new Map(homeStats && homeStats.key===key ? homeStats.data : []);
+  const inside=l=>collection(listBase(o,l.id)+(l.type==='notes'?'notes':'items'));
+  for (const l of allLists()){ const c=keptCollection(inside(l)); if (c) data.set(l.id, c.docs.map(d=>d.data()||{})); }
+  homeStats={key, at:0, data};
   await Promise.all(allLists().map(async l=>{
     try{
-      const s=await readCollection(collection(listBase(o,l.id)+(l.type==='notes'?'notes':'items')));
+      const s=await readCollection(inside(l));
       data.set(l.id, s.docs.map(d=>d.data()||{}));
     }catch(e){}
   }));
-  homeStatsBusy=false;
-  if (o!==owner) return;
+  if (homeStatsBusy===key) homeStatsBusy=null;
+  if (o!==owner || !homeStats || homeStats.data!==data) return;   // someone else's page, or other lists, by now
   homeStats={key, at:Date.now(), data};
   if (homeView && hasList()) render();
 }
@@ -3819,28 +3823,51 @@ function homeSharedWith(l){
   if (owner!==uid) return [];
   return sharePeople().filter(p=>p.access && p.access[l.id]);
 }
-// v83: lists, notebooks and budgets other people share with me, shown in My pocket under "Shared with you"
-let sharedHome=null, sharedHomeBusy=false;
+// v83: lists, notebooks and budgets other people share with me, shown in My pocket under "Shared with you".
+// The copies kept on this phone show at once; each list is then read again and updated on its own, so one slow
+// answer never holds back the others.
+let sharedHome=null, sharedHomeBusy=null;   // sharedHomeBusy: the key being read now
 function sharedHomeKey(){ return sharedWithMe.filter(sharesWithMe).map(p=>p.uid+':'+Object.keys(p.lists).sort().join(',')).join('|'); }
 async function loadSharedHome(){
   const key=sharedHomeKey();
-  if (sharedHomeBusy || (sharedHome && sharedHome.key===key && Date.now()-sharedHome.at<30000)) return;
-  sharedHomeBusy=true; const rows=[];
-  await Promise.all(sharedWithMe.filter(sharesWithMe).flatMap(p=>Object.entries(p.lists).map(async ([id, role])=>{
+  if (sharedHomeBusy===key || (sharedHome && sharedHome.key===key && Date.now()-sharedHome.at<30000)) return;
+  sharedHomeBusy=key;
+  const before=sharedHome ? sharedHome.rows : [], found=new Map(), cur=sharedHome={key, at:0, rows:[]};
+  const metaRef=(o,id)=>doc('ulists/'+o+'/lists/'+id);
+  const docsRef=(o,l)=>collection(listBase(o,l.id)+(l.type==='notes'?'notes':'items'));
+  const listOf=(id,s)=>{
+    const v=s.exists() ? (s.data()||{}) : (id==='main' ? {} : null);
+    if (!v || (id==='main' && v.deleted)) return null;
+    return id==='main' ? {id:'main', ...parseMain(v), name:parseMain(v).name||t('mainList')} : parseList(id, v);
+  };
+  const dataOf=c=>c.docs.map(d=>d.data()||{});
+  const put=(k,row)=>{
+    const same=JSON.stringify(found.get(k)||null)===JSON.stringify(row);
+    if (row) found.set(k,row); else found.delete(k);
+    cur.rows=[...found.values()].sort((a,b)=>a.sh.name.localeCompare(b.sh.name, lang) || a.l.name.localeCompare(b.l.name, lang));
+    return !same;
+  };
+  const show=()=>{ if (sharedHome===cur && homeView && hasList() && owner===uid) render(); };
+  const want=sharedWithMe.filter(sharesWithMe).flatMap(p=>Object.entries(p.lists).map(([id, role])=>({k:p.uid+'/'+id, p, id, role})));
+  // the page being drawn now uses these straight away
+  for (const {k,p,id,role} of want){
+    const s=keptDoc(metaRef(p.uid,id)), l=s && listOf(id,s);
+    if (l){ const c=keptCollection(docsRef(p.uid,l)); put(k, {l, sh:{o:p.uid, name:p.name, role, docs:c ? dataOf(c) : null}}); }
+    else if (!s){ const old=before.find(r=>r.sh.o===p.uid && r.l.id===id); if (old) put(k, {l:old.l, sh:{...old.sh, name:p.name, role}}); }
+  }
+  let missed=false;   // couldn't reach the server: read again the next time the page is drawn
+  await Promise.all(want.map(async ({k,p,id,role})=>{
     try{
-      const s=await readDoc(doc('ulists/'+p.uid+'/lists/'+id));
-      const v=s.exists() ? (s.data()||{}) : (id==='main' ? {} : null);
-      if (!v || (id==='main' && v.deleted)) return;
-      const l = id==='main' ? {id:'main', ...parseMain(v), name:parseMain(v).name||t('mainList')} : parseList(id, v);
-      let docs=null;
-      try{ const c=await readCollection(collection(listBase(p.uid,id)+(l.type==='notes'?'notes':'items'))); docs=c.docs.map(d=>d.data()||{}); }catch(e){}
-      rows.push({l, sh:{o:p.uid, name:p.name, role, docs}});
-    }catch(e){}
-  })));
-  sharedHomeBusy=false;
-  rows.sort((a,b)=>a.sh.name.localeCompare(b.sh.name, lang) || a.l.name.localeCompare(b.l.name, lang));
-  sharedHome={key, at:Date.now(), rows};
-  if (homeView && hasList() && owner===uid) render();
+      const l=listOf(id, await readDoc(metaRef(p.uid,id)));
+      if (!l){ if (put(k,null)) show(); return; }
+      const row=docs=>({l, sh:{o:p.uid, name:p.name, role, docs}}), had=found.get(k);
+      if (put(k, row(had && had.l.type===l.type ? had.sh.docs : null))) show();
+      const docs=dataOf(await readCollection(docsRef(p.uid,l)));
+      if (put(k, row(docs))) show();
+    }catch(e){ if (e.code==='unavailable') missed=true; else if (e.code==='permission-denied' && put(k,null)) show(); }
+  }));
+  if (sharedHomeBusy===key) sharedHomeBusy=null;
+  cur.at=missed ? 0 : Date.now();
 }
 function openShared(o, lid){ homeQuery=''; homePage=0; openList(o, lid); window.scrollTo(0,0); }
 // ---- v101: My pocket view: each person picks a layout, a sort order and what rows show; kept on this device ----
@@ -4660,7 +4687,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=171'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=172'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -5571,7 +5598,7 @@ function applyShared(){
     if (!sharesWithMe(p)){ if (!swCache && !invCache){ openList(uid); setStatus(t('noAccess'), true); } }
     else if (firstTime || key(owner)!==before) openList(owner, listId);   // what they share with me changed
   }
-  renderSwitcher(); renderLists(); if(shareOpen) renderSharing(); if(owner && owner!==uid && !editing) render();
+  renderSwitcher(); renderLists(); if(shareOpen) renderSharing(); if(owner && (owner!==uid || (homeView && hasList())) && !editing) render();
 }
 
 // ---- notifications: tapping one opens the list, notebook or note it is about ----
