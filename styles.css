@@ -972,12 +972,12 @@ main.home-page{--kind:var(--green)}
 .home-label.k-split::before{background:#0d9488}
 .home-label .n{color:var(--muted);font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;line-height:20px}
 .home-card{border-radius:18px}
-/* v170: the chosen kind's heading ends with a + in the kind's colour (the same colours as the tiles) */
-.home-label.has-add{--kc:var(--green);margin:12px 4px 6px}
+/* v170: the chosen kind's heading ends with a +; v174: small, in the colour of the chosen tile, and still 44px to tap */
+.home-label.has-add{margin:14px 4px 8px}
 .home-label.has-add + .flat{margin-top:0}
-.home-label.has-add.k-list{--kc:#2563eb} .home-label.has-add.k-notes{--kc:#9a5a0c} .home-label.has-add.k-budget{--kc:#15803d}
-.home-label.has-add.k-split{--kc:#0f766e} .home-label.has-add.k-weight{--kc:#7c3aed} .home-label.has-add.k-collect{--kc:#be185d} .home-label.has-add.k-circle{--kc:#0369a1} .home-label.has-add.k-contacts{--kc:#4f46e5}
-.home-kind-add{margin-inline-start:auto;width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--kc);color:#fff;cursor:pointer;padding:0}
+.home-kind-add{position:relative;margin-inline-start:auto;width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--green);color:#fff;cursor:pointer;padding:0}
+.home-kind-add::after{content:'';position:absolute;inset:-7px}
+.home-kind-add svg{width:16px;height:16px}
 .home-kind-add:active{transform:scale(.95)}
 .home-row + .home-row::before{inset-inline-start:76px}
 .home-open{align-items:center;gap:14px;padding:14px 6px 14px 14px}
@@ -1010,7 +1010,8 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .home-filter .chip.tile .fi{grid-area:ic;color:var(--kc)}
 .home-filter .chip.tile .n{grid-area:n;justify-self:end;font-size:16px;font-weight:900}
 .home-filter .chip.tile .lb{grid-area:lb;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.home-filter .chip.tile.on{background:var(--kc);border-color:var(--kc);color:#fff}
+/* the chosen tile is the app's own colour whatever its kind (v174); a kind's colour is for its icon */
+.home-filter .chip.tile.on{background:var(--green);border-color:var(--green);color:#fff}
 .home-filter .chip.tile.on .fi{color:#fff}
 .home-filter .tile.k-list{--kc:#2563eb} .home-filter .tile.k-notes{--kc:#9a5a0c} .home-filter .tile.k-budget{--kc:#15803d}
 .home-filter .tile.k-split{--kc:#0f766e} .home-filter .tile.k-weight{--kc:#7c3aed} .home-filter .tile.k-collect{--kc:#be185d}
@@ -1954,4 +1955,4 @@ body.cpage header,body.cpage #itemSearchBar,body.cpage #listDesc{display:none!im
 .ct-two > div{min-width:0}
 [dir=rtl] .con-box input[dir=ltr]{text-align:right}
 .ct-more{border:0;background:none;font:inherit;font-size:14.5px;font-weight:800;color:var(--green-d);padding:12px 2px 2px;min-height:44px;text-align:start;cursor:pointer}
-@media (prefers-color-scheme: dark){ .ct-call,.ct-back,.ct-edit,.ct-act,.ct-field a,.ct-pick,.ct-more{color:var(--green-hi)} .home-filter .tile.k-contacts,.home-label.has-add.k-contacts{--kc:#6366f1} }
+@media (prefers-color-scheme: dark){ .ct-call,.ct-back,.ct-edit,.ct-act,.ct-field a,.ct-pick,.ct-more{color:var(--green-hi)} .home-filter .tile.k-contacts{--kc:#6366f1} }

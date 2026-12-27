@@ -1,8 +1,8 @@
 // The page the "Forgot password" email opens: new-password/?reset=code. It says at once when the link no
 // longer works and offers a new one; saving the new password also signs in, so the app opens straight away.
-import { t, isAr, lang, setLang, applyStatic } from './translations.js?v=173';
-import { checkPasswordReset, finishPasswordReset, requestPasswordReset, onUserChanged } from './account.js?v=173';
-import { busyButton } from './loading-feedback.js?v=173';
+import { t, isAr, lang, setLang, applyStatic } from './translations.js?v=174';
+import { checkPasswordReset, finishPasswordReset, requestPasswordReset, onUserChanged } from './account.js?v=174';
+import { busyButton } from './loading-feedback.js?v=174';
 
 const $ = id => document.getElementById(id);
 const pass = $('npPass'), again = $('npPass2');
