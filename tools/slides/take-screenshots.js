@@ -377,9 +377,8 @@ await shot(sara, 'archived');
 await sara.click('.home-filter .chip[data-filter="all"]').catch(() => {});
 
 // the app colour: Ocean picked in the account menu
-await sara.click('#userBtn'); await sara.locator('#userSheet .theme-swatch').first().waitFor();
+await sara.click('#userBtn'); await sara.click('#uColor'); await sara.locator('#userSheet .theme-swatch').first().waitFor();
 await sara.click('#userSheet .theme-swatch[data-theme="ocean"]');
-await sara.locator('#userSheet .theme-pick').scrollIntoViewIfNeeded();
 await shot(sara, 'theme');
 await sara.evaluate(() => window.TickwiseThemes.set('indigo'));
 

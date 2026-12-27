@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=174";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=174";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=174";
-import { openHelp } from "./help-chat.js?v=174";
-import { makeXlsx } from "./xlsx.js?v=174";
-import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=174";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=174";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=174";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=174";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=174";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=174";
+import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=175";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=175";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=175";
+import { openHelp } from "./help-chat.js?v=175";
+import { makeXlsx } from "./xlsx.js?v=175";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=175";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=175";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=175";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=175";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=175";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=175";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=174";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=175";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -604,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=174'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=175'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -4687,7 +4687,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=174'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=175'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -4717,12 +4717,13 @@ function openUserMenu(){ userMenu={name:me, err:'', msg:'', busy:false}; renderU
 function renderUserMenu(){
   if(!userMenu) return; const U=userMenu;
   if (U.pw) return;   // changing the password: keep what is typed
+  if (U.look) return renderLook(U);
   let wrap=$('userSheet');
   if (wrap){ const i=$('uName'); if(i) U.name=i.value; }
   else { wrap=el('div','sheet user-sheet'); wrap.id='userSheet'; wrap.onclick=e=>{ if(e.target===wrap) closeUserMenu(); }; document.body.appendChild(wrap); }
   wrap.innerHTML='';
-  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('userMenu'));
-  // who I am: avatar, name and email, with Edit name and a close button
+  const box=el('div','box u-page'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('userMenu'));
+  // who I am: avatar, name and email, with ✎ to change the name
   const head=el('div','u-head'); head.append(el('span','av big',initialsOf(me)));
   const who=el('div','u-who'); who.append(el('b',null,me), el('div','sub',myEmail)); head.appendChild(who);
   // the close button sits in its own row above the card, and stays in view while the menu scrolls
@@ -4740,17 +4741,23 @@ function renderUserMenu(){
     row.append(inp, save); form.appendChild(row); box.appendChild(form);
     if (U.focusName){ U.focusName=false; setTimeout(()=>{ try{ inp.focus(); inp.select(); }catch(e){} },30); }
   } else {
-    const ed=el('button','u-edit-btn',t('editName')); ed.type='button'; ed.id='uEdit';
-    ed.prepend(Object.assign(el('span','ic'),{innerHTML:ICON.pencil}));
+    const ed=el('button','u-edit-btn'); ed.type='button'; ed.id='uEdit'; ed.innerHTML=ICON.pencil; ed.setAttribute('aria-label',t('editName')); ed.title=t('editName');
     ed.onclick=()=>{ U.editing=true; U.focusName=true; U.msg=''; renderUserMenu(); };
-    head.after(ed);
+    head.appendChild(ed);
   }
   if (U.err) box.appendChild(el('div','lerr',U.err));
   if (U.msg) box.appendChild(el('div','umsg',U.msg));
-  // appearance: colour and language
-  box.appendChild(el('div','u-label',t('appearance')));
-  const look=el('div','u-card'); look.appendChild(themePicker());
-  const lrow=el('div','u-lang'); lrow.appendChild(el('span','u-lang-t','🌐 '+t('languageTitle')));
+  // v175: a short list; the colours and light or dark have a page of their own
+  const item=(tag,ic,label,id,state)=>{ const x=el(tag,'u-item'); if(tag==='button') x.type='button'; if(id) x.id=id; x.append(uIcon(ic), el('span','u-t',label)); if (state) x.append(state); x.append(el('span','u-chev','›')); return x; };
+  const part=(key, ...rows)=>{ if (key) box.appendChild(el('div','u-label',t(key))); const m=el('div','u-menu'); m.append(...rows); box.appendChild(m); };
+  const T=window.TickwiseThemes, openLook=()=>{ U.look=true; U.msg=''; U.err=''; U.editing=false; renderUserMenu(); };
+  const looks=[];
+  if (T){
+    const cur=el('span','u-state',themeName(T.current())); cur.prepend(el('i','u-dot'));
+    const color=item('button','drop',t('themeTitle'),'uColor',cur), mode=item('button','moon',t('modeTitle'),'uMode',el('span','u-state',modeName(T.mode())));
+    color.onclick=mode.onclick=openLook; looks.push(color,mode);
+  }
+  const lrow=el('div','u-item u-lang'); lrow.append(uIcon('globe'), el('span','u-t',t('languageTitle')));
   const seg=el('div','seg u-seg');
   for (const [code,label] of [['en','English'],['ar','عربي']]){
     const on=(code==='ar')===isAr;
@@ -4758,35 +4765,71 @@ function renderUserMenu(){
     if (!on){ sb.id='uLang'; sb.onclick=()=>setLang(code); }
     seg.appendChild(sb);
   }
-  lrow.appendChild(seg); look.appendChild(lrow); box.appendChild(look);
-  // more: help, password, install, about, admin
-  box.appendChild(el('div','u-label',t('moreTitle')));
-  const menu=el('div','u-menu');
-  const item=(tag,ic,label,id)=>{ const x=el(tag,'u-item'); if(tag==='button') x.type='button'; if(id) x.id=id; x.append(el('span','u-ic',ic), el('span','u-t',label), el('span','u-chev','›')); return x; };
-  const help=item('button','💬',t('helpTitle'),'uHelp'); help.onclick=()=>{ closeUserMenu(); openHelp(); };
-  const reset=item('button','🔑',t('resetPassword'),'uReset');
+  lrow.appendChild(seg); part('appearance', ...looks, lrow);
+  const help=item('button','chat',t('helpTitle'),'uHelp'); help.onclick=()=>{ closeUserMenu(); openHelp(); };
+  const reset=item('button','key',t('resetPassword'),'uReset');
   reset.onclick=()=>{ U.pw=true; U.msg=''; U.err=''; renderPassword(U); };
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const inst=item('button','📲',t('installApp'),'uInstall');
+  const inst=item('button','phone',t('installApp'),'uInstall');
   inst.onclick=async()=>{
     const p=window._installPrompt;
     if (p){ window._installPrompt=null; try{ await p.prompt(); await p.userChoice; }catch(e){} return closeUserMenu(); }
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
     U.msg=t(ios?'installIos':'installOther'); U.err=''; renderUserMenu();
   };
-  const push=item('button','🔔',t('pushTitle'),'uPush');
-  if (U.push){ const st=push.querySelector('.u-chev'); st.textContent=t(U.push==='on'?'pushOn':'pushOff'); st.className='u-state'+(U.push==='on'?' on':''); }
+  const push=item('button','bell',t('pushTitle'),'uPush', U.push ? el('span','u-state'+(U.push==='on'?' on':''),t(U.push==='on'?'pushOn':'pushOff')) : null);
   if (U.pushBusy) busyLook(push, t('pushTitle'));
   push.onclick=togglePush;
   if (U.push===undefined){ U.push=null; pushState().then(s=>{ U.push=s; if (userMenu===U) renderUserMenu(); }); }
-  const site=item('a','ℹ️',t('aboutApp').replace(/^ℹ️\s*/,'')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
+  const site=item('a','info',t('aboutApp').replace(/^ℹ️\s*/,'')); site.href='about/'; site.target='_blank'; site.rel='noopener'; site.onclick=syncSiteLang;
   // only for accounts in the Admin:Emails setting (the server checks it again on every admin call)
-  const admin=item('a','🛡️',t('adminPage'),'uAdmin'); admin.href='admin/';
-  menu.append(help, push, reset, ...(standalone?[]:[inst]), site, ...(currentUser()?.admin?[admin]:[])); box.appendChild(menu);
-  const out=el('button','u-out','↩ '+t('signOut')); out.type='button'; out.id='uSignOut';
+  const admin=item('a','shield',t('adminPage'),'uAdmin'); admin.href='admin/';
+  part('accountPart', push, reset, ...(standalone?[]:[inst]));
+  part('', help, site, ...(currentUser()?.admin?[admin]:[]));
+  const out=el('button','u-out',t('signOut')); out.type='button'; out.id='uSignOut';
   out.onclick=async()=>{ busyButton(out, t('signingOut')); try{ await signOut(); }catch(e){} try{localStorage.removeItem('listsOwner')}catch(e){} location.reload(); };
   box.appendChild(out);
   wrap.appendChild(box);
+}
+// the drawn icons of the account page's rows
+const U_ICONS={
+  drop:'<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  auto:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  bell:'<path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l3 3"/>',
+  chat:'<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'
+};
+const uSvg = (n,size=19) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${U_ICONS[n]}</svg>`;
+function uIcon(n){ const s=el('span','u-ic'); s.innerHTML=uSvg(n); return s; }
+// ---- "App colour" in the account menu (v175): a small picture of the app, the colours, and light or dark ----
+function renderLook(U){
+  const wrap=$('userSheet'); if (!wrap) return;
+  // a choice draws the page again: stay at the same place, on the same button
+  const old=wrap.querySelector('.box.look'), at=old ? old.scrollTop : 0, f=old && document.activeElement, on=f && old.contains(f) ? (f.dataset.theme ? `[data-theme="${f.dataset.theme}"]` : f.dataset.mode ? `[data-mode="${f.dataset.mode}"]` : '') : '';
+  const box=el('div','box u-page look'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label',t('themeTitle'));
+  const top=el('div','sheet-top');
+  const bk=el('button','sheet-x pw-back'); bk.type='button'; bk.id='lookBack'; bk.setAttribute('aria-label',t('pwBack')); bk.append(el('span',null,'‹')); bk.onclick=()=>{ U.look=false; U.msg=''; renderUserMenu(); };
+  const close=el('button','sheet-x u-close','✕'); close.type='button'; close.setAttribute('aria-label',t('close')); close.onclick=closeUserMenu;
+  top.append(bk, el('h3',null,t('themeTitle')), close);
+  box.append(top, lookPreview(), themePicker());
+  wrap.innerHTML=''; wrap.appendChild(box); box.scrollTop=at;
+  if (on) box.querySelector(on)?.focus({preventScroll:true}); else if (!old) bk.focus({preventScroll:true});
+}
+// My pocket and a list in small, drawn with the app's own colours, so it always shows the colour that is on
+function lookPreview(){
+  const pv=el('div','look-pv'); pv.setAttribute('aria-hidden','true');
+  const hd=el('div','lk-hd'); hd.append(el('b',null,t('myLists')), el('span','lk-new','+ '+t('newShort')));
+  const tiles=el('div','lk-tiles');
+  for (const [key,n,sel] of [['homeAll',14,1],['grpNotebooks',4,0]]){ const x=el('span',sel?'on':''); x.append(el('span',null,t(key)), el('b',null,String(n))); tiles.append(x); }
+  const line=(key,done)=>{ const x=el('div','lk-it'+(done?' y':'')), i=el('i'); if (done) i.innerHTML=ICON.check; x.append(i, el('span',null,t(key))); return x; };
+  const bar=el('div','lk-bar'); bar.append(el('i'));
+  pv.append(hd, tiles, line('lookDone',true), line('lookToDo',false), bar); return pv;
 }
 // ---- "Change password" in the account menu: the current password, then the new one twice ----
 const EYE='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>';
@@ -4889,43 +4932,39 @@ async function togglePush(){
 }
 // on every start: tell the server this device's subscription again (it may have dropped it, or the language changed)
 async function refreshPush(){ try{ const sub=await pushSub(); if (sub && Notification.permission==='granted') await sendSub(sub); }catch(e){} }
-// App colour: sixteen themes from scripts/themes.js, kept on this device. v102: each colour is a small preview
-// of the app in it (coloured header, a ticked box, a progress bar), and Auto / Light / Dark sits under them.
+// App colour: the themes in scripts/themes.js, kept on this device: a circle each, the chosen one's name above them,
+// and Auto / Light / Dark under them.
 const themeName = n => t('theme' + n[0].toUpperCase() + n.slice(1));
 const modeName = m => t('mode' + m[0].toUpperCase() + m.slice(1));
 function themePicker(){
   const T=window.TickwiseThemes, wrap=el('div','theme-pick');
   if (!T) return wrap;
-  const cur=T.current(), dk=T.isDark ? T.isDark() : dark();
-  const top=el('div','u-sub-t theme-top'); top.append(el('span',null,t('themeTitle')), el('span','theme-cur',themeName(cur)));
-  wrap.append(top);
+  const cur=T.current(), dk=T.isDark ? T.isDark() : dark(), say=msg=>{ if (userMenu){ userMenu.msg=msg; userMenu.err=''; renderUserMenu(); } };
+  const top=el('div','theme-top'); top.append(el('b','theme-cur',themeName(cur)), el('span',null,t('themeCount',{n:T.ORDER.length})));
   const row=el('div','theme-row'); row.setAttribute('role','radiogroup'); row.setAttribute('aria-label',t('themeTitle'));
   for (const n of T.ORDER){
-    const c=T.THEMES[n], b=el('button','theme-swatch'+(n===cur?' on':'')); b.type='button'; b.dataset.theme=n;
-    b.setAttribute('role','radio'); b.setAttribute('aria-checked', String(n===cur));
+    const c=T.THEMES[n], b=el('button','theme-swatch'+(n===cur?' on':'')); b.type='button'; b.dataset.theme=n; b.title=themeName(n);
+    b.setAttribute('role','radio'); b.setAttribute('aria-checked', String(n===cur)); b.setAttribute('aria-label',themeName(n));
     b.style.setProperty('--sw', dk && c.da ? c.da : c.a); b.style.setProperty('--sw2', c.h2);
-    const pv=el('i','tp'); pv.setAttribute('aria-hidden','true');
-    pv.innerHTML='<b class="tp-hd"><u></u></b><b class="tp-r"><s class="y"></s><u></u></b><b class="tp-r"><s></s><u class="sh"></u></b><b class="tp-bar"><u></u></b>';
-    b.append(pv, el('span',null,themeName(n)));
-    b.onclick=()=>{ T.set(n); if (userMenu){ userMenu.msg=t('themeSet',{name:themeName(n)}); userMenu.err=''; renderUserMenu(); } };
+    if (n===cur) b.innerHTML=ICON.check;
+    b.onclick=()=>{ T.set(n); say(t('themeSet',{name:themeName(n)})); };
     row.appendChild(b);
   }
-  wrap.append(row);
+  wrap.append(top, row);
   if (T.setMode){
-    wrap.append(el('div','u-sub-t mode-t',t('modeTitle')));
+    wrap.append(el('div','theme-top mode-t',t('modeTitle')));
     const mr=el('div','mode-row'); mr.setAttribute('role','radiogroup'); mr.setAttribute('aria-label',t('modeTitle'));
     const cm=T.mode();
     for (const m of T.MODES){
       const b=el('button','mode-card'+(m===cm?' on':'')); b.type='button'; b.dataset.mode=m;
       b.setAttribute('role','radio'); b.setAttribute('aria-checked', String(m===cm));
-      const sc=el('i','mc-sc mc-'+m); sc.setAttribute('aria-hidden','true'); sc.innerHTML='<u></u><u></u><u></u>';
-      b.append(sc, el('span',null,modeName(m)));
-      b.onclick=()=>{ T.setMode(m); if (userMenu){ userMenu.msg=t('modeSet_'+m); userMenu.err=''; } render(); renderUserMenu(); };
+      b.innerHTML=uSvg({auto:'auto',light:'sun',dark:'moon'}[m],17); b.append(el('span',null,modeName(m)));
+      b.onclick=()=>{ T.setMode(m); render(); say(t('modeSet_'+m)); };
       mr.appendChild(b);
     }
     wrap.append(mr);
   }
-  wrap.append(el('div','sub theme-hint',t('themeHint')));
+  const hint=el('div','theme-hint',(userMenu && userMenu.msg) || t('themeHint')); hint.setAttribute('role','status'); wrap.append(hint);
   return wrap;
 }
 async function saveProfile(){
