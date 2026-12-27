@@ -95,7 +95,7 @@ test('WEL-01 welcome screen: a short intro and fifteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /Budgets/);
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections and savings circles you share/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=168$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=169$/);
   await close(p);
 });
 
@@ -916,6 +916,38 @@ test('SHARE-06 Sharing has People and My things tabs: each thing shows who can o
   await sara.locator('#shareSheet .acc-h', { hasText: 'Shared · 2' }).waitFor();
   await closeShare(sara);
   await close(sara, omar);
+});
+
+test('SHARE-07 with nothing to share, Share with someone says so and offers to make something, instead of adding a person who can open nothing', async () => {
+  const p = await person('Salma Nader');
+  await p.click('#shareBtn'); await p.click('#shareNewBtn');
+  await p.locator('#shareNothing').waitFor();
+  assert.match(await text(p, '#shareNothing'), /Nothing to share yet[\s\S]*First make a list/);
+  assert.equal(await p.locator('#shareEmail, #shareAddBtn').count(), 0);
+  // the button closes Sharing and opens the + New menu; the new list can then be shared
+  await p.click('#shareCreateFirst');
+  assert.equal(await p.locator('#shareSheet').count(), 0);
+  await p.click('#newListBtn'); await p.fill('#lName', 'Groceries'); await p.click('#lSave');
+  await p.locator('.ltab.on', { hasText: 'Groceries' }).waitFor();
+  await openShareNew(p);
+  assert.match(await p.locator('#sharePick .pick', { hasText: 'Groceries' }).getAttribute('class'), /\bon\b/);
+  await p.locator('#shareAddBtn').waitFor();
+  await close(p);
+});
+
+test('SHARE-08 with nothing to share while looking at someone else’s lists, the button goes to my own pocket first', async () => {
+  const owner = await person('Hala Zein', { list: 'Party' }), p = await person('Ziad Amin');
+  await share(owner, p.email); await closeShare(owner);
+  await p.locator('.person[data-uid]', { hasText: 'Hala' }).click();
+  await p.locator('#ownerStrip', { hasText: 'Hala Zein' }).waitFor();
+  await p.click('#shareBtn'); await p.click('#shareNewBtn');
+  await p.locator('#shareNothing').waitFor();
+  assert.equal(await p.locator('#shareEmail').count(), 0);
+  await p.click('#shareCreateFirst');
+  await p.locator('#newSheet').waitFor();
+  await p.click('#newListBtn'); await p.fill('#lName', 'Mine'); await p.click('#lSave');
+  await p.locator('.ltab.on', { hasText: 'Mine' }).waitFor();
+  await close(owner, p);
 });
 
 test('TOP-01 the top bar stays at the top of the screen while a long list scrolls, with the list title just under it', async () => {
