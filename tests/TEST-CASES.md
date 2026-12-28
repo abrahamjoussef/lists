@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-146 cases in 45 areas.
+147 cases in 45 areas.
 
 ## Welcome screen
 
@@ -324,6 +324,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 |---|---|
 | KEYB-01 | iPhone keyboard up in the contact form: it stays above the keyboard, scrolls from its title to Save, and keeps the box being typed in in sight |
 | KEYB-02 | iPhone keyboard up in the other forms: their last button can be reached above the keyboard |
+| KEYB-03 | a new form puts the cursor in its first box, but never takes it from another box someone is typing in |
 
 ## Attachments
 

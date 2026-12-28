@@ -3104,6 +3104,16 @@ test('CONTACT-07 + New, then Contact opens the form with no list to make first; 
   await close(p);
 });
 
+test('KEYB-03 a new form puts the cursor in its first box, but never takes it from another box someone is typing in', async () => {
+  const p = await person('Hind Keys');
+  const at = (open, box) => p.evaluate(async ([open, box]) => { document.querySelector(open).click(); if (box) document.querySelector(box).focus(); await new Promise(r => setTimeout(r, 350)); return '#' + document.activeElement.id; }, [open, box]);
+  await openNew(p); assert.equal(await at('#newCircleBtn', '#lEach'), '#lEach'); await p.locator('#listSheet button', { hasText: 'Cancel' }).click();
+  await openNew(p); assert.equal(await at('#newCircleBtn', null), '#lName'); await p.locator('#listSheet button', { hasText: 'Cancel' }).click();
+  await newSplit(p, 'Weekend away'); assert.equal(await at('#addExpenseBtn', '#expAmount'), '#expAmount'); await p.click('#expCancel');
+  assert.equal(await at('#addExpenseBtn', null), '#expName');
+  await close(p);
+});
+
 // ---- attachments on a list (v163) ----
 const PDF = { name: 'Flight tickets.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(700_000, 65)]) };
 // from the strip's Add button: which = 'fileDoc' (a file) or 'filePhoto' (a picture)

@@ -1914,7 +1914,7 @@ function openCollect(it){
   $('colDel').classList.toggle('hidden', !it);
   renderCollectForm(); $('colSheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (colDraft) renderCollectForm(); });
-  if (!it) setTimeout(()=>$('colName').focus(), 50);
+  if (!it) focusFirst('colName', 50);
 }
 function renderCollectForm(){
   if (!colDraft) return;
@@ -2572,7 +2572,7 @@ function openCircle(m){
   $('cirLeave').classList.toggle('hidden', !m || !C.started); $('cirReopen').classList.toggle('hidden', !C.started || !C.untouched);
   renderCircleForm(); $('cirSheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (cirDraft) renderCircleForm(); });
-  if (!m) setTimeout(()=>$('cirName').focus(), 50);
+  if (!m) focusFirst('cirName', 50);
 }
 function renderCircleForm(){
   if (!cirDraft) return;
@@ -2753,7 +2753,7 @@ function openExpense(it){
   $('expDel').classList.toggle('hidden', !it);
   renderExpense(); $('expSheet').classList.remove('hidden');
   if (!localOnly()) loadPeople().then(()=>{ if (expDraft) renderExpense(); });
-  if (!it) setTimeout(()=>$('expName').focus(), 50);
+  if (!it) focusFirst('expName', 50);
 }
 function renderExpense(){
   if (!expDraft) return;
@@ -3356,6 +3356,11 @@ function fitNoteSheet(){
   sh.style.top = kb ? v.offsetTop+'px' : ''; sh.style.height = kb ? v.height+'px' : ''; sh.style.bottom = kb ? 'auto' : '';
 }
 if (window.visualViewport){ visualViewport.addEventListener('resize', fitNoteSheet); visualViewport.addEventListener('scroll', fitNoteSheet); }
+// A new form puts the cursor in its first box a moment after it opens, unless someone is typing in another of its boxes by
+// then: the first box used to take the cursor from it, and an amount typed quickly ended up in the name.
+function focusFirst(id, ms){
+  setTimeout(()=>{ const i=$(id), at=document.activeElement; if (i && !(at && at.matches('input,textarea,select') && i.closest('.sheet').contains(at))) i.focus(); }, ms);
+}
 // v180: every other pop-up does the same. An iPhone lays its keyboard over the page without making anything smaller, so the
 // end of a form (its last boxes and Save) stayed under the keyboard, out of reach of any scrolling. While someone types in a
 // pop-up it takes only the part of the screen that can be seen (styles.css html.kb-up), and scrolls inside that.
@@ -4489,7 +4494,7 @@ function openListSheet(l, kind){
   listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, collect:col, circle:cir, contacts:con, every:l&&CIRCLE_EVERY.includes(l.every)?l.every:'month', startDay:l&&l.startDay?l.startDay:dayKey(Date.now()), reminders:rem, goalAmt:l&&col&&l.goal?String(l.goal):'', each:l&&l.each?String(l.each):'', aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:col?TYPES.collect.icon:cir?TYPES.circle.icon:con?TYPES.contacts.icon:rem?TYPES.reminders.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
     limit:l&&l.limit?String(l.limit):'', currency:l?(l.currency||''):''};
   renderListSheet();
-  setTimeout(()=>{ const i=$('lName'); if(i && !l) i.focus(); },150);
+  if (!l) focusFirst('lName', 150);
 }
 function renderListSheet(){
   if(!listSheet) return;
