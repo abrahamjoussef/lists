@@ -4,6 +4,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+// a business card lying on a desk
+function businessCard(name, job, company, address, rtl){
+  const x = rtl ? 800 : 160, at = rtl ? 'text-anchor="start" direction="rtl"' : 'text-anchor="start"', font = "font-family=\"Tajawal,'Noto Sans Arabic',Arial,sans-serif\"";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600">
+    <rect width="960" height="600" fill="#b98d62"/><rect x="92" y="72" width="784" height="464" rx="18" fill="#000" opacity=".16"/>
+    <rect x="84" y="60" width="784" height="464" rx="18" fill="#fffdf8"/><rect x="84" y="60" width="784" height="126" rx="18" fill="#14532d"/><rect x="84" y="150" width="784" height="36" fill="#14532d"/>
+    <text x="${x}" y="142" ${at} ${font} font-size="50" font-weight="700" fill="#fff">${company}</text>
+    <text x="${x}" y="280" ${at} ${font} font-size="54" font-weight="700" fill="#14231b">${name}</text>
+    <text x="${x}" y="332" ${at} ${font} font-size="32" fill="#4b5a51">${job}</text>
+    <text x="${x}" y="418" text-anchor="${rtl ? 'end' : 'start'}" ${font} font-size="32" fill="#14231b">+966 55 000 0101</text>
+    <text x="${x}" y="470" ${at} ${font} font-size="32" fill="#14231b">${address}</text></svg>`;
+}
+
 const ART = {
   // a box of six eggs on a kitchen counter
   eggs: `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720">
@@ -25,12 +38,14 @@ const ART = {
     <path d="M250 330 Q420 170 600 290 Z" fill="#ef6b5b"/><path d="M330 300 Q420 200 470 310 Z" fill="#fff" opacity=".85"/>
     <rect x="520" y="560" width="200" height="40" rx="10" fill="#3aa58b"/><rect x="540" y="575" width="160" height="10" rx="5" fill="#fff" opacity=".6"/>
   </svg>`,
+  'card-en': businessCard('Khalid Mansour', 'Sales manager', 'NAJD TRADING', 'King Road, Riyadh'),
+  'card-ar': businessCard('خالد منصور', 'مدير المبيعات', 'نجد للتجارة', 'طريق الملك، الرياض', true),
 };
 
 export async function makePhoto(browser, name){
   const file = path.join(os.tmpdir(), `tickwise-${name}.jpg`);
   if (fs.existsSync(file)) return file;
-  const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: name.startsWith('card') ? 600 : 720 } });
   await page.setContent(`<style>html,body{margin:0}</style>${ART[name]}`);
   await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
   await page.close();

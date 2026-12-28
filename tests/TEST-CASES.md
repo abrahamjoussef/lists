@@ -246,7 +246,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 
 | Id | What is checked |
 |---|---|
-| SITE-01 | the website: menu, the eight tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens |
+| SITE-01 | the website: menu, the nine tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens |
 
 ## Split costs
 

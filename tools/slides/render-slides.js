@@ -51,7 +51,7 @@ function slide(s, lang){
     case 'title': return `<section class="slide title"><div class="col"><img class="titlelogo" src="${LOGO}" alt=""><div class="kicker amber">${esc(d.kicker)}</div><h1>${esc(d.h)}</h1><p class="lead">${esc(d.p)}</p><div class="pills">${d.pills.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>${phones(lang, shots, true)}</section>`;
     case 'cards': return `<section class="slide">${head}<div class="cards c${s.cols}">${d.cards.map(([i, t, x]) => `<div class="card">${icon(i)}<div><h3>${esc(t)}</h3><p>${esc(x)}</p></div></div>`).join('')}</div></section>`;
     case 'solution': return `<section class="slide split"><div class="col">${head}<p class="lead">${esc(d.p)}</p><ul>${d.bullets.map(b => `<li>${md(b)}</li>`).join('')}</ul></div>${phones(lang, shots)}</section>`;
-    case 'features': return `<section class="slide">${head}<div class="cards c5 small">${d.cards.map(([i, t, x]) => `<div class="card col1">${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></section>`;
+    case 'features': return `<section class="slide">${head}<div class="cards c4 small">${d.cards.map(([i, t, x]) => `<div class="card col1">${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div></section>`;
     case 'built': return `<section class="slide">${head}<div class="flow">${d.boxes.map(([i, t, x], k) => `${k ? '<div class="arrow"></div>' : ''}<div class="box">${icon(i)}<h3>${esc(t)}</h3><p>${esc(x)}</p></div>`).join('')}</div><div class="notes3">${d.notes.map(([i, t, x]) => `<div class="nt">${icon(i)}<p><b>${esc(t)}</b> ${esc(x)}</p></div>`).join('')}</div></section>`;
     case 'quality': { const n = [tests.total, tests.passed, tests.failed]; const f = v => lang === 'ar' ? v.toLocaleString('ar-EG') : String(v);
       return `<section class="slide">${head}<div class="stats">${n.map((v, k) => `<div class="stat${k === 1 ? ' green' : ''}"><b>${f(v)}</b><span>${esc(d.labels[k])}</span></div>`).join('')}</div><p class="lead narrow">${esc(d.p)}</p></section>`; }
@@ -116,7 +116,7 @@ html[dir=rtl] .end .url{text-align:right}
 .card h3{font-size:25px;font-weight:800;margin-bottom:8px}
 .card p{font-size:19px;line-height:1.5;color:#4B5A51}
 html[lang=ar] .card p{font-size:21px}
-.small .card{padding:24px}.small .card h3{font-size:21px;margin-bottom:0}.small .card p{font-size:17px}
+.small .card{padding:18px 22px;gap:10px}.small .card h3{font-size:21px;margin-bottom:0}.small .card p{font-size:17px;line-height:1.4}
 html[lang=ar] .small .card p{font-size:19px}
 .faq .card h3{font-size:23px}
 .flow{display:flex;align-items:center;gap:18px}
