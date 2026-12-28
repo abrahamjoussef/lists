@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=177";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=177";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=177";
-import { openHelp } from "./help-chat.js?v=177";
-import { makeXlsx } from "./xlsx.js?v=177";
-import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=177";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=177";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=177";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=177";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=177";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=177";
+import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=178";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=178";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=178";
+import { openHelp } from "./help-chat.js?v=178";
+import { makeXlsx } from "./xlsx.js?v=178";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=178";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=178";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=178";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=178";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=178";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=178";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=177";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=178";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -604,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=177'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=178'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -3921,6 +3921,15 @@ function openShared(o, lid){ homeQuery=''; homePage=0; openList(o, lid); window.
 // ---- v101: My pocket view: each person picks a layout, a sort order and what rows show; kept on this device ----
 const HOME_LAYOUTS=['rows','compact','grid','cards','shelves','recent'], HOME_SORTS=['own','changed','name','newest','todo'];
 const HOME_VIEW_DEFAULT={layout:'rows', sort:'own', group:true, dates:true, desc:true};
+// v178: each kind can have its own order (kinds: {budget:'spent'}); a kind without one follows the View menu
+const KIND_SORTS=['own','changed','newest','oldest','name','nameZ'], KIND_SORTS_ONLY={list:['todo'], budget:['spent']};
+const kindSorts = k => [...KIND_SORTS, ...(KIND_SORTS_ONLY[k]||[])];
+const kindSort = k => getHomePrefs().kinds[k] || getHomePrefs().sort;
+function setKindSort(k, sort){
+  const v=getHomePrefs(), kinds={...v.kinds}; delete kinds[k];
+  if (sort!==v.sort) kinds[k]=sort;
+  setHomePrefs({kinds});
+}
 let homePrefs=null;
 function homePrefsKey(){ return 'listsHomeView:'+(uid||''); }
 function getHomePrefs(){
@@ -3930,6 +3939,7 @@ function getHomePrefs(){
   if (!HOME_LAYOUTS.includes(v.layout)) v.layout='rows';
   if (!HOME_SORTS.includes(v.sort)) v.sort='own';
   for (const k of ['group','dates','desc']) v[k]=v[k]!==false;
+  v.kinds=Object.fromEntries(Object.entries(v.kinds && typeof v.kinds==='object' ? v.kinds : {}).filter(([k,s])=>kindSorts(k).includes(s)));
   homePrefs={uid, v}; return v;
 }
 function setHomePrefs(ch){
@@ -3948,7 +3958,7 @@ const LAYOUT_ICONS = {
 };
 const layoutIcon = (k, size=20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LAYOUT_ICONS[k]}</svg>`;
 const LAYOUT_TEXT = { rows:'layRows', compact:'layCompact', grid:'layGrid', cards:'layCards', shelves:'layShelves', recent:'layRecent' };
-const SORT_TEXT = { own:'sortOwn', changed:'sortChanged', name:'sortName', newest:'sortNewest', todo:'sortTodo' };
+const SORT_TEXT = { own:'sortOwn', changed:'sortChanged', name:'sortName', newest:'sortNewest', oldest:'sortOldest', nameZ:'sortNameZ', todo:'sortTodo', spent:'sortSpent' };
 function closeViewSheet(){ const s=$('viewSheet'); if (s) s.remove(); document.removeEventListener('keydown', viewSheetKeys); const b=$('homeViewBtn'); if (b) b.focus(); }
 function viewSheetKeys(e){ if (e.key==='Escape'){ e.preventDefault(); closeViewSheet(); } }
 function openViewSheet(){ renderViewSheet(); document.addEventListener('keydown', viewSheetKeys); setTimeout(()=>{ const f=document.querySelector('#viewSheet .vw-lay.on'); if (f) f.focus(); },50); }
@@ -3978,7 +3988,7 @@ function renderViewSheet(){
     for (const k of HOME_SORTS){
       const b=el('button','chip'+(v.sort===k?' on':'')); b.type='button'; b.dataset.sort=k; b.dataset.vw='sort-'+k;
       b.setAttribute('role','radio'); b.setAttribute('aria-checked', v.sort===k?'true':'false');
-      b.textContent=t(SORT_TEXT[k]); b.onclick=()=>setHomePrefs({sort:k}); so.appendChild(b);
+      b.textContent=t(SORT_TEXT[k]); b.onclick=()=>setHomePrefs({sort:k, kinds:{}}); so.appendChild(b);
     }
     box.appendChild(so);
   }
@@ -3994,10 +4004,37 @@ function renderViewSheet(){
     i.onchange=()=>setHomePrefs({[k]:i.checked});
     r.append(tx, i); box.appendChild(r);
   }
-  const same = Object.keys(HOME_VIEW_DEFAULT).every(k=>v[k]===HOME_VIEW_DEFAULT[k]);
-  if (!same){ const rs=el('button','btn vw-reset',t('viewReset')); rs.type='button'; rs.id='viewReset'; rs.dataset.vw='reset'; rs.onclick=()=>setHomePrefs({...HOME_VIEW_DEFAULT}); box.appendChild(rs); }
+  const same = Object.keys(HOME_VIEW_DEFAULT).every(k=>v[k]===HOME_VIEW_DEFAULT[k]) && !Object.keys(v.kinds).length;
+  if (!same){ const rs=el('button','btn vw-reset',t('viewReset')); rs.type='button'; rs.id='viewReset'; rs.dataset.vw='reset'; rs.onclick=()=>setHomePrefs({...HOME_VIEW_DEFAULT, kinds:{}}); box.appendChild(rs); }
   wrap.appendChild(box);
   if (focusId){ const f=wrap.querySelector('[data-vw="'+focusId+'"]'); if (f) f.focus(); else done.focus(); }
+}
+// v178: the order of one kind, chosen from the button in its heading; a tap picks it and closes
+const sortText = (k, s) => t(s==='own' && (owner!==uid || k==='shared' || k==='archived') ? 'sortUsual' : SORT_TEXT[s]);
+function closeSortSheet(){ const s=$('sortSheet'); if (s) s.remove(); document.removeEventListener('keydown', sortSheetKeys); const b=$('homeSortBtn'); if (b) b.focus(); }
+function sortSheetKeys(e){ if (e.key==='Escape'){ e.preventDefault(); closeSortSheet(); } }
+function openSortSheet(k, key){
+  const now=kindSort(k), wrap=el('div','sheet view-sheet'); wrap.id='sortSheet'; wrap.onclick=e=>{ if (e.target===wrap) closeSortSheet(); };
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','sortSheetTitle');
+  const top=el('div','sheet-top'), h=el('h3',null,t('sortKindTitle',{kind:t(key)})); h.id='sortSheetTitle';
+  const x=el('button','vw-done',t('cancel')); x.type='button'; x.id='sortCancel'; x.onclick=closeSortSheet; top.append(h, x);
+  const opts=el('div','sort-opts'); opts.setAttribute('role','radiogroup'); opts.setAttribute('aria-labelledby','sortSheetTitle');
+  for (const s of kindSorts(k)){
+    const b=el('button','sort-opt'+(s===now?' on':'')); b.type='button'; b.dataset.sort=s; b.setAttribute('role','radio'); b.setAttribute('aria-checked', s===now?'true':'false');
+    b.appendChild(el('span',null,sortText(k, s)));
+    if (s===now) b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+    b.onclick=()=>{ setKindSort(k, s); closeSortSheet(); }; opts.appendChild(b);
+  }
+  box.append(top, opts); wrap.appendChild(box); document.body.appendChild(wrap);
+  document.addEventListener('keydown', sortSheetKeys); setTimeout(()=>{ const f=wrap.querySelector('.sort-opt.on'); if (f) f.focus(); },50);
+}
+// nothing to sort with one entry, and Recent is always the latest changes first
+function homeSortBtn(k, key, n){
+  if (n<2 || getHomePrefs().layout==='recent') return null;
+  const now=sortText(k, kindSort(k)), b=el('button','home-sort'); b.type='button'; b.id='homeSortBtn'; b.dataset.sort=kindSort(k); b.setAttribute('aria-haspopup','dialog');
+  b.setAttribute('aria-label',t('sortKindAria',{kind:t(key), sort:now}));
+  b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M4 15l4 4 4-4M16 19V5M12 9l4-4 4 4"/></svg>';
+  b.appendChild(el('span',null,now)); b.onclick=()=>openSortSheet(k, key); return b;
 }
 // when anything in a list last changed: made, ticked, edited, added to
 function homeChanged(l, docs){
@@ -4011,6 +4048,10 @@ function homeSorter(sort){
   if (sort==='name') return nm;
   if (sort==='changed') return (a,b)=>b.changed-a.changed || nm(a,b);
   if (sort==='newest') return (a,b)=>(+b.l.createdAt||0)-(+a.l.createdAt||0) || nm(a,b);
+  if (sort==='oldest') return (a,b)=>(+a.l.createdAt||0)-(+b.l.createdAt||0) || nm(a,b);
+  if (sort==='nameZ') return (a,b)=>nm(b,a);
+  // amounts in different currencies can't be compared: each currency stays together
+  if (sort==='spent') return (a,b)=>String(a.l.currency||'').localeCompare(String(b.l.currency||'')) || b.spent-a.spent || nm(a,b);
   if (sort==='todo') return (a,b)=>b.todo-a.todo || nm(a,b);
   return null;
 }
@@ -4212,13 +4253,13 @@ function renderHome(){
   }
   // shelves need every kind side by side; with one kind chosen (or a search) they show as a grid
   const layout = V.layout==='shelves' && (homeFilter!=='all' || homeQuery) ? 'grid' : V.layout;
-  for (const o of ordered){ const docs=o.sh ? o.sh.docs : homeDocs(o.l); o.changed=homeChanged(o.l, docs); o.todo=homeTodo(o.l, docs); }
-  const sorter = layout==='recent' ? homeSorter('changed') : homeSorter(V.sort);
+  for (const o of ordered){ const docs=o.sh ? o.sh.docs : homeDocs(o.l); o.changed=homeChanged(o.l, docs); o.todo=homeTodo(o.l, docs); o.spent=o.l.type==='budget' && docs ? budgetSummary(docs, null).total : -1; }
   const grouped = layout==='shelves' || (layout!=='recent' && V.group);
-  if (sorter){
-    if (grouped){ const rank=new Map(); ordered.forEach(o=>{ if (!rank.has(o.k)) rank.set(o.k, rank.size); }); ordered.sort((a,b)=>rank.get(a.k)-rank.get(b.k) || sorter(a,b)); }
-    else ordered.sort(sorter);
-  }
+  if (layout!=='recent' && (grouped || homeFilter!=='all')){
+    // each kind in its own order
+    const rank=new Map(); ordered.forEach(o=>{ if (!rank.has(o.k)) rank.set(o.k, {n:rank.size, by:homeSorter(kindSort(o.k))}); });
+    ordered.sort((a,b)=>{ const A=rank.get(a.k), B=rank.get(b.k); return A.n-B.n || (A.by ? A.by(a,b) : 0); });
+  } else { const by=homeSorter(layout==='recent' ? 'changed' : V.sort); if (by) ordered.sort(by); }
   if (layout==='shelves'){
     // one sideways row per kind, "See all" picks that kind's chip
     let k0=null, shelf=null;
@@ -4240,8 +4281,9 @@ function renderHome(){
     return;
   }
   // v170: one kind chosen: its heading stays on top in every layout (also when a search finds nothing), with a + that makes one of that kind
-  const chosen = ed ? groups.find(g=>g[2]===homeFilter && g[2]!=='reminders') : null;
-  if (chosen) main.appendChild(homeKindHead(homeFilter, chosen[0], counts[homeFilter]));
+  // v178: and the way to sort them; what others share, and someone else's pocket, have the heading without the +
+  const chosen = homeFilter==='shared' ? ['grpShared'] : groups.find(g=>g[2]===homeFilter && g[2]!=='reminders');
+  if (chosen) main.appendChild(homeKindHead(homeFilter, chosen[0], counts[homeFilter], ed && homeFilter!=='shared'));
   const pages=Math.max(1, Math.ceil(ordered.length/HOME_PAGE_SIZE));
   if (homePage>=pages) homePage=pages-1;
   const from=homePage*HOME_PAGE_SIZE, page=ordered.slice(from, from+HOME_PAGE_SIZE);
@@ -4257,7 +4299,7 @@ function renderHome(){
       cur=sec;
       if (layout==='recent'){ main.appendChild(el('div','home-day',t(sec))); }
       else if (sec!=='-' && k!=='archived' && !chosen){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); }
-      else if (k==='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared'))); }
+      else if (k==='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); const so=homeSortBtn(k, key, counts[k]); if (so) lab.appendChild(so); main.appendChild(lab); main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared'))); }
       card=el('div',boxCls); if (!grouped && layout!=='recent') card.classList.add('flat'); main.appendChild(card);
     }
     card.appendChild(homeEntry(l, ed, sh, layout));
@@ -4308,10 +4350,12 @@ function homeShelfNew(k){
   b.onclick=()=>newOfKind(k);
   return b;
 }
-// the heading of the chosen kind: its name, how many, and + to make one more without going through + New
+// the heading of the chosen kind: its name, how many, how they are sorted, and + to make one more without going through + New
 const KIND_NEW={list:'newListTitle', notes:'newNotebookTitle', budget:'newBudgetTitle', split:'newSplitTitle', weight:'newWeightTitle', collect:'newCollectTitle', circle:'newCircleTitle', contacts:'ctAdd'};
-function homeKindHead(k, key, n){
+function homeKindHead(k, key, n, add){
   const lab=el('div','home-label has-add k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(n)));
+  const so=homeSortBtn(k, key, n); if (so) lab.appendChild(so);
+  if (!add) return lab;
   const b=el('button','home-kind-add'); b.type='button'; b.id='homeKindAdd'; b.dataset.kind=k; b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-label',t(KIND_NEW[k])); b.title=t(KIND_NEW[k]);
   b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   b.onclick=()=>newOfKind(k);
@@ -4736,7 +4780,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=177'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=178'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';

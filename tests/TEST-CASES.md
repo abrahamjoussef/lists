@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-140 cases in 44 areas.
+142 cases in 44 areas.
 
 ## Welcome screen
 
@@ -161,6 +161,8 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | HOME-07 | lists shared with me show at once from the copy on this phone, and one slow list never holds back the others |
 | HOME-04 | the View menu changes how My pocket looks, sorts it, and is remembered |
 | HOME-05 | choosing a kind in My pocket shows a + beside its name that makes one of that kind, in every layout; All, Shared with you and Archived have none |
+| HOME-08 | each kind in My pocket has its own sort, beside its name: it is remembered, leaves the other kinds alone, and the View menu replaces it |
+| HOME-09 | Arabic: the sort button fits beside the + on a small phone |
 | HOME-06 | Arabic: the + of a chosen kind sits at the left end of its heading, is big enough to tap and fits a small phone |
 | HOME-02 | the home page shows 20 at a time with Previous and Next |
 

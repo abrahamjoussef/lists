@@ -976,6 +976,20 @@ main.home-page{--kind:var(--green)}
 .home-kind-add::after{content:'';position:absolute;inset:-7px}
 .home-kind-add svg{width:16px;height:16px}
 .home-kind-add:active{transform:scale(.95)}
+/* v178: how the chosen kind is sorted, beside its + (44px to tap as well) */
+.home-sort{position:relative;margin-inline-start:auto;min-width:0;height:30px;display:inline-flex;align-items:center;gap:5px;padding:0 11px 0 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+[dir=rtl] .home-sort{padding:0 9px 0 11px}
+.home-sort::after{content:'';position:absolute;inset:-7px 0}
+.home-sort svg{flex:none;color:var(--muted)}
+.home-sort span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-sort:hover,.home-sort:focus-visible{border-color:var(--green)}
+.home-label.has-add>span:first-child{white-space:nowrap}
+.home-sort + .home-kind-add{margin-inline-start:6px}
+.sort-opts{margin-top:4px}
+.sort-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:0 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:700;text-align:start;cursor:pointer}
+.sort-opt:first-child{border-top:0}
+.sort-opt.on{color:var(--green)}
+@media (prefers-color-scheme: dark){ .sort-opt.on{color:var(--green-hi)} }
 .home-row + .home-row::before{inset-inline-start:76px}
 .home-open{align-items:center;gap:14px;padding:14px 6px 14px 14px}
 [dir=rtl] .home-open{padding:14px 14px 14px 6px}

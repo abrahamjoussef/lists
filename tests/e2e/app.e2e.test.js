@@ -96,7 +96,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=177$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=178$/);
   await close(p);
 });
 
@@ -1349,6 +1349,76 @@ test('HOME-05 choosing a kind in My pocket shows a + beside its name that makes 
   await q.locator('.home-filter .chip[data-filter="shared"]').click();
   assert.equal(await q.locator('#homeKindAdd').count(), 0);
   await close(p, q);
+});
+
+test('HOME-08 each kind in My pocket has its own sort, beside its name: it is remembered, leaves the other kinds alone, and the View menu replaces it', async () => {
+  const p = await person('Salma Aziz', { list: 'Zebra shopping' });
+  await newList(p, 'Apple chores', 'todo'); await addItems(p, ['sweep', 'dust']);
+  for (const [name, spent] of [['March', '50'], ['April', '900'], ['May', '200']]){ await newBudget(p, name); await spend(p, 'Food', spent); }
+  await newNotebook(p, 'Only one');
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  const pick = k => p.click(`.home-filter .chip[data-filter="${k}"]`);
+  const names = () => p.locator('.home-row b').allTextContents();
+  const sort = async s => { await p.click('#homeSortBtn'); await p.click(`#sortSheet [data-sort="${s}"]`); await p.locator('#sortSheet').waitFor({ state: 'detached' }); };
+  // All has no such button, and neither has a kind with one entry
+  assert.equal(await p.locator('#homeSortBtn').count(), 0);
+  await pick('notes'); assert.equal(await p.locator('#homeSortBtn').count(), 0);
+  await pick('budget');
+  assert.match(await text(p, '#homeSortBtn'), /Your order/);
+  await p.click('#homeSortBtn');
+  assert.match(await text(p, '#sortSheet h3'), /Sort Budgets/);
+  assert.deepEqual(await p.locator('#sortSheet .sort-opt').evaluateAll(x => x.map(e => e.dataset.sort)), ['own', 'changed', 'newest', 'oldest', 'name', 'nameZ', 'spent']);
+  assert.equal(await p.locator('#sortSheet [aria-checked="true"]').getAttribute('data-sort'), 'own');
+  await p.keyboard.press('Escape'); await p.locator('#sortSheet').waitFor({ state: 'detached' });
+  for (const [s, want] of [['name', ['April', 'March', 'May']], ['nameZ', ['May', 'March', 'April']], ['newest', ['May', 'April', 'March']], ['oldest', ['March', 'April', 'May']], ['changed', ['May', 'April', 'March']], ['spent', ['April', 'May', 'March']]]){
+    await sort(s); assert.deepEqual(await names(), want, s);
+  }
+  assert.match(await text(p, '#homeSortBtn'), /Most spent/);
+  // the lists keep theirs, and offer Most to do instead of Most spent
+  await pick('list');
+  assert.match(await text(p, '#homeSortBtn'), /Your order/);
+  await p.click('#homeSortBtn'); assert.equal(await p.locator('#sortSheet [data-sort="spent"]').count(), 0); await p.click('#sortCancel');
+  await sort('todo'); assert.deepEqual(await names(), ['Apple chores', 'Zebra shopping']);
+  // All shows each kind in its own order, also after the app opens again
+  await p.reload(); await p.locator('body.home .home-row').first().waitFor();
+  const all = ['Apple chores', 'Zebra shopping', 'Only one', 'April', 'May', 'March'];
+  await p.waitForFunction(w => [...document.querySelectorAll('.home-row b')].map(e => e.textContent).join() === w, all.join());
+  await pick('budget');
+  // in every layout but Recent, which is always the latest first
+  for (const layout of ['compact', 'grid', 'cards', 'shelves', 'recent', 'rows']){
+    await p.click('#homeViewBtn'); await p.click(`.vw-lay[data-layout="${layout}"]`); await p.click('#viewDone');
+    assert.equal(await p.locator('#homeSortBtn').count(), layout === 'recent' ? 0 : 1, layout);
+    assert.deepEqual(await names(), layout === 'recent' ? ['May', 'April', 'March'] : ['April', 'May', 'March'], layout);
+  }
+  // an order picked in the View menu is for every kind
+  await p.click('#homeViewBtn'); await p.click('#viewSheet .chip[data-sort="name"]'); await p.click('#viewDone');
+  assert.match(await text(p, '#homeSortBtn'), /Name A–Z/); assert.deepEqual(await names(), ['April', 'March', 'May']);
+  await sort('oldest');
+  await p.click('#homeViewBtn'); await p.click('#viewReset'); await p.click('#viewDone');
+  assert.match(await text(p, '#homeSortBtn'), /Your order/);
+  // what others share, and archived ones, can be sorted too
+  const q = await person('Tariq Omar', { list: 'Tools' });
+  await share(p, q.email, { role: 'edit', open: ['Only one', 'March', 'April'] }); await closeShare(p);
+  await q.reload(); await q.locator('body.home').waitFor();
+  await q.locator('.home-filter .chip[data-filter="shared"]').click(); await q.locator('.home-row.shared').nth(2).waitFor();
+  assert.match(await text(q, '#homeSortBtn'), /Usual order/);
+  await q.click('#homeSortBtn'); await q.click('#sortSheet [data-sort="nameZ"]');
+  assert.deepEqual(await q.locator('.home-row b').allTextContents(), ['Only one', 'March', 'April']);
+  await close(p, q);
+});
+
+test('HOME-09 Arabic: the sort button fits beside the + on a small phone', async () => {
+  const p = await person('هدى', { lang: 'ar', list: 'مشتريات' });
+  await newList(p, 'مهام', 'todo');
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  await p.click('.home-filter .chip[data-filter="list"]');
+  await p.click('#homeSortBtn'); assert.match(await text(p, '#sortSheet h3'), /ترتيب القوائم/);
+  await p.click('#sortSheet [data-sort="todo"]');
+  const box = s => p.locator(s).boundingBox(), add = await box('#homeKindAdd'), so = await box('#homeSortBtn'), n = await box('.home-label .n');
+  assert.ok(add.x + add.width <= so.x && so.x + so.width <= n.x, 'the +, the sort button and the count should not overlap');
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await close(p);
 });
 
 test('HOME-06 Arabic: the + of a chosen kind sits at the left end of its heading, is big enough to tap and fits a small phone', async () => {
