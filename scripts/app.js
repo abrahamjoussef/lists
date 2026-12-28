@@ -4538,7 +4538,8 @@ function openListSheet(l, kind){
   listSheet={edit:l, notes:nb, budget:bud, split:spl, weight:wgt, collect:col, circle:cir, contacts:con, every:l&&CIRCLE_EVERY.includes(l.every)?l.every:'month', startDay:l&&l.startDay?l.startDay:dayKey(Date.now()), reminders:rem, goalAmt:l&&col&&l.goal?String(l.goal):'', each:l&&l.each?String(l.each):'', aim:l&&l.aim==='gain'?'gain':(l&&!l.aim&&l.goal&&l.start&&l.goal>l.start?'gain':'lose'), unit:l&&l.unit==='lb'?'lb':'kg', start:l&&l.start?String(l.start):'', goal:l&&l.goal?String(l.goal):'', name:l?l.name:'', emoji:l?l.emoji:(nb?TYPES.notes.icon:bud?TYPES.budget.icon:spl?TYPES.split.icon:wgt?TYPES.weight.icon:col?TYPES.collect.icon:cir?TYPES.circle.icon:con?TYPES.contacts.icon:rem?TYPES.reminders.icon:'🛒'), desc:l?(l.description||''):'', type:k||(l&&TYPES[l.type]?l.type:'shopping'), iconTouched:!!l, confirm:false, err:'',
     limit:l&&l.limit?String(l.limit):'', currency:l?(l.currency||''):''};
   renderListSheet();
-  setTimeout(()=>{ const i=$('lName'); if(i && !l) i.focus(); },150);
+  // someone already typing in another box keeps it: the name used to take over, and the amount went into it
+  setTimeout(()=>{ const i=$('lName'), at=document.activeElement; if(i && !l && !(at && at.matches('#listSheet input'))) i.focus(); },150);
 }
 function renderListSheet(){
   if(!listSheet) return;

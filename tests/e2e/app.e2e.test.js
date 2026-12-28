@@ -494,6 +494,9 @@ test('NEW-01 one + New button offers a list, a notebook, a budget, split costs, 
   const full = p.viewportSize(); await p.setViewportSize({ width: 375, height: 600 });
   assert.ok(await p.locator('#newSheet .box').evaluate(b => b.getBoundingClientRect().top >= 0 && b.scrollHeight >= b.clientHeight)); await p.setViewportSize(full);
   await p.keyboard.press('Escape'); await p.locator('#newSheet').waitFor({ state: 'detached' });
+  // the form puts the cursor in the name a moment after it opens, but never takes it from another box
+  await openNew(p);
+  assert.equal(await p.evaluate(async () => { document.querySelector('#newCircleBtn').click(); document.querySelector('#lEach').focus(); await new Promise(r => setTimeout(r, 400)); return document.activeElement.id; }), 'lEach');
   await close(p);
 });
 
