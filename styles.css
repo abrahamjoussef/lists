@@ -1968,3 +1968,8 @@ body.cpage header,body.cpage #itemSearchBar,body.cpage #listDesc{display:none!im
 [dir=rtl] .con-box input[dir=ltr]{text-align:right}
 .ct-more{border:0;background:none;font:inherit;font-size:14.5px;font-weight:800;color:var(--green-d);padding:12px 2px 2px;min-height:44px;text-align:start;cursor:pointer}
 @media (prefers-color-scheme: dark){ .ct-call,.ct-back,.ct-edit,.ct-act,.ct-field a,.ct-pick,.ct-more{color:var(--green-hi)} .home-filter .tile.k-contacts{--kc:#6366f1} }
+/* v180: typing in a pop-up with the phone's keyboard up: it covers only what can be seen above the keyboard, and scrolls there (fitSheets in app.js) */
+html.kb-up .sheet:not(.note-sheet){top:var(--vtop);bottom:auto;height:var(--vh)}
+html.kb-up .sheet:not(.note-sheet):not(.share-page) > :is(.box,.share-panel){max-height:calc(100% - env(safe-area-inset-top) - 8px)!important}
+html.kb-up .sheet:not(.note-sheet):not(.help-sheet) > .box{overflow-y:auto;overscroll-behavior:contain}
+html.kb-up .share-sheet.share-page{--t:max(env(safe-area-inset-top) + var(--tbh,0px), var(--vtop));top:var(--t);height:calc(var(--vtop) + var(--vh) - var(--t))}

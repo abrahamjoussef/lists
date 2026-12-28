@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-144 cases in 44 areas.
+146 cases in 45 areas.
 
 ## Welcome screen
 
@@ -317,6 +317,13 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | CONTACT-08 | a contact’s page scrolls evenly: the title that is hidden there does not keep changing size |
 | CONTACT-09 | the contact form fits the screen and scrolls: its title, every box and Save can all be reached on a phone |
 | CONTACT-07 | + New, then Contact opens the form with no list to make first; the next ones join it, or go in a group of their own |
+
+## KEYB
+
+| Id | What is checked |
+|---|---|
+| KEYB-01 | iPhone keyboard up in the contact form: it stays above the keyboard, scrolls from its title to Save, and keeps the box being typed in in sight |
+| KEYB-02 | iPhone keyboard up in the other forms: their last button can be reached above the keyboard |
 
 ## Attachments
 

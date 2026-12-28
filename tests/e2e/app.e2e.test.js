@@ -96,7 +96,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=179$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=180$/);
   await close(p);
 });
 
@@ -3024,6 +3024,55 @@ test('CONTACT-09 the contact form fits the screen and scrolls: its title, every 
     await p.locator('#conSheet .box').evaluate(b => { b.scrollTop = b.scrollHeight; }); assert.ok(await seen('#conSave'), 'Save at ' + height);
     await p.click('#conCancel');
   }
+  await close(p);
+});
+
+// Chromium has no on-screen keyboard, so this plays an iPhone's: the screen stays as tall as it was, `covered` of it is under
+// the keyboard, and Safari may have moved what is seen down by `top`
+async function keyboard(p, covered, top = 0){
+  await p.evaluate(([covered, top]) => {
+    const vv = window.visualViewport;
+    if (!window.__key){ const h = innerHeight; Object.defineProperty(vv, 'height', { get: () => h - window.__key.covered }); Object.defineProperty(vv, 'offsetTop', { get: () => window.__key.top }); }
+    window.__key = { covered, top }; vv.dispatchEvent(new Event('resize'));
+  }, [covered, top]);
+  await sleep(120);
+}
+// can this be seen between the top of what is shown and the keyboard?
+const above = (p, sel) => p.locator(sel).evaluate(e => { const r = e.getBoundingClientRect(), v = visualViewport; return r.height > 0 && r.top >= v.offsetTop - 1 && r.bottom <= v.offsetTop + v.height + 1; });
+const toEnd = (p, box) => p.locator(box).evaluate(b => { b.scrollTop = b.scrollHeight; });
+
+test('KEYB-01 iPhone keyboard up in the contact form: it stays above the keyboard, scrolls from its title to Save, and keeps the box being typed in in sight', async () => {
+  const p = await person('Yara Keys');
+  await newContact(p); await addContact(p, OMAR); await contact(p, 'Omar').locator('.ct-open').click(); await p.click('#contactEdit');
+  for (const top of [0, 140]) {
+    await p.focus('#conAddress'); await keyboard(p, 336, top);
+    assert.ok(await above(p, '#conAddress'), 'the box being typed in, ' + top);
+    await toEnd(p, '#conSheet .box'); assert.ok(await above(p, '#conSave'), 'Save, ' + top); assert.ok(await above(p, '#conNote'), 'the note, ' + top);
+    await p.locator('#conSheet .box').evaluate(b => { b.scrollTop = 0; }); assert.ok(await above(p, '#conTitle'), 'the title, ' + top);
+    // Safari's own scroll events don't pull the form back to the box
+    await p.evaluate(() => visualViewport.dispatchEvent(new Event('scroll'))); await sleep(80); assert.ok(await above(p, '#conTitle'));
+    // the next box
+    await p.focus('#conNote'); await sleep(120); assert.ok(await above(p, '#conNote'));
+  }
+  // the keyboard goes: the form has the whole screen again
+  await p.evaluate(() => document.activeElement.blur()); await keyboard(p, 0);
+  assert.equal(await p.locator('html.kb-up').count(), 0);
+  assert.equal(await p.locator('#conSheet').evaluate(e => Math.round(e.getBoundingClientRect().bottom)), 844);
+  await close(p);
+});
+
+test('KEYB-02 iPhone keyboard up in the other forms: their last button can be reached above the keyboard', async () => {
+  const p = await person('Zain Keys', { list: 'Groceries' });
+  const check = async (field, box, last) => {
+    await p.focus(field); await keyboard(p, 336, 60); assert.ok(await above(p, field), field);
+    await toEnd(p, box); assert.ok(await above(p, last), last); await p.evaluate(() => document.activeElement.blur()); await keyboard(p, 0);
+  };
+  await openNew(p); await p.click('#newCircleBtn'); await check('#lEach', '#listSheet .box', '#lSave');
+  await p.fill('#lName', 'Company circle'); await p.fill('#lEach', '1000'); await p.click('#lSave'); await p.click('#addMemberBtn');
+  await check('#cirNote', '#cirSheet .box', '#cirSave'); await p.click('#cirCancel');
+  await newCollect(p, 'Gift'); await p.click('#addPayerBtn'); await check('#colNote', '#colSheet .box', '#colSave'); await p.click('#colCancel');
+  await switchList(p, 'Groceries'); await addItems(p, ['milk']); await item(p, 'milk').locator('.body').click();
+  await check('#eNote', '#sheet .box', '#eSave');
   await close(p);
 });
 
