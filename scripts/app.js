@@ -2130,13 +2130,43 @@ async function saveToPhone(c){
 // front / back: the photo kept so far ({id, thumb}), a new one ({data, thumb}) or null
 let conDraft=null;
 const CON_INPUTS={name:'conName', job:'conJob', company:'conCompany', phone:'conPhone', phone2:'conPhone2', email:'conEmail', web:'conWeb', address:'conAddress', note:'conNote'};
-function openContactForm(c){
-  if (!canEdit()) return viewOnly();
-  conDraft={id:c?c.id:null, front:c?cardOf(c,'front'):null, back:c?cardOf(c,'back'):null, busy:false, sure:false};
+// v176: + New > Contact opens the form straight away, with no list to name first. It is saved in the contacts list used
+// last (or the open one); the very first contact makes a list called "Contacts". With a list there already, "Save in" shows.
+const contactBooks = () => owner===uid ? liveLists().filter(l=>l.type==='contacts') : [];
+function newContact(){
+  if (owner!==uid) return viewOnly();
+  openContactForm(null, true);
+}
+function drawSaveIn(){
+  const books=contactBooks(), s=$('conBook'), last=store('contactsBook'), pick=[!homeView && listId, last].find(id=>books.some(b=>b.id===id)) || (books[0]||{}).id;
+  s.innerHTML='';
+  for (const b of books){ const o=el('option',null,b.name); o.value=b.id; s.appendChild(o); }
+  const n=el('option',null,t('ctNewGroup')); n.value='+'; s.appendChild(n);
+  s.value=pick || '+'; $('conGroup').value=''; $('conGroupBox').classList.add('hidden');
+  $('conBookBox').classList.toggle('hidden', !books.length);
+}
+// a name for the list made by the first contact: "Contacts", or "Contacts 2" when something else has that name
+function freeListName(name){
+  const taken=new Set(allLists().map(l=>nameKey(l.name))); let x=name;
+  for (let i=2; taken.has(nameKey(x)); i++) x=name+' '+i;
+  return x;
+}
+function makeContactBook(name){
+  const id=doc(collection('ulists/'+uid+'/lists')).id, f={name, emoji:TYPES.contacts.icon, description:'', type:'contacts'}, data={...f, createdAt:Date.now(), createdBy:me||null};
+  pendingLists.add(id);
+  serverAct('list.create', {id, ...f}, [{path:'ulists/'+uid+'/lists/'+id, op:'set', data}]).catch(err=>{ pendingLists.delete(id); handleWriteError(err); });
+  lists=[...lists.filter(l=>l.id!==id), {id, ...data}];
+  return id;
+}
+function openContactForm(c, anywhere){
+  if (!anywhere && !canEdit()) return viewOnly();
+  conDraft={anywhere:!!anywhere,
+    id:c?c.id:null, front:c?cardOf(c,'front'):null, back:c?cardOf(c,'back'):null, busy:false, sure:false};
   $('conTitle').textContent=t(c?'ctEditTitle':'ctAdd'); $('conSave').textContent=t('save');
   for (const k in CON_INPUTS) $(CON_INPUTS[k]).value = c && c[k] ? c[k] : '';
   showMoreFields(!!c && !!(c.phone2 || c.web || c.address));
   $('conDel').classList.toggle('hidden', !c); $('conDel').textContent=t('delete');
+  if (anywhere) drawSaveIn(); else $('conBookBox').classList.add('hidden');
   $('conSheet').querySelector('.box').scrollTop=0;
   renderCardPick(); $('conSheet').classList.remove('hidden');
 }
@@ -2175,6 +2205,23 @@ function saveContact(){
   const shots=['front','back'].filter(s=>d[s] && d[s].data && !(old && d[s]===cardOf(old,s))), gone=old ? ['front','back'].filter(s=>!d[s] && old[CARD_SIDES[s]]) : [];
   // the photos aren't kept for later on this phone (too big): keep the form, so nothing is lost
   if ((shots.length || gone.length) && navigator.onLine===false) return setStatus(t('photoOffline'), true);
+  if (d.anywhere){
+    if (owner!==uid) return viewOnly();
+    let book=$('conBook').value; const books=contactBooks();
+    if (!books.length && !listsLoaded && navigator.onLine!==false) return setStatus(t('loading'));   // there may be a contacts list this phone doesn't know yet
+    if (!books.length) book=makeContactBook(freeListName(t('grpContacts')));
+    else if (book==='+'){
+      const name=$('conGroup').value.trim().slice(0,40);
+      if (!name){ $('conGroup').focus(); return setStatus(t('ctNeedGroup'), true); }
+      if (allLists().some(l=>nameKey(l.name)===nameKey(name))){ $('conGroup').focus(); return setStatus(t('dupListName',{name}), true); }
+      book=makeContactBook(name);
+    } else if (!books.some(b=>b.id===book)) return drawSaveIn();   // deleted meanwhile, on another phone
+    store('contactsBook', book);
+    // open it, so the new contact is there to see
+    homeView=false; homeQuery=''; contactId=null;
+    if (listId!==book) openList(uid, book); else renderLists();
+    window.scrollTo(0,0);
+  }
   closeContactForm();
   const at=here(), base=curBase; let id=d.id, sent=Promise.resolve(true);
   const act=(name, args, ops)=>serverAct(name, args, ops).then(()=>true, e=>{ handleWriteError(e); return false; });
@@ -2210,6 +2257,7 @@ async function cardsArrived(id, added){
   const before=Date.now();
   while (Date.now()-before<5000 && items.has(id) && !added.every(([k,p])=>(items.get(id)[k]||{}).id===p)) await new Promise(r=>setTimeout(r,100));
 }
+$('conBook').onchange=()=>{ const on=$('conBook').value==='+'; $('conGroupBox').classList.toggle('hidden', !on); if (on) $('conGroup').focus(); };
 $('conCancel').onclick=closeContactForm;
 $('conSave').onclick=saveContact;
 $('conMore').onclick=()=>{ showMoreFields(true); $('conPhone2').focus(); };
@@ -4251,21 +4299,22 @@ function filterIcon(k){
   s.setAttribute('class','fi'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true');
   s.innerHTML=FILTER_ICONS[k]||''; return s;
 }
+const newOfKind = k => k==='contacts' ? newContact() : openListSheet(null, k==='list' ? null : k);
 // the dashed "+ New" tile at the end of a shelf makes one of that kind
 function homeShelfNew(k){
   const b=el('button','home-shelf-new'); b.type='button'; b.dataset.kind=k;
   b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   b.appendChild(el('span',null,t('newShort'))); b.setAttribute('aria-label',t('newAny'));
-  b.onclick=()=>openListSheet(null, k==='list' ? null : k);
+  b.onclick=()=>newOfKind(k);
   return b;
 }
 // the heading of the chosen kind: its name, how many, and + to make one more without going through + New
-const KIND_NEW={list:'newListTitle', notes:'newNotebookTitle', budget:'newBudgetTitle', split:'newSplitTitle', weight:'newWeightTitle', collect:'newCollectTitle', circle:'newCircleTitle', contacts:'newContactsTitle'};
+const KIND_NEW={list:'newListTitle', notes:'newNotebookTitle', budget:'newBudgetTitle', split:'newSplitTitle', weight:'newWeightTitle', collect:'newCollectTitle', circle:'newCircleTitle', contacts:'ctAdd'};
 function homeKindHead(k, key, n){
   const lab=el('div','home-label has-add k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(n)));
   const b=el('button','home-kind-add'); b.type='button'; b.id='homeKindAdd'; b.dataset.kind=k; b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-label',t(KIND_NEW[k])); b.title=t(KIND_NEW[k]);
   b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-  b.onclick=()=>openListSheet(null, k==='list' ? null : k);
+  b.onclick=()=>newOfKind(k);
   lab.appendChild(b); return lab;
 }
 // v82: when the lists on screen are someone else's, say so plainly under the people row
@@ -4356,8 +4405,8 @@ function openNewMenu(){
     const b=el('button','new-opt'); b.type='button'; b.id=id;
     const tx=el('span','no-tx'); tx.append(el('b',null,t(title)), el('small',null,t(desc)));
     b.append(listIcon('span','no-ic',icon), tx, el('span','chev','›'));
-    // a reminder isn't a list: it goes straight onto the Reminders page
-    b.onclick=()=>{ closeNewMenu(); if (kind==='reminder') newReminder(); else openListSheet(null, kind); };
+    // a reminder isn't a list: it goes straight onto the Reminders page; a contact's form opens straight away too
+    b.onclick=()=>{ closeNewMenu(); if (kind==='reminder') newReminder(); else if (kind==='contacts') newContact(); else openListSheet(null, kind); };
     box.appendChild(b);
   }
   const c=el('button','btn new-cancel',t('cancel')); c.type='button'; c.onclick=closeNewMenu; box.appendChild(c);
@@ -4569,7 +4618,7 @@ function saveList(){
   mode='plan'; try{localStorage.setItem('listsMode',mode)}catch(e){}
   homeView=false;   // a new list opens straight away, wherever it was made from
   openList(o, ref.id);
-  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : S.type==='collect' ? 'collectCreated' : S.type==='circle' ? 'circleCreated' : S.type==='contacts' ? 'contactsCreated' : S.type==='reminders' ? 'remindersCreated' : 'listCreated',{name})); readyHint=true;
+  setStatus(t(S.type==='notes' ? 'notesListCreated' : S.type==='budget' ? 'budgetCreated' : S.type==='split' ? 'splitCreated' : S.type==='weight' ? 'weightCreated' : S.type==='collect' ? 'collectCreated' : S.type==='circle' ? 'circleCreated' : S.type==='reminders' ? 'remindersCreated' : 'listCreated',{name})); readyHint=true;
 }
 // v94: archive (on=true) or restore a list, notebook or budget. Nothing in it is deleted; while archived it
 // waits under "Archived" in My pocket, for the people it is shared with too, and nobody can change it.

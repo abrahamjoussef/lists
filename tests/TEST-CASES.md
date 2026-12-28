@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-139 cases in 44 areas.
+140 cases in 44 areas.
 
 ## Welcome screen
 
@@ -312,6 +312,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | CONTACT-04 | the front and back of a business card: added with the contact, seen full screen, and removed one at a time |
 | CONTACT-05 | shared contacts show changes at once; someone who can only view can call and save, not change |
 | CONTACT-06 | in Arabic, in dark and on a small phone nothing runs off the side, and numbers read left to right |
+| CONTACT-07 | + New, then Contact opens the form with no list to make first; the next ones join it, or go in a group of their own |
 
 ## Attachments
 

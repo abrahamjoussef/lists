@@ -179,6 +179,10 @@ else if (/[?&]reset=/.test(location.search)) location.replace('new-password/' + 
     </div>
     <label for="conNote" data-i18n="cNoteLabel"></label><textarea id="conNote" maxlength="300" rows="2" data-i18n-ph="ctNotePh"></textarea>
     <button type="button" class="ct-more" id="conMore" data-i18n="ctMore"></button>
+    <div id="conBookBox" class="hidden">
+      <label for="conBook" data-i18n="ctSaveIn"></label><select id="conBook"></select>
+      <div id="conGroupBox" class="hidden"><label for="conGroup" data-i18n="ctGroupName"></label><input id="conGroup" maxlength="40" autocomplete="off" enterkeyhint="done" data-i18n-ph="contactsNamePh"></div>
+    </div>
     <div class="row">
       <button type="button" class="danger hidden" id="conDel" data-i18n="delete"></button>
       <button type="button" id="conCancel" data-i18n="cancel"></button>

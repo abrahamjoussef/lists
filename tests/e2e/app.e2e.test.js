@@ -489,7 +489,7 @@ test('NEW-01 one + New button offers a list, a notebook, a budget, split costs, 
   await p.locator('#newSheet').waitFor();
   assert.equal(await p.locator('#newSheet .new-opt').count(), 9);
   assert.match(await text(p, '#newListBtn'), /List/); assert.match(await text(p, '#newNotebookBtn'), /Notebook/); assert.match(await text(p, '#newBudgetBtn'), /Budget/); assert.match(await text(p, '#newSplitBtn'), /Split costs/); assert.match(await text(p, '#newWeightBtn'), /Weight tracker/); assert.match(await text(p, '#newCollectBtn'), /Collect money/); assert.match(await text(p, '#newReminderBtn'), /Reminder/);
-  assert.match(await text(p, '#newCircleBtn'), /Savings circle/); assert.match(await text(p, '#newContactsBtn'), /Contacts/);
+  assert.match(await text(p, '#newCircleBtn'), /Savings circle/); assert.match(await text(p, '#newContactsBtn'), /^Contact$/m);
   // v158: the menu never runs off the top of a small phone
   const full = p.viewportSize(); await p.setViewportSize({ width: 375, height: 600 });
   assert.ok(await p.locator('#newSheet .box').evaluate(b => b.getBoundingClientRect().top >= 0 && b.scrollHeight >= b.clientHeight)); await p.setViewportSize(full);
@@ -2817,13 +2817,12 @@ test('PHOTO-02 a note can have photos: they show in the note and on its card', a
 });
 
 // ---- contacts (v171) ----
-async function newContacts(p, name){
-  await openNew(p); await p.click('#newContactsBtn'); await p.fill('#lName', name); await p.click('#lSave');
-  await p.locator('#addContactBtn').waitFor();
-}
+// + New > Contact: the form opens straight away (v176); addContact fills whichever form is open
+async function newContact(p){ await openNew(p); await p.click('#newContactsBtn'); await p.locator('#conSheet:not(.hidden)').waitFor(); }
 const CON = { name: '#conName', job: '#conJob', company: '#conCompany', phone: '#conPhone', phone2: '#conPhone2', email: '#conEmail', web: '#conWeb', address: '#conAddress', note: '#conNote' };
 async function addContact(p, c){
-  await p.click('#addContactBtn'); await p.locator('#conSheet:not(.hidden)').waitFor();
+  if (!await p.locator('#conSheet:not(.hidden)').count()) await p.click('#addContactBtn');
+  await p.locator('#conSheet:not(.hidden)').waitFor();
   if (c.phone2 || c.web || c.address) await p.click('#conMore');
   for (const k in c) await p.fill(CON[k], c[k]);
   await p.click('#conSave'); await contact(p, c.name).waitFor();
@@ -2833,12 +2832,11 @@ const OMAR = { name: 'Omar Haddad', job: 'Sales manager', company: 'Najd Trading
 
 test('CONTACT-01 contacts are an A to Z address book: add people, find them by name, company or number, and call from the row', async () => {
   const p = await person('Reem Contacts');
-  await newContacts(p, 'Work contacts');
-  assert.match(await text(p, '#main'), /No contacts yet/);
+  await newContact(p);
   // a name is needed, and an email address has to look like one
-  await p.click('#addContactBtn'); await p.click('#conSave'); await p.locator('#status', { hasText: 'Write the contact’s name' }).waitFor();
+  await p.click('#conSave'); await p.locator('#status', { hasText: 'Write the contact’s name' }).waitFor();
   await p.fill('#conName', 'Zed'); await p.fill('#conEmail', 'nope'); await p.click('#conSave'); await p.locator('#status', { hasText: 'doesn’t look right' }).waitFor();
-  await p.click('#conCancel');
+  await p.fill('#conEmail', '');
   await addContact(p, OMAR); await addContact(p, { name: 'Adam Saleh', company: 'Blue Line', phone: '055 000 0177' }); await addContact(p, { name: 'layla Karim' });
   assert.deepEqual(await p.locator('.ct-row .ct-tx b').allInnerTexts(), ['Adam Saleh', 'layla Karim', 'Omar Haddad']);
   assert.match(await text(p, '#summary'), /3 contacts/);
@@ -2849,13 +2847,13 @@ test('CONTACT-01 contacts are an A to Z address book: add people, find them by n
     assert.equal(await p.locator('.ct-row .ct-tx b').innerText(), name);
   }
   await p.fill('#itemSearch', ''); await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 3);
-  await p.reload(); await p.locator('body.home').waitFor(); assert.match(await p.locator('.home-row', { hasText: 'Work contacts' }).innerText(), /3 contacts/);
+  await p.reload(); await p.locator('body.home').waitFor(); assert.match(await p.locator('.home-row', { hasText: 'Contacts' }).innerText(), /3 contacts/);
   await close(p);
 });
 
 test('CONTACT-02 a contact’s page shows every detail with call, WhatsApp, email and map links, and a file for the phone’s contacts', async () => {
   const p = await person('Hadi Contacts');
-  await newContacts(p, 'Work contacts'); await addContact(p, OMAR); await addContact(p, { name: 'Plain Person', web: 'ask reception', phone: '011 000 0102' });
+  await newContact(p); await addContact(p, OMAR); await addContact(p, { name: 'Plain Person', web: 'ask reception', phone: '011 000 0102' });
   await contact(p, 'Omar').locator('.ct-open').click(); await p.locator('#contactInfo').waitFor();
   const href = k => p.locator(`#contactActs a[data-act="${k}"]`).getAttribute('href');
   assert.equal(await href('call'), 'tel:+966550000101'); assert.equal(await href('wa'), 'https://wa.me/966550000101'); assert.equal(await href('mail'), 'mailto:omar@example.com');
@@ -2873,12 +2871,12 @@ test('CONTACT-02 a contact’s page shows every detail with call, WhatsApp, emai
 
 test('CONTACT-03 changing a contact saves it for good, and deleting one takes a second tap', async () => {
   const p = await person('Salma Contacts');
-  await newContacts(p, 'Work contacts'); await addContact(p, OMAR);
+  await newContact(p); await addContact(p, OMAR);
   await contact(p, 'Omar').locator('.ct-open').click(); await p.click('#contactEdit');
   assert.equal(await p.inputValue('#conAddress'), OMAR.address);
   await p.fill('#conCompany', 'Gulf Steel'); await p.fill('#conNote', ''); await p.click('#conSave');
   await p.locator('.ct-head', { hasText: 'Gulf Steel' }).waitFor(); await sleep(500);
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Work contacts');
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Contacts');
   await contact(p, 'Gulf Steel').locator('.ct-open').click(); await p.locator('#contactInfo').waitFor();
   assert.doesNotMatch(await text(p, '#contactInfo'), /building expo/);
   await p.click('#contactEdit'); await p.click('#conDel');
@@ -2889,21 +2887,20 @@ test('CONTACT-03 changing a contact saves it for good, and deleting one takes a 
 
 test('CONTACT-04 the front and back of a business card: added with the contact, seen full screen, and removed one at a time', async () => {
   const p = await person('Tariq Contacts');
-  await newContacts(p, 'Work contacts');
-  await p.click('#addContactBtn'); await p.fill('#conName', 'Omar Haddad');
+  await newContact(p); await p.fill('#conName', 'Omar Haddad');
   await pickFile(p, () => p.click('#conGal')); await p.locator('.ct-picked[data-side="front"]').waitFor({ timeout: 15000 });
   await pickFile(p, () => p.click('#conAddBack')); await p.locator('.ct-picked[data-side="back"]').waitFor({ timeout: 15000 });
   await p.click('#conSave'); await contact(p, 'Omar').locator('.ct-thumb').waitFor();
   await contact(p, 'Omar').locator('.ct-open').click();
   await p.locator('.ct-pic[data-side="back"] img[src^="blob:"]').waitFor({ timeout: 15000 });
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Work contacts');
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Contacts');
   await contact(p, 'Omar').locator('.ct-open').click(); await p.locator('.ct-pic').nth(1).waitFor();
   await p.click('.ct-pic[data-side="front"]');
   await p.waitForFunction(() => { const i = document.querySelector('#photoView img'); return i && i.src.startsWith('blob:') && i.naturalWidth > 100; });
   assert.equal(await p.locator('#photoRemove').count(), 0); await p.click('#photoClose');
   await p.click('#contactEdit'); await p.click('.ct-picked[data-side="front"] .ct-x'); await p.click('#conSave');
   await p.locator('.ct-sides.one .ct-pic[data-side="back"]').waitFor(); await sleep(500);
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Work contacts');
+  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Contacts');
   await contact(p, 'Omar').locator('.ct-open').click(); await p.locator('#contactCard').waitFor();
   assert.equal(await p.locator('.ct-pic').count(), 1);
   await close(p);
@@ -2911,10 +2908,10 @@ test('CONTACT-04 the front and back of a business card: added with the contact, 
 
 test('CONTACT-05 shared contacts show changes at once; someone who can only view can call and save, not change', async () => {
   const p = await person('Dana Contacts'), q = await person('Faris Viewer', { list: 'Mine' });
-  await newContacts(p, 'Suppliers'); await addContact(p, OMAR);
+  await newContact(p); await addContact(p, OMAR);
   await share(p, q.email, { role: 'view' }); await closeShare(p);
   await q.reload(); await q.locator('body.home').waitFor();
-  await q.locator('.home-row.shared', { hasText: 'Suppliers' }).locator('.home-open').click();
+  await q.locator('.home-row.shared', { hasText: 'Contacts' }).locator('.home-open').click();
   await contact(q, 'Omar').waitFor(); assert.equal(await q.locator('#addContactBtn').count(), 0);
   await addContact(p, { name: 'Adam Saleh' }); await contact(q, 'Adam').waitFor();
   await contact(q, 'Omar').locator('.ct-open').click(); await q.locator('#contactSave').waitFor();
@@ -2925,12 +2922,40 @@ test('CONTACT-05 shared contacts show changes at once; someone who can only view
 test('CONTACT-06 in Arabic, in dark and on a small phone nothing runs off the side, and numbers read left to right', async () => {
   const p = await person('Huda Contacts', { lang: 'ar' });
   await p.setViewportSize({ width: 320, height: 568 }); await p.emulateMedia({ colorScheme: 'dark' });
-  await newContacts(p, 'جهات العمل'); await addContact(p, { ...OMAR, name: 'عبدالرحمن عبدالعزيز الحداد', company: 'شركة نجد للتجارة والمقاولات العامة' });
+  await newContact(p); await addContact(p, { ...OMAR, name: 'عبدالرحمن عبدالعزيز الحداد', company: 'شركة نجد للتجارة والمقاولات العامة' });
   const wide = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(await wide() <= 0); assert.match(await text(p, '#summary'), /جهة اتصال واحدة/);
   await p.locator('.ct-open').click(); await p.locator('#contactInfo').waitFor(); assert.ok(await wide() <= 0);
   assert.equal(await p.locator('#contactInfo a[href^="tel:"]').first().getAttribute('dir'), 'ltr');
   await p.click('#contactEdit'); assert.ok(await p.evaluate(() => { const b = document.querySelector('#conSheet .box'); return b.scrollWidth <= b.clientWidth; }));
+  await close(p);
+});
+
+test('CONTACT-07 + New, then Contact opens the form with no list to make first; the next ones join it, or go in a group of their own', async () => {
+  const p = await person('Lama Direct');
+  // cancelling leaves nothing behind
+  await newContact(p); assert.equal(await p.locator('#conBook:visible').count(), 0); await p.click('#conCancel');
+  assert.equal(await p.locator('.home-row').count(), 0);
+  // the first contact makes the list, and shows in it
+  await newContact(p); await addContact(p, { name: 'Omar Haddad' });
+  await p.locator('.ltab.on', { hasText: 'Contacts' }).waitFor();
+  await p.click('#homeBtn'); await p.locator('.home-row', { hasText: 'Contacts' }).waitFor();
+  // from My pocket again: the same list, chosen already
+  await newContact(p); assert.equal(await p.locator('#conBook option:checked').innerText(), 'Contacts');
+  await addContact(p, { name: 'Adam Saleh' }); await contact(p, 'Omar').waitFor(); assert.equal(await p.locator('.ct-row').count(), 2);
+  // a group of its own: it needs a name nothing else has
+  await openNew(p); await p.click('#newContactsBtn'); await p.selectOption('#conBook', '+'); await p.fill('#conName', 'Nora Saleh');
+  await p.click('#conSave'); await p.locator('#status', { hasText: 'Write a name for the new group' }).waitFor();
+  await p.fill('#conGroup', 'contacts'); await p.click('#conSave'); await p.locator('#conSheet:not(.hidden)').waitFor();
+  await p.fill('#conGroup', 'Suppliers'); await p.click('#conSave'); await contact(p, 'Nora').waitFor();
+  await p.locator('.ltab.on', { hasText: 'Suppliers' }).waitFor(); assert.equal(await p.locator('.ct-row').count(), 1);
+  // the + beside the kind opens the form too, with the group used last; inside a list, + Add contact asks nothing
+  await p.reload(); await p.locator('body.home').waitFor(); await p.locator('.home-row').nth(1).waitFor();
+  await p.locator('.home-filter .tile[data-filter="contacts"], .home-filter .tile.k-contacts').first().click(); await p.click('#homeKindAdd');
+  await p.locator('#conSheet:not(.hidden)').waitFor(); assert.equal(await p.locator('#conBook option:checked').innerText(), 'Suppliers');
+  await p.selectOption('#conBook', { label: 'Contacts' }); await addContact(p, { name: 'Zaid Ali' });
+  await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 3);
+  await p.click('#addContactBtn'); assert.equal(await p.locator('#conBook:visible').count(), 0);
   await close(p);
 });
 
