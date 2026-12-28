@@ -319,10 +319,10 @@ for (const [i, c] of C.people.entries()){
   if (i === 0){
     await pick(sara, () => sara.click('#conGal'), await makePhoto(browser, 'card-' + lang));
     await sara.locator('.ct-picked[data-side="front"]').waitFor({ timeout: 15000 });
-    await sara.click('#conMore'); await sara.fill('#conAddress', c.address); await sara.fill('#conEmail', c.email);
+    await sara.fill('#conEmail', c.email);
   }
   await sara.fill('#conName', c.name); await sara.fill('#conJob', c.job); await sara.fill('#conCompany', c.company); await sara.fill('#conPhone', c.phone);
-  if (i === 0){ await sara.locator('#conSheet .con-box').evaluate(e => { document.activeElement.blur(); e.scrollTop = 0; }); await shot(sara, 'newcontact'); }
+  if (i === 0){ await sara.locator('#conSheet .con-box').evaluate(e => { document.activeElement.blur(); e.scrollTop = 0; }); await shot(sara, 'newcontact'); await sara.click('#conMore'); await sara.fill('#conAddress', c.address); }
   await sara.click('#conSave'); await sara.locator('.ct-row', { hasText: c.name }).waitFor(); await sleep(400);
 }
 await sara.locator('.ct-row .ct-thumb').first().waitFor({ timeout: 15000 }); await sleep(4600);   // the short message fades first

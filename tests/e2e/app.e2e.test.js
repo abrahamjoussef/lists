@@ -96,7 +96,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=176$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=177$/);
   await close(p);
 });
 
@@ -1919,7 +1919,7 @@ test('SITE-01 the website: menu, the nine tools, feature rows with app screens, 
   assert.match(await text(p, '#features'), /up to 3 files on a list/);
   assert.match(await text(p, '.show'), /Someone can join or leave midway/);
   assert.match(await text(p, '#faq'), /Can I add photos or files\?[\s\S]*What if I forget my password, or want to change it\?/);
-  // v176: contacts with business cards, and starting a budget's next month early
+  // v177: contacts with business cards, and starting a budget's next month early
   assert.match(await text(p, '.show'), /Every business card, easy to find/);
   assert.match(await text(p, '#faq'), /Can I keep people’s numbers and business cards\?/);
   assert.match(await p.locator('[data-i="a15"]').textContent(), /which month you are starting/);
