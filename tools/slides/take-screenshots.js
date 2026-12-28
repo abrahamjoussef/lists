@@ -312,6 +312,27 @@ await sara.locator('#circleCard').evaluate(e => window.scrollTo(0, e.getBounding
 await shot(sara, 'circle');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
+// contacts (v171): the form filled in with a photo of the card, the A to Z list, then a person's page
+await sara.click('#newBtn'); await sara.click('#newContactsBtn'); await sara.fill('#lName', C.contacts); await sara.click('#lSave');
+await sara.locator('#addContactBtn').waitFor();
+for (const [i, c] of C.people.entries()){
+  await sara.click('#addContactBtn'); await sara.locator('#conSheet:not(.hidden)').waitFor();
+  if (i === 0){
+    await pick(sara, () => sara.click('#conGal'), await makePhoto(browser, 'card-' + lang));
+    await sara.locator('.ct-picked[data-side="front"]').waitFor({ timeout: 15000 });
+    await sara.click('#conMore'); await sara.fill('#conAddress', c.address); await sara.fill('#conEmail', c.email);
+  }
+  await sara.fill('#conName', c.name); await sara.fill('#conJob', c.job); await sara.fill('#conCompany', c.company); await sara.fill('#conPhone', c.phone);
+  await sara.click('#conSave'); await sara.locator('.ct-row', { hasText: c.name }).waitFor(); await sleep(400);
+}
+await sara.locator('.ct-row .ct-thumb').first().waitFor({ timeout: 15000 }); await sleep(4600);   // the short message fades first
+await sara.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); }); await sleep(400);
+await shot(sara, 'contacts');
+await sara.locator('.ct-row', { hasText: C.people[0].name }).locator('.ct-open').click(); await sara.locator('#contactInfo').waitFor();
+await sara.locator('.ct-pic img[src^="blob:"]').first().waitFor({ timeout: 15000 }); await sara.evaluate(() => window.scrollTo(0, 0));
+await shot(sara, 'contact');
+await sara.click('#contactBack'); await sara.locator('#contactList').waitFor();
+
 // My pocket (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made
 await sara.click('#homeBtn'); await sara.locator('body.home .home-row').nth(3).waitFor(); await sleep(900);
 await shot(sara, 'home');
@@ -319,6 +340,8 @@ await sara.fill('#homeSearch', X.search); await sleep(1500);
 await sara.evaluate(() => document.activeElement.blur());
 await shot(sara, 'home-search');
 await sara.fill('#homeSearch', ''); await sleep(300);
+await sara.click('.home-filter .chip[data-filter="budget"]'); await sleep(300); await shot(sara, 'home-kind');
+await sara.click('.home-filter .chip[data-filter="all"]'); await sleep(300);
 // the View menu, then My pocket as cards; back to the usual rows after
 await sara.click('#homeViewBtn'); await sara.locator('#viewSheet .vw-lay').first().waitFor();
 await sara.click('#viewSheet .vw-lay[data-layout="cards"]'); await sleep(400);
