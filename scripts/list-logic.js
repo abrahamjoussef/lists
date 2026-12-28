@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=180";
-import { TYPES } from "./list-types.js?v=180";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=181";
+import { TYPES } from "./list-types.js?v=181";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -837,8 +837,29 @@ export function webLink(s){
     return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : '';
   } catch (e) { return ''; }
 }
+// labels on a contact (v181): up to 10 short names, each once however it is written (the server cleans them the same way)
+export const LABELS_MAX = 10, LABEL_LENGTH = 40;
+export function cleanLabels(labels){
+  const seen = new Set(), out = [];
+  for (const x of Array.isArray(labels) ? labels : []){
+    const s = String(x ?? '').trim().split(/\s+/).join(' ').slice(0, LABEL_LENGTH).trim(), k = nameKey(s);
+    if (s && !seen.has(k) && out.length < LABELS_MAX){ seen.add(k); out.push(s); }
+  }
+  return out;
+}
+// Contacts used to be kept in named groups. The group's name counts as a label for those in it, until their labels are changed.
+// A list that is only called "Contacts" (or "Contacts 2") says nothing about them. plain: the names that mean "Contacts"
+export const isPlainBook = (name, plain) => plain.some(p => nameKey(p) === nameKey(name).replace(/ \d+$/, ''));
+export const labelsOf = (c, book, plain) => c.labels || (book && book.name && !isPlainBook(book.name, plain) ? cleanLabels([book.name]) : []);
+export function allLabels(contacts, lang){
+  const by = new Map();
+  for (const c of contacts) for (const x of c.labels || []) if (!by.has(nameKey(x))) by.set(nameKey(x), x);
+  return [...by.values()].sort((a, b) => a.localeCompare(b, lang));
+}
+export const hasLabel = (c, label) => (c.labels || []).some(x => nameKey(x) === nameKey(label));
+export const sameLabels = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 // does a contact match a search: any of its words, or part of a number however either is spaced
-export const contactText = c => [c.name, ...Object.keys(CONTACT_FIELDS).map(k => c[k])].filter(Boolean).join(' ');
+export const contactText = c => [c.name, ...Object.keys(CONTACT_FIELDS).map(k => c[k]), ...(c.labels || [])].filter(Boolean).join(' ');
 export function contactMatches(c, q){
   if (matches(contactText(c), q)) return true;
   const w = westernDigits(q);

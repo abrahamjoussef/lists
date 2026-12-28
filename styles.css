@@ -1914,6 +1914,7 @@ body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
 
 /* contacts (v171): an address book, each contact's own page, and the form with the business card */
 body.cpage header,body.cpage #itemSearchBar,body.cpage #listDesc{display:none!important}
+body.cdirect .navcard,body.cdirect #switcher,body.cdirect #listbar{display:none!important}
 .ct-list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:4px 0 12px}
 .ct-row{display:flex;align-items:center;padding-inline-end:14px}
 .ct-row + .ct-row{border-top:1px solid var(--line)}
@@ -1925,6 +1926,7 @@ body.cpage header,body.cpage #itemSearchBar,body.cpage #listDesc{display:none!im
 .ct-tx b,.ct-tx small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
 .ct-tx b{font-size:16px}
 .ct-tx small{color:var(--muted);font-size:13px;font-weight:600}
+[dir=rtl] .ct-tx small{text-align:right}   /* a phone number alone reads left to right, but stays beside the name */
 .ct-thumb{flex:none;width:66px;height:38px;object-fit:cover;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
 .ct-call{flex:none;width:44px;height:44px;border-radius:50%;background:var(--green-l);color:var(--green-d);display:grid;place-items:center}
 @media (max-width:359px){ .ct-thumb{width:50px;height:30px} .ct-open{gap:9px} .ct-av{width:38px;height:38px;font-size:14px} }
@@ -1973,3 +1975,13 @@ html.kb-up .sheet:not(.note-sheet){top:var(--vtop);bottom:auto;height:var(--vh)}
 html.kb-up .sheet:not(.note-sheet):not(.share-page) > :is(.box,.share-panel){max-height:calc(100% - env(safe-area-inset-top) - 8px)!important}
 html.kb-up .sheet:not(.note-sheet):not(.help-sheet) > .box{overflow-y:auto;overscroll-behavior:contain}
 html.kb-up .share-sheet.share-page{--t:max(env(safe-area-inset-top) + var(--tbh,0px), var(--vtop));top:var(--t);height:calc(var(--vtop) + var(--vh) - var(--t))}
+/* v181: labels on contacts: pills on the person, chips to choose from in the form and above the people */
+.ct-labels{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.ct-head .ct-labels{justify-content:center;margin-top:8px}
+.ct-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;background:hsl(var(--h) 85% 93%);color:hsl(var(--h) 85% 27%)}
+.ct-filter{padding:4px 2px 10px}
+.ct-filter .chip,.ct-pickl .chip{max-width:240px;min-height:44px;overflow:hidden;text-overflow:ellipsis;font-weight:800;padding:7px 14px}
+.ct-pickl{display:flex;flex-wrap:wrap;gap:8px}
+.ct-newlabel{border-style:dashed}
+#conLabelBox{margin-top:8px}
+@media (prefers-color-scheme: dark){ .ct-label{background:hsl(var(--h) 45% 22%);color:hsl(var(--h) 85% 82%)} }

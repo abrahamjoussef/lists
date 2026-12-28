@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-147 cases in 45 areas.
+151 cases in 45 areas.
 
 ## Welcome screen
 
@@ -316,7 +316,11 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | CONTACT-06 | in Arabic, in dark and on a small phone nothing runs off the side, and numbers read left to right |
 | CONTACT-08 | a contact’s page scrolls evenly: the title that is hidden there does not keep changing size |
 | CONTACT-09 | the contact form fits the screen and scrolls: its title, every box and Save can all be reached on a phone |
-| CONTACT-07 | + New, then Contact opens the form with no list to make first; the next ones join it, or go in a group of their own |
+| CONTACT-07 | + New, then Contact opens the form with no list to make first, and everyone added joins the one list of people |
+| CONTACT-12 | labels: written once and picked after that, shown on the person, and a tap on one shows only its people |
+| CONTACT-13 | a contacts list from before labels: its name is the label of those in it, it can be taken off, and new people do not get it |
+| CONTACT-10 | contacts have no list in between: the people show in My pocket in every layout, a tap opens the person, and ‹ comes back to the same place |
+| CONTACT-11 | contacts I share say who has them, under the people; the list opens from there, and what others share stays under Shared with you |
 
 ## KEYB
 

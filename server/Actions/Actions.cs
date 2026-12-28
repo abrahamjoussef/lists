@@ -1089,6 +1089,10 @@ public static partial class Actions
             args[k] is JsonArray arr && arr.Count <= max
                 ? arr.Select(n => n is JsonValue v && v.TryGetValue<string>(out var s) && IdRx().IsMatch(s) ? s : throw new ActionError("invalid-argument")).Distinct().ToList()
                 : throw new ActionError("invalid-argument");
+        public List<string> Strings(string k, int max) =>
+            args[k] is JsonArray arr && arr.Count <= max
+                ? arr.Select(n => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : throw new ActionError("invalid-argument")).ToList()
+                : throw new ActionError("invalid-argument");
         public string NoteBody()
         {
             var v = args["body"] is JsonValue jv && jv.TryGetValue<string>(out var s) ? s : (args["body"] is null ? "" : throw new ActionError("invalid-argument"));
