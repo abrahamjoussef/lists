@@ -331,6 +331,7 @@ await hold(said, 400);
 // 8c4 contacts: a person typed in with a photo of their business card, two more, a search, then the person's page
 said = await step('contacts');
 const cardJpg = await makePhoto(browser, 'card-' + lang);
+await app.locator('#status.show').waitFor({ state: 'detached' });   // the round's message would cover the Contact row
 await tap(app.locator('#newBtn'), { wait: 600 });
 await app.locator('#newContactsBtn').scrollIntoViewIfNeeded(); await tap(app.locator('#newContactsBtn'), { wait: 600 });   // the form opens at once (v176)
 for (const [i, c] of C.people.entries()){
