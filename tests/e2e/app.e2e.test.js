@@ -96,7 +96,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=178$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=179$/);
   await close(p);
 });
 
@@ -2998,6 +2998,32 @@ test('CONTACT-06 in Arabic, in dark and on a small phone nothing runs off the si
   await p.locator('.ct-open').click(); await p.locator('#contactInfo').waitFor(); assert.ok(await wide() <= 0);
   assert.equal(await p.locator('#contactInfo a[href^="tel:"]').first().getAttribute('dir'), 'ltr');
   await p.click('#contactEdit'); assert.ok(await p.evaluate(() => { const b = document.querySelector('#conSheet .box'); return b.scrollWidth <= b.clientWidth; }));
+  await close(p);
+});
+
+test('CONTACT-08 a contact’s page scrolls evenly: the title that is hidden there does not keep changing size', async () => {
+  const p = await person('Rana Scroll');
+  await newContact(p); await addContact(p, OMAR); await contact(p, 'Omar').locator('.ct-open').click(); await p.locator('#contactInfo').waitFor();
+  await p.setViewportSize({ width: 375, height: 560 });
+  const r = await p.evaluate(async () => {
+    let n = 0, far = 0; const o = new MutationObserver(ms => { n += ms.length; }); o.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    for (const step of [5, -5]) for (let i = 0; i < 60; i++){ scrollBy(0, step); far = Math.max(far, scrollY); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+    o.disconnect(); return { n, far, end: scrollY };
+  });
+  assert.ok(r.far > 100); assert.equal(r.n, 0); assert.equal(r.end, 0);
+  await close(p);
+});
+
+test('CONTACT-09 the contact form fits the screen and scrolls: its title, every box and Save can all be reached on a phone', async () => {
+  const p = await person('Wafa Form');
+  await newContact(p); await addContact(p, OMAR); await contact(p, 'Omar').locator('.ct-open').click();
+  for (const height of [852, 667, 420]) {   // the last one is a phone with its keyboard up
+    await p.setViewportSize({ width: 393, height }); await p.click('#contactEdit'); await p.locator('#conSheet:not(.hidden)').waitFor();
+    const seen = s => p.locator(s).evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+    assert.ok(await seen('#conTitle'), 'title at ' + height);
+    await p.locator('#conSheet .box').evaluate(b => { b.scrollTop = b.scrollHeight; }); assert.ok(await seen('#conSave'), 'Save at ' + height);
+    await p.click('#conCancel');
+  }
   await close(p);
 });
 
