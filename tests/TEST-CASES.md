@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-142 cases in 44 areas.
+144 cases in 44 areas.
 
 ## Welcome screen
 
@@ -315,6 +315,8 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | CONTACT-05 | shared contacts show changes at once; someone who can only view can call and save, not change |
 | CONTACT-06 | in Arabic, in dark and on a small phone nothing runs off the side, and numbers read left to right |
 | CONTACT-07 | + New, then Contact opens the form with no list to make first; the next ones join it, or go in a group of their own |
+| CONTACT-08 | contacts have no list in between: the people show in My pocket in every layout, a tap opens the person, and ‹ comes back to the same place |
+| CONTACT-09 | contacts I share say who has them, under the people; the list opens from there, and what others share stays under Shared with you |
 
 ## Attachments
 

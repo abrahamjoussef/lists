@@ -96,7 +96,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=178$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=179$/);
   await close(p);
 });
 
@@ -2891,12 +2891,15 @@ test('PHOTO-02 a note can have photos: they show in the note and on its card', a
 async function newContact(p){ await openNew(p); await p.click('#newContactsBtn'); await p.locator('#conSheet:not(.hidden)').waitFor(); }
 const CON = { name: '#conName', job: '#conJob', company: '#conCompany', phone: '#conPhone', phone2: '#conPhone2', email: '#conEmail', web: '#conWeb', address: '#conAddress', note: '#conNote' };
 async function addContact(p, c){
-  if (!await p.locator('#conSheet:not(.hidden)').count()) await p.click('#addContactBtn');
+  if (!await p.locator('#conSheet:not(.hidden)').count()) await p.click(await p.locator('body.home').count() ? '#homeKindAdd' : '#addContactBtn');
   await p.locator('#conSheet:not(.hidden)').waitFor();
   if (c.phone2 || c.web || c.address) await p.click('#conMore');
   for (const k in c) await p.fill(CON[k], c[k]);
   await p.click('#conSave'); await contact(p, c.name).waitFor();
 }
+// v179: my contacts are the people themselves, under Contacts in My pocket
+const people = async p => { await p.click('.home-filter .tile[data-filter="contacts"]'); await p.locator('.home-label.has-add.k-contacts').waitFor(); };
+const names = p => p.locator('.ct-row .ct-tx b').allInnerTexts();
 const contact = (p, name) => p.locator('.ct-row', { hasText: name });
 const OMAR = { name: 'Omar Haddad', job: 'Sales manager', company: 'Najd Trading', phone: '+966 55 000 0101', phone2: '011 000 0102', email: 'omar@example.com', web: 'example.com', address: 'King Road, Riyadh', note: 'Met at the building expo' };
 
@@ -2909,15 +2912,16 @@ test('CONTACT-01 contacts are an A to Z address book: add people, find them by n
   await p.fill('#conEmail', '');
   await addContact(p, OMAR); await addContact(p, { name: 'Adam Saleh', company: 'Blue Line', phone: '055 000 0177' }); await addContact(p, { name: 'layla Karim' });
   assert.deepEqual(await p.locator('.ct-row .ct-tx b').allInnerTexts(), ['Adam Saleh', 'layla Karim', 'Omar Haddad']);
-  assert.match(await text(p, '#summary'), /3 contacts/);
+  assert.match(await text(p, '.home-label.k-contacts'), /Contacts\s*3/); assert.equal(await p.locator('.home-row').count(), 0);   // no list to open first
   assert.equal(await contact(p, 'Omar').locator('.ct-call').getAttribute('href'), 'tel:+966550000101');
   assert.equal(await contact(p, 'layla').locator('.ct-call').count(), 0);
   for (const [q, name] of [['najd', 'Omar Haddad'], ['0177', 'Adam Saleh'], ['LAYLA', 'layla Karim']]) {
-    await p.fill('#itemSearch', q); await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 1);
+    await p.fill('#homeSearch', q); await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 1);
     assert.equal(await p.locator('.ct-row .ct-tx b').innerText(), name);
   }
-  await p.fill('#itemSearch', ''); await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 3);
-  await p.reload(); await p.locator('body.home').waitFor(); assert.match(await p.locator('.home-row', { hasText: 'Contacts' }).innerText(), /3 contacts/);
+  await p.fill('#homeSearch', ''); await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 3);
+  await p.reload(); await p.locator('body.home').waitFor(); await contact(p, 'layla').waitFor();
+  assert.deepEqual(await names(p), ['Adam Saleh', 'layla Karim', 'Omar Haddad']);
   await close(p);
 });
 
@@ -2946,12 +2950,13 @@ test('CONTACT-03 changing a contact saves it for good, and deleting one takes a 
   assert.equal(await p.inputValue('#conAddress'), OMAR.address);
   await p.fill('#conCompany', 'Gulf Steel'); await p.fill('#conNote', ''); await p.click('#conSave');
   await p.locator('.ct-head', { hasText: 'Gulf Steel' }).waitFor(); await sleep(500);
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Contacts');
+  await p.reload(); await p.locator('body.home').waitFor(); await people(p);
   await contact(p, 'Gulf Steel').locator('.ct-open').click(); await p.locator('#contactInfo').waitFor();
   assert.doesNotMatch(await text(p, '#contactInfo'), /building expo/);
   await p.click('#contactEdit'); await p.click('#conDel');
   assert.equal(await p.locator('#conSheet:not(.hidden)').count(), 1); await p.locator('#conDel', { hasText: 'Tap again' }).click();
   await p.locator('#main', { hasText: 'No contacts yet' }).waitFor();
+  assert.equal(await p.locator('body.home').count(), 1);
   await close(p);
 });
 
@@ -2963,14 +2968,14 @@ test('CONTACT-04 the front and back of a business card: added with the contact, 
   await p.click('#conSave'); await contact(p, 'Omar').locator('.ct-thumb').waitFor();
   await contact(p, 'Omar').locator('.ct-open').click();
   await p.locator('.ct-pic[data-side="back"] img[src^="blob:"]').waitFor({ timeout: 15000 });
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Contacts');
+  await p.reload(); await p.locator('body.home').waitFor(); await people(p);
   await contact(p, 'Omar').locator('.ct-open').click(); await p.locator('.ct-pic').nth(1).waitFor();
   await p.click('.ct-pic[data-side="front"]');
   await p.waitForFunction(() => { const i = document.querySelector('#photoView img'); return i && i.src.startsWith('blob:') && i.naturalWidth > 100; });
   assert.equal(await p.locator('#photoRemove').count(), 0); await p.click('#photoClose');
   await p.click('#contactEdit'); await p.click('.ct-picked[data-side="front"] .ct-x'); await p.click('#conSave');
   await p.locator('.ct-sides.one .ct-pic[data-side="back"]').waitFor(); await sleep(500);
-  await p.reload(); await p.locator('body.home').waitFor(); await switchList(p, 'Contacts');
+  await p.reload(); await p.locator('body.home').waitFor(); await people(p);
   await contact(p, 'Omar').locator('.ct-open').click(); await p.locator('#contactCard').waitFor();
   assert.equal(await p.locator('.ct-pic').count(), 1);
   await close(p);
@@ -2994,7 +2999,7 @@ test('CONTACT-06 in Arabic, in dark and on a small phone nothing runs off the si
   await p.setViewportSize({ width: 320, height: 568 }); await p.emulateMedia({ colorScheme: 'dark' });
   await newContact(p); await addContact(p, { ...OMAR, name: 'عبدالرحمن عبدالعزيز الحداد', company: 'شركة نجد للتجارة والمقاولات العامة' });
   const wide = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  assert.ok(await wide() <= 0); assert.match(await text(p, '#summary'), /جهة اتصال واحدة/);
+  assert.ok(await wide() <= 0); assert.match(await text(p, '.home-label.k-contacts'), /جهات الاتصال/);
   await p.locator('.ct-open').click(); await p.locator('#contactInfo').waitFor(); assert.ok(await wide() <= 0);
   assert.equal(await p.locator('#contactInfo a[href^="tel:"]').first().getAttribute('dir'), 'ltr');
   await p.click('#contactEdit'); assert.ok(await p.evaluate(() => { const b = document.querySelector('#conSheet .box'); return b.scrollWidth <= b.clientWidth; }));
@@ -3005,12 +3010,8 @@ test('CONTACT-07 + New, then Contact opens the form with no list to make first; 
   const p = await person('Lama Direct');
   // cancelling leaves nothing behind
   await newContact(p); assert.equal(await p.locator('#conBook:visible').count(), 0); await p.click('#conCancel');
-  assert.equal(await p.locator('.home-row').count(), 0);
-  // the first contact makes the list, and shows in it
+  assert.equal(await p.locator('.home-row, .ct-row').count(), 0);
   await newContact(p); await addContact(p, { name: 'Omar Haddad' });
-  await p.locator('.ltab.on', { hasText: 'Contacts' }).waitFor();
-  await p.click('#homeBtn'); await p.locator('.home-row', { hasText: 'Contacts' }).waitFor();
-  // from My pocket again: the same list, chosen already
   await newContact(p); assert.equal(await p.locator('#conBook option:checked').innerText(), 'Contacts');
   await addContact(p, { name: 'Adam Saleh' }); await contact(p, 'Omar').waitFor(); assert.equal(await p.locator('.ct-row').count(), 2);
   // a group of its own: it needs a name nothing else has
@@ -3018,15 +3019,71 @@ test('CONTACT-07 + New, then Contact opens the form with no list to make first; 
   await p.click('#conSave'); await p.locator('#status', { hasText: 'Write a name for the new group' }).waitFor();
   await p.fill('#conGroup', 'contacts'); await p.click('#conSave'); await p.locator('#conSheet:not(.hidden)').waitFor();
   await p.fill('#conGroup', 'Suppliers'); await p.click('#conSave'); await contact(p, 'Nora').waitFor();
-  await p.locator('.ltab.on', { hasText: 'Suppliers' }).waitFor(); assert.equal(await p.locator('.ct-row').count(), 1);
-  // the + beside the kind opens the form too, with the group used last; inside a list, + Add contact asks nothing
-  await p.reload(); await p.locator('body.home').waitFor(); await p.locator('.home-row').nth(1).waitFor();
-  await p.locator('.home-filter .tile[data-filter="contacts"], .home-filter .tile.k-contacts').first().click(); await p.click('#homeKindAdd');
-  await p.locator('#conSheet:not(.hidden)').waitFor(); assert.equal(await p.locator('#conBook option:checked').innerText(), 'Suppliers');
-  await p.selectOption('#conBook', { label: 'Contacts' }); await addContact(p, { name: 'Zaid Ali' });
-  await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 3);
-  await p.click('#addContactBtn'); assert.equal(await p.locator('#conBook:visible').count(), 0);
+  // everyone shows together, and the groups below them; a group opens with its own people
+  await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 3); assert.match(await text(p, '#contactGroups'), /Groups\s*2/);
+  await p.reload(); await p.locator('body.home').waitFor(); await people(p); await p.locator('.home-row').nth(1).waitFor();
+  await p.locator('.home-row', { hasText: 'Suppliers' }).locator('.home-open').click(); await p.locator('.ltab.on', { hasText: 'Suppliers' }).waitFor();
+  await contact(p, 'Nora').waitFor(); assert.equal(await p.locator('.ct-row').count(), 1);
+  // inside a group, + Add contact asks nothing, and ‹ on a person comes back to the group
+  await p.click('#addContactBtn'); assert.equal(await p.locator('#conBook:visible').count(), 0); await addContact(p, { name: 'Zaid Ali' });
+  await contact(p, 'Zaid').locator('.ct-open').click(); assert.match(await text(p, '#contactBack'), /Suppliers/); await p.click('#contactBack');
+  await p.locator('.ltab.on', { hasText: 'Suppliers' }).waitFor(); assert.equal(await p.locator('.ct-row').count(), 2);
+  // the + beside Contacts opens the form too, with the group used last
+  await p.click('#homeBtn'); await p.click('#homeKindAdd'); await p.locator('#conSheet:not(.hidden)').waitFor();
+  assert.equal(await p.locator('#conBook option:checked').innerText(), 'Suppliers');
   await close(p);
+});
+
+test('CONTACT-08 contacts have no list in between: the people show in My pocket in every layout, a tap opens the person, and ‹ comes back to the same place', async () => {
+  const p = await person('Rana People', { list: 'Groceries' });
+  await p.click('#homeBtn');
+  await newContact(p); await addContact(p, OMAR);
+  for (const name of ['Badr', 'Celine', 'Dalia', 'Eman', 'Adam Saleh']) await addContact(p, { name });
+  await contact(p, 'Omar').locator('.ct-open').click(); await p.locator('#contactInfo').waitFor();
+  assert.equal(await p.locator('#listSearchBtn:visible, #editListBtn:visible').count(), 0);   // no list bar above the person
+  // the page scrolls evenly: the hidden title doesn't keep shrinking and growing under it
+  await p.setViewportSize({ width: 390, height: 480 });
+  assert.equal(await p.evaluate(async () => {
+    let n = 0; const o = new MutationObserver(ms => { n += ms.length; }); o.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    for (const step of [12, -12]) for (let i = 0; i < 25; i++){ scrollBy(0, step); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+    o.disconnect(); return n;
+  }), 0);
+  await p.setViewportSize({ width: 390, height: 844 });
+  assert.match(await text(p, '#contactBack'), /Contacts/); await p.click('#contactBack');
+  await p.locator('body.home .home-label.has-add.k-contacts').waitFor(); await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 6);
+  // Z to A, and it is remembered
+  await p.click('#homeSortBtn'); assert.deepEqual(await p.locator('#sortSheet .sort-opt').evaluateAll(x => x.map(e => e.dataset.sort)), ['name', 'nameZ', 'newest', 'oldest']);
+  await p.click('#sortSheet [data-sort="nameZ"]'); assert.equal((await names(p))[0], 'Omar Haddad');
+  await p.click('#homeSortBtn'); await p.click('#sortSheet [data-sort="name"]');
+  // among everything else: the first five and See all, never a row for the list itself
+  await p.reload(); await p.locator('body.home').waitFor(); await contact(p, 'Adam').waitFor();
+  for (const layout of ['rows', 'compact', 'grid', 'cards', 'shelves', 'recent']) {
+    await p.click('#homeViewBtn'); await p.click(`#viewSheet .vw-lay[data-layout="${layout}"]`); await p.click('#viewDone');
+    assert.deepEqual(await names(p), ['Adam Saleh', 'Badr', 'Celine', 'Dalia', 'Eman'], layout);
+    assert.deepEqual(await p.locator('.home-row b').allInnerTexts(), ['Groceries'], layout);
+  }
+  await contact(p, 'Badr').locator('.ct-open').click(); await p.locator('#contactSave').waitFor(); await p.click('#contactBack');
+  await p.locator('body.home .home-filter .tile.on[data-filter="all"]').waitFor();
+  await p.locator('.home-label.k-contacts .home-see').click(); await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 6);
+  // found from the search box by a phone number, from anywhere in My pocket
+  await p.click('.home-filter .tile[data-filter="all"]'); await p.fill('#homeSearch', '0101'); await p.waitForFunction(() => document.querySelectorAll('.ct-row').length === 1);
+  assert.deepEqual(await names(p), ['Omar Haddad']); await p.fill('#homeSearch', '');
+  // the list switcher leads to the people too
+  await p.locator('.home-row', { hasText: 'Groceries' }).locator('.home-open').click(); await switchToPeople(p);
+  await p.locator('body.home .home-label.has-add.k-contacts').waitFor(); assert.equal((await names(p)).length, 6);
+  await close(p);
+});
+const switchToPeople = async p => { await p.click('#listSearchBtn'); await p.locator('#listPicker .lp-row', { hasText: 'Contacts' }).click(); };
+
+test('CONTACT-09 contacts I share say who has them, under the people; the list opens from there, and what others share stays under Shared with you', async () => {
+  const p = await person('Ola Shares'), q = await person('Faris Viewer', { list: 'Mine' });
+  await newContact(p); await addContact(p, OMAR); assert.equal(await p.locator('#contactGroups').count(), 0);
+  await share(p, q.email, { role: 'view', open: ['Contacts'] }); await closeShare(p);
+  await p.reload(); await p.locator('body.home').waitFor(); await people(p); await p.locator('#contactGroups', { hasText: 'Shared by you' }).waitFor();
+  await p.locator('.home-row', { hasText: 'Contacts' }).locator('.home-open').click(); await p.locator('.ltab.on', { hasText: 'Contacts' }).waitFor(); await contact(p, 'Omar').waitFor();
+  await q.reload(); await q.locator('body.home').waitFor(); await q.locator('.home-row.shared', { hasText: 'Contacts' }).waitFor();
+  assert.equal(await q.locator('.ct-row').count(), 0); assert.equal(await q.locator('.home-filter .tile[data-filter="contacts"]').count(), 0);
+  await close(p, q);
 });
 
 // ---- attachments on a list (v163) ----

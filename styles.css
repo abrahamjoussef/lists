@@ -1914,6 +1914,7 @@ body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
 
 /* contacts (v171): an address book, each contact's own page, and the form with the business card */
 body.cpage header,body.cpage #itemSearchBar,body.cpage #listDesc{display:none!important}
+body.cdirect .navcard,body.cdirect #switcher,body.cdirect #listbar{display:none!important}
 .ct-list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:4px 0 12px}
 .ct-row{display:flex;align-items:center;padding-inline-end:14px}
 .ct-row + .ct-row{border-top:1px solid var(--line)}

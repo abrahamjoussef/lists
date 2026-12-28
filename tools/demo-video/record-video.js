@@ -335,7 +335,7 @@ await app.locator('#status.show').waitFor({ state: 'detached' });   // the round
 await tap(app.locator('#newBtn'), { wait: 600 });
 await app.locator('#newContactsBtn').scrollIntoViewIfNeeded(); await tap(app.locator('#newContactsBtn'), { wait: 600 });   // the form opens at once (v176)
 for (const [i, c] of C.people.entries()){
-  if (i > 0) await tap(app.locator('#addContactBtn'), { wait: 400 });
+  if (i > 0) await tap(app.locator('#homeKindAdd'), { wait: 400 });
   await app.locator('#conSheet:not(.hidden)').waitFor();
   if (i === 0){
     const [cardChooser] = await Promise.all([page.waitForEvent('filechooser'), tap(app.locator('#conGal'), { wait: 100 })]);
@@ -346,8 +346,8 @@ for (const [i, c] of C.people.entries()){
   await sleep(i === 0 ? 700 : 200); await tap(app.locator('#conSave'), { wait: i === 0 ? 800 : 400 });
 }
 await app.locator('.ct-row').nth(C.people.length - 1).waitFor(); await scrollApp(0); await sleep(600);
-await type(app.locator('#itemSearch'), C.contactSearch, 100); await sleep(1100);
-await app.locator('#itemSearch').fill(''); await sleep(300);
+await type(app.locator('#homeSearch'), C.contactSearch, 100); await sleep(1100);
+await app.locator('#homeSearch').fill(''); await sleep(300);
 await tap(app.locator('.ct-row', { hasText: C.people[0].name }).locator('.ct-open'), { wait: 600 });
 await app.locator('.ct-pic img[src^="blob:"]').first().waitFor({ timeout: 15000 }); await sleep(2200);
 await tap(app.locator('#contactBack'), { wait: 500 });
@@ -355,7 +355,7 @@ await hold(said, 400);
 
 // 8d reminders: + New > Reminder, straight onto the one Reminders page; every 15 minutes from 7 pm until 8 pm
 said = await step('reminders');
-await tap(app.locator('#newBtn'), { wait: 600 });
+await tap(app.locator('#homeNewBtn'), { wait: 600 });
 await tap(app.locator('#newReminderBtn'), { wait: 700 });
 await app.locator('#main.reminders').waitFor();
 await app.locator('#sheet:not(.hidden) #eName').waitFor(); await sleep(400);

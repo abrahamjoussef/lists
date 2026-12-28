@@ -1538,6 +1538,8 @@
  "ctNeedName": {"en": "Write the contact’s name.", "ar": "اكتب اسم جهة الاتصال."},
  "ctSaveIn": {"en": "Save in", "ar": "الحفظ في"},
  "ctNewGroup": {"en": "+ New group", "ar": "+ مجموعة جديدة"},
+ "ctGroups": {"en": "Groups", "ar": "المجموعات"},
+ "ctSharedBy": {"en": "Shared by you", "ar": "تشاركها مع غيرك"},
  "ctGroupName": {"en": "Group name", "ar": "اسم المجموعة"},
  "ctNeedGroup": {"en": "Write a name for the new group.", "ar": "اكتب اسمًا للمجموعة الجديدة."},
  "ctBadEmail": {"en": "That email address doesn’t look right.", "ar": "عنوان البريد الإلكتروني غير صحيح."},

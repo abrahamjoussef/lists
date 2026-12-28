@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=178";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=178";
-import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=178";
-import { openHelp } from "./help-chat.js?v=178";
-import { makeXlsx } from "./xlsx.js?v=178";
-import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=178";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=178";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=178";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=178";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=178";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=178";
+import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=179";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=179";
+import { t, has, tBoth, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=179";
+import { openHelp } from "./help-chat.js?v=179";
+import { makeXlsx } from "./xlsx.js?v=179";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=179";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=179";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=179";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=179";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=179";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=179";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=178";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from "./list-logic.js?v=179";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -604,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=178'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=179'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -668,7 +668,9 @@ function otherHitsEl(){
   return w;
 }
 function openListWithSearch(id){
-  const q=itemQuery; openList(owner, id);
+  const q=itemQuery;
+  if (peopleOnly(allLists().find(l=>l.id===id))) return showPeople(q);
+  openList(owner, id);
   itemSearchOn=true; itemQuery=q; const i=$('itemSearch'); if(i) i.value=q;
   renderSearchBar(); render(); updateOtherHits();
 }
@@ -766,7 +768,8 @@ function setSlim(want){
 }
 function slimHeader(){
   const h=document.querySelector('header'), at=$('headerTop'), bar=document.querySelector('.toolbar.topbar'); if (!h || !at || !bar) return;
-  if (h.classList.contains('hidden')){ setSlim(false); pinBudget(); return; }
+  // no title on the page (My pocket, a contact's own page): nothing to shrink. v179: a contact's page kept switching while it scrolled
+  if (h.classList.contains('hidden') || document.body.classList.contains('cpage')){ setSlim(false); pinBudget(); return; }
   const slim=document.body.classList.contains('slim');
   // how much of the full title (or of the space it left) is still below the top bar
   const left=at.getBoundingClientRect().top + h.offsetHeight + (parseFloat(h.style.marginBottom)||0) - bar.getBoundingClientRect().bottom;
@@ -799,6 +802,8 @@ function render(){
   const home = homeView && hasList() && allLists().length>0;
   // still finding out which lists there are and the one to open isn't known yet: a loading screen, not a made-up list
   const waitLists = !home && hasList() && !listsLoaded && !allLists().some(l=>l.id===listId);
+  // v179: my contacts have no list page of their own: My pocket shows the people
+  if (!home && !waitLists && peopleOnly(curList()) && !contactOpen() && (!contactId || itemsSeen)) return showPeople();
   document.body.classList.toggle('home', home);
   // v127: the Reminders page is a page of its own, not a list: no people row, list switcher, tabs or created date
   document.body.classList.toggle('rpage', !home && isReminders() && !!(curList()||{}).builtIn);
@@ -810,6 +815,8 @@ function render(){
   document.querySelector('header').classList.toggle('hidden', !hasList() || home || waitLists);
   const cp=!home && !waitLists && contactOpen();
   document.body.classList.toggle('cpage', !!cp);
+  // a person opened from My pocket: ‹ Contacts is the way back, with no list bar above it
+  document.body.classList.toggle('cdirect', !!cp && (contactFromHome || peopleOnly(curList())));
   renderSearchBar(); renderFiles();
   if (home) return renderHome();
   if (waitLists){ $('mPlan').parentElement.classList.add('hidden'); return renderNoLists(); }
@@ -2013,7 +2020,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && colDraft) close
 // in list-logic.js), and a photo of the front (photo) and back (photoBack) of their business card. The list is an address
 // book; a tap opens the contact's own page (contactId), where everyone can call, write or save it, and editors change it.
 const isContacts = () => hasList() && curType()==='contacts';
-let contactId=null, contactScroll=0;
+let contactId=null, contactScroll=0, contactFromHome=false;
 const contactOpen = () => isContacts() && contactId ? items.get(contactId) || null : null;
 function parseContact(v){
   const c={}; for (const k in CONTACT_FIELDS) if (k!=='note' && v[k]) c[k]=String(v[k]);
@@ -2068,28 +2075,83 @@ function renderContacts(){
   }
   if (!ro){ const f=el('button','split-fab','+ '+t('ctAdd')); f.type='button'; f.id='addContactBtn'; f.onclick=()=>openContactForm(null); main.appendChild(f); }
 }
+// v179: in My pocket contacts are the people themselves, from all my contacts lists together. The lists behind them show
+// (as "Groups", under the people) only when they say something: there are two or more, or one is shared with someone.
+function contactGroups(){ const books=contactBooks(); return books.length>1 ? books : books.filter(l=>homeSharedWith(l).length); }
+const peopleOnly = l => !!l && contactBooks().some(b=>b.id===l.id) && !contactGroups().some(b=>b.id===l.id);
+// everyone in my contacts lists, each with the list they are in (book)
+function homePeople(){
+  const all=[];
+  for (const l of contactBooks()){
+    const byId=new Map((homeDocs(l)||[]).map(v=>[v.id, v]));
+    // one just added shows before the list has been read
+    if (l.id===listId && !itemsSeen) for (const [id,v] of items) byId.set(id, v);
+    for (const [id,v] of byId) all.push({...parseContact(v), id, name:String(v.name||''), note:String(v.note||''), createdAt:+v.createdAt||0, photo:parsePhoto(v.photo), book:l.id});
+  }
+  return all;
+}
+function sortPeople(list){
+  const by=kindSort('contacts'), az=sortContacts(list, lang);
+  return by==='nameZ' ? az.reverse() : by==='newest' ? az.sort((a,b)=>b.createdAt-a.createdAt) : by==='oldest' ? az.sort((a,b)=>a.createdAt-b.createdAt) : az;
+}
+function showPeople(q=''){ homeFilter='contacts'; homeQuery=q; homePage=0; goHome(); }
+function openPerson(c){
+  const at=window.scrollY, filter=homeFilter, q=homeQuery, page=homePage;
+  if (listId!==c.book) openList(uid, c.book);
+  homeView=false; homeFilter=filter; homeQuery=q; homePage=page;   // ‹ comes back to the same page if (!items.has(c.id)) items.set(c.id, c);
+  renderLists(); openContact(c.id); contactScroll=at; contactFromHome=true;
+}
+const PEOPLE_FIRST=5;   // how many show among everything else, before "See all"
+// the people as rows of the address book, and the groups under them. all: the Contacts page itself, not a part of "All"
+function homePeopleSection(main, people, groups, all, n){
+  if (!all){
+    const lab=el('div','home-label k-contacts'); lab.append(el('span',null,t('grpContacts')), el('span','n',String(n)));
+    if (n>PEOPLE_FIRST || contactGroups().length){ const see=el('button','home-see',t('homeSeeAll')); see.type='button'; see.dataset.filter='contacts'; see.onclick=()=>{ homeFilter='contacts'; homePage=0; renderHome(); window.scrollTo(0,0); }; lab.appendChild(see); }
+    main.appendChild(lab);
+  }
+  if (people.length){
+    const g=el('section','ct-list'); g.id='contactList';
+    for (const c of all ? people : people.slice(0,PEOPLE_FIRST)) g.appendChild(contactRow(c, ()=>openPerson(c)));
+    main.appendChild(g);
+  } else if (all && !groups.length && homeQuery) main.appendChild(el('div','empty',t('noMatches')));
+  else if (all && !homeQuery){
+    if (contactBooks().some(l=>!homeDocs(l))) main.appendChild(loadingBlock(t('loadingList')));
+    else {
+      const e=el('div','empty'); e.innerHTML='<b>📇</b>'; e.appendChild(document.createTextNode(t('ctEmpty')));
+      const b=el('button','btn btn-primary nl-create',t('ctAdd')); b.type='button'; b.id='addContactBtn'; b.onclick=newContact; e.appendChild(b); main.appendChild(e);
+    }
+  }
+  if (groups.length){
+    if (all){ const lab=el('div','home-label k-contacts'); lab.id='contactGroups'; lab.append(el('span',null,t(contactBooks().length>1 ? 'ctGroups' : 'ctSharedBy')), el('span','n',String(groups.length))); main.appendChild(lab); }
+    const card=el('div','home-card'); for (const l of groups) card.appendChild(homeEntry(l, true, null, 'rows')); main.appendChild(card);
+  }
+}
 // a row: who, what they do, a small picture of the card, and a call button
-function contactRow(c){
+function contactRow(c, go){
   const row=el('div','ct-row'); row.dataset.id=c.id;
   const open=el('button','ct-open'); open.type='button';
   const tx=el('span','ct-tx'); tx.appendChild(el('b',null,c.name)); const line=contactLine(c) || c.phone || c.email; if (line){ const s=el('small',null,line); s.dir='auto'; tx.appendChild(s); }
   open.append(contactAvatar(c,'ct-av'), tx);
   const card=cardOf(c,'front') || cardOf(c,'back');
   if (card){ const im=document.createElement('img'); im.className='ct-thumb'; im.src=thumbSrc(card.thumb); im.alt=t('ctCard'); open.appendChild(im); }
-  open.onclick=()=>openContact(c.id); row.appendChild(open);
+  open.onclick=go || (()=>openContact(c.id)); row.appendChild(open);
   const tel=telLink(c.phone || c.phone2);
   if (tel) row.appendChild(contactLink('call','ct-call',tel,t('ctCallName',{name:c.name})));
   return row;
 }
-function openContact(id){ contactScroll=window.scrollY; contactId=id; render(); window.scrollTo(0,0); const b=$('contactBack'); if (b) b.focus({preventScroll:true}); }
-function closeContact(){ contactId=null; render(); window.scrollTo(0,contactScroll); }
+function openContact(id){ contactScroll=window.scrollY; contactFromHome=false; contactId=id; render(); window.scrollTo(0,0); const b=$('contactBack'); if (b) b.focus({preventScroll:true}); }
+function closeContact(){
+  contactId=null;
+  if (contactFromHome) goHome(); else render();
+  window.scrollTo(0,contactScroll);
+}
 // the contact's own page
 function renderContact(c){
   const ro=!canEdit(), main=$('main'); main.innerHTML=''; main.className='budget contacts';
   $('addbar').classList.add('hidden');
   document.body.style.paddingBottom='calc(env(safe-area-inset-bottom) + 24px)';
-  const top=el('div','ct-top');
-  const back=el('button','ct-back'); back.type='button'; back.id='contactBack'; back.append(el('span','ct-chev','‹'), el('span','ct-back-t',(curList()||{}).name||'')); back.setAttribute('aria-label',t('ctBack',{list:(curList()||{}).name||''})); back.onclick=closeContact; top.appendChild(back);
+  const top=el('div','ct-top'), from=contactFromHome || peopleOnly(curList()) ? t('grpContacts') : (curList()||{}).name||'';
+  const back=el('button','ct-back'); back.type='button'; back.id='contactBack'; back.append(el('span','ct-chev','‹'), el('span','ct-back-t',from)); back.setAttribute('aria-label',t('ctBack',{list:from})); back.onclick=closeContact; top.appendChild(back);
   if (!ro){ const e=el('button','ct-edit',t('ctEditBtn')); e.type='button'; e.id='contactEdit'; e.onclick=()=>openContactForm(c); top.appendChild(e); }
   main.appendChild(top);
   const hd=el('div','ct-head'); hd.appendChild(contactAvatar(c,'ct-av big')); hd.appendChild(el('h2',null,c.name)); if (contactLine(c)) hd.appendChild(el('p',null,contactLine(c))); main.appendChild(hd);
@@ -2217,10 +2279,9 @@ function saveContact(){
       book=makeContactBook(name);
     } else if (!books.some(b=>b.id===book)) return drawSaveIn();   // deleted meanwhile, on another phone
     store('contactsBook', book);
-    // open it, so the new contact is there to see
-    homeView=false; homeQuery=''; contactId=null;
-    if (listId!==book) openList(uid, book); else renderLists();
-    window.scrollTo(0,0);
+    // save there, then show everyone, the new contact among them
+    if (listId!==book) openList(uid, book);
+    closeContactForm(); showPeople();
   }
   closeContactForm();
   const at=here(), base=curBase; let id=d.id, sent=Promise.resolve(true);
@@ -2250,7 +2311,7 @@ async function sendCards(sent, at, base, id, shots, gone){
     for (const [side, shot] of shots){ const p=doc(collection(base+'photos')).id; await sendNow('photo.add', {...at, id:p, item:id, side, data:shot.data, thumb:shot.thumb}); added.push([CARD_SIDES[side], p]); }
     if (added.length && curBase===base) await cardsArrived(id, added);
   }catch(e){ setStatus(t('ctCardFailed'), true); }
-  finally{ cardsOnTheWay.delete(id); if (curBase===base && !homeView) render(); }
+  finally{ cardsOnTheWay.delete(id); if (curBase===base || homeView) render(); }
 }
 // keep showing the picked photo until the saved one has reached this phone (or for 5 seconds)
 async function cardsArrived(id, added){
@@ -2266,7 +2327,7 @@ $('conSheet').onclick=e=>{ if(e.target.id==='conSheet') closeContactForm(); };
 $('conDel').onclick=()=>{
   const d=conDraft; if (!d || !d.id) return;
   if (!d.sure){ d.sure=true; $('conDel').textContent=t('ctDelSure'); return; }
-  const c=items.get(d.id); closeContactForm(); contactId=null; removeItem(d.id); if (c) setStatus(t('ctDeleted',{name:c.name}));
+  const c=items.get(d.id); closeContactForm(); contactId=null; removeItem(d.id); if (contactFromHome && !homeView) goHome(); if (c) setStatus(t('ctDeleted',{name:c.name}));
 };
 document.addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if (conDraft) closeContactForm(); else if (contactOpen() && !homeView && !document.querySelector('.sheet:not(.hidden), .photo-view')) closeContact(); });
 // ---- savings circle (ROSCA, جمعية): lists of type "circle" hold one entry per member ----
@@ -3745,7 +3806,7 @@ function renderListPicker(first){
       for (const l of ls){
         const on=l.id===listId;
         const r=el('button','lp-row'+(on?' on':'')); r.type='button'; r.dataset.list=l.id;
-        const tx=el('span','lp-t'); tx.appendChild(el('b',null,l.name)); if (l.description) tx.appendChild(el('small',null,l.description));
+        const tx=el('span','lp-t'); tx.appendChild(el('b',null,peopleOnly(l) ? t('grpContacts') : l.name)); if (l.description) tx.appendChild(el('small',null,l.description));
         r.append(listIcon('span','lp-em',l.emoji), tx);
         if (l.archived) r.appendChild(el('span','tag tag-archived',t('archivedTag')));
         else if (owner!==uid && myRoleOn(owner,l.id)==='view') r.appendChild(el('span','tag',t('viewOnly')));
@@ -3796,12 +3857,12 @@ async function loadHomeStats(){
   if (homeStatsBusy===key || (homeStats && homeStats.key===key && Date.now()-homeStats.at<30000)) return;
   homeStatsBusy=key; const o=owner, data=new Map(homeStats && homeStats.key===key ? homeStats.data : []);
   const inside=l=>collection(listBase(o,l.id)+(l.type==='notes'?'notes':'items'));
-  for (const l of allLists()){ const c=keptCollection(inside(l)); if (c) data.set(l.id, c.docs.map(d=>d.data()||{})); }
+  for (const l of allLists()){ const c=keptCollection(inside(l)); if (c) data.set(l.id, c.docs.map(d=>({...d.data(), id:d.id}))); }
   homeStats={key, at:0, data};
   await Promise.all(allLists().map(async l=>{
     try{
       const s=await readCollection(inside(l));
-      data.set(l.id, s.docs.map(d=>d.data()||{}));
+      data.set(l.id, s.docs.map(d=>({...d.data(), id:d.id})));
     }catch(e){}
   }));
   if (homeStatsBusy===key) homeStatsBusy=null;
@@ -3923,8 +3984,9 @@ const HOME_LAYOUTS=['rows','compact','grid','cards','shelves','recent'], HOME_SO
 const HOME_VIEW_DEFAULT={layout:'rows', sort:'own', group:true, dates:true, desc:true};
 // v178: each kind can have its own order (kinds: {budget:'spent'}); a kind without one follows the View menu
 const KIND_SORTS=['own','changed','newest','oldest','name','nameZ'], KIND_SORTS_ONLY={list:['todo'], budget:['spent']};
-const kindSorts = k => [...KIND_SORTS, ...(KIND_SORTS_ONLY[k]||[])];
-const kindSort = k => getHomePrefs().kinds[k] || getHomePrefs().sort;
+// people are A to Z unless asked otherwise: they have no order of their own, and no "last changed"
+const kindSorts = k => k==='contacts' ? ['name','nameZ','newest','oldest'] : [...KIND_SORTS, ...(KIND_SORTS_ONLY[k]||[])];
+const kindSort = k => { const v=getHomePrefs(); return v.kinds[k] || (k==='contacts' && !kindSorts(k).includes(v.sort) ? 'name' : v.sort); };
 function setKindSort(k, sort){
   const v=getHomePrefs(), kinds={...v.kinds}; delete kinds[k];
   if (sort!==v.sort) kinds[k]=sort;
@@ -4218,7 +4280,7 @@ function renderHome(){
   const i=document.createElement('input'); i.id='homeSearch'; i.type='search'; i.enterKeyHint='search'; i.autocomplete='off';
   i.placeholder=t('homeSearchPh'); i.setAttribute('aria-label',t('homeSearchPh')); i.value=homeQuery;
   i.oninput=()=>{ homeQuery=i.value; homePage=0; renderHome(); };
-  i.onkeydown=e=>{ if (e.key==='Escape' && homeQuery){ e.preventDefault(); homeQuery=''; homePage=0; renderHome(); } if (e.key==='Enter'){ e.preventDefault(); const f=$('main').querySelector('.home-open'); if (f) f.click(); } };
+  i.onkeydown=e=>{ if (e.key==='Escape' && homeQuery){ e.preventDefault(); homeQuery=''; homePage=0; renderHome(); } if (e.key==='Enter'){ e.preventDefault(); const f=$('main').querySelector('.home-open, .ct-open'); if (f) f.click(); } };
   sw.appendChild(i);
   const vb=el('button','home-view-btn'); vb.type='button'; vb.id='homeViewBtn'; vb.dataset.layout=V.layout; vb.setAttribute('aria-haspopup','dialog');
   vb.setAttribute('aria-label',t('viewBtnAria',{layout:t(LAYOUT_TEXT[V.layout])})); vb.title=t('viewTitle');
@@ -4226,7 +4288,11 @@ function renderHome(){
   srow.append(sw, vb);
   // nothing in the pocket yet (only the Reminders card): nothing to search or to lay out
   if (homeQuery || all.length || arch.length || (ed && sharedHome && sharedHome.rows.length)) main.appendChild(srow);
-  const shown=all.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
+  // v179: my contacts show as the people themselves, not as a list to open
+  const isPeople = l => ed && l.type==='contacts', books=all.filter(isPeople);
+  const people=ed ? sortPeople(homePeople().filter(c=>!homeQuery || contactMatches(c, homeQuery))) : [];
+  const ctGroups=ed ? contactGroups().filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery)) : [];
+  const shown=all.filter(l=>!isPeople(l)).filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
   const groups=[['grpLists', isChecklist, 'list'], ['grpNotebooks', l=>l.type==='notes', 'notes'], ['grpBudgets', l=>l.type==='budget', 'budget'], ['grpSplits', l=>l.type==='split', 'split'], ['grpWeights', l=>l.type==='weight', 'weight'], ['grpReminders', l=>l.type==='reminders', 'reminders'], ['grpCollects', l=>l.type==='collect', 'collect'], ['grpCircles', l=>l.type==='circle', 'circle'], ['grpContacts', l=>l.type==='contacts', 'contacts']];
   // filter chips (All / Lists / Notebooks / Budgets), then each kind in its own card, 20 per page
   const f=el('div','home-filter'); f.setAttribute('role','tablist'); f.setAttribute('aria-label',t('homeFilterAria'));
@@ -4235,10 +4301,10 @@ function renderHome(){
   const shAll = ed && sharedHome ? sharedHome.rows.filter(({l,sh})=>!homeQuery || matches(l.name+' '+(l.description||'')+' '+sh.name, homeQuery) || homeHits(l, sh.docs, homeQuery).length) : [];
   const shRows = shAll.filter(r=>!r.l.archived), shArch = shAll.filter(r=>r.l.archived);
   const archShown = arch.filter(l=>!homeQuery || matches(l.name+' '+(l.description||''), homeQuery) || homeHits(l, homeDocs(l), homeQuery).length);
-  const counts={all:shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, split:shown.filter(groups[3][1]).length, weight:shown.filter(groups[4][1]).length, reminders:shown.filter(groups[5][1]).length, collect:shown.filter(groups[6][1]).length, circle:shown.filter(groups[7][1]).length, contacts:shown.filter(groups[8][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
-  if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery) homeFilter='all';
+  const counts={all:people.length+shown.length+shRows.length, list:shown.filter(groups[0][1]).length, notes:shown.filter(groups[1][1]).length, budget:shown.filter(groups[2][1]).length, split:shown.filter(groups[3][1]).length, weight:shown.filter(groups[4][1]).length, reminders:shown.filter(groups[5][1]).length, collect:shown.filter(groups[6][1]).length, circle:shown.filter(groups[7][1]).length, contacts:people.length+shown.filter(groups[8][1]).length, shared:shRows.length, archived:archShown.length+shArch.length};
+  if (homeFilter!=='all' && !counts[homeFilter] && !homeQuery && !(homeFilter==='contacts' && books.length)) homeFilter='all';
   for (const [k,key] of [['all','homeAll'], ['list','grpLists'], ['notes','grpNotebooks'], ['budget','grpBudgets'], ['split','grpSplits'], ['weight','grpWeights'], ['collect','grpCollects'], ['circle','grpCircles'], ['contacts','grpContacts'], ['reminders','grpReminders'], ['shared','grpShared'], ['archived','grpArchived']]){
-    if (k!=='all' && !counts[k] && homeFilter!==k) continue;
+    if (k!=='all' && !counts[k] && homeFilter!==k && !(k==='contacts' && ctGroups.length)) continue;
     const b=el('button','chip tile k-'+k+(homeFilter===k?' on':'')); b.type='button'; b.dataset.filter=k; b.setAttribute('role','tab'); b.setAttribute('aria-selected',homeFilter===k?'true':'false');
     b.append(filterIcon(k), el('span','lb',t(key)), document.createTextNode(' '), el('span','n',String(counts[k])));
     b.onclick=()=>{ homeFilter=k; homePage=0; renderHome(); }; f.appendChild(b);
@@ -4251,6 +4317,8 @@ function renderHome(){
     for (const l of archShown) ordered.push({l, key:'grpArchived', k:'archived'});
     for (const {l,sh} of shArch) ordered.push({l, sh, key:'grpArchived', k:'archived'});
   }
+  const chosenPeople = ed && homeFilter==='contacts', withPeople = chosenPeople || (homeFilter==='all' && (people.length>0 || (!!homeQuery && ctGroups.length>0)));
+  const peopleHere = () => homePeopleSection(main, people, chosenPeople || homeQuery ? ctGroups : [], chosenPeople, counts.contacts);
   // shelves need every kind side by side; with one kind chosen (or a search) they show as a grid
   const layout = V.layout==='shelves' && (homeFilter!=='all' || homeQuery) ? 'grid' : V.layout;
   for (const o of ordered){ const docs=o.sh ? o.sh.docs : homeDocs(o.l); o.changed=homeChanged(o.l, docs); o.todo=homeTodo(o.l, docs); o.spent=o.l.type==='budget' && docs ? budgetSummary(docs, null).total : -1; }
@@ -4260,13 +4328,16 @@ function renderHome(){
     const rank=new Map(); ordered.forEach(o=>{ if (!rank.has(o.k)) rank.set(o.k, {n:rank.size, by:homeSorter(kindSort(o.k))}); });
     ordered.sort((a,b)=>{ const A=rank.get(a.k), B=rank.get(b.k); return A.n-B.n || (A.by ? A.by(a,b) : 0); });
   } else { const by=homeSorter(layout==='recent' ? 'changed' : V.sort); if (by) ordered.sort(by); }
+  // the people take one place on the page: before what others share, or last when the kinds are mixed
+  if (withPeople){ const at=grouped ? ordered.findIndex(o=>o.k==='shared') : -1; ordered.splice(at<0 ? ordered.length : at, 0, {people:true, k:'contacts', key:'grpContacts'}); }
   if (layout==='shelves'){
     // one sideways row per kind, "See all" picks that kind's chip
     let k0=null, shelf=null;
-    for (const {l,key,k,sh} of ordered){
+    for (const {l,key,k,sh,people:ppl} of ordered){
       if (k!==k0){
         if (shelf && ed && k0!=='shared') shelf.appendChild(homeShelfNew(k0));
         k0=k;
+        if (ppl){ shelf=null; peopleHere(); continue; }
         const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k])));
         const see=el('button','home-see',t('homeSeeAll')); see.type='button'; see.dataset.filter=k; see.onclick=()=>{ homeFilter=k; homePage=0; renderHome(); window.scrollTo(0,0); };
         lab.appendChild(see); main.appendChild(lab);
@@ -4293,6 +4364,7 @@ function renderHome(){
   const bucket=o=> o.changed>=today ? 'homeToday' : o.changed>=today-6*864e5 ? 'homeWeek' : 'homeEarlier';
   let card=null, cur;
   for (const o of page){
+    if (o.people){ cur='people'; peopleHere(); continue; }
     const {l,key,k,sh}=o;
     const sec = layout==='recent' ? bucket(o) : grouped || k==='archived' ? k : '-';
     if (sec!==cur){
@@ -4304,7 +4376,7 @@ function renderHome(){
     }
     card.appendChild(homeEntry(l, ed, sh, layout));
   }
-  if (!page.length && !homeQuery && !all.length && !arch.length && ed){
+  if (!page.length && !homeQuery && all.length===books.length && !arch.length && ed){
     // v128: only reminders so far: the way to make a first list, not "No lists match"
     const e=el('div','empty no-lists'); e.appendChild(el('div','nl-text',t('noListsTitle')));
     const b=el('button','btn btn-primary nl-create',t('createFirst')); b.type='button'; b.setAttribute('aria-haspopup','dialog'); b.onclick=openNewMenu; e.appendChild(b);
@@ -4780,7 +4852,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=178'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=179'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
