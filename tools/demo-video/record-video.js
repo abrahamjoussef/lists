@@ -332,10 +332,10 @@ await hold(said, 400);
 said = await step('contacts');
 const cardJpg = await makePhoto(browser, 'card-' + lang);
 await tap(app.locator('#newBtn'), { wait: 600 });
-await app.locator('#newContactsBtn').scrollIntoViewIfNeeded(); await tap(app.locator('#newContactsBtn'), { wait: 500 });
-await type(app.locator('#lName'), C.contacts, 50); await tap(app.locator('#lSave'), { wait: 600 });
+await app.locator('#newContactsBtn').scrollIntoViewIfNeeded(); await tap(app.locator('#newContactsBtn'), { wait: 600 });   // the form opens at once (v176)
 for (const [i, c] of C.people.entries()){
-  await tap(app.locator('#addContactBtn'), { wait: 400 }); await app.locator('#conSheet:not(.hidden)').waitFor();
+  if (i > 0) await tap(app.locator('#addContactBtn'), { wait: 400 });
+  await app.locator('#conSheet:not(.hidden)').waitFor();
   if (i === 0){
     const [cardChooser] = await Promise.all([page.waitForEvent('filechooser'), tap(app.locator('#conGal'), { wait: 100 })]);
     await cardChooser.setFiles(cardJpg); await app.locator('.ct-picked[data-side="front"]').waitFor({ timeout: 15000 }); await sleep(900);

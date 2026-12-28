@@ -312,17 +312,17 @@ await sara.locator('#circleCard').evaluate(e => window.scrollTo(0, e.getBounding
 await shot(sara, 'circle');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
-// contacts (v171): the form filled in with a photo of the card, the A to Z list, then a person's page
-await sara.click('#newBtn'); await sara.click('#newContactsBtn'); await sara.fill('#lName', C.contacts); await sara.click('#lSave');
-await sara.locator('#addContactBtn').waitFor();
+// contacts (v176: + New > Contact opens the form at once): the form filled in with a photo of the card, the A to Z list, then a person's page
 for (const [i, c] of C.people.entries()){
-  await sara.click('#addContactBtn'); await sara.locator('#conSheet:not(.hidden)').waitFor();
+  if (i === 0){ await sara.click('#newBtn'); await sara.click('#newContactsBtn'); } else await sara.click('#addContactBtn');
+  await sara.locator('#conSheet:not(.hidden)').waitFor();
   if (i === 0){
     await pick(sara, () => sara.click('#conGal'), await makePhoto(browser, 'card-' + lang));
     await sara.locator('.ct-picked[data-side="front"]').waitFor({ timeout: 15000 });
     await sara.click('#conMore'); await sara.fill('#conAddress', c.address); await sara.fill('#conEmail', c.email);
   }
   await sara.fill('#conName', c.name); await sara.fill('#conJob', c.job); await sara.fill('#conCompany', c.company); await sara.fill('#conPhone', c.phone);
+  if (i === 0){ await sara.locator('#conSheet .con-box').evaluate(e => { document.activeElement.blur(); e.scrollTop = 0; }); await shot(sara, 'newcontact'); }
   await sara.click('#conSave'); await sara.locator('.ct-row', { hasText: c.name }).waitFor(); await sleep(400);
 }
 await sara.locator('.ct-row .ct-thumb').first().waitFor({ timeout: 15000 }); await sleep(4600);   // the short message fades first

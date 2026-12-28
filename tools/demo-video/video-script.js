@@ -33,7 +33,7 @@ export const CONTENT = {
     // savings circle: each person's turn, in order
     circle: 'Family circle', circleEach: '1000', circlePeople: ['Omar Haddad', 'Sara', 'Lina', 'Huda'],
     // contacts: the first one is typed in with a photo of the card (demo-photos.js), the others are filled in quickly
-    contacts: 'Work contacts', people: [{ name: 'Khalid Mansour', job: 'Sales manager', company: 'Najd Trading', phone: '+966 55 000 0101', email: 'khalid@example.com', address: 'King Road, Riyadh' }, { name: 'Adam Saleh', job: 'Electrician', company: 'Blue Line', phone: '+966 55 000 0177' }, { name: 'Layla Karim', job: 'Designer', company: 'Studio Karim', phone: '+966 55 000 0123' }],
+    people: [{ name: 'Khalid Mansour', job: 'Sales manager', company: 'Najd Trading', phone: '+966 55 000 0101', email: 'khalid@example.com', address: 'King Road, Riyadh' }, { name: 'Adam Saleh', job: 'Electrician', company: 'Blue Line', phone: '+966 55 000 0177' }, { name: 'Layla Karim', job: 'Designer', company: 'Studio Karim', phone: '+966 55 000 0123' }],
     contactSearch: 'najd',
     reminder: 'Take my medicine',
   },
@@ -57,7 +57,7 @@ export const CONTENT = {
     collect: 'هدية نورة', collectGoal: '٦٠٠', collectEach: '١٠٠', collectCurrency: 'ر.س',
     payers: [['عمر حداد', '١٠٠', 'bank', 'مصرف الراجحي', 'بنك البلاد', true], ['لينا', '١٠٠', 'cash', '', '', true], ['العم عمرو', '٢٠٠', 'bank', 'البنك الأهلي السعودي', 'بنك البلاد', true], ['هدى', '١٠٠', 'cash', '', '', false]],
     circle: 'جمعية العائلة', circleEach: '١٠٠٠', circlePeople: ['عمر حداد', 'سارة', 'لينا', 'هدى'],
-    contacts: 'جهات العمل', people: [{ name: 'خالد منصور', job: 'مدير المبيعات', company: 'نجد للتجارة', phone: '+966 55 000 0101', email: 'khalid@example.com', address: 'طريق الملك، الرياض' }, { name: 'آدم صالح', job: 'كهربائي', company: 'الخط الأزرق', phone: '+966 55 000 0177' }, { name: 'ليلى كريم', job: 'مصممة', company: 'استوديو كريم', phone: '+966 55 000 0123' }],
+    people: [{ name: 'خالد منصور', job: 'مدير المبيعات', company: 'نجد للتجارة', phone: '+966 55 000 0101', email: 'khalid@example.com', address: 'طريق الملك، الرياض' }, { name: 'آدم صالح', job: 'كهربائي', company: 'الخط الأزرق', phone: '+966 55 000 0177' }, { name: 'ليلى كريم', job: 'مصممة', company: 'استوديو كريم', phone: '+966 55 000 0123' }],
     contactSearch: 'نجد',
     reminder: 'أخذ الدواء',
   },
