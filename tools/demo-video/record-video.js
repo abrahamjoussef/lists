@@ -328,6 +328,31 @@ await scrollApp(0); await sleep(700);
 await tap(app.locator('#circleGive'), { wait: 1800 });
 await hold(said, 400);
 
+// 8c4 contacts: a person typed in with a photo of their business card, two more, a search, then the person's page
+said = await step('contacts');
+const cardJpg = await makePhoto(browser, 'card-' + lang);
+await app.locator('#status.show').waitFor({ state: 'detached' });   // the round's message would cover the Contact row
+await tap(app.locator('#newBtn'), { wait: 600 });
+await app.locator('#newContactsBtn').scrollIntoViewIfNeeded(); await tap(app.locator('#newContactsBtn'), { wait: 600 });   // the form opens at once (v176)
+for (const [i, c] of C.people.entries()){
+  if (i > 0) await tap(app.locator('#addContactBtn'), { wait: 400 });
+  await app.locator('#conSheet:not(.hidden)').waitFor();
+  if (i === 0){
+    const [cardChooser] = await Promise.all([page.waitForEvent('filechooser'), tap(app.locator('#conGal'), { wait: 100 })]);
+    await cardChooser.setFiles(cardJpg); await app.locator('.ct-picked[data-side="front"]').waitFor({ timeout: 15000 }); await sleep(900);
+    await type(app.locator('#conName'), c.name, 50);
+  } else await app.locator('#conName').fill(c.name);
+  await app.locator('#conJob').fill(c.job); await app.locator('#conCompany').fill(c.company); await app.locator('#conPhone').fill(c.phone); if (c.email) await app.locator('#conEmail').fill(c.email);
+  await sleep(i === 0 ? 700 : 200); await tap(app.locator('#conSave'), { wait: i === 0 ? 800 : 400 });
+}
+await app.locator('.ct-row').nth(C.people.length - 1).waitFor(); await scrollApp(0); await sleep(600);
+await type(app.locator('#itemSearch'), C.contactSearch, 100); await sleep(1100);
+await app.locator('#itemSearch').fill(''); await sleep(300);
+await tap(app.locator('.ct-row', { hasText: C.people[0].name }).locator('.ct-open'), { wait: 600 });
+await app.locator('.ct-pic img[src^="blob:"]').first().waitFor({ timeout: 15000 }); await sleep(2200);
+await tap(app.locator('#contactBack'), { wait: 500 });
+await hold(said, 400);
+
 // 8d reminders: + New > Reminder, straight onto the one Reminders page; every 15 minutes from 7 pm until 8 pm
 said = await step('reminders');
 await tap(app.locator('#newBtn'), { wait: 600 });
@@ -432,7 +457,7 @@ await hold(said, 800);
 said = await step('theme');
 await tap(app.locator('#userBtn'), { wait: 700 });
 await tap(app.locator('#uColor'), { wait: 700 });
-for (const n of ['berry', 'navy', 'olive', 'wine']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
+for (const n of ['lagoon', 'orchid', 'pumpkin', 'leaf', 'stone']) await tap(app.locator(`#userSheet .theme-swatch[data-theme="${n}"]`), { wait: 1100 });
 await tap(app.locator('#userSheet .theme-swatch[data-theme="ocean"]'), { wait: 900 });
 // light or dark: Dark for a moment, then back to Auto
 await app.locator('#userSheet .mode-card[data-mode="dark"]').scrollIntoViewIfNeeded();

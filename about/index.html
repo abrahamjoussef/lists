@@ -8,9 +8,9 @@
 <title data-i="docTitle"></title>
 <!-- this page's English and Arabic texts, put in by the server from the database (server/Texts/PageTexts.cs) -->
 <script type="application/json" id="texts"></script>
-<meta name="description" content="Free shared lists, notebooks, budgets, split costs, a weight tracker, money collections, savings circles and reminders for shopping, to-dos, packing, events, notes, spending, shared costs and your weight. Choose who can view or edit each one, every phone stays in sync, and every note keeps its history. Arabic and English.">
+<meta name="description" content="Free shared lists, notebooks, budgets, split costs, a weight tracker, money collections, savings circles, contacts and reminders for shopping, to-dos, packing, events, notes, spending, shared costs and your weight. Choose who can view or edit each one, every phone stays in sync, and every note keeps its history. Arabic and English.">
 <meta property="og:title" content="Tickwise">
-<meta property="og:description" content="Lists, notebooks, budgets, split costs, a weight tracker, money collections and savings circles you share with the people you choose — shopping, to-dos, packing, events, notes, spending, who owes whom, your weight and who has paid. Free, any phone, Arabic and English.">
+<meta property="og:description" content="Lists, notebooks, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share with the people you choose — shopping, to-dos, packing, events, notes, spending, who owes whom, your weight and who has paid. Free, any phone, Arabic and English.">
 <meta property="og:image" content="poster.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -162,9 +162,8 @@ html[lang=ar] .kicker{letter-spacing:0;font-size:14px}
 .fact b{display:block;font-size:16px;font-weight:900}
 .fact small{display:block;font-size:13.5px;color:var(--muted)}
 .tools{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
-.tool{grid-column:span 3}
-.tool:nth-child(n+5){grid-column:span 4}
-@media (max-width:1180px){ .tools{grid-template-columns:repeat(2,1fr)} .tool,.tool:nth-child(n+5){grid-column:auto} }
+.tool{grid-column:span 4}
+@media (max-width:1180px){ .tools{grid-template-columns:repeat(2,1fr)} .tool{grid-column:auto} .tool:last-child:nth-child(odd){grid-column:1/-1} }
 .tool{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px;display:flex;flex-direction:column}
 .tool .ic{width:56px;height:56px;border-radius:16px;background:var(--green-l);display:grid;place-items:center;font-size:28px;margin-bottom:16px}
 .tool h3{font-size:23px;font-weight:900;margin-bottom:6px}
@@ -291,6 +290,8 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
       <ul><li data-i="tc1"></li><li data-i="tc2"></li><li data-i="tc3"></li></ul></div>
     <div class="tool"><div class="ic">🪙</div><h3 data-i="tg"></h3><p data-i="tgp"></p>
       <ul><li data-i="tg1"></li><li data-i="tg2"></li><li data-i="tg3"></li></ul></div>
+    <div class="tool"><div class="ic">📇</div><h3 data-i="tk"></h3><p data-i="tkp"></p>
+      <ul><li data-i="tk1"></li><li data-i="tk2"></li><li data-i="tk3"></li></ul></div>
     <div class="tool"><div class="ic">⏰</div><h3 data-i="tr"></h3><p data-i="trp"></p>
       <ul><li data-i="tr1"></li><li data-i="tr2"></li><li data-i="tr3"></li></ul></div>
   </div>
@@ -334,26 +335,31 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
     <div class="row-art"><div class="phone"><img data-shot="circle" src="shots/en/circle.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
   <div class="row flip">
+    <div class="row-copy"><span class="kicker" data-i="r13k"></span><h3 data-i="r13h"></h3><p data-i="r13p"></p>
+      <ul><li data-i="r13a"></li><li data-i="r13b"></li><li data-i="r13c"></li></ul></div>
+    <div class="row-art"><div class="phone"><img data-shot="contact" src="shots/en/contact.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+  </div>
+  <div class="row">
     <div class="row-copy"><span class="kicker" data-i="r4k"></span><h3 data-i="r4h"></h3><p data-i="r4p"></p>
       <ul><li data-i="r4a"></li><li data-i="r4b"></li><li data-i="r4c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="share-access" src="shots/en/share-access.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
-  <div class="row">
+  <div class="row flip">
     <div class="row-copy"><span class="kicker" data-i="r5k"></span><h3 data-i="r5h"></h3><p data-i="r5p"></p>
       <ul><li data-i="r5a"></li><li data-i="r5b"></li><li data-i="r5c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="inbox" src="shots/en/inbox.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
-  <div class="row flip">
+  <div class="row">
     <div class="row-copy"><span class="kicker" data-i="r6k"></span><h3 data-i="r6h"></h3><p data-i="r6p"></p>
       <ul><li data-i="r6a"></li><li data-i="r6b"></li><li data-i="r6c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="home-cards" src="shots/en/home-cards.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
-  <div class="row">
+  <div class="row flip">
     <div class="row-copy"><span class="kicker" data-i="r7k"></span><h3 data-i="r7h"></h3><p data-i="r7p"></p>
       <ul><li data-i="r7a"></li><li data-i="r7b"></li><li data-i="r7c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="remind" src="shots/en/remind.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
   </div>
-  <div class="row flip">
+  <div class="row">
     <div class="row-copy"><span class="kicker" data-i="r8k"></span><h3 data-i="r8h"></h3><p data-i="r8p"></p>
       <ul><li data-i="r8a"></li><li data-i="r8b"></li><li data-i="r8c"></li></ul></div>
     <div class="row-art"><div class="phone"><img data-shot="note-photos" src="shots/en/note-photos.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
@@ -442,6 +448,7 @@ video,img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
         <details><summary data-i="q28"></summary><p data-i="a28"></p></details>
         <details><summary data-i="q34"></summary><p data-i="a34"></p></details>
         <details><summary data-i="q36"></summary><p data-i="a36"></p></details>
+        <details><summary data-i="q38"></summary><p data-i="a38"></p></details>
         <details><summary data-i="q29"></summary><p data-i="a29"></p></details>
         <details><summary data-i="q30"></summary><p data-i="a30"></p></details>
         <details><summary data-i="q31"></summary><p data-i="a31"></p></details>
@@ -519,54 +526,56 @@ const CUE_SETS={
  en:[
   [0.3, "Meet Tickwise. Lists, notebooks, budgets and more, that you share with the people you choose."],
   [7.8, "Everything it does is right there on the welcome screen. Tap Get started, and you’re in."],
-  [17.5, "Add things the way you’d say them. Two milk, full fat. A kilo of chicken. It sorts out the rest."],
-  [26.7, "Things you buy every week can come back to the list by themselves."],
-  [33.1, "Add a photo, so everyone knows exactly which one you mean. And attach files to the list, like a meal plan."],
-  [44.2, "Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away."],
-  [52.6, "Everything you finish is saved in History, so nothing gets lost."],
-  [58.2, "One New button makes everything. A list to tick off, a notebook to write in, a budget, split costs, a weight tracker, a money collection, a savings circle, or reminders."],
+  [17.1, "Add things the way you’d say them. Two milk, full fat. A kilo of chicken. It sorts out the rest."],
+  [26.3, "Things you buy every week can come back to the list by themselves."],
+  [32.7, "Add a photo, so everyone knows exactly which one you mean. And attach files to the list, like a meal plan."],
+  [43.7, "Items sort into sections by themselves. Tick them off as you go, and everyone sees it straight away."],
+  [52.1, "Everything you finish is saved in History, so nothing gets lost."],
+  [57.8, "One New button makes everything. A list to tick off, a notebook to write in, a budget, split costs, a weight tracker, a money collection, a savings circle, contacts, or reminders."],
   [70.2, "Notebooks hold the notes you write together. Add headings, checklists and colours, and each note saves itself as you type."],
-  [87.1, "Budgets add up what you spend. Set a limit, and it shows how much is left and where the money went. Tap a category to see just those amounts."],
-  [104.4, "Sharing costs? Add each expense, and Tickwise tells you who owes whom. When someone pays back, tap Settle."],
-  [129.8, "Watching your weight? Write down each weigh-in, and see how far you’ve come, and how much is left to your goal."],
-  [141.3, "Collecting for a gift? Add each person and how they paid, cash or bank. See what’s in, and who still has to pay."],
-  [163.7, "Saving together? In a savings circle, everyone pays each month, and one person takes the pot. See whose turn it is, and who has paid."],
-  [184.4, "Never forget the medicine. New, Reminder. Write it, pick a time, and how often. Every fifteen minutes, until eight. Your phone does the rest."],
-  [195.6, "My pocket shows everything on one page. Search what’s inside, and make it look the way you like."],
-  [211.3, "Finished with something? Archive it. It keeps everything, and comes back with one tap."],
-  [218.1, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
-  [229.4, "When Omar adds to the note on his phone, it updates on yours straight away."],
-  [237.2, "And the bell tells you what others changed. Tap one to go straight to it."],
-  [248.2, "Every change is kept. See who changed what, and bring back any earlier version."],
-  [259.3, "It speaks Arabic and English, too."],
-  [265, "And pick the colour you like, from sixteen, in light or dark."],
-  [276.9, "It’s free. Give it a try!"]
+  [86.7, "Budgets add up what you spend. Set a limit, and it shows how much is left and where the money went. Tap a category to see just those amounts."],
+  [104, "Sharing costs? Add each expense, and Tickwise tells you who owes whom. When someone pays back, tap Settle."],
+  [128.8, "Watching your weight? Write down each weigh-in, and see how far you’ve come, and how much is left to your goal."],
+  [140.1, "Collecting for a gift? Add each person and how they paid, cash or bank. See what’s in, and who still has to pay."],
+  [161.9, "Saving together? In a savings circle, everyone pays each month, and one person takes the pot. See whose turn it is, and who has paid."],
+  [181.8, "Got a business card? Take a photo of it, and keep it with the person’s number. Find them in a second, and call with one tap."],
+  [199.4, "Never forget the medicine. New, Reminder. Write it, pick a time, and how often. Every fifteen minutes, until eight. Your phone does the rest."],
+  [210.6, "My pocket shows everything on one page. Search what’s inside, and make it look the way you like."],
+  [225.9, "Finished with something? Archive it. It keeps everything, and comes back with one tap."],
+  [232.7, "Share each list, notebook or budget with whoever you like, and decide who can edit, and who can just look."],
+  [243.8, "When Omar adds to the note on his phone, it updates on yours straight away."],
+  [251.6, "And the bell tells you what others changed. Tap one to go straight to it."],
+  [262.4, "Every change is kept. See who changed what, and bring back any earlier version."],
+  [273.4, "It speaks Arabic and English, too."],
+  [279.1, "And pick the colour you like, from thirty, in light or dark."],
+  [293.1, "It’s free. Give it a try!"]
  ],
  ar:[
   [0.3, "هذي «تيك وايز». قوائم ودفاتر وميزانيات وأكثر، تشاركها مع اللي تختارهم."],
   [7, "كل مميزاته تشوفها من أول شاشة. اضغط «ابدأ الآن»، وتكون جاهز."],
-  [16.4, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. كيلو دجاج. والباقي عليه."],
-  [23.7, "واللي تشتريه كل أسبوع يرجع للقائمة لحاله."],
-  [28.2, "وأضف صورة، عشان الكل يعرف بالضبط وش تقصد. وأرفق ملفات بالقائمة، مثل جدول الوجبات."],
-  [39.5, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
-  [46.3, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
-  [51.8, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة وزن، أو جمع مبلغ، أو جمعية، أو تذكيرات."],
-  [64.4, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض. أضف عناوين وقوائم مهام وألوان، وكل ملاحظة تنحفظ وأنت تكتب."],
-  [82.3, "والميزانية تجمع لك مصاريفك. حط لها حد، وتقول لك كم باقي، ووين راحت الفلوس. واضغط على فئة تشوف مبالغها بس."],
-  [99.1, "تتقاسمون المصاريف؟ أضيفوا كل مصروف، و«تيك وايز» يقول لكم مين يدين لمين. ولما أحد يرجّع الفلوس، اضغط «تسوية»."],
-  [124.6, "تتابع وزنك؟ سجّل وزنك كل مرة، وشوف كم تقدّمت، وكم باقي لهدفك."],
-  [135.9, "تجمعون لهدية؟ أضف كل شخص وكيف دفع، كاش أو تحويل. وشوف كم وصل، ومين باقي ما دفع."],
-  [157.9, "عندكم جمعية؟ الكل يدفع كل شهر، وواحد يستلم المبلغ كامل. وتشوف دور مين، ومين دفع."],
-  [178, "لا تنسَ الدواء. جديد، ثم تذكير. اكتبه، واختر الوقت، وكل كم. كل ربع ساعة، لين الثمانية. وجوالك يتكفّل بالباقي."],
-  [188.5, "و«جيبي» يعرض كل شي في صفحة وحدة. ابحث باللي داخلها، وخلّ شكلها مثل ما تحب."],
-  [204.1, "خلصت من شي؟ أرشفه. يحتفظ بكل شي، ويرجع بلمسة."],
-  [210.8, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
-  [222.4, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
-  [229.4, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
-  [240.3, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
-  [251.6, "ويدعم العربي والإنجليزي."],
-  [257.3, "واختر اللون اللي يعجبك، من ستة عشر لون، فاتح أو داكن."],
-  [269.2, "وهو مجاني. جرّبه الحين!"]
+  [16.1, "اكتب الغرض مثل ما تقوله: حليب اثنين، كامل الدسم. كيلو دجاج. والباقي عليه."],
+  [23.4, "واللي تشتريه كل أسبوع يرجع للقائمة لحاله."],
+  [27.9, "وأضف صورة، عشان الكل يعرف بالضبط وش تقصد. وأرفق ملفات بالقائمة، مثل جدول الوجبات."],
+  [38.8, "ويرتّبها في أقسام. علّم على اللي خلّصته، واللي تشاركهم يشوفونه على طول."],
+  [45.7, "وكل اللي تخلّصه ينحفظ في السجل، فما يضيع شي."],
+  [51.1, "زر «جديد» واحد لكل شي: قائمة تعلّم عليها، أو دفتر تكتب فيه، أو ميزانية، أو تقسيم مصاريف، أو متابعة وزن، أو جمع مبلغ، أو جمعية، أو جهات اتصال، أو تذكيرات."],
+  [65.2, "الدفتر يجمع الملاحظات اللي تكتبونها مع بعض. أضف عناوين وقوائم مهام وألوان، وكل ملاحظة تنحفظ وأنت تكتب."],
+  [82.2, "والميزانية تجمع لك مصاريفك. حط لها حد، وتقول لك كم باقي، ووين راحت الفلوس. واضغط على فئة تشوف مبالغها بس."],
+  [98.8, "تتقاسمون المصاريف؟ أضيفوا كل مصروف، و«تيك وايز» يقول لكم مين يدين لمين. ولما أحد يرجّع الفلوس، اضغط «تسوية»."],
+  [123.5, "تتابع وزنك؟ سجّل وزنك كل مرة، وشوف كم تقدّمت، وكم باقي لهدفك."],
+  [134.6, "تجمعون لهدية؟ أضف كل شخص وكيف دفع، كاش أو تحويل. وشوف كم وصل، ومين باقي ما دفع."],
+  [156.3, "عندكم جمعية؟ الكل يدفع كل شهر، وواحد يستلم المبلغ كامل. وتشوف دور مين، ومين دفع."],
+  [176, "عندك بطاقة عمل؟ صوّرها، واحفظها مع رقم صاحبها. وتلقاه بثانية، وتتصل عليه بضغطة."],
+  [193.4, "لا تنسَ الدواء. جديد، ثم تذكير. اكتبه، واختر الوقت، وكل كم. كل ربع ساعة، لين الثمانية. وجوالك يتكفّل بالباقي."],
+  [203.9, "و«جيبي» يعرض كل شي في صفحة وحدة. ابحث باللي داخلها، وخلّ شكلها مثل ما تحب."],
+  [219.2, "خلصت من شي؟ أرشفه. يحتفظ بكل شي، ويرجع بلمسة."],
+  [225.8, "شارك كل قائمة أو دفتر أو ميزانية مع اللي تبي، وحدّد مين يعدّل، ومين يشوف بس."],
+  [236.9, "ولما يضيف عمر على الملاحظة من جواله، تتحدّث عندك على طول."],
+  [243.9, "والجرس يقول لك وش غيّر الباقين. اضغط عليه ويوديك له على طول."],
+  [254.8, "كل تعديل محفوظ. شوف مين غيّر وش، ورجّع أي نسخة قديمة."],
+  [265.8, "ويدعم العربي والإنجليزي."],
+  [271.4, "واختر اللون اللي يعجبك، من ثلاثين لون، فاتح أو داكن."],
+  [285.3, "وهو مجاني. جرّبه الحين!"]
  ]
 };
 let CUES=CUE_SETS[lang]||CUE_SETS.en;

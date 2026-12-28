@@ -1961,20 +1961,20 @@ test('HELP-09 the help panel covers what came in v94-v97: archive, due dates and
   await p.locator('.help-msg.bot').last().filter({ hasText: /Add photo/ }).waitFor();
   await close(p);
 });
-test('SITE-01 the website: menu, the eight tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
+test('SITE-01 the website: menu, the nine tools, feature rows with app screens, grouped questions, footer; Arabic swaps the screens', async () => {
   const p = await phone(browser, { lang: 'en' });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(BASE + '/about/');
   assert.deepEqual((await p.locator('nav .navlinks a').allInnerTexts()).map(s => s.trim()), ['Features', 'How it works', 'Demo', 'Guide', 'FAQ']);
-  assert.equal(await p.locator('#features .tool').count(), 8);
-  assert.match(await text(p, '#features'), /ONE APP, EIGHT TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb[\s\S]*Collect money[\s\S]*from their bank to yours[\s\S]*Savings circle[\s\S]*draw lots[\s\S]*Reminders[\s\S]*until 8 pm/i);
-  assert.equal(await p.locator('.show .row').count(), 12);
+  assert.equal(await p.locator('#features .tool').count(), 9);
+  assert.match(await text(p, '#features'), /ONE APP, NINE TOOLS[\s\S]*Split costs[\s\S]*who paid and who it’s split between[\s\S]*Weight tracker[\s\S]*in kg or lb[\s\S]*Collect money[\s\S]*from their bank to yours[\s\S]*Savings circle[\s\S]*draw lots[\s\S]*Contacts[\s\S]*front and back of the card[\s\S]*Reminders[\s\S]*until 8 pm/i);
+  assert.equal(await p.locator('.show .row').count(), 13);
   assert.match(await text(p, '.show'), /Know what you’ve spent[\s\S]*Who paid, and who owes whom[\s\S]*Watch your progress, weigh-in by weigh-in[\s\S]*Know who has paid, and how/);
   assert.match(await text(p, '.show'), /Nothing slips through[\s\S]*Show exactly which one/);
   assert.equal(await p.locator('.show .more .mini').count(), 14);
   assert.match(await text(p, '.show .more'), /Recipe to list[\s\S]*Templates[\s\S]*Archive[\s\S]*Phone notifications/);
   assert.equal(await p.locator('#faq .faq-g').count(), 4);
-  assert.equal(await p.locator('#faq details').count(), 37);
+  assert.equal(await p.locator('#faq details').count(), 38);
   assert.match(await text(p, '#faq'), /Can a reminder keep coming until I’ve done it\?/);
   assert.match(await text(p, '#faq'), /How do I collect money from a group, like for a gift\?/);
   // v124: formatted notes and split-costs payments are on the site too
@@ -1989,6 +1989,10 @@ test('SITE-01 the website: menu, the eight tools, feature rows with app screens,
   assert.match(await text(p, '#features'), /up to 3 files on a list/);
   assert.match(await text(p, '.show'), /Someone can join or leave midway/);
   assert.match(await text(p, '#faq'), /Can I add photos or files\?[\s\S]*What if I forget my password, or want to change it\?/);
+  // v177: contacts with business cards, and starting a budget's next month early
+  assert.match(await text(p, '.show'), /Every business card, easy to find/);
+  assert.match(await text(p, '#faq'), /Can I keep people’s numbers and business cards\?/);
+  assert.match(await p.locator('[data-i="a15"]').textContent(), /which month you are starting/);
   // v107: the site speaks plain language, naming no hosting or database brands; every row's phone screen is there
   assert.match(await text(p, '.trust-sec'), /kept on Tickwise’s own equipment/);
   assert.doesNotMatch(await text(p, 'body'), /Azure|Firebase|Firestore|server/i);
