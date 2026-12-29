@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-144 cases in 44 areas.
+146 cases in 44 areas.
 
 ## Welcome screen
 
@@ -58,6 +58,8 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | Id | What is checked |
 |---|---|
 | OFF-01 | items added offline show at once, wait on the phone with an Offline pill, and reach the other person once back online |
+| OFF-02 | when Tickwise can’t be reached, a first-time visitor sees a friendly page in their language, and Tickwise opens by itself once it is back |
+| OFF-03 | someone who has opened Tickwise before gets the app or the friendly page, never the technical error, when it can’t be reached |
 
 ## Ticking off
 
