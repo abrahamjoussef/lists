@@ -460,7 +460,7 @@ html[lang=ar] h1{font-size:22px}
 .activity .at small{color:var(--muted);font-size:13px}
 .note-sheet{align-items:stretch;justify-content:center}
 .note-sheet .box{scroll-padding-bottom:70px;display:flex;flex-direction:column;max-width:720px;width:100%;margin:0 auto;border-radius:0;max-height:none;overflow:auto;padding-top:calc(12px + env(safe-area-inset-top))}
-@media (min-width:760px){ .note-sheet{align-items:center;padding:24px} .note-sheet .box{border-radius:20px;height:min(86vh,900px)} }
+@media (min-width:760px){ .note-sheet{align-items:center;padding:24px} .note-sheet .box{border-radius:20px;height:min(86vh,900px);max-height:100%} }
 .n-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .n-head .grow{flex:1}
 .n-back,.n-btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;font-size:14px;padding:8px 12px;border-radius:999px;cursor:pointer;max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -468,7 +468,8 @@ html[lang=ar] h1{font-size:22px}
 .n-state.warn{color:#b36b00}
 .n-msg{background:rgba(242,169,59,.14);border:1px solid rgba(242,169,59,.35);border-radius:12px;padding:9px 12px;font-size:14px;margin-bottom:8px}
 .note-sheet .n-title{font-size:20px;font-weight:800;border:0;background:none;padding:8px 2px;border-bottom:1px solid var(--line);border-radius:0;outline:none}
-.note-sheet .n-body{flex:1;min-height:45vh;border:0;background:none;padding:10px 2px;font-size:16px;line-height:1.55;resize:none;outline:none;border-radius:0}
+/* v180: grows with its text (flex:1 kept it at the size of the screen, so a long note ran on under the bar and the buttons) */
+.note-sheet .n-body{flex:1 0 auto;min-height:45vh;border:0;background:none;padding:10px 2px;font-size:16px;line-height:1.55;resize:none;outline:none;border-radius:0}
 .n-meta{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin:6px 2px}
 .n-del{align-self:stretch;margin-top:14px;border:1px solid var(--red-line);background:var(--red-l);color:var(--red);font:inherit;font-weight:800;font-size:15px;padding:12px 18px;border-radius:999px;cursor:pointer}
 .versions .ver-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
@@ -1359,6 +1360,8 @@ button.cl-row.dim{opacity:.45}
 .rt-bar{--rt:16px;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));z-index:3;margin:6px -16px 0;background:var(--card);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.05)}
 .note-sheet.kb .rt-bar{bottom:-18px;padding-bottom:4px}
 .note-sheet.kb .box{padding-bottom:18px}
+.note-sheet.kb{padding-top:var(--kb-top);padding-bottom:var(--kb-bottom)}
+@media (min-width:760px){ .note-sheet.kb{padding-top:calc(8px + var(--kb-top));padding-bottom:calc(8px + var(--kb-bottom))} }
 .rt-row{display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .rt-row::-webkit-scrollbar{display:none}
 .rt-row .rt-b{flex:1 0 auto}
@@ -1914,6 +1917,7 @@ body.home .navcard:has(.listbar.hidden) .owner-strip{margin:10px 0 0}
 
 /* contacts (v171): an address book, each contact's own page, and the form with the business card */
 body.cpage header,body.cpage #itemSearchBar,body.cpage #listDesc{display:none!important}
+body.cdirect .navcard,body.cdirect #switcher,body.cdirect #listbar{display:none!important}
 .ct-list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:4px 0 12px}
 .ct-row{display:flex;align-items:center;padding-inline-end:14px}
 .ct-row + .ct-row{border-top:1px solid var(--line)}
@@ -1925,6 +1929,7 @@ body.cpage header,body.cpage #itemSearchBar,body.cpage #listDesc{display:none!im
 .ct-tx b,.ct-tx small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
 .ct-tx b{font-size:16px}
 .ct-tx small{color:var(--muted);font-size:13px;font-weight:600}
+[dir=rtl] .ct-tx small{text-align:right}   /* a phone number alone reads left to right, but stays beside the name */
 .ct-thumb{flex:none;width:66px;height:38px;object-fit:cover;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
 .ct-call{flex:none;width:44px;height:44px;border-radius:50%;background:var(--green-l);color:var(--green-d);display:grid;place-items:center}
 @media (max-width:359px){ .ct-thumb{width:50px;height:30px} .ct-open{gap:9px} .ct-av{width:38px;height:38px;font-size:14px} }
@@ -1968,3 +1973,18 @@ body.cpage header,body.cpage #itemSearchBar,body.cpage #listDesc{display:none!im
 [dir=rtl] .con-box input[dir=ltr]{text-align:right}
 .ct-more{border:0;background:none;font:inherit;font-size:14.5px;font-weight:800;color:var(--green-d);padding:12px 2px 2px;min-height:44px;text-align:start;cursor:pointer}
 @media (prefers-color-scheme: dark){ .ct-call,.ct-back,.ct-edit,.ct-act,.ct-field a,.ct-pick,.ct-more{color:var(--green-hi)} .home-filter .tile.k-contacts{--kc:#6366f1} }
+/* v180: typing in a pop-up with the phone's keyboard up: it covers only what can be seen above the keyboard, and scrolls there (fitSheets in app.js) */
+html.kb-up .sheet:not(.note-sheet){top:var(--vtop);bottom:auto;height:var(--vh)}
+html.kb-up .sheet:not(.note-sheet):not(.share-page) > :is(.box,.share-panel){max-height:calc(100% - env(safe-area-inset-top) - 8px)!important}
+html.kb-up .sheet:not(.note-sheet):not(.help-sheet) > .box{overflow-y:auto;overscroll-behavior:contain}
+html.kb-up .share-sheet.share-page{--t:max(env(safe-area-inset-top) + var(--tbh,0px), var(--vtop));top:var(--t);height:calc(var(--vtop) + var(--vh) - var(--t))}
+/* v181: labels on contacts: pills on the person, chips to choose from in the form and above the people */
+.ct-labels{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.ct-head .ct-labels{justify-content:center;margin-top:8px}
+.ct-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;background:hsl(var(--h) 85% 93%);color:hsl(var(--h) 85% 27%)}
+.ct-filter{padding:4px 2px 10px}
+.ct-filter .chip,.ct-pickl .chip{max-width:240px;min-height:44px;overflow:hidden;text-overflow:ellipsis;font-weight:800;padding:7px 14px}
+.ct-pickl{display:flex;flex-wrap:wrap;gap:8px}
+.ct-newlabel{border-style:dashed}
+#conLabelBox{margin-top:8px}
+@media (prefers-color-scheme: dark){ .ct-label{background:hsl(var(--h) 45% 22%);color:hsl(var(--h) 85% 82%)} }

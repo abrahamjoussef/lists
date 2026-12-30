@@ -212,9 +212,9 @@ export const SLIDES = [
 
   { kind: 'step', shots: ['newcontact', 'contact'],
     en: { kicker: 'Step 20 · Contacts', h: 'Keep numbers and business cards', ol: ['Tap **+ New**, then **Contact**: the form opens straight away.', 'Write the person’s **name**. Job title, company, numbers, email, website, address and note are optional.', 'Under **Business card**, take or choose a photo of the front, then the back, and tap **Save**.', 'Tap a person for their page: **Call**, **WhatsApp**, **Email**, **Map** and **Save to phone contacts**.'],
-      note: 'Listed A to Z; the search box finds a name, a company or a number. The app doesn’t read the card, so type the details yourself. Have several groups, like work and home? Pick one under **Save in**.' },
+      note: 'Listed A to Z; the search box finds a name, a company or a number. The app doesn’t read the card, so type the details yourself. Add **labels**, like Work or Family, and tap one above the people to see only them.' },
     ar: { kicker: 'الخطوة ٢٠ · جهات الاتصال', h: 'احفظ الأرقام وبطاقات العمل', ol: ['اضغط **«+ جديد»** ثم **جهة اتصال**: يفتح النموذج مباشرة.', 'اكتب **اسم** الشخص. المسمى الوظيفي والشركة والأرقام والبريد والموقع والعنوان والملاحظة اختيارية.', 'تحت **بطاقة العمل** التقط صورة للوجه ثم الظهر، أو اخترها، واضغط **حفظ**.', 'اضغط على الشخص لتفتح صفحته: **اتصال** و**واتساب** و**بريد** و**الخريطة** و**حفظ في جهات اتصال الجوال**.'],
-      note: 'الأسماء مرتبة أبجديًا، ويجد مربع البحث الاسم أو الشركة أو الرقم. التطبيق لا يقرأ البطاقة، فاكتب البيانات بنفسك. ولديك أكثر من مجموعة، مثل العمل والمنزل؟ اختر واحدة من **الحفظ في**.' } },
+      note: 'الأسماء مرتبة أبجديًا، ويجد مربع البحث الاسم أو الشركة أو الرقم. التطبيق لا يقرأ البطاقة، فاكتب البيانات بنفسك. أضف **تصنيفات** مثل العمل أو العائلة، واضغط أحدها أعلى الأشخاص لترى من يحملونه فقط.' } },
 
   { kind: 'step', shots: ['home', 'home-kind'],
     en: { kicker: 'Step 21 · My pocket', h: 'Everything you have, on one page', ol: ['The app opens on **My pocket**: everything you have, with its progress, who it’s shared with and the day it was made.', 'Tap a tile, like **Lists**, **Budgets** or **Contacts**, to see one kind. The round **+** beside its name makes one more of it.', 'Type in the search box to find a name or anything inside — an item or a note.'],

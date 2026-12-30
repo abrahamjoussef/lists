@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-144 cases in 44 areas.
+155 cases in 45 areas.
 
 ## Welcome screen
 
@@ -58,6 +58,8 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | Id | What is checked |
 |---|---|
 | OFF-01 | items added offline show at once, wait on the phone with an Offline pill, and reach the other person once back online |
+| OFF-02 | when Tickwise can’t be reached, a first-time visitor sees a friendly page in their language, and Tickwise opens by itself once it is back |
+| OFF-03 | someone who has opened Tickwise before gets the app or the friendly page, never the technical error, when it can’t be reached |
 
 ## Ticking off
 
@@ -89,6 +91,8 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | NOTE-03 | deleting a note asks first and logs it in History |
 | NOTE-04 | "Note deleted." and "Notebook deleted." show, then go away on their own |
 | NOTE-05 | in Arabic, deleting a list says so and the message goes away |
+| NOTE-11 | a long note grows with its text: the line being typed stays above the formatting bar, and the buttons come after the text |
+| NOTE-12 | on a tablet with the keyboard up, the whole note card fits in what can be seen and the dimmed background covers the rest |
 
 ## Sharing
 
@@ -316,7 +320,19 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | CONTACT-06 | in Arabic, in dark and on a small phone nothing runs off the side, and numbers read left to right |
 | CONTACT-08 | a contact’s page scrolls evenly: the title that is hidden there does not keep changing size |
 | CONTACT-09 | the contact form fits the screen and scrolls: its title, every box and Save can all be reached on a phone |
-| CONTACT-07 | + New, then Contact opens the form with no list to make first; the next ones join it, or go in a group of their own |
+| CONTACT-07 | + New, then Contact opens the form with no list to make first, and everyone added joins the one list of people |
+| CONTACT-12 | labels: written once and picked after that, shown on the person, and a tap on one shows only its people |
+| CONTACT-13 | a contacts list from before labels: its name is the label of those in it, it can be taken off, and new people do not get it |
+| CONTACT-10 | contacts have no list in between: the people show in My pocket in every layout, a tap opens the person, and ‹ comes back to the same place |
+| CONTACT-11 | contacts I share say who has them, under the people; the list opens from there, and what others share stays under Shared with you |
+
+## KEYB
+
+| Id | What is checked |
+|---|---|
+| KEYB-01 | iPhone keyboard up in the contact form: it stays above the keyboard, scrolls from its title to Save, and keeps the box being typed in in sight |
+| KEYB-02 | iPhone keyboard up in the other forms: their last button can be reached above the keyboard |
+| KEYB-03 | a new form puts the cursor in its first box, but never takes it from another box someone is typing in |
 
 ## Attachments
 

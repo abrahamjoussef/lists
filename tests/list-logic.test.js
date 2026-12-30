@@ -888,7 +888,7 @@ describe('savings circle', () => {
 });
 
 // ---- contacts (v171) ----
-import { sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from '../scripts/list-logic.js';
+import { cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, vCard } from '../scripts/list-logic.js';
 describe('contacts', () => {
   test('sortContacts goes A to Z without changing what it is given', () => {
     const cs = [{ name: 'omar' }, { name: 'Adam' }, { name: 'Layla' }];
@@ -903,6 +903,16 @@ describe('contacts', () => {
   test('webLink makes only web addresses into links', () => {
     assert.equal(webLink('example.com'), 'https://example.com/'); assert.equal(webLink('http://example.com/a?b=1'), 'http://example.com/a?b=1'); assert.equal(webLink('example.com:8080/x'), 'https://example.com:8080/x');
     for (const bad of ['javascript:alert(1)', 'JAVASCRIPT:alert(1)//a.b', 'data:text/html,x', 'ask reception', 'nothing', '']) assert.equal(webLink(bad), '', bad);
+  });
+  test('labels: cleaned, once each, and an old group\'s name counts until they are changed', () => {
+    assert.deepEqual(cleanLabels([' Gold  market', 'gold MARKET', '', null, 'x'.repeat(50)]), ['Gold market', 'x'.repeat(40)]);
+    assert.equal(cleanLabels(Array.from({ length: 20 }, (_, i) => 'L' + i)).length, 10); assert.deepEqual(cleanLabels('Work'), []);
+    const plain = ['Contacts', 'جهات الاتصال'];
+    for (const n of ['contacts', 'Contacts 2', 'جهات الاتصال']) assert.equal(isPlainBook(n, plain), true, n);
+    assert.equal(isPlainBook('Work contacts', plain), false);
+    assert.deepEqual(labelsOf({}, { name: 'Gold Market' }, plain), ['Gold Market']); assert.deepEqual(labelsOf({ labels: [] }, { name: 'Gold Market' }, plain), []); assert.deepEqual(labelsOf({}, { name: 'Contacts' }, plain), []);
+    assert.deepEqual(allLabels([{ labels: ['Work', 'Family'] }, { labels: ['work'] }, {}], 'en'), ['Family', 'Work']);
+    assert.equal(hasLabel({ labels: ['Work'] }, 'WORK'), true); assert.equal(contactMatches({ name: 'A', labels: ['Gold'] }, 'gold'), true);
   });
   test('contactMatches finds any detail, and a number however it is spaced', () => {
     const c = { name: 'Omar Haddad', company: 'Najd Trading', phone: '+966 55 000 0101', email: 'omar@example.com', note: 'expo' };

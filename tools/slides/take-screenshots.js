@@ -312,9 +312,9 @@ await sara.locator('#circleCard').evaluate(e => window.scrollTo(0, e.getBounding
 await shot(sara, 'circle');
 await sara.evaluate(() => window.scrollTo(0, 0));
 
-// contacts (v176: + New > Contact opens the form at once): the form filled in with a photo of the card, the A to Z list, then a person's page
+// contacts (v176: + New > Contact opens the form at once; v179: the people show in My pocket itself): the form filled in with a photo of the card, the A to Z list, then a person's page
 for (const [i, c] of C.people.entries()){
-  if (i === 0){ await sara.click('#newBtn'); await sara.click('#newContactsBtn'); } else await sara.click('#addContactBtn');
+  if (i === 0){ await sara.click('#newBtn'); await sara.click('#newContactsBtn'); } else await sara.click('#homeKindAdd');
   await sara.locator('#conSheet:not(.hidden)').waitFor();
   if (i === 0){
     await pick(sara, () => sara.click('#conGal'), await makePhoto(browser, 'card-' + lang));
@@ -334,7 +334,7 @@ await shot(sara, 'contact');
 await sara.click('#contactBack'); await sara.locator('#contactList').waitFor();
 
 // My pocket (the home page): every list, notebook and budget with its progress, who it's shared with and when it was made
-await sara.click('#homeBtn'); await sara.locator('body.home .home-row').nth(3).waitFor(); await sleep(900);
+await sara.click('.home-filter .chip[data-filter="all"]'); await sara.locator('body.home .home-row').nth(3).waitFor(); await sleep(900);
 await shot(sara, 'home');
 await sara.fill('#homeSearch', X.search); await sleep(1500);
 await sara.evaluate(() => document.activeElement.blur());

@@ -37,6 +37,22 @@ public class ContactTests(AppFactory f) : IClassFixture<AppFactory>
         (await p.Http.GetAsync("/api/photo?path=" + Uri.EscapeDataString($"ulists/{owner}/lists/c1/photos/{id}"))).StatusCode;
 
     [Fact]
+    public async Task Labels_are_cleaned_and_can_all_be_taken_off()
+    {
+        var ann = await Register("Ann");
+        await Ok(ann, "list.create", new { id = "c1", name = "Contacts", emoji = "📇", type = "contacts" });
+        await Ok(ann, "contact.add", new { owner = ann.Uid, list = "c1", id = "p1", name = "Omar", labels = new[] { " Gold  market ", "GOLD market", "", "Work" } });
+        await Ok(ann, "contact.add", new { owner = ann.Uid, list = "c1", id = "p2", name = "Layla" });
+        async Task<string?> Labels(string id) => (await Doc(ann, $"ulists/{ann.Uid}/lists/c1/items/{id}"))!["labels"] is JsonArray a ? string.Join("|", a.Select(x => (string?)x)) : null;
+        Assert.Equal("Gold market|Work", await Labels("p1")); Assert.Null(await Labels("p2"));
+        await Ok(ann, "contact.update", new { owner = ann.Uid, list = "c1", id = "p1", phone = "1" }); Assert.Equal("Gold market|Work", await Labels("p1"));
+        await Ok(ann, "contact.update", new { owner = ann.Uid, list = "c1", id = "p1", labels = Array.Empty<string>() }); Assert.Equal("", await Labels("p1"));
+        await Ok(ann, "contact.update", new { owner = ann.Uid, list = "c1", id = "p1", labels = Enumerable.Range(0, 20).Select(i => "L" + i) }); Assert.Equal(10, (await Labels("p1"))!.Split('|').Length);
+        Assert.Equal("invalid-argument", await Code(ann, "contact.update", new { owner = ann.Uid, list = "c1", id = "p1", labels = "Work" }));
+        Assert.Equal("invalid-argument", await Code(ann, "contact.update", new { owner = ann.Uid, list = "c1", id = "p1", labels = new object[] { 5 } }));
+    }
+
+    [Fact]
     public async Task A_contact_keeps_its_details_and_only_editors_change_them()
     {
         var ann = await Register("Ann"); var bob = await Register("Bob"); var eve = await Register("Eve");
