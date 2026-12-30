@@ -672,6 +672,48 @@ test('NOTE-05 in Arabic, deleting a list says so and the message goes away', asy
   await close(p);
 });
 
+test('NOTE-11 a long note grows with its text: the line being typed stays above the formatting bar, and the buttons come after the text', async () => {
+  const p = await person('Dina Farouk');
+  await newNotebook(p, 'Meetings');
+  await p.click('#newNoteBtn'); await p.fill('#nTitle', 'Long note'); await p.click('#nBody');
+  for (let i = 1; i <= 40; i++){ if (i > 1) await p.keyboard.press('Enter'); await p.keyboard.type('Line ' + i); }
+  const places = () => p.evaluate(() => {
+    const at = s => document.querySelector(s).getBoundingClientRect(), r = document.createRange();
+    r.selectNodeContents(document.querySelector('#nBody').lastChild);
+    return { line: r.getBoundingClientRect().bottom, bar: at('.rt-bar').top, photos: at('#nPhotos').top, del: at('#nDel').top };
+  });
+  const typing = await places();
+  assert.ok(typing.line <= typing.bar, `the last line (${typing.line}) is above the bar (${typing.bar}) while typing`);
+  await p.evaluate(() => { const b = document.querySelector('#noteSheet .box'); b.scrollTop = b.scrollHeight; });
+  const end = await places();
+  assert.ok(end.line <= end.bar && end.bar < end.photos && end.photos < end.del, 'at the end of the note: text, bar, photos, delete: ' + JSON.stringify(end));
+  await close(p);
+});
+
+test('NOTE-12 on a tablet with the keyboard up, the whole note card fits in what can be seen and the dimmed background covers the rest', async () => {
+  const p = await person('Lina Haddad');
+  await p.setViewportSize({ width: 1145, height: 516 });
+  await newNotebook(p, 'Meetings');
+  await p.click('#newNoteBtn'); await p.fill('#nTitle', 'Long note');
+  await p.fill('#nBody', Array.from({ length: 30 }, (_, i) => 'Line ' + (i + 1)).join('\n'));
+  // no test browser has a tablet's keyboard, so play what the browser reports when it is up
+  await p.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { get: () => 281, configurable: true });
+    Object.defineProperty(visualViewport, 'offsetTop', { get: () => 44, configurable: true });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  const at = await p.evaluate(() => {
+    const r = s => { const { top, bottom } = document.querySelector(s).getBoundingClientRect(); return { top, bottom }; };
+    return { dim: r('#noteSheet'), card: r('#noteSheet .box'), back: r('#nBack'), bar: r('.rt-bar') };
+  });
+  assert.deepEqual(at.dim, { top: 0, bottom: 516 }, 'the dimmed background covers the window');
+  assert.ok(at.card.top >= 44 && at.card.bottom <= 44 + 281, 'the card is in the part that can be seen: ' + JSON.stringify(at));
+  assert.ok(at.bar.top >= at.card.top && at.bar.bottom <= at.card.bottom + 1, 'the formatting bar is in the card: ' + JSON.stringify(at));
+  await p.evaluate(() => { document.querySelector('#noteSheet .box').scrollTop = 0; });
+  assert.ok(await p.evaluate(() => document.querySelector('#nBack').getBoundingClientRect().top) >= 44, 'the way back to the notes can be reached');
+  await close(p);
+});
+
 test('SHARE-01 share a notebook; the other person edits a note and it arrives live', async () => {
   const sara = await person('Sara Ali'), omar = await person('Omar Haddad');
   await newNotebook(sara, 'Trip ideas');

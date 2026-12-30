@@ -3462,12 +3462,14 @@ function screenBottom(){
   if (!screenEdge){ screenEdge=el('div','screen-edge'); screenEdge.setAttribute('aria-hidden','true'); document.body.appendChild(screenEdge); }
   return screenEdge.getBoundingClientRect().bottom;
 }
-// With the phone keyboard up the note fills only what can be seen, so the formatting bar sits on the keyboard
+// With the keyboard up the note fills only what can be seen, so the formatting bar sits on the keyboard. The space around
+// that part is padding, so the dimmed background still covers the whole screen (v180: it stopped partway on an iPad)
 function fitNoteSheet(){
   const sh=$('noteSheet'), v=window.visualViewport; if (!sh || !v) return;
   const kb = screenBottom() - v.height > 120;
   sh.classList.toggle('kb', kb);
-  sh.style.top = kb ? v.offsetTop+'px' : ''; sh.style.height = kb ? v.height+'px' : ''; sh.style.bottom = kb ? 'auto' : '';
+  sh.style.setProperty('--kb-top', kb ? v.offsetTop+'px' : '0px');
+  sh.style.setProperty('--kb-bottom', kb ? Math.max(0, screenBottom()-v.offsetTop-v.height)+'px' : '0px');
 }
 if (window.visualViewport){ visualViewport.addEventListener('resize', fitNoteSheet); visualViewport.addEventListener('scroll', fitNoteSheet); }
 // A new form puts the cursor in its first box a moment after it opens, unless someone is typing in another of its boxes by
