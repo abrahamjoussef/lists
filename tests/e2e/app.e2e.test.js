@@ -5,6 +5,7 @@
 // Case ids match the "Tickwise — Test Cases" list, tests/TEST-CASES.md (re-write it with node tools/test-cases.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { chromium, BASE, phone, register, openShared, switchList, sleep } from '../../tools/demo-video/app-harness.js';
 import { mailCatcher } from './mail-catcher.js';
 import { zip } from '../../scripts/xlsx.js';
@@ -452,6 +453,79 @@ test('OFF-01 items added offline show at once, wait on the phone with an Offline
   await ann.locator('#status', { hasText: 'All changes sent' }).waitFor();
   await item(bob, 'rice').waitFor({ timeout: 15000 }); await item(bob, 'milk').waitFor();
   await close(ann, bob);
+});
+
+// a stand-in for Cloudflare in front of the app: `down` answers like it does when the server is off (its technical
+// error 1033 page), `worker` puts our Cloudflare Worker in between, as on the real address
+async function frontDoor(){
+  const door = { down: false, worker: false };
+  const origin = async req => door.down
+    ? new Response('<h1>Error 1033</h1>Cloudflare Tunnel error', { status: 530, headers: { 'Content-Type': 'text/html' } })
+    : fetch(BASE + new URL(req.url).pathname + new URL(req.url).search, { method: req.method, headers: { accept: req.headers.get('accept') || '*/*' }, redirect: 'manual' });
+  const { default: worker } = await import('../../cloudflare/unavailable-page.js');
+  const server = createServer(async (q, r) => {
+    try {
+      const h = new Headers(); for (const k of ['accept', 'sec-fetch-mode']) if (q.headers[k]) h.set(k, q.headers[k]);
+      const req = new Request(door.url + q.url, { method: q.method, headers: h });
+      let res;
+      if (door.worker){   // the Worker's own fetch() goes to the origin
+        const real = globalThis.fetch;
+        globalThis.fetch = x => { globalThis.fetch = real; return origin(x); };
+        const answer = worker.fetch(req);   // it calls fetch() at once, before anything else can run
+        globalThis.fetch = real;
+        res = await answer;
+      } else res = await origin(req);
+      const out = {}; for (const k of ['content-type', 'cache-control']) if (res.headers.get(k)) out[k] = res.headers.get(k);
+      r.writeHead(res.status, out); r.end(Buffer.from(await res.arrayBuffer()));
+    } catch (e) { r.writeHead(500); r.end(String(e)); }
+  });
+  await new Promise(ok => server.listen(0, 'localhost', ok));
+  door.url = 'http://localhost:' + server.address().port;
+  door.close = () => { server.closeAllConnections(); server.close(); };
+  return door;
+}
+
+test('OFF-02 when Tickwise can’t be reached, a first-time visitor sees a friendly page in their language, and Tickwise opens by itself once it is back', async () => {
+  const door = await frontDoor(); door.worker = true; door.down = true;
+  try {
+    for (const [lang, title] of [['en', 'Tickwise is taking a short break'], ['ar', 'تيك وايز في استراحة قصيرة']]){
+      door.down = true;
+      const p = await phone(browser, { lang });
+      await p.clock.install();
+      await p.goto(door.url + '/');
+      await p.locator('h1', { hasText: title }).waitFor();
+      assert.equal(await p.locator('html').getAttribute('dir'), lang === 'ar' ? 'rtl' : null);
+      assert.doesNotMatch(await text(p, 'body'), /1033|cloudflare|error/i);
+      await p.click('#again'); await p.locator('#again:enabled').waitFor();   // still away: the same page again
+      door.down = false;
+      await p.clock.fastForward(21000);
+      await p.locator('#auth:not(.hidden)').waitFor();
+      await close(p);
+    }
+  } finally { door.close(); }
+});
+
+test('OFF-03 someone who has opened Tickwise before gets the app or the friendly page, never the technical error, when it can’t be reached', async () => {
+  const door = await frontDoor();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+  try {
+    const p = await ctx.newPage();
+    await p.goto(door.url + '/');
+    await p.evaluate(() => navigator.serviceWorker.ready);
+    await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+    door.down = true;
+    await p.goto(door.url + '/');   // the app itself opens from the copy on the phone
+    await p.locator('#auth').waitFor({ state: 'attached' });
+    await p.goto(door.url + '/about/');   // pages that aren't kept on the phone
+    await p.locator('h1', { hasText: 'Tickwise is taking a short break' }).waitFor();
+    // phones clear kept files when they need room: then the app's copy is gone too
+    await p.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); });
+    await p.goto(door.url + '/');
+    await p.locator('h1', { hasText: 'Tickwise is taking a short break' }).waitFor();
+    door.down = false;
+    await p.click('#again');
+    await p.locator('#auth:not(.hidden)').waitFor();
+  } finally { await ctx.close(); door.close(); }
 });
 
 test('ITEM-02 tap an item to edit its name and description', async () => {
