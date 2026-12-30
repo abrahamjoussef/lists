@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-144 cases in 44 areas.
+146 cases in 44 areas.
 
 ## Welcome screen
 
@@ -89,6 +89,8 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | NOTE-03 | deleting a note asks first and logs it in History |
 | NOTE-04 | "Note deleted." and "Notebook deleted." show, then go away on their own |
 | NOTE-05 | in Arabic, deleting a list says so and the message goes away |
+| NOTE-11 | a long note grows with its text: the line being typed stays above the formatting bar, and the buttons come after the text |
+| NOTE-12 | on a tablet with the keyboard up, the whole note card fits in what can be seen and the dimmed background covers the rest |
 
 ## Sharing
 
