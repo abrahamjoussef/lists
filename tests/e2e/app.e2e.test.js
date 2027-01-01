@@ -97,7 +97,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=183$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=184$/);
   await close(p);
 });
 
@@ -1538,6 +1538,38 @@ test('HOME-09 Arabic: the sort button fits beside the + on a small phone', async
   assert.ok(add.x + add.width <= so.x && so.x + so.width <= n.x, 'the +, the sort button and the count should not overlap');
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await close(p);
+});
+
+test('HOME-10 what others share is grouped by kind, each with its name and count, in every layout that groups', async () => {
+  const p = await person('Amina Farid', { list: 'Groceries' });
+  await newBudget(p, 'January spending', { limit: '500' }); await newList(p, 'To do', 'todo'); await newNotebook(p, 'Recipes'); await newBudget(p, 'Egypt budget');
+  const q = await person('Karim Adel', { list: 'Mine' }), r = await person('Laila Adel', { list: 'Mine' });
+  await share(p, q.email, { role: 'edit', open: ['Groceries', 'January spending', 'To do', 'Recipes', 'Egypt budget'] }); await closeShare(p);
+  await switchList(p, 'Groceries');   // the open one is picked from the start
+  await share(p, r.email, { role: 'edit', open: ['Groceries', 'To do'] }); await closeShare(p);
+  await q.reload(); await q.locator('body.home').waitFor(); await q.locator('.home-row.shared').nth(4).waitFor();
+  // each heading with what is under it, top to bottom
+  const sections = pg => pg.locator('#main .home-sublabel, #main .home-row').evaluateAll(es => { const out = []; for (const e of es){ if (e.classList.contains('home-sublabel')) out.push([e.innerText.replace(/\s+/g, ' ').trim()]); else if (out.length) out[out.length - 1].push(e.querySelector('b').textContent); } return out.map(([h, ...x]) => [h, ...x.sort()]); });
+  const want = [['Lists 2', 'Groceries', 'To do'], ['Notebooks 1', 'Recipes'], ['Budgets 2', 'Egypt budget', 'January spending']];
+  // under All, inside the section, which keeps its one heading
+  assert.deepEqual(await sections(q), want); assert.equal(await q.locator('.home-label.k-shared').count(), 1);
+  await q.click('.home-filter .chip[data-filter="shared"]');
+  assert.deepEqual(await sections(q), want); assert.equal(await q.locator('.home-label').count(), 1);
+  // the sort works inside each kind
+  await q.click('#homeSortBtn'); await q.click('#sortSheet [data-sort="nameZ"]');
+  assert.deepEqual(await q.locator('.home-row b').allTextContents(), ['To do', 'Groceries', 'Recipes', 'January spending', 'Egypt budget']);
+  // a search counts what it finds, and one kind left needs no second heading
+  await q.fill('#homeSearch', 'budget'); assert.equal(await q.locator('.home-row').count(), 1); assert.equal(await q.locator('.home-sublabel').count(), 0);
+  await q.fill('#homeSearch', '');
+  const view = async f => { await q.click('#homeViewBtn'); await f(); await q.click('#viewDone'); await q.locator('#viewSheet').waitFor({ state: 'detached' }); };
+  for (const [layout, n] of [['compact', 3], ['grid', 3], ['cards', 3], ['recent', 0], ['rows', 3]]){
+    await view(() => q.click(`.vw-lay[data-layout="${layout}"]`)); assert.equal(await q.locator('.home-sublabel').count(), n, layout);
+  }
+  // not when grouping is turned off in the View menu
+  await view(() => q.locator('#view_group').setChecked(false)); assert.equal(await q.locator('.home-sublabel').count(), 0); assert.equal(await q.locator('.home-row').count(), 5);
+  // only lists shared: as before
+  await r.reload(); await r.locator('.home-row.shared').nth(1).waitFor(); assert.equal(await r.locator('.home-sublabel').count(), 0);
+  await close(p, q, r);
 });
 
 test('HOME-06 Arabic: the + of a chosen kind sits at the left end of its heading, is big enough to tap and fits a small phone', async () => {
