@@ -1034,9 +1034,9 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 /* the chosen tile is the app's own colour whatever its kind (v174); a kind's colour is for its icon */
 .home-filter .chip.tile.on{background:var(--green);border-color:var(--green);color:#fff}
 .home-filter .chip.tile.on .fi{color:#fff}
-.home-filter .tile.k-list{--kc:#2563eb} .home-filter .tile.k-notes{--kc:#9a5a0c} .home-filter .tile.k-budget{--kc:#15803d}
-.home-filter .tile.k-split{--kc:#0f766e} .home-filter .tile.k-weight{--kc:#7c3aed} .home-filter .tile.k-collect{--kc:#be185d}
-.home-filter .tile.k-circle{--kc:#0369a1} .home-filter .tile.k-contacts{--kc:#4f46e5} .home-filter .tile.k-reminders{--kc:#b45309} .home-filter .tile.k-shared{--kc:#a16207}
+.home-filter .tile.k-list,.home-sublabel.k-list{--kc:#2563eb} .home-filter .tile.k-notes,.home-sublabel.k-notes{--kc:#9a5a0c} .home-filter .tile.k-budget,.home-sublabel.k-budget{--kc:#15803d}
+.home-filter .tile.k-split,.home-sublabel.k-split{--kc:#0f766e} .home-filter .tile.k-weight,.home-sublabel.k-weight{--kc:#7c3aed} .home-filter .tile.k-collect,.home-sublabel.k-collect{--kc:#be185d}
+.home-filter .tile.k-circle,.home-sublabel.k-circle{--kc:#0369a1} .home-filter .tile.k-contacts,.home-sublabel.k-contacts{--kc:#4f46e5} .home-filter .tile.k-reminders,.home-sublabel.k-reminders{--kc:#b45309} .home-filter .tile.k-shared{--kc:#a16207}
 @media (prefers-color-scheme: dark){ .home-filter .chip.tile:not(.on) .fi{filter:brightness(1.6)} }
 /* Archived is the last tile, dimmed so it stays quieter than the ones in use */
 .home-filter .tile.k-archived{--kc:#5b6472}
@@ -1057,6 +1057,12 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .home-range{color:var(--muted);font-size:13.5px;font-weight:700}
 /* v83: "Shared with you" in My pocket: the owner's avatar on each row */
 .home-label.k-shared::before{background:var(--amber)}
+/* v184: the kinds inside "Shared with you" */
+.home-sublabel{display:flex;align-items:center;gap:7px;margin:16px 6px 7px;font-size:13px;font-weight:700;color:var(--muted)}
+.home-sublabel .fi{width:17px;height:17px;fill:none;stroke:var(--kc);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.home-sublabel .n{font-size:12px}
+.home-label + .home-sublabel{margin-top:10px}
+@media (prefers-color-scheme: dark){ .home-sublabel .fi{filter:brightness(1.6)} }
 .home-side .home-owner{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;margin-inline-start:8px;flex:none}
 
 /* v96: who gets an item */
@@ -1981,7 +1987,7 @@ body.cdirect .navcard,body.cdirect #switcher,body.cdirect #listbar{display:none!
 .ct-two > div{min-width:0}
 [dir=rtl] .con-box input[dir=ltr]{text-align:right}
 .ct-more{border:0;background:none;font:inherit;font-size:14.5px;font-weight:800;color:var(--green-d);padding:12px 2px 2px;min-height:44px;text-align:start;cursor:pointer}
-@media (prefers-color-scheme: dark){ .ct-call,.ct-back,.ct-edit,.ct-act,.ct-field a,.ct-pick,.ct-more{color:var(--green-hi)} .home-filter .tile.k-contacts{--kc:#6366f1} }
+@media (prefers-color-scheme: dark){ .ct-call,.ct-back,.ct-edit,.ct-act,.ct-field a,.ct-pick,.ct-more{color:var(--green-hi)} .home-filter .tile.k-contacts,.home-sublabel.k-contacts{--kc:#6366f1} }
 /* v180: typing in a pop-up with the phone's keyboard up: it covers only what can be seen above the keyboard, and scrolls there (fitSheets in app.js) */
 html.kb-up .sheet:not(.note-sheet){top:var(--vtop);bottom:auto;height:var(--vh)}
 html.kb-up .sheet:not(.note-sheet):not(.share-page) > :is(.box,.share-panel){max-height:calc(100% - env(safe-area-inset-top) - 8px)!important}

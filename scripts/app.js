@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=183";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=183";
-import { t, has, tBoth, tEach, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=183";
-import { openHelp } from "./help-chat.js?v=183";
-import { makeXlsx } from "./xlsx.js?v=183";
-import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=183";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=183";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=183";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=183";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=183";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=183";
+import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=184";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=184";
+import { t, has, tBoth, tEach, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=184";
+import { openHelp } from "./help-chat.js?v=184";
+import { makeXlsx } from "./xlsx.js?v=184";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=184";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=184";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=184";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=184";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=184";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=184";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, LABELS_MAX, cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sameLabels, vCard } from "./list-logic.js?v=183";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, LABELS_MAX, cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sameLabels, vCard } from "./list-logic.js?v=184";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -604,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=183'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=184'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -4469,10 +4469,17 @@ function renderHome(){
   const layout = V.layout==='shelves' && (homeFilter!=='all' || homeQuery) ? 'grid' : V.layout;
   for (const o of ordered){ const docs=o.sh ? o.sh.docs : homeDocs(o.l); o.changed=homeChanged(o.l, docs); o.todo=homeTodo(o.l, docs); o.spent=o.l.type==='budget' && docs ? budgetSummary(docs, null).total : -1; }
   const grouped = layout==='shelves' || (layout!=='recent' && V.group);
+  // v184: what others share is grouped by kind too, under its own heading; one kind only needs no second heading
+  const subN={};
+  if (grouped && layout!=='shelves'){
+    const sh=ordered.filter(o=>o.k==='shared');
+    for (const o of sh){ o.sub=Math.max(0, groups.findIndex(g=>g[1](o.l))); subN[o.sub]=(subN[o.sub]||0)+1; }
+    if (Object.keys(subN).length<2) for (const o of sh) delete o.sub;
+  }
   if (layout!=='recent' && (grouped || homeFilter!=='all')){
     // each kind in its own order
     const rank=new Map(); ordered.forEach(o=>{ if (!rank.has(o.k)) rank.set(o.k, {n:rank.size, by:homeSorter(kindSort(o.k))}); });
-    ordered.sort((a,b)=>{ const A=rank.get(a.k), B=rank.get(b.k); return A.n-B.n || (A.by ? A.by(a,b) : 0); });
+    ordered.sort((a,b)=>{ const A=rank.get(a.k), B=rank.get(b.k); return A.n-B.n || (a.sub||0)-(b.sub||0) || (A.by ? A.by(a,b) : 0); });
   } else { const by=homeSorter(layout==='recent' ? 'changed' : V.sort); if (by) ordered.sort(by); }
   // the people take one place on the page: before what others share, or last when the kinds are mixed
   if (withPeople){ const at=grouped ? ordered.findIndex(o=>o.k==='shared') : -1; ordered.splice(at<0 ? ordered.length : at, 0, {people:true, k:'contacts', key:'grpContacts'}); }
@@ -4508,16 +4515,18 @@ function renderHome(){
   // section heading for each entry: its kind, or when it last changed (recent), or none (not grouped)
   const now=new Date(), today=new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const bucket=o=> o.changed>=today ? 'homeToday' : o.changed>=today-6*864e5 ? 'homeWeek' : 'homeEarlier';
-  let card=null, cur;
+  let card=null, cur, curSub;
   for (const o of page){
     if (o.people){ cur='people'; peopleHere(); continue; }
     const {l,key,k,sh}=o;
     const sec = layout==='recent' ? bucket(o) : grouped || k==='archived' ? k : '-';
-    if (sec!==cur){
-      cur=sec;
-      if (layout==='recent'){ main.appendChild(el('div','home-day',t(sec))); }
+    if (sec!==cur || o.sub!==curSub){
+      const same=sec===cur; cur=sec; curSub=o.sub;
+      if (same){ /* the next kind of what others share: only its own heading, below */ }
+      else if (layout==='recent'){ main.appendChild(el('div','home-day',t(sec))); }
       else if (sec!=='-' && k!=='archived' && !chosen){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); }
       else if (k==='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); const so=homeSortBtn(k, key, counts[k]); if (so) lab.appendChild(so); main.appendChild(lab); main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared'))); }
+      if (o.sub!==undefined){ const g=groups[o.sub], h=el('div','home-sublabel k-'+g[2]); h.append(filterIcon(g[2]), el('span',null,t(g[0])), el('span','n',String(subN[o.sub]))); main.appendChild(h); }
       card=el('div',boxCls); if (!grouped && layout!=='recent') card.classList.add('flat'); main.appendChild(card);
     }
     card.appendChild(homeEntry(l, ed, sh, layout));
@@ -4998,7 +5007,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=183'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=184'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
