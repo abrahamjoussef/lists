@@ -662,6 +662,8 @@ describe('budgets: amounts, totals and what is left', () => {
     const jan = { month: '2027-01', monthFrom: '2026-12-26' };
     assert.equal(C(jan, new Date(2026, 11, 27), new Date(2027, 0, 26)).suggested, '2027-02');
     assert.equal(C(jan, new Date(2026, 11, 27), new Date(2027, 1, 2)).suggested, '2027-02');
+    // moved to History on 1 January without a new month: January, not February
+    assert.equal(newMonthChoices({ paused: true }, [{ period: true, from: +new Date(2026, 11, 2), at: +new Date(2027, 0, 1) }], [], new Date(2027, 0, 1)).suggested, '2027-01');
     // never further than the next month
     assert.equal(C(jan, new Date(2026, 11, 27), new Date(2026, 11, 28)).suggested, '2027-01');
   });

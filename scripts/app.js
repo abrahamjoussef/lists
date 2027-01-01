@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=182";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=182";
-import { t, has, tBoth, tEach, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=182";
-import { openHelp } from "./help-chat.js?v=182";
-import { makeXlsx } from "./xlsx.js?v=182";
-import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=182";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=182";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=182";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=182";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=182";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=182";
+import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=183";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=183";
+import { t, has, tBoth, tEach, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=183";
+import { openHelp } from "./help-chat.js?v=183";
+import { makeXlsx } from "./xlsx.js?v=183";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=183";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=183";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=183";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=183";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=183";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=183";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, LABELS_MAX, cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sameLabels, vCard } from "./list-logic.js?v=182";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, LABELS_MAX, cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sameLabels, vCard } from "./list-logic.js?v=183";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -604,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=182'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=183'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -1295,21 +1295,32 @@ function saveEntryEdit(){
 }
 // a payment and who shares an expense go to History with the entry
 const splitExtra = i => ({...(i.pay ? {pay:true, paidTo:i.paidTo||''} : {}), ...(Array.isArray(i.forNames) && i.forNames.length ? {forNames:[...i.forNames]} : {})});
-function startNewMonth(){
+// rest (v183, budgets only): the amounts go to History and no new month starts; the budget waits (paused on its list)
+// until someone starts one or adds an amount
+function startNewMonth(rest){
   if (!canEdit()) return viewOnly();
-  const all=[...items.values()]; if (!all.length) return;
-  const l=curList()||{}, S=budgetSummary(all, l.limit), now=Date.now(), pid=String(now), key='p-'+pid;
+  const all=[...items.values()], l=curList()||{}; if (!all.length) return l.paused ? startPaused(l) : undefined;
+  const S=budgetSummary(all, l.limit), now=Date.now(), pid=String(now), key='p-'+pid;
   const kept={}; for (const i of all) kept[i.id]={name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy||null, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||null, ...(i.excluded ? {excluded:true} : {}), ...splitExtra(i)};
   const data={kind:'period', day:dayKey(now), at:now, from:Math.min(...all.map(i=>i.createdAt||now)), total:S.total, limit:S.limit, closedBy:me||null, items:kept};
   // the month it starts (split costs have no months)
-  const month=isSplit() ? null : newMonthPick || newMonthChoices(l, trips, all).suggested;
-  if (month) lists=lists.map(x=>x.id===listId ? {...x, month, monthFrom:dayKey(now)} : x);
+  const month=isSplit() || rest===true ? null : newMonthPick || newMonthChoices(l, trips, all).suggested;
+  const on=month ? {month, monthFrom:dayKey(now), paused:false} : {month:'', monthFrom:'', paused:true};
+  if (!isSplit()) lists=lists.map(x=>x.id===listId ? {...x, ...on} : x);
   trips=[{id:key, at:now, period:true, from:data.from, total:S.total, limit:S.limit, closedBy:me||'', items:all.map(i=>({key:i.id, name:i.name, amount:i.amount, note:i.note||'', by:i.addedBy, at:i.createdAt||now, cat:i.cat||'other', paidBy:i.paidBy||i.addedBy||'', ...(i.excluded ? {excluded:true} : {}), ...splitExtra(i)}))}, ...trips];
   for (const i of all) items.delete(i.id);
-  budgetConfirm=false; newMonthPick=null; render(); window.scrollTo(0,0); setStatus(isSplit() ? t('sSettleDone') : t('newMonthDone',{month:monthName(monthDate(month))}));
+  budgetConfirm=false; newMonthPick=null; render(); window.scrollTo(0,0); setStatus(isSplit() ? t('sSettleDone') : !month ? t('bRestDone') : t('newMonthDone',{month:monthName(monthDate(month))}));
   if (localOnly()) return;
-  change('budget.close', {...here(), id:pid, day:dayKey(now), ...(month ? {month} : {})}, [...all.map(i=>({path:P('items/'+i.id), op:'delete'})), {path:P('trips/'+key), op:'set', data},
-    ...(month ? [{path:'ulists/'+owner+'/lists/'+listId, op:'merge', data:{month, monthFrom:dayKey(now)}}] : [])]);
+  change('budget.close', {...here(), id:pid, day:dayKey(now), ...(month ? {month} : isSplit() ? {} : {pause:true})}, [...all.map(i=>({path:P('items/'+i.id), op:'delete'})), {path:P('trips/'+key), op:'set', data},
+    ...(isSplit() ? [] : [monthOp(month, now)])]);
+}
+const monthOp=(month, now)=>({path:'ulists/'+owner+'/lists/'+listId, op:'merge', data: month ? {month, monthFrom:dayKey(now), paused:removeField()} : {month:removeField(), monthFrom:removeField(), paused:true}});
+// a resting budget starts this month: there is nothing to file
+function startPaused(l){
+  const now=Date.now(), month=newMonthChoices(l, trips, []).suggested;
+  lists=lists.map(x=>x.id===listId ? {...x, month, monthFrom:dayKey(now), paused:false} : x);
+  render(); setStatus(t('bStarted',{month:monthName(monthDate(month))}));
+  if (!localOnly()) change('budget.close', {...here(), id:String(now), day:dayKey(now), month}, [monthOp(month, now)]);
 }
 function fmtShortDate(ts){ const d=new Date(ts); return d.toLocaleDateString(dateLocale,{day:'numeric', month:'short', year: d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}); }
 function entryRow(it){
@@ -1350,8 +1361,31 @@ function monthOverNote(l, every, S, B, month, ro){
     : S.over ? t('bEndOver',{pct:B.pct, over:money(-S.left)}) : t('bEndLeft',{pct:B.pct, left:money(S.left)})));
   if (ro || itemQuery) return w;
   const next=monthName(monthDate(newMonthChoices(l, trips, every).suggested));
-  w.appendChild(el('p',null,t('bEndHint',{month:next})));
-  if (!budgetConfirm){ const b=el('button','btn btn-primary bc-start',t('bStartMonth',{month:next})); b.type='button'; b.id='newMonthBtn'; b.onclick=askNewMonth; w.appendChild(b); }
+  w.appendChild(el('p',null,t('bEndHint')));
+  // v183: three ways on: start the next month, only file this one, or put the whole budget away (its owner)
+  if (!budgetConfirm) monthChoices(w, l, [
+    ['newMonthBtn', '▶️', t('bStartMonth',{month:next}), t('bStartSub',{month}), askNewMonth],
+    ['restBtn', '🕘', t('bRest'), t('bRestSub',{month}), ()=>askNewMonth('rest')]]);
+  return w;
+}
+function monthChoices(w, l, rows){
+  if (owner===uid) rows.push(['endArchiveBtn', '📦', t('bArchive'), t('bArchiveSub'), ()=>archiveList(curList(), true)]);
+  const box=el('div','bc-choices');
+  rows.forEach(([id, icon, name, sub, go], i)=>{
+    const b=el('button','bc-choice'+(i ? '' : ' main')); b.type='button'; b.id=id; b.onclick=()=>go();
+    const ic=el('span','bc-ci',icon); ic.setAttribute('aria-hidden','true');
+    const tx=el('span','bc-ct'); tx.append(el('b',null,name), el('small',null,sub)); b.append(ic, tx); box.appendChild(b);
+  });
+  w.appendChild(box);
+}
+// v183: the last month is in History and no new one was started
+function restingNote(l, ro){
+  const w=el('div','bc-pace ok'); w.id='budgetResting'; w.setAttribute('role','status');
+  w.appendChild(el('b',null,t('bRestTitle')));
+  if (ro || itemQuery){ w.appendChild(el('p',null,t('bRestTextRo'))); return w; }
+  const next=monthName(monthDate(newMonthChoices(l, trips, []).suggested));
+  w.appendChild(el('p',null,t('bRestText',{month:next})));
+  monthChoices(w, l, [['newMonthBtn', '▶️', t('bStartMonth',{month:next}), t('bStartRestSub'), startNewMonth]]);
   return w;
 }
 function renderBudget(){
@@ -1407,7 +1441,9 @@ function renderBudget(){
   // the note: green when on track, orange when spending faster than planned, red once over the limit
   // which month an older budget is on is known once its past months are here: no note for that moment
   const known=!!l.month || tripsSeen || localOnly();
-  if (per.ended && known) card.appendChild(monthOverNote(l, every, S, B, month, ro));
+  const resting=!!l.paused && !every.length;
+  if (resting) card.appendChild(restingNote(l, ro));
+  else if (per.ended && known) card.appendChild(monthOverNote(l, every, S, B, month, ro));
   else if (pace && known){
     const kind = S.over ? 'over' : pace.ahead ? 'ahead' : 'ok';
     const w=el('div','bc-pace'+(kind==='ahead'?'':' '+kind)); w.id='budgetPace'; w.setAttribute('role','status');
@@ -1420,7 +1456,7 @@ function renderBudget(){
     card.appendChild(w);
   }
   leftOutLine(card, every, ro);
-  if (known && !per.ended){ const dl=el('div','bc-days', '🗓️ '+daysLeft); dl.id='budgetDays'; card.appendChild(dl); }
+  if (known && !per.ended && !resting){ const dl=el('div','bc-days', '🗓️ '+daysLeft); dl.id='budgetDays'; card.appendChild(dl); }
   main.appendChild(card);
   if (per.ended && known && budgetConfirm && !ro && !itemQuery) main.appendChild(newMonthBox(l, every, S));
   // the short copy that stays under the slim title (see pinBudget)
@@ -1448,23 +1484,27 @@ function renderBudget(){
   if (per.ended) return;
   if (budgetConfirm) main.appendChild(newMonthBox(l, every, S));
   else {
-    const b=el('button','clear new-month','🗓️ '+t('newMonth')); b.type='button'; b.id='newMonthBtn'; b.onclick=askNewMonth;
+    const b=el('button','clear new-month','🗓️ '+t('newMonth')); b.type='button'; b.id='newMonthBtn'; b.onclick=()=>askNewMonth();
     main.appendChild(b);
   }
 }
-const askNewMonth=()=>{ budgetConfirm=true; newMonthPick=null; render(); const y=$('newMonthYes'); if(y){ y.focus({preventScroll:true}); y.closest('.confirm').scrollIntoView({block:'center'}); } };
+const askNewMonth=how=>{ budgetConfirm=how==='rest' ? 'rest' : true; newMonthPick=null; render(); const y=$('newMonthYes'); if(y){ y.focus({preventScroll:true}); y.closest('.confirm').scrollIntoView({block:'center'}); } };
 // "Start a new month": the question, with the months to choose from
+// (or "Move to History": the same without a month)
 function newMonthBox(l, every, S){
-  const c=el('div','confirm budget-confirm'); c.appendChild(el('div',null,t('newMonthConfirm',{n:entriesCount(every.length), total:money(S.total)})));
-  // which month starts: this one or the next (the one after the month the budget is on is picked already)
-  const ch=newMonthChoices(l, trips, every), picked=newMonthPick||ch.suggested;
-  c.appendChild(el('div','nm-label',t('newMonthWhich')));
-  const seg=el('div','u-seg nm-months'); seg.setAttribute('role','group'); seg.setAttribute('aria-label',t('newMonthWhich'));
-  for (const m of ch.months){ const b=el('button','seg-b'+(m===picked?' on':''),monthName(monthDate(m))); b.type='button'; b.dataset.month=m; b.setAttribute('aria-pressed',String(m===picked)); b.onclick=()=>{ newMonthPick=m; render(); }; seg.appendChild(b); }
-  c.appendChild(seg);
+  const rest=budgetConfirm==='rest';
+  const c=el('div','confirm budget-confirm'); c.appendChild(el('div',null,t(rest ? 'bRestConfirm' : 'newMonthConfirm',{n:entriesCount(every.length), total:money(S.total)})));
+  if (!rest){
+    // which month starts: this one or the next (the one after the month the budget is on is picked already)
+    const ch=newMonthChoices(l, trips, every), picked=newMonthPick||ch.suggested;
+    c.appendChild(el('div','nm-label',t('newMonthWhich')));
+    const seg=el('div','u-seg nm-months'); seg.setAttribute('role','group'); seg.setAttribute('aria-label',t('newMonthWhich'));
+    for (const m of ch.months){ const b=el('button','seg-b'+(m===picked?' on':''),monthName(monthDate(m))); b.type='button'; b.dataset.month=m; b.setAttribute('aria-pressed',String(m===picked)); b.onclick=()=>{ newMonthPick=m; render(); }; seg.appendChild(b); }
+    c.appendChild(seg);
+  }
   const r=el('div','row2');
   const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ budgetConfirm=false; render(); };
-  const yes=el('button','btn btn-primary',t('newMonthYes')); yes.type='button'; yes.id='newMonthYes'; yes.onclick=startNewMonth;
+  const yes=el('button','btn btn-primary',t(rest ? 'bRest' : 'newMonthYes')); yes.type='button'; yes.id='newMonthYes'; yes.onclick=()=>startNewMonth(rest);
   r.append(no,yes); c.appendChild(r);
   return c;
 }
@@ -2825,7 +2865,7 @@ function renderSplit(main, every, shown, S){
       const cf=el('div','confirm budget-confirm'); cf.appendChild(el('div',null,t('sNewSplitConfirm',{n:every.length})));
       const r=el('div','row2');
       const no=el('button','btn',t('cancel')); no.type='button'; no.onclick=()=>{ budgetConfirm=false; render(); };
-      const yes=el('button','btn btn-primary',t('sNewSplitYes')); yes.type='button'; yes.id='newMonthYes'; yes.onclick=startNewMonth;
+      const yes=el('button','btn btn-primary',t('sNewSplitYes')); yes.type='button'; yes.id='newMonthYes'; yes.onclick=()=>startNewMonth();
       r.append(no,yes); cf.appendChild(r); main.appendChild(cf);
     }
   }
@@ -4958,7 +4998,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=182'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=183'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -5257,7 +5297,7 @@ async function saveProfile(){
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && userMenu) closeUserMenu(); });
 const parseMain = mv => ({name:String(mv.name||'').slice(0,40), emoji:LIST_ICONS.includes(mv.emoji)?mv.emoji:'🛒', description:String(mv.description||'').slice(0,120), type:TYPES[mv.type]?mv.type:'shopping', createdAt:+mv.createdAt||0, deleted:!!mv.deleted, limit:null, currency:'', archived:!!mv.archived, archivedAt:+mv.archivedAt||0});
 // v126: ulists/{me}/lists/reminders is the built-in Reminders page (made by the server); its name follows the language
-const parseList = (id,v) => ({id, name:id==='reminders' && v.type==='reminders' ? t('remindersPage') : String(v.name||t('list')).slice(0,40), builtIn:id==='reminders' && v.type==='reminders', emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), month:String(v.month||''), monthFrom:String(v.monthFrom||''), archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, each:+v.each>0?+v.each:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':'', ...(v.type==='circle' ? {every:CIRCLE_EVERY.includes(v.every)?v.every:'month', startDay:String(v.startDay||''), startedAt:+v.startedAt||0} : {})});
+const parseList = (id,v) => ({id, name:id==='reminders' && v.type==='reminders' ? t('remindersPage') : String(v.name||t('list')).slice(0,40), builtIn:id==='reminders' && v.type==='reminders', emoji:LIST_ICONS.includes(v.emoji)?v.emoji:'🛒', description:String(v.description||'').slice(0,120), type:TYPES[v.type]?v.type:'shopping', createdAt:+v.createdAt||0, limit:+v.limit>0?+v.limit:null, currency:String(v.currency||'').slice(0,6), month:String(v.month||''), monthFrom:String(v.monthFrom||''), paused:!!v.paused, archived:!!v.archived, archivedAt:+v.archivedAt||0, unit:v.unit==='lb'?'lb':'kg', start:+v.start>0?+v.start:null, goal:+v.goal>0?+v.goal:null, each:+v.each>0?+v.each:null, aim:v.aim==='gain'?'gain':v.aim==='lose'?'lose':'', ...(v.type==='circle' ? {every:CIRCLE_EVERY.includes(v.every)?v.every:'month', startDay:String(v.startDay||''), startedAt:+v.startedAt||0} : {})});
 function openList(o, lid){
   // no list named, on opening the app or another person's lists: the home page; a list named: that list
   if (o!==owner){ homePage=0; homeFilter='all'; homeQuery=''; }
@@ -5274,7 +5314,7 @@ function openList(o, lid){
   listId = lid || store('lastList:'+o) || (fresh ? 'none' : 'main');
   if (listsLoaded && (listId==='none' ? allLists().length : !allLists().some(l=>l.id===listId)) && !pendingLists.has(listId)) listId=firstListId();
   store('lastList:'+o, listId);
-  items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus(''); readyHint=false; itemsSeen=false; tripsSeen=false;
+  items=new Map(); trips=[]; tripIds=[]; recent=[]; setStatus(''); readyHint=false; itemsSeen=false; tripsSeen=false; budgetConfirm=false;
   notes=new Map(); notesLoaded=false; notesSeen=false; activity=[]; notesFor=null; files=null;
   if (itemQuery || itemSearchOn) toggleItemSearch(false);
   curBase = hasList() ? listBase(o, listId) : '';

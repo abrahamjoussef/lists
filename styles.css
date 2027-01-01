@@ -601,7 +601,15 @@ body.slim header:has(.budget-pin:not(.hidden)){box-shadow:none}
 .bc-pace.over{background:color-mix(in srgb,var(--lvl-high) 10%,var(--card));border-color:color-mix(in srgb,var(--lvl-high) 40%,transparent)}
 .bc-pace.over>b{color:var(--lvl-high-ink)}
 .bc-pace p b{color:var(--ink);white-space:nowrap}
-.bc-start{width:100%;min-height:44px;margin-top:10px}
+.bc-choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bc-choice{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.bc-choice:active{transform:scale(.99)}
+.bc-ci{flex:none;font-size:18px;line-height:1}
+.bc-ct{min-width:0}
+.bc-ct b{display:block;font-size:14.5px;font-weight:800}
+.bc-ct small{display:block;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.bc-choice.main{background:var(--green);border-color:var(--green);color:#fff}
+.bc-choice.main small{color:inherit;opacity:.92}
 .bc-days{font-size:13px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .bc-set{margin-top:10px;border:1px dashed var(--green);background:var(--green-l);color:var(--green-d);font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer}
 @media (prefers-color-scheme: dark){ .bc-set{color:var(--green-hi)} }
