@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-155 cases in 45 areas.
+156 cases in 45 areas.
 
 ## Welcome screen
 
@@ -238,6 +238,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | BUD-11 | scrolling a budget with a long name: no empty gap under the title on the way down or back up, and spent, left and the bar stay in sight |
 | BUD-02 | starting a new month keeps the amounts in History with their total |
 | BUD-12 | starting a new month before this one ends moves the budget to the next month |
+| BUD-13 | a budget stays on its month once it is over, with how it ended and a button that starts the next |
 | BUD-07 | categories with a pie chart, a category picked while adding, and export to Excel; no "who paid" in a budget |
 | BUD-03 | a shared budget: an editor adds an amount, the owner sees the new total and is told; a viewer cannot add |
 

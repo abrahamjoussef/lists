@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=181";
-import { TYPES } from "./list-types.js?v=181";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=182";
+import { TYPES } from "./list-types.js?v=182";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -528,7 +528,7 @@ export function budgetSummary(entries, limit){
 export function budgetLevel(S, now = new Date(), period = budgetPeriod(null, [], now)){
   if (!S || S.limit === null || !(S.limit > 0)) return null;
   const pct = Math.max(0, Math.round(S.total * 100 / S.limit));
-  return { pct, level: S.over ? 'high' : budgetPace(S, now, period).ahead ? 'warn' : 'ok' };
+  return { pct, level: S.over ? 'high' : budgetPace(S, now, period)?.ahead ? 'warn' : 'ok' };
 }
 // v168: the month a budget counts for. "Start a new month" can come before the calendar's month is over (on the 26th,
 // say, when the salary comes): the budget then counts for the next month, from that day until that month's end.
@@ -554,30 +554,41 @@ function savedMonth(list, periods){
   }
   return { month, since };
 }
-// → {month: 'YYYY-MM', first: its first day, days, gone, left, early}: days = how many the budget runs, gone and left
-// both count today; early = it started before its month did
-export function budgetPeriod(list, periods, now = new Date()){
-  const cal = monthNo(now), saved = savedMonth(list, periods), month = Math.max(cal, saved.month ?? 0);
+// the month the amounts in a budget belong to: the one saved, or the month of its first amount when that is later
+function monthOn(list, periods, entries, now){
+  const firstAt = Math.min(...(entries || []).map(e => +e.createdAt || +now), +now);
+  return Math.max(savedMonth(list, periods).month ?? 0, monthNo(firstAt));
+}
+// → {month: 'YYYY-MM', first: its first day, days, gone, left, early, ended}: days = how many the budget runs, gone and
+// left both count today; early = it started before its month did.
+// v182: ended = the month is over and its amounts are still here. The budget stays on that month until a new one is
+// started; it used to go on to the calendar's month by itself, so December's spending was counted against January.
+export function budgetPeriod(list, periods, now = new Date(), entries = []){
+  const cal = monthNo(now), saved = savedMonth(list, periods), on = monthOn(list, periods, entries, now);
+  if (on < cal && entries.length){
+    const days = lastDay(on);
+    return { month: monthKey(on), first: new Date(Math.floor(on / 12), on % 12, 1), days, gone: days, left: 0, early: false, ended: true };
+  }
+  const month = Math.max(cal, saved.month ?? 0);
   const y = Math.floor(month / 12), m = month % 12, day = d => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   const first = new Date(y, m, 1), since = new Date(saved.since), end = day(new Date(y, m + 1, 0)), today = day(new Date(now));
   const early = saved.month === month && saved.since > 0 && since < first;
   const start = Math.min(today, day(early ? since : first));
-  return { month: monthKey(month), first, days: end - start + 1, gone: today - start + 1, left: end - today + 1, early };
+  return { month: monthKey(month), first, days: end - start + 1, gone: today - start + 1, left: end - today + 1, early, ended: false };
 }
 // "Start a new month": the months to choose from (this one and the next) and the one suggested, the month after the one
 // the budget is on. The amounts say which that is when it was never saved, or when a month was skipped.
 export function newMonthChoices(list, periods, entries, now = new Date()){
-  const cal = monthNo(now), firstAt = Math.min(...(entries || []).map(e => +e.createdAt || +now), +now);
-  const was = Math.max(savedMonth(list, periods).month ?? 0, monthNo(firstAt));
-  return { months: [monthKey(cal), monthKey(cal + 1)], suggested: monthKey(clampMonth(was + 1, cal)) };
+  const cal = monthNo(now);
+  return { months: [monthKey(cal), monthKey(cal + 1)], suggested: monthKey(clampMonth(monthOn(list, periods, entries, now) + 1, cal)) };
 }
 // how a budget's spending compares with how far the month has gone (today counts as a day gone and a day left).
 // normal = what spending evenly over the month would come to by the end of today; daily = what can still be spent
 // each day left, today included. ahead = spending is at least BUDGET_PACE points (of the limit) ahead of normal,
-// and not over the limit yet (that already shows in red). No limit → null.
+// and not over the limit yet (that already shows in red). No limit, or a month that is over → null.
 export const BUDGET_PACE = 10;
 export function budgetPace(S, now = new Date(), period = budgetPeriod(null, [], now)){
-  if (!S || S.limit === null || !(S.limit > 0)) return null;
+  if (!S || S.limit === null || !(S.limit > 0) || period.ended) return null;
   const { days, gone, left } = period;
   const normal = Math.round(S.limit * gone / days * 100) / 100;
   const spentPct = Math.round(S.total * 100 / S.limit), normalPct = Math.round(gone * 100 / days);
