@@ -97,7 +97,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=186$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=187$/);
   await close(p);
 });
 
@@ -1644,6 +1644,29 @@ test('HOME-12 at most ten things are pinned: then the others wait until one is u
   await left.locator('.home-edit').click(); await p.click('#lPin'); await p.locator('#status.warn', { hasText: 'كحد أقصى' }).waitFor();
   await p.locator('.home-label.k-pinned + * .home-row').first().locator('.home-edit').click(); assert.match(await text(p, '#lPin'), /إلغاء التثبيت/); await p.click('#lPin');
   await p.waitForFunction(() => document.querySelectorAll('.home-label.k-pinned + * .home-row').length === 9);
+  await close(p);
+});
+
+test('HOME-13 my own things have the pin beside their name too, whatever the kind; the row still fits a small phone', async () => {
+  const p = await person('Huda Salem', { list: 'Groceries' }), pin = p.locator('#pinListBtn');
+  const pinned = () => p.locator('.home-label.k-pinned + * .home-row b').allTextContents();
+  const row = n => p.locator('.home-row', { hasText: n });
+  await newBudget(p, 'Home money', { limit: '500' });
+  await pin.click(); await p.locator('#status', { hasText: 'Home money is pinned' }).waitFor(); assert.equal(await pin.getAttribute('aria-pressed'), 'true');
+  // the ✎ beside it says the same
+  await p.click('#editListBtn'); assert.match(await text(p, '#lPin'), /Unpin/); await p.keyboard.press('Escape');
+  await newNotebook(p, 'Recipes'); assert.equal(await pin.getAttribute('aria-pressed'), 'false'); await pin.click(); await p.locator('#pinListBtn[aria-pressed="true"]').waitFor();
+  for (const width of [320, 390, 1000]){
+    await p.setViewportSize({ width, height: 700 });
+    const m = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, name: document.querySelector('.ls-switch .ln').clientWidth, out: [...document.querySelectorAll('#listbar > *')].some(b => b.getBoundingClientRect().right > document.querySelector('#listbar').getBoundingClientRect().right) }));
+    assert.ok(m.over <= 0 && !m.out && m.name >= (width < 390 ? 40 : 55), width + ' ' + JSON.stringify(m));
+  }
+  await p.click('#homeBtn'); await p.locator('.home-label.k-pinned').waitFor(); assert.deepEqual(await pinned(), ['Home money', 'Recipes']);
+  // the same tap unpins; kept in the account
+  await row('Home money').locator('.home-open').click(); await p.locator('#pinListBtn[aria-pressed="true"]').click(); await p.locator('#pinListBtn[aria-pressed="false"]').waitFor();
+  await sleep(600); await p.reload(); await p.locator('#pinListBtn[aria-pressed="false"]').or(p.locator('.home-label.k-pinned')).first().waitFor();
+  if (await p.locator('#homeBtn').isVisible()) await p.click('#homeBtn');
+  await p.locator('.home-label.k-pinned').waitFor(); assert.deepEqual(await pinned(), ['Recipes']);
   await close(p);
 });
 

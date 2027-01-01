@@ -3,7 +3,7 @@
 Every browser test case, by area. Each id matches a test in `tests/e2e/` (run them with `npm run test:e2e`, see `tools/README.md`).
 This file is written by `node tools/test-cases.js`; `npm test` fails if it is out of date.
 
-160 cases in 45 areas.
+161 cases in 45 areas.
 
 ## Welcome screen
 
@@ -170,6 +170,7 @@ This file is written by `node tools/test-cases.js`; `npm test` fails if it is ou
 | HOME-10 | what others share is grouped by kind, each with its name and count, in every layout that groups |
 | HOME-11 | pin my own and shared things to the top of My pocket: from ⋯, from the pin beside a shared name, or several at once; kept in the account |
 | HOME-12 | at most ten things are pinned: then the others wait until one is unpinned; also in Arabic on a small phone |
+| HOME-13 | my own things have the pin beside their name too, whatever the kind; the row still fits a small phone |
 | HOME-06 | Arabic: the + of a chosen kind sits at the left end of its heading, is big enough to tap and fits a small phone |
 | HOME-02 | the home page shows 20 at a time with Previous and Next |
 

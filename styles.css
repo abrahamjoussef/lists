@@ -1057,6 +1057,15 @@ header .list-created{font-size:12.5px;margin-top:2px;opacity:.9}
 .home-range{color:var(--muted);font-size:13.5px;font-weight:700}
 /* v83: "Shared with you" in My pocket: the owner's avatar on each row */
 .home-label.k-shared::before{background:var(--amber)}
+/* v187: on a phone ‹, the name, ✎, the pin and + share one row: slimmer buttons leave the name the room it had */
+@media (max-width:480px){
+  .listbar:has(> .ltab-pin):has(> .new){gap:5px;padding-inline:6px}
+  .listbar:has(> .ltab-pin):has(> .new) > .home-back{width:32px}
+  .listbar:has(> .ltab-pin):has(> .new) > .ltab-edit{width:36px;height:42px}
+  .listbar:has(> .ltab-pin):has(> .new) > .new{width:38px}
+  .listbar:has(> .ltab-pin):has(> .new) > .ls-switch{gap:7px;padding-inline:6px}
+  .listbar:has(> .ltab-pin):has(> .new) > .ls-switch .em{width:30px;height:30px}
+}
 /* v185: pinned to the top of My pocket */
 .home-label.k-pinned::before{background:#dc2626}
 .home-label.k-rest::before{background:var(--muted)}
