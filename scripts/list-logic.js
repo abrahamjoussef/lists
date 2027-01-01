@@ -1,6 +1,6 @@
 // Pure logic used by app.js: no page, no server. Kept here so it can be tested (see tests/).
-import { normDigits, AR_KEYWORDS } from "./translations.js?v=182";
-import { TYPES } from "./list-types.js?v=182";
+import { normDigits, AR_KEYWORDS } from "./translations.js?v=183";
+import { TYPES } from "./list-types.js?v=183";
 
 // supermarket sections (shopping lists)
 export const CATS = [
@@ -580,6 +580,8 @@ export function budgetPeriod(list, periods, now = new Date(), entries = []){
 // the budget is on. The amounts say which that is when it was never saved, or when a month was skipped.
 export function newMonthChoices(list, periods, entries, now = new Date()){
   const cal = monthNo(now);
+  // resting (its last month was moved to History and nothing was added since): the calendar's month
+  if (list && list.paused && !(entries || []).length) return { months: [monthKey(cal), monthKey(cal + 1)], suggested: monthKey(cal) };
   return { months: [monthKey(cal), monthKey(cal + 1)], suggested: monthKey(clampMonth(monthOn(list, periods, entries, now) + 1, cal)) };
 }
 // how a budget's spending compares with how far the month has gone (today counts as a day gone and a day left).

@@ -97,7 +97,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=182$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=183$/);
   await close(p);
 });
 
@@ -2313,13 +2313,45 @@ test('BUD-13 a budget stays on its month once it is over, with how it ended and 
   await viewer.clock.setFixedTime(next); await viewer.reload(); await openShared(viewer, 'Fahad', 'Home spending');
   await viewer.locator('#budgetEnded').waitFor(); assert.equal(await viewer.locator('#newMonthBtn').count(), 0);
   // one button starts the next month
-  assert.equal(await text(owner, '#newMonthBtn'), `Start ${name(next)}`);
+  assert.equal(await text(owner, '#newMonthBtn b'), `Start ${name(next)}`);
   await owner.click('#newMonthBtn'); assert.equal(await text(owner, '.nm-months .seg-b.on'), name(next));
   await owner.click('#newMonthYes');
   await owner.locator('#budgetDays', { hasText: `days left in ${name(next)}` }).waitFor();
   assert.equal(await owner.locator('#budgetEnded').count(), 0);
   await owner.click('#mHist'); await owner.locator('#main details.period', { hasText: '9,455' }).waitFor();
   await close(owner, viewer);
+});
+
+test('BUD-14 when a month is over: move it to History without a new month, or archive the budget; an editor cannot archive', async () => {
+  const owner = await person('Salem Nasser', { list: 'Groceries' }), editor = await person('Dana Nasser');
+  const now = new Date(), next = new Date(now.getFullYear(), now.getMonth() + 1, 1, 9), name = d => d.toLocaleDateString('en-GB', { month: 'long' });
+  const open = async () => { await owner.reload(); await switchList(owner, 'Courses'); };
+  await newBudget(owner, 'Courses', { limit: '3600', currency: 'SAR' });
+  await share(owner, editor.email, { role: 'edit' }); await closeShare(owner);
+  await spend(owner, 'Swimming', '900'); await sleep(800);
+  await owner.clock.setFixedTime(next); await editor.clock.setFixedTime(next);
+  await open(); await owner.locator('#budgetEnded', { hasText: 'Nothing moves until you choose' }).waitFor();
+  assert.deepEqual(await owner.locator('.bc-choice b').allInnerTexts(), [`Start ${name(next)}`, 'Move to History', 'Archive the budget']);
+  await editor.reload(); await openShared(editor, 'Salem', 'Courses'); await editor.locator('#restBtn').waitFor();
+  assert.equal(await editor.locator('#endArchiveBtn').count(), 0);
+  // archived and restored: nothing changed in it
+  await owner.click('#endArchiveBtn'); await owner.locator('#status', { hasText: 'archived' }).waitFor();
+  await owner.locator('.home-filter .chip[data-filter="archived"]').click(); await owner.locator('.home-row.archived .home-open').click();
+  await owner.locator('#budgetEnded').waitFor(); assert.equal(await owner.locator('.bc-choice').count(), 0);
+  assert.equal(await owner.locator('#main .item.entry').count(), 1);
+  await owner.click('#archivedRestore'); await owner.locator('#restBtn').waitFor();
+  // cancel moves nothing
+  await owner.click('#restBtn'); assert.equal(await owner.locator('.nm-months').count(), 0);
+  await owner.locator('.budget-confirm .btn', { hasText: 'Cancel' }).click(); assert.equal(await owner.locator('#main .item.entry').count(), 1);
+  await owner.click('#restBtn'); await owner.click('#newMonthYes');
+  const resting = async p => { await p.locator('#budgetResting', { hasText: 'No month is running' }).waitFor(); assert.equal(await p.locator('#budgetPace, #budgetDays, #budgetEnded, #main .item.entry').count(), 0); };
+  await resting(owner); await resting(editor); await sleep(800); await open(); await resting(owner);
+  await owner.click('#mHist'); await owner.locator('#main details.period', { hasText: '900' }).waitFor(); await owner.click('#mPlan');
+  // the month starts from the button
+  await owner.click('#newMonthBtn'); await owner.locator('#budgetDays', { hasText: `days left in ${name(next)}` }).waitFor();
+  await sleep(800); await open(); await owner.locator('#budgetDays', { hasText: `days left in ${name(next)}` }).waitFor();
+  assert.equal(await owner.locator('#budgetResting').count(), 0);
+  await close(owner, editor);
 });
 
 test('BUD-07 categories with a pie chart, a category picked while adding, and export to Excel; no "who paid" in a budget', async () => {

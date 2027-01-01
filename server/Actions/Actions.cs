@@ -367,8 +367,17 @@ public static partial class Actions
                 string Key(DateOnly x) => x.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
                 if ((string?)list?["type"] != "budget" || (month != Key(first) && month != Key(first.AddMonths(1)))) throw new ActionError("invalid-argument");
             }
+            // pause: file the amounts without starting a month; the budget waits until one is started or an amount is added
+            var pause = a.Has("pause") && a.Bool("pause");
+            if (pause && (month is not null || (string?)list?["type"] != "budget")) throw new ActionError("invalid-argument");
+            var started = month is null ? null : new JsonObject { ["month"] = month, ["monthFrom"] = day, ["paused"] = Del() };
             var entries = await a.Store.ListAsync(b + "items");
-            if (entries.Count == 0) return new { closed = 0 };
+            if (entries.Count == 0)
+            {
+                // a waiting budget starts its month: there is nothing to file
+                if (started is not null && list?["paused"] is not null) await a.Merge(a.ListDocPath(), started);
+                return new { closed = 0 };
+            }
             long now = Now();
             var kept = new JsonObject();
             double total = 0; long from = now;
@@ -396,8 +405,9 @@ public static partial class Actions
             });
             foreach (var (id, _) in entries) await a.Delete(b + "items/" + id);
             // without a month the app works it out from History, so an older one must not stay behind
-            if (month is not null) await a.Merge(a.ListDocPath(), new JsonObject { ["month"] = month, ["monthFrom"] = day });
-            else if (list?["month"] is not null) await a.Merge(a.ListDocPath(), new JsonObject { ["month"] = Del(), ["monthFrom"] = Del() });
+            if (started is not null) await a.Merge(a.ListDocPath(), started);
+            else if (pause || list?["month"] is not null || list?["paused"] is not null)
+                await a.Merge(a.ListDocPath(), new JsonObject { ["month"] = Del(), ["monthFrom"] = Del(), ["paused"] = pause ? true : Del() });
             return new { closed = entries.Count, total = Math.Round(total, 2) };
         },
 

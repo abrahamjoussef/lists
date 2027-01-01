@@ -745,6 +745,15 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
         await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "bud", id = "e9", name = "Tea", amount = 5 }));
         await Ok(Act(a, "budget.close", new { owner = a.Uid, list = "bud", day = "2027-01-31" }));
         Assert.Null((await Read(a, $"ulists/{a.Uid}/lists/bud"))!["month"]);
+        // moved to History without a new month: the budget waits, and a month can be started with nothing in it
+        await Ok(Act(a, "entry.add", new { owner = a.Uid, list = "bud", id = "e10", name = "Tea", amount = 5 }));
+        Assert.Equal("invalid-argument", await Code(await Act(a, "budget.close", new { owner = a.Uid, list = "bud", day = "2027-02-01", month = "2027-02", pause = true })));
+        Assert.Equal(1, (int)(await Ok(Act(a, "budget.close", new { owner = a.Uid, list = "bud", day = "2027-02-01", pause = true })))["result"]!["closed"]!);
+        bud = await Read(a, $"ulists/{a.Uid}/lists/bud");
+        Assert.True((bool)bud!["paused"]!); Assert.Null(bud["month"]);
+        await Ok(Act(b, "budget.close", new { owner = a.Uid, list = "bud", day = "2027-02-03", month = "2027-02" }));
+        bud = await Read(a, $"ulists/{a.Uid}/lists/bud");
+        Assert.Null(bud!["paused"]); Assert.Equal("2027-02", (string)bud["month"]!);
     }
 
     [Fact]
