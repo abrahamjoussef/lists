@@ -97,7 +97,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=181$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=182$/);
   await close(p);
 });
 
@@ -2292,6 +2292,36 @@ test('BUD-12 starting a new month before this one ends moves the budget to the n
   await close(p);
 });
 
+test('BUD-13 a budget stays on its month once it is over, with how it ended and a button that starts the next', async () => {
+  const owner = await person('Fahad Nasser'), viewer = await person('Lina Nasser');
+  const now = new Date(), next = new Date(now.getFullYear(), now.getMonth() + 1, 1, 9), name = d => d.toLocaleDateString('en-GB', { month: 'long' });
+  await newBudget(owner, 'Home spending', { limit: '10000', currency: 'SAR' });
+  await share(owner, viewer.email, { role: 'view' }); await closeShare(owner);
+  await spend(owner, 'Rent', '9455');
+  await owner.locator('#budgetDays', { hasText: name(now) }).waitFor();
+  await sleep(800);
+  // the 1st of the next month: still the old month, finished
+  await owner.clock.setFixedTime(next); await owner.reload(); await switchList(owner, 'Home spending');
+  await owner.locator('#budgetEnded').waitFor();
+  const note = await text(owner, '#budgetEnded');
+  assert.ok(note.includes(`${name(now)} is over`), note);
+  assert.match(note, /spent 95% of your budget and finished with 545 SAR left/);
+  assert.equal(await owner.locator('#budgetPace, #budgetDays').count(), 0);
+  assert.ok((await owner.locator('.budget-card').getAttribute('class')).includes('lvl-ok'));
+  assert.equal(await owner.locator('#main .item.entry').count(), 1);
+  // someone who can only view sees how it ended, without the button
+  await viewer.clock.setFixedTime(next); await viewer.reload(); await openShared(viewer, 'Fahad', 'Home spending');
+  await viewer.locator('#budgetEnded').waitFor(); assert.equal(await viewer.locator('#newMonthBtn').count(), 0);
+  // one button starts the next month
+  assert.equal(await text(owner, '#newMonthBtn'), `Start ${name(next)}`);
+  await owner.click('#newMonthBtn'); assert.equal(await text(owner, '.nm-months .seg-b.on'), name(next));
+  await owner.click('#newMonthYes');
+  await owner.locator('#budgetDays', { hasText: `days left in ${name(next)}` }).waitFor();
+  assert.equal(await owner.locator('#budgetEnded').count(), 0);
+  await owner.click('#mHist'); await owner.locator('#main details.period', { hasText: '9,455' }).waitFor();
+  await close(owner, viewer);
+});
+
 test('BUD-07 categories with a pie chart, a category picked while adding, and export to Excel; no "who paid" in a budget', async () => {
   const owner = await person('Maha Saleh'), sami = await person('Sami Saleh');
   await newBudget(owner, 'Home costs', { currency: 'SAR' });
@@ -3696,8 +3726,9 @@ test('CIRCLE-01 savings circle: add people, move turns, start, tick payments, ha
   assert.equal(await p.locator('#mTick:visible, #mHist:visible, #addbar:visible, header .progress:visible').count(), 0);
   await addMember(p, 'Amr'); assert.equal(await p.locator('#circleStart').isDisabled(), true);
   await addMember(p, 'Huda'); await addMember(p, 'Omar');
-  assert.match(await text(p, '#circleCard'), /3,000 SAR\s*3 people × 1,000 SAR[\s\S]*Every month, 31 Jan 2027 to 31 Mar 2027/);
-  assert.match(await text(p, '#circleTurns'), /Amr\s*31 Jan 2027[\s\S]*Huda\s*28 Feb 2027/);
+  // the year shows only when it is not the current one
+  assert.match(await text(p, '#circleCard'), /3,000 SAR\s*3 people × 1,000 SAR[\s\S]*Every month, 31 Jan( 2027)? to 31 Mar( 2027)?/);
+  assert.match(await text(p, '#circleTurns'), /Amr\s*31 Jan( 2027)?[\s\S]*Huda\s*28 Feb( 2027)?/);
   // move Omar to the first turn; draw lots keeps everyone
   await p.locator('.ci-turn', { hasText: 'Omar' }).click(); await p.selectOption('#cirTurn', '1'); await p.click('#cirSave');
   await p.locator('.ci-turn').first().filter({ hasText: 'Omar' }).waitFor();

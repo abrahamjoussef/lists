@@ -633,6 +633,27 @@ describe('budgets: amounts, totals and what is left', () => {
     assert.equal(M([p(new Date(2026, 10, 3), new Date(2026, 11, 26))], new Date(2026, 11, 27)), '2026-12');
     assert.equal(M([p(new Date(2026, 11, 3), new Date(2026, 11, 8))], new Date(2026, 11, 9)), '2026-12');
   });
+  test('budgetPeriod: a budget stays on its month until a new one is started', () => {
+    const jan1 = new Date(2027, 0, 1, 9), es = [{ amount: 9455, createdAt: +new Date(2026, 11, 2) }, { amount: 0, createdAt: +jan1 }];
+    const P = (l, ps, now, e = es) => { const { month, left, ended } = budgetPeriod(l, ps, now, e); return [month, left, ended]; };
+    assert.deepEqual(P({}, [], new Date(2026, 11, 31, 23)), ['2026-12', 1, false]);
+    assert.deepEqual(P({}, [], jan1), ['2026-12', 0, true]);
+    assert.deepEqual(P({}, [], new Date(2027, 2, 5)), ['2026-12', 0, true]);
+    // no countdown or warning any more; red only when over the limit
+    const S = budgetSummary(es, 10000), per = budgetPeriod({}, [], jan1, es);
+    assert.equal(budgetPace(S, jan1, per), null);
+    assert.deepEqual(budgetLevel(S, jan1, per), { pct: 95, level: 'ok' });
+    assert.equal(budgetLevel(budgetSummary(es, 9000), jan1, per).level, 'high');
+    assert.equal(newMonthChoices({}, [], es, jan1).suggested, '2027-01');
+    // January started early, with amounts from December: on January, and over only in February
+    const jan = { month: '2027-01', monthFrom: '2026-12-26' }, dec27 = [{ createdAt: +new Date(2026, 11, 27) }];
+    assert.deepEqual(P(jan, [], jan1, dec27), ['2027-01', 31, false]);
+    assert.deepEqual(P(jan, [], new Date(2027, 1, 1), dec27), ['2027-01', 0, true]);
+    // the same when History says so (started before v168)
+    assert.deepEqual(P({}, [{ period: true, from: +new Date(2026, 11, 5), at: +new Date(2026, 11, 26) }], jan1, dec27), ['2027-01', 31, false]);
+    // nothing spent: there is nothing to finish
+    assert.deepEqual(P({ month: '2026-12' }, [], jan1, []), ['2027-01', 31, false]);
+  });
   test('newMonthChoices suggests the month after the one the budget is on', () => {
     const C = (l, first, now) => newMonthChoices(l, [], [{ createdAt: +first }], now);
     assert.deepEqual(C({}, new Date(2026, 11, 5), new Date(2026, 11, 26)), { months: ['2026-12', '2027-01'], suggested: '2027-01' });
