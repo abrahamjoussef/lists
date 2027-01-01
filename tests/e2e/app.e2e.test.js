@@ -1548,8 +1548,8 @@ test('HOME-10 what others share is grouped by kind, each with its name and count
   await switchList(p, 'Groceries');   // the open one is picked from the start
   await share(p, r.email, { role: 'edit', open: ['Groceries', 'To do'] }); await closeShare(p);
   await q.reload(); await q.locator('body.home').waitFor(); await q.locator('.home-row.shared').nth(4).waitFor();
-  // each heading with what is under it, top to bottom
-  const sections = pg => pg.locator('#main .home-sublabel, #main .home-row').evaluateAll(es => { const out = []; for (const e of es){ if (e.classList.contains('home-sublabel')) out.push([e.innerText.replace(/\s+/g, ' ').trim()]); else if (out.length) out[out.length - 1].push(e.querySelector('b').textContent); } return out.map(([h, ...x]) => [h, ...x.sort()]); });
+  // each heading with what is under it, top to bottom (by its parts: innerText has no space between them when the page draws itself again just then)
+  const sections = pg => pg.locator('#main .home-sublabel, #main .home-row').evaluateAll(es => { const out = []; for (const e of es){ if (e.classList.contains('home-sublabel')) out.push([[...e.querySelectorAll('span')].map(x => x.textContent).join(' ')]); else if (out.length) out[out.length - 1].push(e.querySelector('b').textContent); } return out.map(([h, ...x]) => [h, ...x.sort()]); });
   const want = [['Lists 2', 'Groceries', 'To do'], ['Notebooks 1', 'Recipes'], ['Budgets 2', 'Egypt budget', 'January spending']];
   // under All, inside the section, which keeps its one heading
   assert.deepEqual(await sections(q), want); assert.equal(await q.locator('.home-label.k-shared').count(), 1);
