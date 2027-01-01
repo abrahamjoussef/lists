@@ -54,6 +54,9 @@ public sealed class Rules(IDocumentStore store)
         // users/{uid}/templates/all: your own saved list templates, read only (the server writes them)
         if (s is ["users", var ut, "templates", _]) return read && me == ut;
 
+        // users/{uid}/home/pins: what you pinned in My pocket, read only (the server writes it)
+        if (s is ["users", var uh, "home", _]) return read && me == uh;
+
         // users/{uid}/inbox/feed: your own notifications, read only (the server writes them)
         if (s is ["users", var u3, "inbox", _]) return read && me == u3;
 

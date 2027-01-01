@@ -27,7 +27,8 @@ the PNG icons from those colours. The home-screen icon always uses the default t
   `list.dateMain`, `list.delete` (also removes its items, history and everyone's access), `profile.ensure`,
   `profile.rename`, `share.add`, `share.setAccess`, `invite.setAccess`, `invite.remove`, `invites.settle`,
   `member.remove`, for notes lists `note.create`, `note.save`, `note.restore`, `note.delete`, and for budgets
-  `entry.add`, `entry.update`, `budget.close`.
+  `entry.add`, `entry.update`, `budget.close`. `home.pin` pins up to ten things, one's own or shared, to the top of
+  one's own My pocket (`users/{uid}/home/pins`).
   The server checks who may do what and validates every value; the browser can't write records.
 - **Notes lists** (list type `notes`): each note is `.../notes/{id}`; every saved version is kept under
   `.../notes/{id}/versions/v000001…` (the latest 50; one person's saves within 10 minutes share one version), and

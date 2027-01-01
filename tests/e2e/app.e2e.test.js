@@ -97,7 +97,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=184$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=185$/);
   await close(p);
 });
 
@@ -1570,6 +1570,72 @@ test('HOME-10 what others share is grouped by kind, each with its name and count
   // only lists shared: as before
   await r.reload(); await r.locator('.home-row.shared').nth(1).waitFor(); assert.equal(await r.locator('.home-sublabel').count(), 0);
   await close(p, q, r);
+});
+
+test('HOME-11 pin my own and shared things to the top of My pocket: from ⋯, from the pin beside a shared name, or several at once; kept in the account', async () => {
+  const p = await person('Noura Fahd', { list: 'Groceries' });
+  await newBudget(p, 'Home money', { limit: '500' }); await newNotebook(p, 'Recipes'); await newList(p, 'Trip', 'packing');
+  const o = await person('Amal Fahd', { list: 'Amal list' }); await newBudget(o, 'Egypt budget');
+  await share(o, p.email, { role: 'view', open: ['Egypt budget'] }); await closeShare(o);
+  await p.reload(); await p.locator('body.home').waitFor(); await p.locator('.home-row.shared').waitFor();
+  const pinned = () => p.locator('.home-label.k-pinned + * .home-row b').allTextContents();
+  const row = n => p.locator('.home-row', { hasText: n });
+  assert.equal(await p.locator('.home-label.k-pinned').count(), 0);
+  // my own: in its ⋯ menu
+  await row('Home money').locator('.home-edit').click(); await p.click('#lPin');
+  await p.locator('#status', { hasText: 'Home money is pinned' }).waitFor();
+  assert.deepEqual(await pinned(), ['Home money']); assert.equal(await row('Home money').count(), 1); assert.equal(await p.locator('.home-label.k-budget').count(), 0);
+  // a shared one (view only is enough): the pin beside its name
+  await row('Egypt budget').locator('.home-open').click(); await p.click('#pinListBtn'); await p.locator('#pinListBtn[aria-pressed="true"]').waitFor();
+  await p.click('#switcher .person >> nth=0'); await p.locator('.home-label.k-pinned').waitFor();
+  assert.deepEqual(await pinned(), ['Home money', 'Egypt budget']); assert.equal(await p.locator('.home-label.k-shared').count(), 0);
+  // several at once: Edit beside Pinned; the same sheet is in the View menu
+  await p.click('#pinEdit'); assert.match(await text(p, '.pin-sub'), /2 of 10/);
+  assert.deepEqual((await p.locator('.pin-row b').allTextContents()).slice(0, 2), ['Home money', 'Egypt budget']);
+  await p.locator('.pin-row', { hasText: 'Recipes' }).click(); await p.locator('.pin-row', { hasText: 'Home money' }).click();
+  assert.match(await text(p, '.pin-sub'), /2 of 10/); await p.click('#pinDone');
+  assert.deepEqual(await pinned(), ['Egypt budget', 'Recipes']);
+  await p.click('#homeViewBtn'); assert.match(await text(p, '#viewPins'), /2\/10/); await p.click('#viewPins'); await p.locator('#pinSheet').waitFor(); await p.keyboard.press('Escape');
+  // a kind's tile still counts it, and shows it first with a small pin; headings count what is under them
+  await p.click('.home-filter .chip[data-filter="notes"]'); assert.equal(await p.locator('.home-row.pinned .home-pin').count(), 1); assert.match(await text(p, '.home-label'), /Notebooks\s*1/);
+  await p.click('.home-filter .chip[data-filter="all"]');
+  // in every layout, and with grouping off
+  for (const layout of ['compact', 'grid', 'cards', 'shelves', 'recent', 'rows']){
+    await p.click('#homeViewBtn'); await p.click(`.vw-lay[data-layout="${layout}"]`); await p.click('#viewDone');
+    assert.deepEqual(await pinned(), ['Egypt budget', 'Recipes'], layout); assert.equal(await p.locator('.home-row').count(), 5, layout);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), layout);
+  }
+  await p.click('#homeViewBtn'); await p.locator('#view_group').setChecked(false); await p.click('#viewDone');
+  assert.deepEqual(await pinned(), ['Egypt budget', 'Recipes']); assert.match(await text(p, '.home-label.k-rest'), /Everything else/);
+  // kept in the account: there after a reload without this phone's own settings; the owner sees nothing of it
+  await sleep(600); await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('listsHomeView')).forEach(k => localStorage.removeItem(k)));
+  await p.reload(); await p.locator('.home-label.k-pinned').waitFor(); await p.waitForFunction(() => document.querySelectorAll('.home-label.k-pinned + * .home-row').length === 2);
+  assert.deepEqual(await pinned(), ['Egypt budget', 'Recipes']);
+  await o.reload(); await o.locator('body.home').waitFor(); await sleep(500); assert.equal(await o.locator('.home-label.k-pinned').count(), 0);
+  // archived leaves the pinned ones, and comes back pinned
+  await row('Recipes').locator('.home-edit').click(); await p.click('#lArchive'); await p.locator('.home-filter .chip[data-filter="archived"]').waitFor();
+  assert.deepEqual(await pinned(), ['Egypt budget']);
+  await p.click('.home-filter .chip[data-filter="archived"]'); await p.click('.home-restore'); await p.locator('.home-label.k-pinned').waitFor();
+  assert.deepEqual(await pinned(), ['Egypt budget', 'Recipes']);
+  await close(p, o);
+});
+
+test('HOME-12 at most ten things are pinned: then the others wait until one is unpinned; also in Arabic on a small phone', async () => {
+  const p = await person('هدى سالم', { lang: 'ar', list: 'قائمة 0' });
+  for (let i = 1; i <= 10; i++) await newList(p, 'قائمة ' + i, 'todo');
+  await p.setViewportSize({ width: 320, height: 640 }); await p.click('#homeBtn'); await p.locator('body.home').waitFor();
+  await p.click('#homeViewBtn'); await p.click('#viewPins');
+  for (let i = 0; i < 10; i++) await p.locator('.pin-row').nth(i).click();
+  assert.match(await text(p, '.pin-sub'), /10 من 10/); assert.match(await text(p, '.pin-sub.full'), /كحد أقصى/);
+  assert.equal(await p.locator('.pin-row:disabled').count(), 1); assert.equal(await p.locator('.pin-row').nth(10).isDisabled(), true);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await p.click('#pinDone'); assert.equal(await p.locator('.home-label.k-pinned + * .home-row').count(), 10);
+  // the same limit from a list's own menu
+  const left = p.locator('.home-row:not(.home-label.k-pinned + * .home-row)');
+  await left.locator('.home-edit').click(); await p.click('#lPin'); await p.locator('#status.warn', { hasText: 'كحد أقصى' }).waitFor();
+  await p.locator('.home-label.k-pinned + * .home-row').first().locator('.home-edit').click(); assert.match(await text(p, '#lPin'), /إلغاء التثبيت/); await p.click('#lPin');
+  await p.waitForFunction(() => document.querySelectorAll('.home-label.k-pinned + * .home-row').length === 9);
+  await close(p);
 });
 
 test('HOME-06 Arabic: the + of a chosen kind sits at the left end of its heading, is big enough to tap and fits a small phone', async () => {

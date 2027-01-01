@@ -78,6 +78,7 @@ public static partial class Actions
         return true;
     }
     public static readonly HashSet<string> BudgetCats = ["b_food", "b_dining", "b_transport", "b_bills", "b_home", "b_health", "b_shopping", "b_kids", "b_fun", "b_clothes", "b_care", "b_edu", "b_travel", "b_gifts", "b_subs", "b_charity", "b_pets", "b_coffee", "b_fuel", "b_car", "b_rent", "b_phone", "b_tech", "b_sport", "b_events", "b_helper", "b_gov", "b_savings", "b_loans", "b_family", "b_furniture", "b_laundry", "b_insurance", "b_work", "b_hajj", "b_stationery", "b_water", "other"];
+    const int PinsMax = 10;
     const int TemplatesMax = 30, TemplateItemsMax = 300;
     /// <summary>Largest photo and thumbnail kept (bytes of JPEG); the app sends ~150 KB and ~6 KB.</summary>
     public const int PhotoMax = 450_000, ThumbMax = 24_000, NotePhotosMax = 6;
@@ -658,6 +659,41 @@ public static partial class Actions
             return null;
         },
 
+        // v185: up to ten things pinned to the top of My pocket, one's own or shared with one. Pins are personal: they
+        // are kept in users/{me}/home/pins as { p: { "owner~list": when } } and nobody else sees them.
+        // { owner, list, on: true | false }
+        ["home.pin"] = async a =>
+        {
+            string owner = a.Id("owner"), lid = a.Id("list"), key = owner + "~" + lid, path = $"users/{a.Me.Uid}/home/pins";
+            // unpinning always works, also when the list is gone or no longer shared
+            if (!a.Bool("on")) { await a.Merge(path, new JsonObject { ["p"] = new JsonObject { [key] = Del() } }); return null; }
+            NotTheRemindersPage(lid);
+            await a.ListBase(edit: false);
+            var list = await a.Get(a.ListDocPath());
+            if (!Pinnable(lid, list)) throw new ActionError(IsArchived(list) ? "archived" : "not-found", IsArchived(list) ? 409 : 404);
+            // my own contacts show as people in My pocket, not as a list
+            if (owner == a.Me.Uid && (string?)list?["type"] == "contacts") throw new ActionError("invalid-argument");
+            var cur = (await a.Get(path))?["p"] as JsonObject;
+            if (cur?[key] is not null) return null;
+            // ten already: the ones that no longer show (deleted, archived, no longer shared) make room
+            var gone = new List<string>();
+            if (cur is not null && cur.Count >= PinsMax)
+                foreach (var (k, _) in cur)
+                    if (k.Split('~') is not [var o, var l] || await a.RoleOn(o, l) == "" || !Pinnable(l, await a.Get($"ulists/{o}/lists/{l}"))) gone.Add(k);
+            bool full = false;
+            await a.Mutate(path, doc =>
+            {
+                doc ??= new JsonObject();
+                if (doc["p"] is not JsonObject pins) doc["p"] = pins = new JsonObject();
+                foreach (var k in gone) pins.Remove(k);
+                full = pins[key] is null && pins.Count >= PinsMax;
+                if (!full) pins[key] = Now();
+                return doc;
+            });
+            if (full) throw new ActionError("too-many");
+            return null;
+        },
+
         // ---- notes (lists of type "notes") ----
         // a note is ulists/.../notes/{id}; each saved version is .../notes/{id}/versions/v000001, v000002, ...
         // and the list's meta/activity says who created, changed, restored or deleted which note, newest first
@@ -951,6 +987,10 @@ public static partial class Actions
                 people.Add(new(fid, (string?)prof?["members"]?[fid] ?? (string?)prof?["family"]?[fid] ?? ""));
         return people;
     }
+    /// <summary>Is it there to be seen in My pocket? (The main list can exist without a record of its own.)</summary>
+    static bool Pinnable(string lid, JsonObject? list) =>
+        (list is not null || lid == "main") && !IsArchived(list) && !(list?["deleted"] is JsonValue v && v.TryGetValue<bool>(out var gone) && gone);
+
     public static bool IsArchived(JsonObject? list) => list?["archived"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
 
     // a deleted list is taken out of everyone's access and invites
@@ -1241,6 +1281,8 @@ public static partial class Actions
         }
 
         /// <summary>The records path of the list named by "owner" and "list", after checking this person may use it.</summary>
+        public Task<string> RoleOn(string owner, string lid) => rules.RoleAsync(me, owner, lid);
+
         public async Task<string> ListBase(bool edit)
         {
             var owner = Id("owner"); var lid = Id("list");

@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=184";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=184";
-import { t, has, tBoth, tEach, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=184";
-import { openHelp } from "./help-chat.js?v=184";
-import { makeXlsx } from "./xlsx.js?v=184";
-import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=184";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=184";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=184";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=184";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=184";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=184";
+import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=185";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=185";
+import { t, has, tBoth, tEach, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=185";
+import { openHelp } from "./help-chat.js?v=185";
+import { makeXlsx } from "./xlsx.js?v=185";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=185";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=185";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=185";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=185";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=185";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=185";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, LABELS_MAX, cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sameLabels, vCard } from "./list-logic.js?v=184";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, LABELS_MAX, cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sameLabels, vCard } from "./list-logic.js?v=185";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -604,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=184'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=185'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -4212,6 +4212,10 @@ function renderViewSheet(){
     i.onchange=()=>setHomePrefs({[k]:i.checked});
     r.append(tx, i); box.appendChild(r);
   }
+  if (owner===uid && pinnableHere().length){
+    const pr=el('button','vw-pins'); pr.type='button'; pr.id='viewPins'; pr.dataset.vw='pins'; pr.setAttribute('aria-haspopup','dialog'); pr.innerHTML=PIN_SVG;
+    pr.append(el('b',null,t('pinChoose')), el('span','n',pinnedShown()+'/'+PINS_MAX), el('span','chev','›')); pr.onclick=()=>{ closeViewSheet(); openPinSheet(); }; box.appendChild(pr);
+  }
   const same = Object.keys(HOME_VIEW_DEFAULT).every(k=>v[k]===HOME_VIEW_DEFAULT[k]) && !Object.keys(v.kinds).length;
   if (!same){ const rs=el('button','btn vw-reset',t('viewReset')); rs.type='button'; rs.id='viewReset'; rs.dataset.vw='reset'; rs.onclick=()=>setHomePrefs({...HOME_VIEW_DEFAULT, kinds:{}}); box.appendChild(rs); }
   wrap.appendChild(box);
@@ -4325,7 +4329,7 @@ function homeDateEl(l){
 }
 const KIND_GROUP = l => isChecklist(l) ? 'grpLists' : l.type==='notes' ? 'grpNotebooks' : l.type==='budget' ? 'grpBudgets' : l.type==='split' ? 'grpSplits' : l.type==='weight' ? 'grpWeights' : l.type==='collect' ? 'grpCollects' : l.type==='circle' ? 'grpCircles' : l.type==='contacts' ? 'grpContacts' : l.type==='reminders' ? 'grpReminders' : 'grpLists';
 // one entry in My pocket in the chosen layout; the button that opens it is always .home-open and the name its only <b>
-function homeEntry(l, ed, sh, layout){
+function homeEntry(l, ed, sh, layout, inPinned){
   const I=homeInfo(l, ed, sh), v=getHomePrefs(); ed=I.ed;
   const row=el('div','home-row lay-'+layout+' k-'+(isChecklist(l)?'list':l.type)+(sh?' shared':'')); row.dataset.list=l.id;
   if (sh) row.dataset.owner=sh.o;
@@ -4337,6 +4341,8 @@ function homeEntry(l, ed, sh, layout){
   const desc = l.description && v.desc && !(homeQuery && I.hits.length) ? el('small','home-desc',l.description) : null;
   if (desc) desc.dir='auto';
   const em=listIcon('span','home-em',l.emoji);
+  // outside the Pinned section a pinned one carries a small pin on its icon
+  if (!inPinned && !l.archived && isPinned(sh ? sh.o : owner, l.id)){ row.classList.add('pinned'); const pb=el('span','home-pin'); pb.setAttribute('role','img'); pb.setAttribute('aria-label',t('grpPinned')); pb.innerHTML=PIN_SVG; em.appendChild(pb); }
   if (l.archived && (layout==='rows' || layout==='compact' || layout==='recent')){
     // v167: an archived one says what it is and when it was put away, the same in every layout with rows
     row.classList.add('arch-row');
@@ -4389,6 +4395,62 @@ function homeEntry(l, ed, sh, layout){
     e.onclick=()=>openListSheet(l); row.appendChild(e);
   }
   return row;
+}
+// ---- v185: up to ten pinned to the top of My pocket: one's own or shared ones, kept in the account (users/{me}/home/pins) ----
+const PINS_MAX=10, PIN_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="pf" d="M9 3h6l-1 7 4 3.5V16H6v-2.5L10 10z"/><path d="M12 16v5"/></svg>';
+let pins={};   // 'owner~list' -> when it was pinned
+const pinKey=(o, id)=>o+'~'+id, isPinned=(o, id)=>!!pins[pinKey(o, id)];
+// my own contacts show as people, and Reminders has its own page
+const canPin=(l, o)=>!!l && !l.archived && !l.builtIn && !(o===uid && l.type==='contacts');
+// everything in My pocket that can be pinned: [{l, sh?, o}]
+function pinnableHere(){
+  return [...liveLists().filter(l=>canPin(l, uid)).map(l=>({l, o:uid})), ...(sharedHome ? sharedHome.rows : []).filter(r=>canPin(r.l, r.sh.o)).map(r=>({...r, o:r.sh.o}))];
+}
+const pinnedShown=()=>owner===uid ? pinnableHere().filter(x=>isPinned(x.o, x.l.id)).length : 0;   // elsewhere the server counts
+function pinsChanged(){ if (!hasList()) return; if (homeView) renderHome(); else renderLists(); if ($('pinSheet')) renderPinSheet(); }
+// true when it was done; the server has the last word on ten
+function setPin(l, o, on, quiet){
+  const k=pinKey(o, l.id), path='users/'+uid+'/home/pins';
+  if (on===isPinned(o, l.id)) return true;
+  if (on && pinnedShown()>=PINS_MAX){ setStatus(t('pinMax'), true); return false; }
+  const before=pins; pins={...pins}; if (on) pins[k]=Date.now(); else delete pins[k];
+  // perhaps full, but only the server knows which of them still show: say it once it has answered
+  const unsure=on && owner!==uid && Object.keys(before).length>=PINS_MAX, say=()=>{ if (!quiet) setStatus(t(on ? 'pinDone' : 'pinUndone', {name:l.name})); };
+  pinsChanged(); if (!unsure) say();
+  serverAct('home.pin', {owner:o, list:l.id, on}, [{path, op:'merge', data:{p:{[k]:on ? Date.now() : removeField()}}}]).then(()=>{ if (unsure) say(); }).catch(err=>{
+    if (on){ pins={...pins}; delete pins[k]; } else if (before[k]) pins={...pins, [k]:before[k]};
+    pinsChanged();
+    if (err && err.code==='too-many') setStatus(t('pinMax'), true); else handleWriteError(err);
+  });
+  return true;
+}
+function closePinSheet(){ const s=$('pinSheet'); if (s) s.remove(); document.removeEventListener('keydown', pinSheetKeys); const b=$('pinEdit')||$('homeViewBtn'); if (b) b.focus(); }
+function pinSheetKeys(e){ if (e.key==='Escape'){ e.preventDefault(); closePinSheet(); } }
+let pinOrder=[];   // as it was when the sheet opened, so a row doesn't jump away under the finger
+function openPinSheet(){
+  const at=x=>pins[pinKey(x.o, x.l.id)]||Infinity;
+  pinOrder=pinnableHere().sort((a,b)=>at(a)===at(b) ? 0 : at(a)-at(b)).map(x=>pinKey(x.o, x.l.id));
+  renderPinSheet(); document.addEventListener('keydown', pinSheetKeys); setTimeout(()=>{ const f=$('pinDone'); if (f) f.focus(); },50);
+}
+function renderPinSheet(){
+  let wrap=$('pinSheet'); const old=wrap && wrap.firstChild, kept=old ? old.scrollTop : 0, focus=wrap && document.activeElement && document.activeElement.dataset.pin;
+  if (!wrap){ wrap=el('div','sheet view-sheet pin-sheet'); wrap.id='pinSheet'; wrap.onclick=e=>{ if (e.target===wrap) closePinSheet(); }; document.body.appendChild(wrap); }
+  wrap.innerHTML='';
+  const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','pinSheetTitle');
+  const top=el('div','sheet-top'), h=el('h3',null,t('pinChoose')); h.id='pinSheetTitle';
+  const done=el('button','vw-done',t('viewDone')); done.type='button'; done.id='pinDone'; done.onclick=closePinSheet; top.append(h, done);
+  const n=pinnedShown(), full=n>=PINS_MAX, sub=el('p','pin-sub'+(full?' full':''), t('pinChooseSub',{n})+(full ? ' '+t('pinMax') : '')); sub.setAttribute('role','status');
+  box.append(top, sub);
+  const rank=new Map(pinOrder.map((k,i)=>[k,i])), at=x=>{ const r=rank.get(pinKey(x.o, x.l.id)); return r===undefined ? pinOrder.length : r; };
+  for (const x of pinnableHere().sort((a,b)=>at(a)-at(b))){
+    const on=isPinned(x.o, x.l.id), b=el('button','pin-row'+(on?' on':'')); b.type='button'; b.dataset.pin=pinKey(x.o, x.l.id);
+    b.setAttribute('aria-pressed', String(on)); b.disabled=full && !on;
+    const tx=el('span','pin-tx'), nm=el('b',null,x.l.name); nm.dir='auto'; tx.append(nm, el('small',null,x.sh ? t('sharedByName',{name:x.sh.name}) : t(KIND_GROUP(x.l))));
+    b.append(listIcon('span','home-em',x.l.emoji), tx); b.insertAdjacentHTML('beforeend','<span class="pin-ic">'+PIN_SVG+'</span>');
+    b.onclick=()=>setPin(x.l, x.o, !on, true); box.appendChild(b);
+  }
+  wrap.appendChild(box); box.scrollTop=kept;
+  if (focus){ const f=[...wrap.querySelectorAll('[data-pin]')].find(b=>b.dataset.pin===focus); if (f) f.focus(); }
 }
 // kept for callers that want the classic row
 function homeRow(l, ed, sh){ return homeEntry(l, ed, sh, 'rows'); }
@@ -4469,6 +4531,13 @@ function renderHome(){
   const layout = V.layout==='shelves' && (homeFilter!=='all' || homeQuery) ? 'grid' : V.layout;
   for (const o of ordered){ const docs=o.sh ? o.sh.docs : homeDocs(o.l); o.changed=homeChanged(o.l, docs); o.todo=homeTodo(o.l, docs); o.spent=o.l.type==='budget' && docs ? budgetSummary(docs, null).total : -1; }
   const grouped = layout==='shelves' || (layout!=='recent' && V.group);
+  // v185: under All the pinned ones come first, in the order they were pinned, whatever the layout and the order
+  const pinAt=o=>ed && !o.l.archived ? pins[pinKey(o.sh ? o.sh.o : uid, o.l.id)]||0 : 0;
+  let pinnedTop=[];
+  if (homeFilter==='all' && ed){
+    pinnedTop=ordered.filter(pinAt).sort((a,b)=>pinAt(a)-pinAt(b)).map(o=>({...o, k:'pinned', key:'grpPinned'}));
+    if (pinnedTop.length) ordered=ordered.filter(o=>!pinAt(o));
+  }
   // v184: what others share is grouped by kind too, under its own heading; one kind only needs no second heading
   const subN={};
   if (grouped && layout!=='shelves'){
@@ -4479,26 +4548,32 @@ function renderHome(){
   if (layout!=='recent' && (grouped || homeFilter!=='all')){
     // each kind in its own order
     const rank=new Map(); ordered.forEach(o=>{ if (!rank.has(o.k)) rank.set(o.k, {n:rank.size, by:homeSorter(kindSort(o.k))}); });
-    ordered.sort((a,b)=>{ const A=rank.get(a.k), B=rank.get(b.k); return A.n-B.n || (a.sub||0)-(b.sub||0) || (A.by ? A.by(a,b) : 0); });
+    ordered.sort((a,b)=>{ const A=rank.get(a.k), B=rank.get(b.k); return A.n-B.n || (a.sub||0)-(b.sub||0) || (pinAt(b)?1:0)-(pinAt(a)?1:0) || (A.by ? A.by(a,b) : 0); });
   } else { const by=homeSorter(layout==='recent' ? 'changed' : V.sort); if (by) ordered.sort(by); }
   // the people take one place on the page: before what others share, or last when the kinds are mixed
   if (withPeople){ const at=grouped ? ordered.findIndex(o=>o.k==='shared') : -1; ordered.splice(at<0 ? ordered.length : at, 0, {people:true, k:'contacts', key:'grpContacts'}); }
+  ordered=[...pinnedTop, ...ordered];
+  // a heading counts what is under it; the tiles count everything
+  const under={}; for (const o of ordered) under[o.k]=(under[o.k]||0)+1;
+  const headN = k => homeFilter==='all' ? under[k]||0 : counts[k];
+  const pinnedHead=()=>{ const lab=el('div','home-label k-pinned'), e=el('button','home-see',t('pinEdit')); e.type='button'; e.id='pinEdit'; e.setAttribute('aria-haspopup','dialog'); e.onclick=openPinSheet; lab.append(el('span',null,t('grpPinned')), el('span','n',String(pinnedTop.length)), e); return lab; };
   if (layout==='shelves'){
     // one sideways row per kind, "See all" picks that kind's chip
     let k0=null, shelf=null;
     for (const {l,key,k,sh,people:ppl} of ordered){
       if (k!==k0){
-        if (shelf && ed && k0!=='shared') shelf.appendChild(homeShelfNew(k0));
+        if (shelf && ed && k0!=='shared' && k0!=='pinned') shelf.appendChild(homeShelfNew(k0));
         k0=k;
         if (ppl){ shelf=null; peopleHere(); continue; }
-        const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k])));
+        if (k==='pinned'){ main.appendChild(pinnedHead()); shelf=el('div','home-shelf'); shelf.dataset.k=k; main.appendChild(shelf); shelf.appendChild(homeEntry(l, ed, sh, 'shelves', true)); continue; }
+        const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(headN(k))));
         const see=el('button','home-see',t('homeSeeAll')); see.type='button'; see.dataset.filter=k; see.onclick=()=>{ homeFilter=k; homePage=0; renderHome(); window.scrollTo(0,0); };
         lab.appendChild(see); main.appendChild(lab);
         shelf=el('div','home-shelf'); shelf.dataset.k=k; main.appendChild(shelf);
       }
-      shelf.appendChild(homeEntry(l, ed, sh, 'shelves'));
+      shelf.appendChild(homeEntry(l, ed, sh, 'shelves', k==='pinned'));
     }
-    if (shelf && ed && k0!=='shared') shelf.appendChild(homeShelfNew(k0));
+    if (shelf && ed && k0!=='shared' && k0!=='pinned') shelf.appendChild(homeShelfNew(k0));
     main.querySelectorAll('.home-shelf[data-k]').forEach(s=>{ if (shelfScroll[s.dataset.k]) s.scrollLeft=shelfScroll[s.dataset.k]; });
     if (!ordered.length) main.appendChild(el('div','empty',t(homeQuery ? 'noListMatches' : counts.archived ? 'allArchived' : 'noListMatches')));
     if (keepFocus){ const j=$('homeSearch'); if (j){ j.focus(); try{ j.setSelectionRange(caret,caret); }catch(e){} } }
@@ -4519,17 +4594,19 @@ function renderHome(){
   for (const o of page){
     if (o.people){ cur='people'; peopleHere(); continue; }
     const {l,key,k,sh}=o;
-    const sec = layout==='recent' ? bucket(o) : grouped || k==='archived' ? k : '-';
+    const sec = k==='pinned' ? k : layout==='recent' ? bucket(o) : grouped || k==='archived' ? k : '-';
     if (sec!==cur || o.sub!==curSub){
       const same=sec===cur; cur=sec; curSub=o.sub;
       if (same){ /* the next kind of what others share: only its own heading, below */ }
+      else if (k==='pinned') main.appendChild(pinnedHead());
       else if (layout==='recent'){ main.appendChild(el('div','home-day',t(sec))); }
-      else if (sec!=='-' && k!=='archived' && !chosen){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); main.appendChild(lab); }
+      else if (sec!=='-' && k!=='archived' && !chosen){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(headN(k)))); main.appendChild(lab); }
+      else if (sec==='-' && pinnedTop.length){ const lab=el('div','home-label k-rest'); lab.append(el('span',null,t('pinRest'))); main.appendChild(lab); }
       else if (k==='archived'){ const lab=el('div','home-label k-'+k); lab.append(el('span',null,t(key)), el('span','n',String(counts[k]))); const so=homeSortBtn(k, key, counts[k]); if (so) lab.appendChild(so); main.appendChild(lab); main.appendChild(el('p','home-arch-hint',t(ed ? 'archivedHint' : 'archivedHintShared'))); }
       if (o.sub!==undefined){ const g=groups[o.sub], h=el('div','home-sublabel k-'+g[2]); h.append(filterIcon(g[2]), el('span',null,t(g[0])), el('span','n',String(subN[o.sub]))); main.appendChild(h); }
       card=el('div',boxCls); if (!grouped && layout!=='recent') card.classList.add('flat'); main.appendChild(card);
     }
-    card.appendChild(homeEntry(l, ed, sh, layout));
+    card.appendChild(homeEntry(l, ed, sh, layout, k==='pinned'));
   }
   if (!page.length && !homeQuery && all.length===books.length && !arch.length && ed){
     // v128: only reminders so far: the way to make a first list, not "No lists match"
@@ -4631,6 +4708,12 @@ function renderLists(){
     const e=document.createElement('button'); e.type='button'; e.className='ltab-edit'; e.id='editListBtn';
     e.setAttribute('aria-label', t('editListAria',{name:cur.name})); e.innerHTML=ICON.pencil;
     e.onclick=()=>openListSheet(cur); box.appendChild(e);
+  }
+  // something shared with me has no ✎, so its pin is here
+  if (cur && !ed && canPin(cur, owner)){
+    const on=isPinned(owner, cur.id), e=el('button','ltab-edit ltab-pin'+(on?' on':'')); e.type='button'; e.id='pinListBtn'; e.setAttribute('aria-pressed', String(on));
+    e.setAttribute('aria-label', t(on ? 'pinOffAria' : 'pinAria',{name:cur.name})); e.title=t(on ? 'pinOff' : 'pinTop'); e.innerHTML=PIN_SVG;
+    e.onclick=()=>setPin(cur, owner, !isPinned(owner, cur.id)); box.appendChild(e);
   }
   if (ed){
     const n=el('button','ltab new'); n.type='button'; n.id='newBtn'; n.setAttribute('aria-haspopup','dialog'); n.setAttribute('aria-label',t('newAny')); n.title=t('newAny');
@@ -4816,6 +4899,10 @@ function renderListSheet(){
     if (S.edit && !S.notes && !S.budget && !S.split && !S.weight && !S.collect && !S.circle && !S.contacts && !S.reminders){ const tb=el('button','btn tpl-save','📑 '+t('tplSave')); tb.type='button'; tb.id='lTplSave'; tb.onclick=saveTemplate; box.appendChild(tb); }
     const row=el('div','row');
     if (S.edit && myRoleOn(owner)==='owner'){ const d=el('button','danger',t('delete')); d.type='button'; d.id='lDel'; d.onclick=()=>{ S.name=$('lName').value; S.confirm=true; renderListSheet(); }; row.appendChild(d); }
+    if (S.edit && canPin(S.edit, owner)){
+      const on=isPinned(owner, S.edit.id), b=el('button','pin-btn'+(on?' on':'')); b.type='button'; b.id='lPin'; b.setAttribute('aria-pressed', String(on)); b.innerHTML=PIN_SVG; b.appendChild(el('span',null,t(on ? 'pinOff' : 'pinTop')));
+      b.onclick=()=>{ const l=S.edit; closeListSheet(); setPin(l, owner, !on); }; box.appendChild(b);
+    }
     // v94: put it away without deleting anything (or bring it back)
     if (S.edit && owner===uid){
       const arc=!!S.edit.archived, a=el('button','archive-btn'+(arc?' restore':''), t(arc ? 'restore' : 'archive')); a.type='button'; a.id='lArchive';
@@ -5007,7 +5094,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=184'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=185'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
@@ -6005,6 +6092,7 @@ renderCatPick(); render();
     onPending(pendingChanged);
     startInbox({ uid, open: openFromInbox, toast: msg=>{ if (msg) setStatus(msg); }, showing: (o, l)=>o===owner && l===listId });
     listen(doc('users/'+uid+'/templates/all'), s=>{ const d=s.exists()?s.data():{}; templates=Object.entries(d.t||{}).filter(([,v])=>v&&v.name).map(([id,v])=>({id, name:String(v.name), emoji:String(v.emoji||'🛒'), type:TYPES[v.type]&&!TYPES[v.type].notes&&!TYPES[v.type].budget?v.type:'shopping', n:(v.items||[]).length, at:+v.at||0})).sort((a,b)=>a.name.localeCompare(b.name, lang)); if (listSheet) renderListSheet(); }, ()=>{});
+    listen(doc('users/'+uid+'/home/pins'), s=>{ const d=s.exists()?s.data():{}; pins=Object.fromEntries(Object.entries(d.p||{}).filter(([,v])=>+v>0)); pinsChanged(); }, ()=>{});
     listen(doc('users/'+uid), s=>{ const d=s.exists()?s.data():{}; myMembers={...(d.family||{}), ...(d.members||{})}; memberEmails={...(d.familyEmails||{}), ...(d.memberEmails||{})}; myAccess=d.access||{}; myInvites=d.invites||{}; renderSwitcher(); if(shareOpen) renderSharing(); if (homeView && hasList() && owner===uid) render(); settleInvites(); }, ()=>{});
     const parseShare = d => { const v=d.data()||{}; const ls={}; for (const [k,r] of Object.entries(v.lists||{})) if(r==='edit'||r==='view') ls[k]=r;
       return {uid:d.id, name:String(v.name||t('someone')), email:String(v.email||''), lists:ls}; };
