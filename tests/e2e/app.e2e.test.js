@@ -97,7 +97,7 @@ test('WEL-01 welcome screen: a short intro and sixteen short features, notebooks
   assert.match(await text(p, '#auth .features'), /My pocket, your way[\s\S]*grid, cards, shelves/);
   assert.match(await text(p, '#auth .hero'), /Lists, notes, budgets, split costs, a weight tracker, money collections, savings circles and contacts you share/);
   assert.match(await text(p, '#auth .features'), /Contacts[\s\S]*business card/);
-  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=185$/);
+  assert.match(await p.getAttribute('#auth .hero .logo', 'src'), /icons\/theme-ocean\.svg\?v=186$/);
   await close(p);
 });
 
@@ -1591,7 +1591,16 @@ test('HOME-11 pin my own and shared things to the top of My pocket: from ⋯, fr
   assert.deepEqual(await pinned(), ['Home money', 'Egypt budget']); assert.equal(await p.locator('.home-label.k-shared').count(), 0);
   // several at once: Edit beside Pinned; the same sheet is in the View menu
   await p.click('#pinEdit'); assert.match(await text(p, '.pin-sub'), /2 of 10/);
-  assert.deepEqual((await p.locator('.pin-row b').allTextContents()).slice(0, 2), ['Home money', 'Egypt budget']);
+  // by kind, with the pinned ones first in each; the search finds by name or by who shared it
+  const kinds = () => p.locator('.pin-group').evaluateAll(gs => gs.map(g => [[...g.querySelectorAll('.home-sublabel span')].map(x => x.textContent).join(' '), ...[...g.querySelectorAll('.pin-row b')].map(b => b.textContent)]));
+  assert.deepEqual(await kinds(), [['Lists 2', 'Groceries', 'Trip'], ['Notebooks 1', 'Recipes'], ['Budgets 2', 'Home money', 'Egypt budget']]);
+  await p.fill('#pinSearch', 'egy'); assert.deepEqual(await kinds(), [['Budgets 1', 'Egypt budget']]);
+  await p.fill('#pinSearch', 'amal'); assert.deepEqual(await kinds(), [['Budgets 1', 'Egypt budget']]);
+  await p.fill('#pinSearch', 'zzz'); assert.match(await text(p, '.pin-body'), /Nothing matches/);
+  await p.keyboard.press('Escape'); assert.equal(await p.inputValue('#pinSearch'), ''); assert.equal((await kinds()).length, 3);   // Esc empties it first
+  // pinning while searching keeps what was typed
+  await p.fill('#pinSearch', 'trip'); await p.locator('.pin-row').click(); assert.match(await text(p, '.pin-sub'), /3 of 10/); assert.equal(await p.inputValue('#pinSearch'), 'trip');
+  await p.locator('.pin-row').click(); assert.match(await text(p, '.pin-sub'), /2 of 10/); await p.fill('#pinSearch', '');
   await p.locator('.pin-row', { hasText: 'Recipes' }).click(); await p.locator('.pin-row', { hasText: 'Home money' }).click();
   assert.match(await text(p, '.pin-sub'), /2 of 10/); await p.click('#pinDone');
   assert.deepEqual(await pinned(), ['Egypt budget', 'Recipes']);

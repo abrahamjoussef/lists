@@ -1,20 +1,20 @@
 // Tickwise app logic
 // Accounts and lists live in Firebase's Firestore behind the app's own server (server/). Reading works through
 // data-store.js; every change is a named server action (server/Actions/Actions.cs).
-import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=185";
-import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=185";
-import { t, has, tBoth, tEach, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=185";
-import { openHelp } from "./help-chat.js?v=185";
-import { makeXlsx } from "./xlsx.js?v=185";
-import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=185";
-import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=185";
-import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=185";
-import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=185";
-import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=185";
-import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=185";
+import { collection, doc, readDoc, readCollection, keptDoc, keptCollection, removeField, listen, act as serverAct, onPending, pushCall, sendNow } from "./data-store.js?v=186";
+import { currentUser, onUserChanged, register, signIn, requestPasswordReset, changePassword, sendShareEmail, signOut } from "./account.js?v=186";
+import { t, has, tBoth, tEach, lang, isAr, normDigits, dateLocale, itemsCount, itemsAdded, notesCount, entriesCount, expensesCount, peopleCount, contactsCount, daysLeftText, daysToEndText, everyText, unitLabel, setLang, applyStatic } from "./translations.js?v=186";
+import { openHelp } from "./help-chat.js?v=186";
+import { makeXlsx } from "./xlsx.js?v=186";
+import { shrinkPhoto, pickPhoto, showPhoto, photoSrc, thumbSrc } from "./photos.js?v=186";
+import { startAttachments, drawFiles, parseFiles } from "./attachments.js?v=186";
+import { setBusyText, busyButton, busyLook, buttonWork } from "./loading-feedback.js?v=186";
+import { startInbox, bellButton, ago, inboxOpen, closeInbox } from "./notifications.js?v=186";
+import { richEditor, cleanHtml, htmlToText, noteHtml, getOffsets, setOffsets, HTML_MAX } from "./rich-text.js?v=186";
+import { TYPES, CHECKLIST_TYPES, SHOP_SUG, SCALE, SCALE_SVG, iconText } from "./list-types.js?v=186";
 // a list's icon: an emoji, or the drawn scale of a weight tracker
 function listIcon(tag, cls, e){ const x=el(tag, cls); if (e===SCALE) x.innerHTML=SCALE_SVG; else x.textContent=e||''; return x; }
-import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, LABELS_MAX, cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sameLabels, vCard } from "./list-logic.js?v=185";
+import { CATS, parseItemText, findOpenDuplicate, fmtQty, itemText, qtyStep, parseRecipe, spendByCat, entryCat, counted, splitBudget, isPayment, spending, BUDGET_COLORS, REPEATS, repeatDays, daysRepeat, okRepeat, nextRound, repeatDue, repeatWaiting, repeatIsDue, roundQty, QTY_MAX, UNIT_IDS, guessCat as guessCatFor, groupBySection, byName, sortLists, sortMyLists, sortTrips, mergeRecent, roleOn, roleCanEdit, sharesWithMe, isEmail, listBase, dayKey, normQ, matches, noteTitle, noteSnippet, sortNotes, noteMatches, sortVersions, lineDiff, nameKey, parseAmount, splitEntryText, budgetSummary, budgetLevel, budgetPeriod, newMonthChoices, budgetPace, sortEntries, fmtAmount, groupAmount, amountIn, parseWeight, splitWeighIn, weightSummary, weightGood, fmtWeight, sortWeighIns, weightJump, goalFits, collectSummary, collectBanks, sortCollect, collectMethod, collectPaid, CIRCLE_EVERY, CIRCLE_MIN, CIRCLE_MAX, circlePaid, circleSummary, circleDate, leavePlan, moveTurn, drawLots, sortCircle, SA_BANKS, findBank, bankName, EVERY_MIN, EVERY_MAX, EVERY_PRESETS, EVERY_UNITS, okEvery, nextRemind, everyParts, untilFrom, reminderGroups, reminderSummary, dayStart, addDays, weekStart, remindersOn, reminderDays, CONTACT_FIELDS, sortContacts, dialNumber, whatsappNumber, webLink, contactMatches, LABELS_MAX, cleanLabels, isPlainBook, labelsOf, allLabels, hasLabel, sameLabels, vCard } from "./list-logic.js?v=186";
 applyStatic();
 setBusyText(k => t({save:'busySave', load:'busyLoad', work:'busyWork', slow:'busySlow'}[k]));
 // "Loading…" with a spinner, in place of a list, notebook or version history that hasn't arrived yet
@@ -604,7 +604,7 @@ function renderNoLists(){
   const main=$('main'); main.innerHTML=''; main.className='';
   const e=el('div','empty no-lists');
   const lg=document.createElement('img'); lg.className='nl-logo'; lg.alt=''; lg.width=96; lg.height=96; lg.setAttribute('data-theme-icon','');
-  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=185'; e.appendChild(lg);
+  lg.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=186'; e.appendChild(lg);
   e.appendChild(el('div','nl-title', mine ? t('noListsTitle') : t('noListsOther',{name:(sharedWithMe.find(x=>x.uid===owner)||{}).name||''})));
   if (!ro){
     e.appendChild(el('div','nl-text', t('noListsText')));
@@ -4425,32 +4425,51 @@ function setPin(l, o, on, quiet){
   return true;
 }
 function closePinSheet(){ const s=$('pinSheet'); if (s) s.remove(); document.removeEventListener('keydown', pinSheetKeys); const b=$('pinEdit')||$('homeViewBtn'); if (b) b.focus(); }
-function pinSheetKeys(e){ if (e.key==='Escape'){ e.preventDefault(); closePinSheet(); } }
+function pinSheetKeys(e){
+  if (e.key!=='Escape') return; e.preventDefault();
+  const i=$('pinSearch'); if (i && i.value){ i.value=''; i.oninput(); } else closePinSheet();
+}
+const PIN_KINDS=[['grpLists','list'], ['grpNotebooks','notes'], ['grpBudgets','budget'], ['grpSplits','split'], ['grpWeights','weight'], ['grpCollects','collect'], ['grpCircles','circle'], ['grpContacts','contacts'], ['grpReminders','reminders']];
 let pinOrder=[];   // as it was when the sheet opened, so a row doesn't jump away under the finger
+// v186: by kind, each with the pinned ones first, and a search box that stays on top with the count
 function openPinSheet(){
   const at=x=>pins[pinKey(x.o, x.l.id)]||Infinity;
   pinOrder=pinnableHere().sort((a,b)=>at(a)===at(b) ? 0 : at(a)-at(b)).map(x=>pinKey(x.o, x.l.id));
-  renderPinSheet(); document.addEventListener('keydown', pinSheetKeys); setTimeout(()=>{ const f=$('pinDone'); if (f) f.focus(); },50);
-}
-function renderPinSheet(){
-  let wrap=$('pinSheet'); const old=wrap && wrap.firstChild, kept=old ? old.scrollTop : 0, focus=wrap && document.activeElement && document.activeElement.dataset.pin;
-  if (!wrap){ wrap=el('div','sheet view-sheet pin-sheet'); wrap.id='pinSheet'; wrap.onclick=e=>{ if (e.target===wrap) closePinSheet(); }; document.body.appendChild(wrap); }
-  wrap.innerHTML='';
+  const wrap=el('div','sheet view-sheet pin-sheet'); wrap.id='pinSheet'; wrap.onclick=e=>{ if (e.target===wrap) closePinSheet(); };
   const box=el('div','box'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','pinSheetTitle');
   const top=el('div','sheet-top'), h=el('h3',null,t('pinChoose')); h.id='pinSheetTitle';
-  const done=el('button','vw-done',t('viewDone')); done.type='button'; done.id='pinDone'; done.onclick=closePinSheet; top.append(h, done);
-  const n=pinnedShown(), full=n>=PINS_MAX, sub=el('p','pin-sub'+(full?' full':''), t('pinChooseSub',{n})+(full ? ' '+t('pinMax') : '')); sub.setAttribute('role','status');
-  box.append(top, sub);
+  const done=el('button','vw-done',t('viewDone')); done.type='button'; done.id='pinDone'; done.onclick=closePinSheet;
+  const sw=el('label','home-search'); sw.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  const i=document.createElement('input'); i.id='pinSearch'; i.type='search'; i.enterKeyHint='search'; i.autocomplete='off'; i.placeholder=t('searchLists'); i.setAttribute('aria-label',t('searchLists'));
+  i.oninput=()=>{ box.scrollTop=0; renderPinSheet(); }; i.onkeydown=e=>{ if (e.key==='Enter'){ e.preventDefault(); i.blur(); } }; sw.appendChild(i);
+  const sub=el('p','pin-sub'); sub.setAttribute('role','status');
+  top.append(h, done, sw, sub); box.append(top, el('div','pin-body')); wrap.appendChild(box); document.body.appendChild(wrap);
+  renderPinSheet(); document.addEventListener('keydown', pinSheetKeys); setTimeout(()=>{ const f=$('pinDone'); if (f && document.activeElement!==i) f.focus(); },50);
+}
+// only the count and the rows are drawn again: the search box keeps its text and the keyboard
+function renderPinSheet(){
+  const wrap=$('pinSheet'); if (!wrap) return;
+  const box=wrap.querySelector('.box'), body=wrap.querySelector('.pin-body'), sub=wrap.querySelector('.pin-sub'), q=$('pinSearch').value.trim(), kept=box.scrollTop, focus=document.activeElement && document.activeElement.dataset.pin;
+  const n=pinnedShown(), full=n>=PINS_MAX; sub.className='pin-sub'+(full?' full':''); sub.textContent=t('pinChooseSub',{n})+(full ? ' '+t('pinMax') : '');
+  box.classList.toggle('searching', !!q); body.innerHTML='';
   const rank=new Map(pinOrder.map((k,i)=>[k,i])), at=x=>{ const r=rank.get(pinKey(x.o, x.l.id)); return r===undefined ? pinOrder.length : r; };
-  for (const x of pinnableHere().sort((a,b)=>at(a)-at(b))){
-    const on=isPinned(x.o, x.l.id), b=el('button','pin-row'+(on?' on':'')); b.type='button'; b.dataset.pin=pinKey(x.o, x.l.id);
-    b.setAttribute('aria-pressed', String(on)); b.disabled=full && !on;
-    const tx=el('span','pin-tx'), nm=el('b',null,x.l.name); nm.dir='auto'; tx.append(nm, el('small',null,x.sh ? t('sharedByName',{name:x.sh.name}) : t(KIND_GROUP(x.l))));
-    b.append(listIcon('span','home-em',x.l.emoji), tx); b.insertAdjacentHTML('beforeend','<span class="pin-ic">'+PIN_SVG+'</span>');
-    b.onclick=()=>setPin(x.l, x.o, !on, true); box.appendChild(b);
+  const found=pinnableHere().filter(x=>!q || matches(x.l.name+' '+(x.l.description||'')+' '+(x.sh ? x.sh.name : ''), q)).sort((a,b)=>at(a)-at(b));
+  for (const [key, k] of PIN_KINDS){
+    const ls=found.filter(x=>KIND_GROUP(x.l)===key); if (!ls.length) continue;
+    const g=el('div','pin-group'), lab=el('div','home-sublabel k-'+k); g.setAttribute('role','group'); g.setAttribute('aria-label',t(key));
+    lab.append(filterIcon(k), el('span',null,t(key)), el('span','n',String(ls.length))); g.appendChild(lab);
+    for (const x of ls){
+      const on=isPinned(x.o, x.l.id), b=el('button','pin-row'+(on?' on':'')); b.type='button'; b.dataset.pin=pinKey(x.o, x.l.id);
+      b.setAttribute('aria-pressed', String(on)); b.disabled=full && !on;
+      const tx=el('span','pin-tx'), nm=el('b',null,x.l.name); nm.dir='auto'; tx.appendChild(nm); if (x.sh) tx.appendChild(el('small',null,t('sharedByName',{name:x.sh.name})));
+      b.append(listIcon('span','home-em',x.l.emoji), tx); b.insertAdjacentHTML('beforeend','<span class="pin-ic">'+PIN_SVG+'</span>');
+      b.onclick=()=>setPin(x.l, x.o, !on, true); g.appendChild(b);
+    }
+    body.appendChild(g);
   }
-  wrap.appendChild(box); box.scrollTop=kept;
-  if (focus){ const f=[...wrap.querySelectorAll('[data-pin]')].find(b=>b.dataset.pin===focus); if (f) f.focus(); }
+  if (!found.length) body.appendChild(el('div','empty',t('pinNone')));
+  box.scrollTop=kept;
+  if (focus){ const f=[...body.querySelectorAll('[data-pin]')].find(b=>b.dataset.pin===focus); if (f) f.focus({preventScroll:true}); }
 }
 // kept for callers that want the classic row
 function homeRow(l, ed, sh){ return homeEntry(l, ed, sh, 'rows'); }
@@ -5094,7 +5113,7 @@ function addToolbar(){
   // and read as a second bar; now it stays with the title and tabs it belongs to)
   hdr.querySelector('.progress').after(sr);
   const logo=document.createElement('img'); logo.className='tb-logo'; logo.alt='Tickwise'; logo.width=36; logo.height=36; logo.setAttribute('data-theme-icon','');
-  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=185'; bar.prepend(logo);
+  logo.src='icons/theme-'+((window.TickwiseThemes && window.TickwiseThemes.current()) || 'ocean')+'.svg?v=186'; bar.prepend(logo);
   renderUserBtn();
 }
 const HOME_TAB_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>';
