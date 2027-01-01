@@ -92,6 +92,8 @@ public class HelpTests(AppFactory f) : IClassFixture<AppFactory>
     [InlineData("How do I make milk come back every week?", "en", "repeat")]
     [InlineData("How do I give an item to my husband?", "en", "assign")]
     [InlineData("How do I add 2 kg of rice?", "en", "units")]
+    [InlineData("Can I pin a budget to the top?", "en", "pin")]
+    [InlineData("كيف أثبت قائمة في الأعلى؟", "ar", "pin")]
     [InlineData("Can I save a list as a template?", "en", "templates")]
     [InlineData("Can I paste a recipe?", "en", "recipe")]
     [InlineData("كيف أحول وصفة إلى قائمة", "ar", "recipe")]

@@ -325,6 +325,39 @@ public class ApiTests(AppFactory f) : IClassFixture<AppFactory>
     }
 
     [Fact]
+    public async Task Up_to_ten_things_are_pinned_my_own_and_shared_ones_and_only_I_see_them()
+    {
+        var p = await Register(name: "Dana"); var o = await Register(name: "Omar");
+        await Ok(Act(p, "profile.ensure", new { }));
+        async Task<string?> Pin(string owner, string list, bool on = true) { var r = await Act(p, "home.pin", new { owner, list, on }); return r.IsSuccessStatusCode ? null : await Code(r); }
+        async Task<List<string>> Pins() => ((await Read(p, $"users/{p.Uid}/home/pins"))?["p"] as JsonObject)?.Select(x => x.Key).Order().ToList() ?? [];
+        for (int i = 0; i < 11; i++) await Ok(Act(p, "list.create", new { id = "l" + i, name = "List " + i, type = "shopping" }));
+        await Ok(Act(o, "list.create", new { id = "b", name = "Trip money", type = "budget" }));
+        await Ok(Act(o, "list.create", new { id = "private", name = "Secret", type = "shopping" }));
+        await Ok(Act(o, "share.add", new { email = p.Email, role = "view", list = "b" }));
+        // what I can't see, what isn't there, and my own contacts (they show as people) can't be pinned
+        Assert.Equal("permission-denied", await Pin(o.Uid, "private")); Assert.Equal("not-found", await Pin(p.Uid, "nope")); Assert.Equal("invalid-argument", await Pin(p.Uid, "reminders"));
+        await Ok(Act(p, "list.create", new { id = "people", name = "Contacts", type = "contacts" })); Assert.Equal("invalid-argument", await Pin(p.Uid, "people"));
+        // view only is enough, twice is once, and it can be undone
+        Assert.Null(await Pin(o.Uid, "b")); Assert.Null(await Pin(o.Uid, "b")); Assert.Equal([$"{o.Uid}~b"], await Pins());
+        for (int i = 0; i < 9; i++) Assert.Null(await Pin(p.Uid, "l" + i));
+        Assert.Equal(10, (await Pins()).Count); Assert.Equal("too-many", await Pin(p.Uid, "l9")); Assert.Null(await Pin(p.Uid, "l0"));
+        Assert.Null(await Pin(p.Uid, "l0", false)); Assert.Null(await Pin(p.Uid, "l9")); Assert.Equal("too-many", await Pin(p.Uid, "l10"));
+        // one that is archived, deleted or no longer shared makes room
+        await Ok(Act(p, "list.archive", new { id = "l1", archived = true }));
+        Assert.Null(await Pin(p.Uid, "l10")); Assert.DoesNotContain($"{p.Uid}~l1", await Pins());
+        Assert.Equal("archived", await Pin(p.Uid, "l1"));
+        Assert.Equal("too-many", await Pin(p.Uid, "l0"));
+        await Ok(Act(o, "share.setAccess", new { uid = p.Uid, list = "b", role = (string?)null }));
+        Assert.Null(await Pin(p.Uid, "l0")); Assert.DoesNotContain($"{o.Uid}~b", await Pins());
+        await Ok(Act(p, "list.delete", new { id = "l2" })); await Ok(Act(p, "list.create", new { id = "l12", name = "List 12", type = "shopping" }));
+        Assert.Null(await Pin(p.Uid, "l12")); Assert.Equal(10, (await Pins()).Count);
+        // unpinning works also without access, and nobody else reads my pins
+        Assert.Null(await Pin(o.Uid, "b", false));
+        Assert.NotEqual(HttpStatusCode.OK, (await o.Http.GetAsync("/api/doc?path=" + Uri.EscapeDataString($"users/{p.Uid}/home/pins"))).StatusCode);
+    }
+
+    [Fact]
     public async Task A_list_saved_as_a_template_starts_a_new_list_with_its_items()
     {
         var p = await Register(name: "Dana");
